@@ -108,7 +108,7 @@ test.describe('common/interactive/error-aggregator', () => {
     await expect(badge).not.toHaveText('0');
   });
 
-  test('material-mat-tab: the tab name carries its error count and one region speaks for both tabs', async ({
+  test('material-mat-tab: the tab name carries its error count and an inactive tab speaks once through the announcer', async ({
     page,
   }) => {
     await gotoDemo(
@@ -118,15 +118,45 @@ test.describe('common/interactive/error-aggregator', () => {
     await expect(page.getByRole('tab', { name: /^Payment\W+1 error$/ })).toBeVisible();
     await expect(page.getByRole('tab', { name: /^Address\W+1 error$/ })).toBeVisible();
 
-    // The Address tab is active, so the Payment body is detached: the region
-    // outside the tab group is the only place its error can be spoken.
-    const region = page.locator('.cngx-ex-artifact [role="status"].demo-sr-only');
-    await expect(region).toHaveCount(1);
-    await expect(region).toContainText('Card number invalid');
+    await expect(page.locator('.cngx-ex-artifact [role="status"].demo-sr-only')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Toggle payment error' }).click();
-    await expect(region).not.toContainText('Card number invalid');
-    await expect(region).toContainText('Street and city are required');
+    // The Address tab is active, so the Payment body is detached and its error
+    // goes to the announcer's body region. Wait for the load-time write first:
+    // the observer below must only see what the toggles add.
+    await expect(page.locator('body > [aria-live="polite"]')).toContainText('Card number invalid');
+
+    await page.evaluate(() => {
+      const w = window as unknown as { __announcerWrites: string[] };
+      w.__announcerWrites = [];
+      new MutationObserver((list) => {
+        for (const record of list) {
+          const target =
+            record.target instanceof Element ? record.target : record.target.parentElement;
+          if (record.addedNodes.length === 0 || !target?.closest('body > [aria-live]')) {
+            continue;
+          }
+          w.__announcerWrites.push(
+            Array.from(record.addedNodes, (node) => node.textContent ?? '').join(''),
+          );
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    const announcerWrites = () =>
+      page.evaluate(() => (window as unknown as { __announcerWrites: string[] }).__announcerWrites);
+
+    const toggle = page.getByRole('button', { name: 'Toggle payment error' });
+    await toggle.click();
     await expect(page.getByRole('tab', { name: 'Payment', exact: true })).toBeVisible();
+    await toggle.click();
+    await expect.poll(announcerWrites).toEqual(['Card number invalid']);
+
+    await page.getByRole('tab', { name: /^Payment/ }).click();
+    const artifact = page.locator('.cngx-ex-artifact');
+    await expect(artifact.getByText('Payment form goes here.')).toBeVisible();
+    await expect(artifact.getByText('Address form goes here.')).toHaveCount(0);
+    const hostRegion = page.locator('section[cngxErrorAggregator] > span[role="status"]');
+    await expect(hostRegion).toHaveCount(1);
+    await expect(hostRegion).toHaveText('');
+    expect(await announcerWrites()).toEqual(['Card number invalid']);
   });
 });
