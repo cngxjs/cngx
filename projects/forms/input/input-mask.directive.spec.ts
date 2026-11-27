@@ -963,6 +963,23 @@ describe('CngxInputMask', () => {
       fixture.nativeElement.remove();
     });
 
+    it('keeps the caret on its digit when the prefix changes length while focused', () => {
+      const { input, directive, fixture } = setup({ mask: 'phone:DE', prefix: 'Tel ' });
+      document.body.appendChild(fixture.nativeElement);
+      directive.setValue('4915');
+      flush(fixture);
+      input.focus();
+      const firstEmpty = input.value.indexOf('_');
+      input.setSelectionRange(firstEmpty, firstEmpty);
+
+      fixture.componentInstance.prefix.set('T: ');
+      flush(fixture);
+
+      expect(input.value.startsWith('T: +49 15 ')).toBe(true);
+      expect(input.selectionStart).toBe(input.value.indexOf('_'));
+      fixture.nativeElement.remove();
+    });
+
     it('places the focus caret on the regrouped mask when a regroup lands before the focus frame', async () => {
       const { input, directive, fixture } = setup({ mask: 'phone:DE' });
       document.body.appendChild(fixture.nativeElement);
