@@ -909,8 +909,29 @@ describe('CngxErrorAggregator hidden region fallback', () => {
     fixture.componentInstance.aOn.set(true);
     fixture.componentRef.changeDetectorRef.detectChanges();
     fixture.destroy();
+    // Angular drops a pending afterNextRender with its injector: this pins the
+    // outcome of a render after the destroy, not the directive's own flag.
+    TestBed.tick();
     await Promise.resolve();
 
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it('announces nothing for a region replaced between scheduling and render', async () => {
+    const announce = spyAnnounce();
+    const fixture = mount(AutoAnnounceHost);
+    await render(fixture);
+    const [host] = hostsOf(fixture);
+    const replaced = regionOf(host);
+
+    fixture.componentInstance.aOn.set(true);
+    fixture.componentRef.changeDetectorRef.detectChanges();
+    // The politeness change removes the region whose hook is still pending.
+    fixture.componentInstance.politeness.set('assertive');
+    await render(fixture);
+
+    expect(replaced.isConnected).toBe(false);
+    expect(regionOf(host).textContent).toBe('A failed');
     expect(announce).not.toHaveBeenCalled();
   });
 
