@@ -14,6 +14,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { CngxLiveAnnouncer } from '@cngx/common/a11y';
 import { injectLocale } from '@cngx/core/utils';
 import { createErrorAggregatorContract } from '../error-registry/aggregator-contract';
 import { errorSourceMapEqual } from '../error-registry/equal-fns';
@@ -57,6 +58,19 @@ import {
  * The region speaks the joined labels, or the `errorCountAnnouncement` count
  * message when no active source has a label, and speaks again on every
  * `reveal()` of the scope. A politeness change replaces the region.
+ *
+ * While the region is not rendered (a detached tab body, `hidden`,
+ * `visibility: hidden`, `inert`), a reader never speaks it: it stays empty
+ * and the text goes to `CngxLiveAnnouncer`, scoped to the host. Limits of
+ * that route:
+ *
+ * - Several polite announcements in one pass speak only the last one.
+ * - A detached host inside an open modal lands in the body regions.
+ * - Nothing is spoken again when the region becomes rendered.
+ * - A `[scope]` swap while hidden speaks the same text again.
+ *
+ * `[autoAnnounce]="false"` also switches this route off, for a host that is
+ * never inserted and whose errors are spoken elsewhere.
  *
  * ```html
  * <fieldset cngxErrorAggregator #agg="cngxErrorAggregator">
@@ -227,18 +241,49 @@ export class CngxErrorAggregator implements CngxErrorAggregatorContract {
         return el;
       };
 
+      // `false` for a region a reader skips: detached with its host, inside an
+      // `inert` subtree, not rendered or under `visibility: hidden`. An engine
+      // without `checkVisibility()` counts a connected region outside `inert`
+      // as rendered. The region is probed, not the host: a `display: contents`
+      // host generates no box while its region does.
+      const regionRendered = (region: HTMLSpanElement): boolean => {
+        if (!region.isConnected || region.closest('[inert]') !== null) {
+          return false;
+        }
+        return (
+          typeof region.checkVisibility !== 'function' ||
+          region.checkVisibility({ visibilityProperty: true })
+        );
+      };
+
       const injector = inject(Injector);
+      const announcer = inject(CngxLiveAnnouncer);
       let destroyed = false;
       let lastEpoch = 0;
 
-      // Writes the current announcement into an empty region after render, so
-      // the reader sees a change on the live node and speaks it.
+      // After render: a rendered region takes the current announcement as a
+      // change on the live node. A region that is not rendered stays empty and
+      // hands the text to the live announcer, scoped to the host.
       const writeAfterRender = (region: HTMLSpanElement): void => {
         afterNextRender(
           {
-            write: () => {
-              if (!destroyed && span === region) {
-                region.textContent = untracked(this.announcement);
+            // The visibility probe reads style, so it runs before the write.
+            earlyRead: () => regionRendered(region),
+            write: (rendered) => {
+              if (destroyed || span !== region) {
+                return;
+              }
+              const text = untracked(this.announcement);
+              if (rendered) {
+                if (region.textContent !== text) {
+                  region.textContent = text;
+                }
+                return;
+              }
+              region.textContent = '';
+              const politeness = spanPoliteness;
+              if (text !== '' && (politeness === 'polite' || politeness === 'assertive')) {
+                announcer.announce(text, politeness, hostEl);
               }
             },
           },
@@ -271,6 +316,11 @@ export class CngxErrorAggregator implements CngxErrorAggregatorContract {
           }
           if (span.textContent !== text) {
             span.textContent = text;
+            // The write above speaks a rendered region; the hook covers one
+            // that is not rendered.
+            if (text !== '') {
+              writeAfterRender(span);
+            }
             return;
           }
           if (!revealedAgain || text === '') {

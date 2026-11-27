@@ -247,7 +247,7 @@
     {
       "class": "CngxErrorAggregator",
       "file": "projects/common/interactive/error-aggregator/error-aggregator.directive.ts",
-      "line": 159,
+      "line": 173,
       "member": "contract",
       "enclosing": "untracked",
       "tiers": [
