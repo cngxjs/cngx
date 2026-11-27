@@ -554,8 +554,9 @@ export class CngxInputMask {
 
   private prevMask: string | undefined;
 
-  // Tokens and prefix length of what el.value currently shows; syncDom is the
-  // only writer. The mirror effect maps the live caret through them, so the
+  // Tokens and prefix length of what el.value currently shows: recorded by
+  // syncDom with every el.value write, and by the mirror effect when the DOM
+  // is already current. The effect maps the live caret through them, so the
   // cursor stays on the same digit across a regroup.
   private renderedTokens: MaskToken[] = [];
   private renderedPrefixLen = 0;
