@@ -289,6 +289,17 @@ describe('CngxButtonToggle geometry (Track-B)', () => {
     expect(computedValue(host, 'min-block-size')).toBe('44px');
   });
 
+  // Adjacent segments share an edge, so an outset ring would run under the
+  // neighbours; the segment draws it inside.
+  it('draws the keyboard focus ring inside the segment', async () => {
+    const host = mount(ButtonToggleHost, '.cngx-button-toggle');
+    await userEvent.tab();
+    expect(document.activeElement).toBe(host);
+    expect(host.matches(':focus-visible')).toBe(true);
+    expect(computedValue(host, 'outline-offset')).toBe('-2px');
+    host.blur();
+  });
+
   // The checked hover shades the fill away from the on-primary-strong ink: darker
   // under the default near-white ink, lighter under a dark ink.
   it('shades the checked hover away from its ink', async () => {

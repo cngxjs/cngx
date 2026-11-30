@@ -14,6 +14,16 @@ import { computedValue } from '../support/material-bridge-page';
 const mat = (pair: string, part = ''): string => `[data-pair=${pair}] .probe-mat ${part}`.trim();
 const cngx = (pair: string, part = ''): string => `[data-pair=${pair}] .probe-cngx ${part}`.trim();
 
+// [r, g, b, alpha] on the 0-255 scale for rgb()/rgba() and color(srgb ...).
+function rgba(value: string): number[] {
+  const srgb = value.match(/^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/);
+  if (srgb) {
+    return [...srgb.slice(1, 4).map((c) => Math.round(Number(c) * 255)), Number(srgb[4] ?? 1)];
+  }
+  const [r, g, b, a] = (value.match(/[\d.]+/g) ?? []).map(Number);
+  return [r, g, b, a ?? 1];
+}
+
 async function expectSame(
   page: Page,
   matSelector: string,
@@ -193,6 +203,45 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
+    test('button-toggle: keyboard focus lays the mat on-surface focus layer over the checked segment', async ({
+      page,
+    }) => {
+      // Tab into each group, then arrow onto the checked segment (mat roves
+      // onto it, cngx enters at its first segment). mat paints the focus
+      // overlay only for keyboard focus (cdk-keyboard-focused).
+      const tabInto = async (group: string, side: string): Promise<void> => {
+        await page.locator('[data-pair=badge] h3').click();
+        const inside = (s: string): Promise<boolean> =>
+          page.evaluate((sel) => !!document.activeElement?.closest(sel), s);
+        for (let presses = 0; presses < 20 && !(await inside(group)); presses++) {
+          await page.keyboard.press('Tab');
+        }
+        for (let presses = 0; presses < 3 && !(await inside(side)); presses++) {
+          await page.keyboard.press('ArrowRight');
+        }
+        expect(await inside(side), side).toBe(true);
+      };
+      await tabInto(mat('button-toggle'), mat('button-toggle', '.mat-button-toggle-checked'));
+      const toggle = mat('button-toggle', '.mat-button-toggle-checked');
+      const overlay = page.locator(`${toggle} .mat-button-toggle-focus-overlay`);
+      await expect.poll(() => overlay.evaluate((el) => getComputedStyle(el).opacity)).toBe('0.12');
+      const rest = await computedValue(page, toggle, 'background-color');
+      const expected = await overlay.evaluate((el, base) => {
+        const style = getComputedStyle(el);
+        const probe = document.createElement('div');
+        probe.style.background = `color-mix(in srgb, ${style.backgroundColor} ${Number(style.opacity) * 100}%, ${base})`;
+        document.body.append(probe);
+        const value = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return value;
+      }, rest);
+      await tabInto(cngx('button-toggle'), cngx('button-toggle', 'button[aria-checked=true]'));
+      const segment = page.locator(cngx('button-toggle', 'button[aria-checked=true]'));
+      await expect(segment).toBeFocused();
+      await expect.poll(() => segment.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(expected);
+      expect(await segment.evaluate((el) => getComputedStyle(el).outlineOffset)).toBe('-2px');
+    });
+
     test('button-toggle: the label sits at the mat inset in label-large type', async ({ page }) => {
       // mat pads the label content, cngx the segment; the text paints in
       // both with the tracking the inner button resets to normal.
@@ -285,6 +334,89 @@ for (const scheme of ['light', 'dark'] as const) {
         'font-weight',
         'letter-spacing',
       ]);
+    });
+
+    test('selectable chip: the unselected option rests like mat-chip-option', async ({ page }) => {
+      await expectSame(page, mat('chip-option'), cngx('chip-option'), [
+        'height',
+        'border-top-left-radius',
+        'background-color',
+      ]);
+      const outline = await page
+        .locator(mat('chip-option', '.mdc-evolution-chip__action--primary'))
+        .first()
+        .evaluate((el) => {
+          const before = getComputedStyle(el, '::before');
+          return [before.borderTopWidth, before.borderTopColor];
+        });
+      expect([
+        await computedValue(page, cngx('chip-option'), 'border-top-width'),
+        await computedValue(page, cngx('chip-option'), 'border-top-color'),
+      ]).toEqual(outline);
+    });
+
+    test('selectable chip: hover lays the mat-chip-option state layer and keeps the label ink', async ({
+      page,
+    }) => {
+      // mat-chip-option paints its state layer on a focus overlay (colour plus
+      // opacity), cngx in the chip background (colour with alpha).
+      await page.hover(mat('chip-option'));
+      const overlay = mat('chip-option', '.mat-mdc-chip-focus-overlay');
+      await expect.poll(() => computedValue(page, overlay, 'opacity')).toBe('0.08');
+      const layer = rgba(await computedValue(page, overlay, 'background-color'));
+      const matLabel = await computedValue(page, mat('chip-option', '.mdc-evolution-chip__text-label'), 'color');
+      await page.hover(cngx('chip-option'));
+      await expect
+        .poll(async () => rgba(await computedValue(page, cngx('chip-option'), 'background-color')))
+        .toEqual([...layer.slice(0, 3), 0.08]);
+      expect(await computedValue(page, cngx('chip-option', '.cngx-chip__label'), 'color')).toBe(matLabel);
+    });
+
+    test('selectable chip: the selected option takes the mat-chip-option fill, ink and no edge', async ({
+      page,
+    }) => {
+      const selected = '.probe-selected';
+      await expectSame(
+        page,
+        `[data-pair=chip-option] .probe-mat${selected}`,
+        `[data-pair=chip-option] .probe-cngx${selected}`,
+        ['height', 'background-color'],
+      );
+      // ::before carries the mat outline; the selected width is 0.
+      const outlineWidth = await page
+        .locator(`[data-pair=chip-option] .probe-mat${selected} .mdc-evolution-chip__action--primary`)
+        .evaluate((el) => getComputedStyle(el, '::before').borderTopWidth);
+      expect(await computedValue(page, `[data-pair=chip-option] .probe-cngx${selected}`, 'border-top-width')).toBe(
+        outlineWidth,
+      );
+      await expectSame(
+        page,
+        `[data-pair=chip-option] .probe-mat${selected} .mdc-evolution-chip__text-label`,
+        `[data-pair=chip-option] .probe-cngx${selected} .cngx-chip__label`,
+        ['color'],
+      );
+    });
+
+    test('selectable chip: hover keeps the selected fill under the mat-chip-option state layer', async ({
+      page,
+    }) => {
+      // mat composites its overlay (colour at opacity) over the selected
+      // fill; cngx mixes the same layer into one opaque fill.
+      const matChip = '[data-pair=chip-option] .probe-mat.probe-selected';
+      const cngxChip = '[data-pair=chip-option] .probe-cngx.probe-selected';
+      await page.hover(matChip);
+      const overlay = `${matChip} .mat-mdc-chip-focus-overlay`;
+      await expect.poll(() => computedValue(page, overlay, 'opacity')).toBe('0.08');
+      const fill = rgba(await computedValue(page, matChip, 'background-color'));
+      const layer = rgba(await computedValue(page, overlay, 'background-color'));
+      const expected = fill.slice(0, 3).map((c, i) => c * 0.92 + layer[i] * 0.08);
+      await page.hover(cngxChip);
+      await expect
+        .poll(async () => {
+          const painted = rgba(await computedValue(page, cngxChip, 'background-color'));
+          return painted.slice(0, 3).every((c, i) => Math.abs(c - expected[i]) <= 1) && painted[3] === 1;
+        })
+        .toBe(true);
     });
 
     test('ripple: the wave paints the on-surface colour of matRipple, round', async ({ page }) => {

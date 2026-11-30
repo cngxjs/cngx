@@ -291,6 +291,23 @@ $theme: mat.define-theme((
     );
   });
 
+  it('lays the on-surface 12% focus layer over both segment states after the hover layer (M3)', () => {
+    const css = bridgeCss('button-toggle-theme');
+    const unchecked =
+      'button.cngx-button-toggle:focus-visible:not(.cngx-button-toggle--disabled):not(.cngx-button-toggle--checked)';
+    const checked =
+      'button.cngx-button-toggle.cngx-button-toggle--checked:focus-visible:not(.cngx-button-toggle--disabled)';
+    expect(css).toContain(
+      `${unchecked} {\n    background: color-mix(in srgb, var(--mat-sys-on-surface) 12%, transparent);`,
+    );
+    expect(css).toContain(
+      `${checked} {\n    background: color-mix(in srgb, var(--mat-sys-on-surface) 12%, var(--mat-sys-secondary-container));`,
+    );
+    expect(css.indexOf(unchecked)).toBeGreaterThan(
+      css.indexOf('button.cngx-button-toggle.cngx-button-toggle--checked:hover'),
+    );
+  });
+
   it('routes the Material group corner through the radius knob on hosts and segments', () => {
     // The segments paint the visible corners from --cngx-radius-md; the
     // group radius token is inherits:false and never reaches them.

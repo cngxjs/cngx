@@ -2,6 +2,7 @@ import { Component, ViewEncapsulation } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { computedValue, rasterise } from '@cngx/testing/geometry';
 import { afterEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 import { CngxChip } from './chip.component';
 
@@ -54,6 +55,24 @@ class ChipTintHost {}
   `,
 })
 class RemovableChipsHost {}
+
+@Component({
+  standalone: true,
+  imports: [CngxChip],
+  styleUrls: ['../../../core/theming/layers.css'],
+  encapsulation: ViewEncapsulation.None,
+  template: `
+    <cngx-chip class="chip-selected" tabindex="0" aria-pressed="true">Selected</cngx-chip>
+    <cngx-chip
+      class="chip-hover-token"
+      tabindex="0"
+      aria-pressed="true"
+      style="--cngx-chip-selected-hover-bg: rgb(10, 20, 30)"
+      >Token</cngx-chip
+    >
+  `,
+})
+class SelectedHoverHost {}
 
 function mount(): HTMLElement {
   const fixture = TestBed.createComponent(ChipHost);
@@ -206,6 +225,25 @@ describe('CngxChip geometry', () => {
     } finally {
       document.documentElement.style.removeProperty('--cngx-color-primary');
     }
+  });
+
+  // The hover rule (`:scope[tabindex]:hover`, 0,3,0) outranks the selected
+  // rule (0,2,0); the selected+hover rule keeps the selection on screen.
+  it('keeps the selected fill under the pointer and lets the hover token win', async () => {
+    const fixture = TestBed.createComponent(SelectedHoverHost);
+    mountedRoot = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(mountedRoot);
+    fixture.detectChanges();
+    const selected = query(mountedRoot, '.chip-selected');
+    selected.style.transition = 'none';
+    const rest = computedValue(selected, 'background-color');
+    await userEvent.hover(selected);
+    expect(computedValue(selected, 'background-color')).toBe(rest);
+    const token = query(mountedRoot, '.chip-hover-token');
+    token.style.transition = 'none';
+    await userEvent.hover(token);
+    expect(computedValue(token, 'background-color')).toBe('rgb(10, 20, 30)');
+    await userEvent.unhover(token);
   });
 
   // The remove focus ring falls back to the primary at the use site; a
