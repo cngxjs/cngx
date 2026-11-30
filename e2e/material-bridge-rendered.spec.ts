@@ -1987,7 +1987,12 @@ test.describe('material-bridge rendered values: toc', () => {
   });
 
   test('keyboard focus draws the primary ring', async ({ page }) => {
+    // Establish keyboard modality before focusing programmatically so
+    // :focus-visible engages on macOS WebKit as well (where bare Tab skips
+    // links unless Full Keyboard Access is enabled; same pattern as
+    // e2e/css-contract-contrast-island.spec.ts).
     await page.keyboard.press('Tab');
+    await page.locator('#toc-trail').focus();
     await expect(page.locator('#toc-trail')).toBeFocused();
     expect(await computedValue(page, '#toc-trail', 'outline-color')).toBe(matSys('primary'));
   });

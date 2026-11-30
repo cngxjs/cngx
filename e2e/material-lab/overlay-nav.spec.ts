@@ -152,7 +152,14 @@ for (const scheme of ['light', 'dark'] as const) {
         expect(await computedValue(page, cngxSurface, p), `tooltip ${p}`).toBe(matValues[i]);
       }
       expect(await box(page, cngxSurface)).toEqual(matBox);
-      expect(await textRect(page, cngxSurface, cngxSurface)).toEqual(matText);
+      // matTooltip centres single-line text, cngx keeps text-align: start.
+      // WebKit sizes the box on a 1/64 px grid, so a centred run can land up
+      // to 1/128 px past the 8px inset and round to 8.01; x is held to
+      // 1/20 px, y and h stay exact.
+      expect(await textRect(page, cngxSurface, cngxSurface)).toEqual({
+        ...matText,
+        x: expect.closeTo(matText.x, 1),
+      });
     });
 
     test('context-menu: the open panel and its items match mat-menu in surface, shape, metrics and type', async ({
