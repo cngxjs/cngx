@@ -43,14 +43,6 @@ async function centerX(loc: Locator): Promise<number> {
   return box.x + box.width / 2;
 }
 
-async function leftEdge(loc: Locator): Promise<number> {
-  const box = await loc.boundingBox();
-  if (!box) {
-    throw new Error('element has no bounding box (not rendered)');
-  }
-  return box.x;
-}
-
 test.describe('RTL anchor positioning: side-placed panels mirror to the inline-start side', () => {
   test('menu submenu opens left of its parent item under rtl', async ({ page }) => {
     await page.goto(R.menuSubmenu);

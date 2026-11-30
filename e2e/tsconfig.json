@@ -2,7 +2,8 @@
   "extends": "../tsconfig.json",
   "compilerOptions": {
     "types": ["node"],
-    "ignoreDeprecations": "6.0"
+    "noEmit": true,
+    "lib": ["es2022", "dom", "dom.iterable"]
   },
-  "include": ["./**/*.ts"]
+  "include": ["./**/*.ts", "../playwright.config.ts"]
 }

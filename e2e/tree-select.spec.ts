@@ -106,7 +106,7 @@ test.describe('CngxTreeSelect demo', () => {
   test('keyboard: ArrowRight expands collapsed parent; ArrowLeft collapses it', async ({ page }) => {
     await page.goto(R.basic);
     // Open via click so DOM focus lands on the tree with the first root active.
-    const section = await openBasicTrigger(page);
+    await openBasicTrigger(page);
     const tree = panelTree(page).first();
     const frontend = tree.locator('[role="treeitem"]').filter({ hasText: 'Frontend' });
 
