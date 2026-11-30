@@ -1,6 +1,8 @@
-import { computed, inject, Injector, type Signal } from '@angular/core';
+import { inject, Injector, type Signal } from '@angular/core';
 
-import { CNGX_FORM_FIELD_CONTROL, CNGX_FORM_FIELD_HOST } from '@cngx/core/tokens';
+import { CNGX_FORM_FIELD_CONTROL } from '@cngx/core/tokens';
+
+import { injectFieldControlBinding } from '../group-host/field-control-binding';
 
 /**
  * What a slider track takes from a surrounding `cngx-form-field`.
@@ -26,22 +28,10 @@ export interface CngxSliderFieldHost {
  * @internal
  */
 export function injectSliderFieldHost(): CngxSliderFieldHost {
-  const host = inject(CNGX_FORM_FIELD_HOST, { optional: true });
   const injector = inject(Injector);
   let own: object | null | undefined;
-  const isFieldControl = computed(() => {
-    const control = host?.control?.();
-    if (!control) {
-      return false;
-    }
-    own ??= injector.get(CNGX_FORM_FIELD_CONTROL, null, { self: true, optional: true });
-    return control === own;
-  });
-  return {
-    describedBy: computed(() => {
-      const ids = isFieldControl() ? (host?.describedBy?.() ?? '') : '';
-      return ids === '' ? null : ids;
-    }),
-    disabled: computed(() => isFieldControl() && host?.disabled?.() === true),
-  };
+  const field = injectFieldControlBinding(
+    () => (own ??= injector.get(CNGX_FORM_FIELD_CONTROL, null, { self: true, optional: true })),
+  );
+  return { describedBy: field.describedBy, disabled: field.disabled };
 }

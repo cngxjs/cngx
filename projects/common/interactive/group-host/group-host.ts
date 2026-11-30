@@ -1,8 +1,8 @@
 import { computed, inject, signal, type Signal } from '@angular/core';
-import { CNGX_FORM_FIELD_HOST } from '@cngx/core/tokens';
 import { CNGX_STATEFUL, nextUid, type CngxAsyncState } from '@cngx/core/utils';
 
 import { CNGX_ERROR_AGGREGATOR } from '../error-aggregator/error-aggregator.token';
+import { injectFieldControlBinding } from './field-control-binding';
 
 /**
  * Options for {@link injectInteractiveGroupHost}.
@@ -156,26 +156,23 @@ export interface CngxInteractiveGroupHost {
 export function injectInteractiveGroupHost(
   options: CngxInteractiveGroupHostOptions,
 ): CngxInteractiveGroupHost {
-  const fieldHost = inject(CNGX_FORM_FIELD_HOST, { optional: true });
+  const field = injectFieldControlBinding(() => options.control);
   const aggregator = inject(CNGX_ERROR_AGGREGATOR, { optional: true, skipSelf: true });
   const statefulFallback = inject(CNGX_STATEFUL, { optional: true });
 
   const focusedState = signal(false);
 
   const errorState = computed<boolean>(
-    () => fieldHost?.showError() ?? aggregator?.shouldShow() ?? false,
+    () => field.host?.showError() ?? aggregator?.shouldShow() ?? false,
   );
   const ariaLabelledBy = computed<string | null>(() => {
     const explicit = options.labelledBy?.();
     if (explicit) {
       return explicit;
     }
-    return options.label?.() ? null : (fieldHost?.labelId?.() ?? null);
+    return options.label?.() ? null : (field.host?.labelId?.() ?? null);
   });
   const resolvedState = computed(() => options.state?.() ?? statefulFallback?.state);
-  const isFieldControl = computed(
-    () => options.control !== undefined && fieldHost?.control?.() === options.control,
-  );
 
   return {
     id: signal(nextUid(options.uidPrefix)).asReadonly(),
@@ -185,23 +182,18 @@ export function injectInteractiveGroupHost(
     ariaLabelledBy,
     resolvedState,
     ariaBusy: computed(() => resolvedState()?.status() === 'loading'),
-    fieldLabelledBy: computed(() => (isFieldControl() ? (fieldHost?.labelId?.() ?? null) : null)),
-    fieldDescribedBy: computed(() => {
-      const ids = isFieldControl() ? (fieldHost?.describedBy?.() ?? '') : '';
-      return ids === '' ? null : ids;
-    }),
-    fieldErrorMessage: computed(() =>
-      isFieldControl() && errorState() ? (fieldHost?.errorId?.() ?? null) : null,
-    ),
-    fieldRequired: computed(() => isFieldControl() && fieldHost?.required?.() === true),
-    fieldDisabled: computed(() => isFieldControl() && fieldHost?.disabled?.() === true),
-    fieldReadonly: computed(() => isFieldControl() && fieldHost?.readonly?.() === true),
+    fieldLabelledBy: field.labelledBy,
+    fieldDescribedBy: field.describedBy,
+    fieldErrorMessage: field.errorMessage,
+    fieldRequired: field.required,
+    fieldDisabled: field.disabled,
+    fieldReadonly: field.readonly,
     handleFocusIn(): void {
       focusedState.set(true);
     },
     handleFocusOut(): void {
       focusedState.set(false);
-      fieldHost?.markAsTouched();
+      field.host?.markAsTouched();
     },
   };
 }
