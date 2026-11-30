@@ -831,6 +831,7 @@ test.describe('material-bridge rendered values: select commit-error hint', () =>
       bridgeCss: compileBridge('select-theme'),
       html: HINT_HTML,
     });
+    expect(await computedValue(page, '#hint', 'font-family')).toBe(matSysExtra('body-small-font'));
     expect(await computedValue(page, '#hint', 'font-size')).toBe(matSysExtra('body-small-size'));
     expect(await computedValue(page, '#hint', 'font-weight')).toBe(
       matSysExtra('body-small-weight'),
@@ -879,6 +880,9 @@ test.describe('material-bridge rendered values: slider value labels', () => {
         bridgeCss: compileBridge('slider-theme'),
         html: SLIDER_HTML,
       });
+      expect(await computedValue(page, label, 'font-family')).toBe(
+        matSysExtra('label-medium-font'),
+      );
       expect(await computedValue(page, label, 'font-size')).toBe(matSysExtra('label-medium-size'));
       expect(await computedValue(page, label, 'font-weight')).toBe(
         matSysExtra('label-medium-weight'),
