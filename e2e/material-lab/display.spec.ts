@@ -43,6 +43,10 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto('/#/material-lab/display');
       await expect(page.locator(cngx('badge', '.cngx-badge-indicator'))).toBeVisible();
+      // mat-badge renders at scale(0.6) and adds mat-badge-active in a
+      // requestAnimationFrame; until then the settle loop below cannot see
+      // its transform transition, and a stalled frame let it measure 0.6.
+      await expect(page.locator(mat('badge', '.mat-badge-content'))).toHaveClass(/\bmat-badge-active\b/);
       // The page links its bundle at runtime: read nothing before it is
       // parsed, then let the transitions it starts settle.
       await page.waitForFunction(() =>
