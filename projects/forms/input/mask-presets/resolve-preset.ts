@@ -17,7 +17,8 @@ export interface MaskPresetResolution {
 
 /**
  * Inline fallback masks used while a lazily-loaded preset table is still in
- * flight (and as the final default when no region matches).
+ * flight (and as the final default when no region matches). The phone table
+ * is always present, so `phone` is only that final default.
  * @internal
  */
 const PRESET_FALLBACKS = {
@@ -120,9 +121,10 @@ function timePattern(cycle: string | undefined, locale: string): string {
 }
 
 /**
- * Resolves a preset name to its mask patterns. Built-in region tables arrive
- * lazily via {@link maskPresetTables}; until a table loads, the inline
- * {@link PRESET_FALLBACKS} stand in. Consumer overrides (`config.*Patterns`)
+ * Resolves a preset name to its mask patterns. The `date`, `iban` and `zip`
+ * tables arrive lazily via {@link maskPresetTables}; until one loads, the
+ * inline {@link PRESET_FALLBACKS} stand in. The phone table is present from
+ * the start. Consumer overrides (`config.*Patterns`)
  * are synchronous and always merged on top.
  * @internal
  */

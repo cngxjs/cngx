@@ -6,9 +6,9 @@ import { CngxInputMask } from '@cngx/forms/input';
  *
  * Each field uses a built-in preset string - no custom token map needed. The
  * locale-aware presets (`date`, `datetime`) follow the `en-US` `LOCALE_ID`
- * provided below; switch it to `de-DE` to see the separators flip. Region
- * presets (`phone:DE`, `iban:CH`, `zip:GB`) lazy-load their table on first
- * use, so they settle a tick after render; the static presets (`time`,
+ * provided below; switch it to `de-DE` to see the separators flip. The
+ * `iban:CH` and `zip:GB` presets lazy-load their table on first use, so they
+ * settle a tick after render; `phone:DE`, the static presets (`time`,
  * `creditcard`, `ip`, `mac`) and custom token patterns render immediately.
  */
 @Component({

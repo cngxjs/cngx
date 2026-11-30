@@ -157,14 +157,14 @@ These compose. A masked, clearable phone field is two directives on the input an
 
 Mask patterns, numeric defaults, and similar knobs are set app-wide through `provideInputConfig(withPhonePatterns(...), withNumericDefaults(...), ...)` rather than repeated on every field.
 
-### Mask presets are lazy
+### Mask presets: phone is built in, the rest are lazy
 
-`cngxInputMask` ships built-in tables for `phone`, `date`, `iban`, and `zip` covering many regions (ISO 3166-1 / BCP-47 keyed). Those tables are **code-split and loaded on demand** - a date-only app never downloads the phone table. Until a table arrives, a generic fallback mask shows for a moment. For an **offline / PWA** app that must have every pattern cached before going offline, load them eagerly at startup:
+`cngxInputMask` ships built-in tables for `phone`, `date`, `iban`, and `zip` covering many regions (ISO 3166-1 / BCP-47 keyed). The phone table ships with `@cngx/forms/input`, so a phone mask and `<cngx-phone-input>` render their region pattern on the first frame. The `date`, `iban`, and `zip` tables are **code-split and loaded on demand** - a phone-only app never downloads the IBAN table. Until one of those arrives, a generic fallback mask shows for a moment. For an **offline / PWA** app that must have every pattern cached before going offline, load them eagerly at startup:
 
 ```ts
 bootstrapApplication(App, {
   providers: [provideEagerMaskPresets()],          // all tables
-  // or provideEagerMaskPresets('phone', 'date')   // only these
+  // or provideEagerMaskPresets('date', 'iban')    // only these
 });
 ```
 

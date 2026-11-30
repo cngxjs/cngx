@@ -6,7 +6,7 @@ import { createMockField } from '@cngx/forms/field/testing';
 import { CngxInputMask } from '../input-mask.directive';
 import { provideInputConfig, withInputAriaLabels, withPhoneDefaultRegion } from '../input-config';
 import { providePhoneMetadata, type CngxPhoneMetadata } from '../phone-metadata';
-import { loadAllMaskPresets } from '../mask-presets/registry';
+import { loadAllMaskPresets, resetMaskPresetsForTesting } from '../mask-presets/registry';
 import { CngxPhoneInput } from './phone-input.component';
 import { CngxSelect } from '@cngx/forms/select';
 import { provideLocale } from '@cngx/core/utils';
@@ -49,9 +49,29 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+describe('CngxPhoneInput on a cold preset registry', () => {
+  beforeEach(() => {
+    resetMaskPresetsForTesting();
+  });
+
+  // Later files rely on tables an earlier file loaded (isolate: false).
+  afterAll(async () => {
+    await loadAllMaskPresets();
+  });
+
+  it('renders the region pattern on first render, not the generic fallback', () => {
+    const { fixture } = setup();
+    const input: HTMLInputElement = fixture.debugElement.query(
+      By.directive(CngxInputMask),
+    ).nativeElement;
+
+    expect(input.value).toBe('+1 ___ ___ ____');
+  });
+});
+
 describe('CngxPhoneInput', () => {
-  // Phone preset tables load lazily via dynamic import; prime them so the
-  // forced-alternate currentPattern() assertions resolve synchronously.
+  // The date, iban and zip tables load lazily via dynamic import; prime them
+  // so no test in this file depends on which file ran before it.
   beforeAll(async () => {
     await loadAllMaskPresets();
   });

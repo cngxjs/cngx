@@ -1,4 +1,5 @@
 import { type EnvironmentProviders, provideAppInitializer, signal } from '@angular/core';
+import { PHONE_PATTERNS } from './phone-patterns';
 
 /**
  * Built-in mask-preset table keys. `date` covers both the long and short date
@@ -7,8 +8,9 @@ import { type EnvironmentProviders, provideAppInitializer, signal } from '@angul
 export type MaskPresetKey = 'phone' | 'date' | 'iban' | 'zip';
 
 /**
- * Lazily-loaded preset tables. Each field is populated on first use of a mask
- * that needs it; absent fields fall back to the directive's inline defaults.
+ * Preset tables. `phone` ships with the entry and is always present; the other
+ * fields are populated on first use of a mask that needs them, and an absent
+ * field falls back to the directive's inline defaults.
  *
  * @internal
  */
@@ -20,7 +22,9 @@ export interface MaskPresetTables {
   readonly zip?: Record<string, string>;
 }
 
-const tables = signal<MaskPresetTables>({});
+const INITIAL_TABLES: MaskPresetTables = { phone: PHONE_PATTERNS };
+
+const tables = signal<MaskPresetTables>(INITIAL_TABLES);
 
 /**
  * Reactive view of the loaded preset tables. `CngxInputMask` reads it so the
@@ -53,10 +57,8 @@ export function maskPresetKey(maskInput: string): MaskPresetKey | null {
   }
 }
 
-function loadTable(key: MaskPresetKey): Promise<Partial<MaskPresetTables>> {
+function loadTable(key: Exclude<MaskPresetKey, 'phone'>): Promise<Partial<MaskPresetTables>> {
   switch (key) {
-    case 'phone':
-      return import('./phone-patterns').then((m) => ({ phone: m.PHONE_PATTERNS }));
     case 'date':
       return import('./date-formats').then((m) => ({
         date: m.DATE_FORMATS,
@@ -72,11 +74,12 @@ function loadTable(key: MaskPresetKey): Promise<Partial<MaskPresetTables>> {
 /**
  * Lazily imports a preset table and merges it into {@link maskPresetTables}.
  * Cached: a second call for the same key returns the in-flight/settled promise
- * without re-importing.
+ * without re-importing. The phone table is always present, so its key resolves
+ * at once.
  * @internal
  */
 export function ensureMaskPreset(key: MaskPresetKey): Promise<void> {
-  if (key in tables() || inflight.has(key)) {
+  if (key === 'phone' || key in tables() || inflight.has(key)) {
     return inflight.get(key) ?? Promise.resolve();
   }
   const load = loadTable(key).then((slice) => {
@@ -94,15 +97,15 @@ export function ensureMaskPreset(key: MaskPresetKey): Promise<void> {
  * @internal
  */
 export function resetMaskPresetsForTesting(): void {
-  tables.set({});
+  tables.set(INITIAL_TABLES);
   inflight.clear();
 }
 
 const ALL_PRESET_KEYS: readonly MaskPresetKey[] = ['phone', 'date', 'iban', 'zip'];
 
 /**
- * Eagerly loads every built-in preset table. Mainly a test/preload seam - the
- * directive loads tables on demand.
+ * Eagerly loads every lazy built-in preset table. Mainly a test/preload seam -
+ * the directive loads tables on demand.
  * @internal
  */
 export function loadAllMaskPresets(): Promise<void> {
@@ -110,21 +113,23 @@ export function loadAllMaskPresets(): Promise<void> {
 }
 
 /**
- * Eagerly loads the lazily code-split mask preset tables at application start,
- * instead of on first use. Reach for it when the on-demand `import()` is a
+ * Eagerly loads the lazily code-split mask preset tables (`date`, `iban`,
+ * `zip`) at application start, instead of on first use. The phone table ships
+ * with the entry; its key is accepted and has no effect. Reach for it when the
+ * on-demand `import()` is a
  * problem - chiefly **offline / PWA** apps that must have every mask pattern
  * cached before connectivity drops, or to avoid the one-frame generic-fallback
  * mask on first focus.
  *
  * Pass specific keys to warm only the tables you ship; omit them to load all
- * four. For strict offline-first apps, also list the emitted `mask-presets-*`
+ * of them. For strict offline-first apps, also list the emitted `mask-presets-*`
  * chunks in your service-worker precache so the eager fetch is cached.
  *
  * ```typescript
  * bootstrapApplication(App, {
  *   providers: [provideEagerMaskPresets()],            // all tables
  * });
- * // or: provideEagerMaskPresets('phone', 'date')      // only these
+ * // or: provideEagerMaskPresets('date', 'iban')       // only these
  * ```
  *
  * @since 0.3.0
