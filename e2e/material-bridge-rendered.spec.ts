@@ -1189,6 +1189,25 @@ test.describe('material-bridge rendered values: password-strength-meter', () => 
   }
 });
 
+test.describe('material-bridge rendered values: drawer', () => {
+  // The lab renders no mat-sidenav next to a cngx drawer, so the M3 sidenav
+  // width (`_m3-sidenav.scss`, 360px) is pinned here; the skin default is 220px.
+  test.beforeEach(async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: ['projects/common/theming/components/cngx-drawer.css'],
+      bridgeCss: compileBridge('drawer-theme'),
+      html: `
+<div cngxDrawer class="cngx-drawer" style="inline-size: 800px; block-size: 400px">
+  <nav id="drawer-panel" class="cngx-drawer-panel cngx-drawer-panel--left"></nav>
+</div>`,
+    });
+  });
+
+  test('the left panel takes the M3 sidenav width', async ({ page }) => {
+    expect(await computedValue(page, '#drawer-panel', 'width')).toBe('360px');
+  });
+});
+
 test.describe('material-bridge rendered values: skeleton', () => {
   const SKELETON_CSS = ['projects/ui/skeleton/skeleton-container.css'] as const;
   const BRIDGE_CSS = compileBridge('skeleton-theme');

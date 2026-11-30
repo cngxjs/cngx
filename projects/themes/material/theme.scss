@@ -49,6 +49,7 @@
 @use './delta-theme' as delta;
 @use './dialog-theme' as dialog;
 @use './divider-theme' as divider;
+@use './drawer-theme' as drawer;
 @use './empty-state-theme' as empty-state;
 @use './feedback-theme' as feedback;
 @use './field-theme' as field;
@@ -121,6 +122,7 @@
   @include delta.theme($theme);
   @include dialog.theme($theme);
   @include divider.theme($theme);
+  @include drawer.theme($theme);
   @include empty-state.theme($theme);
   @include feedback.theme($theme);
   @include field.theme($theme);
