@@ -120,7 +120,7 @@ A master checkbox wired to `[value]="group.allSelected()"` and `[indeterminate]=
 
 ### Disabled cascade
 
-`[disabled]` on the group emits `aria-disabled="true"` and blocks the imperative API. Projected leaves do not inherit it implicitly: bind `[disabled]="group.disabled()"` on each leaf so the visual and interactive state stays in lockstep.
+`[disabled]` on the group emits `aria-disabled="true"` and blocks the imperative API. Projected leaves take the group's disabled state: each leaf sets `aria-disabled="true"` and ignores clicks, like radios in a radio group. A `[disabled]` binding on a single leaf still works.
 
 ## See also
 

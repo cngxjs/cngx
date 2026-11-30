@@ -285,12 +285,23 @@ describe('field atom interaction lock - disabled field', () => {
     }
   });
 
-  it('a checkbox-group leaf is not the field control and ignores the field', () => {
+  it('a checkbox-group leaf is not the field control and takes the group disabled state', () => {
     const { el } = mountAtoms('disabled');
     const field = el.querySelector<HTMLElement>('[data-atom="checkbox-group"]')!;
-    for (const leaf of Array.from(field.querySelectorAll('cngx-checkbox'))) {
-      expect(leaf.hasAttribute('aria-disabled')).toBe(false);
+    const leaves = Array.from(field.querySelectorAll('cngx-checkbox'));
+    expect(leaves.length).toBeGreaterThan(0);
+    for (const leaf of leaves) {
+      expect(leaf.getAttribute('aria-disabled')).toBe('true');
     }
+  });
+
+  it('a checkbox-group leaf click in a disabled field does not flip the leaf', () => {
+    const { fixture, el } = mountAtoms('disabled');
+    const field = el.querySelector<HTMLElement>('[data-atom="checkbox-group"]')!;
+    const leaf = field.querySelector<HTMLElement>('cngx-checkbox')!;
+    leaf.click();
+    flush(fixture);
+    expect(leaf.getAttribute('aria-checked')).toBe('false');
   });
 
   @Component({
@@ -371,4 +382,20 @@ describe('field atom interaction lock - readonly field', () => {
       expect(document.activeElement).toBe(stop);
     });
   }
+
+  it('a checkbox-group leaf carries aria-readonly and does not flip on click or Space', () => {
+    const { fixture, el } = mountAtoms('readonly');
+    const field = el.querySelector<HTMLElement>('[data-atom="checkbox-group"]')!;
+    const leaf = field.querySelector<HTMLElement>('cngx-checkbox')!;
+    expect(leaf.getAttribute('aria-readonly')).toBe('true');
+    expect(leaf.hasAttribute('aria-disabled')).toBe(false);
+
+    leaf.click();
+    flush(fixture);
+    expect(leaf.getAttribute('aria-checked')).toBe('false');
+
+    key(leaf, ' ');
+    flush(fixture);
+    expect(leaf.getAttribute('aria-checked')).toBe('false');
+  });
 });

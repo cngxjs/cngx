@@ -19,6 +19,7 @@ import {
 
 import { CNGX_CONTROL_VALUE, type CngxControlValue } from '../control-value/control-value.token';
 import { injectInteractiveGroupHost } from '../group-host/group-host';
+import { CNGX_CHECKBOX_GROUP } from './checkbox-group.token';
 
 /**
  * Multi-value checkbox-group molecule. Owns a `selectedValues` model
@@ -106,7 +107,7 @@ import { injectInteractiveGroupHost } from '../group-host/group-host';
     '[attr.id]': 'id()',
     '[attr.aria-label]': 'label()',
     '[attr.aria-labelledby]': 'ariaLabelledBy()',
-    '[attr.aria-disabled]': 'effectiveDisabled() ? "true" : null',
+    '[attr.aria-disabled]': 'isDisabled() ? "true" : null',
     '[attr.aria-required]': 'required() || groupHost.fieldRequired() ? "true" : null',
     '[attr.aria-invalid]': 'ariaInvalid() ? "true" : null',
     '[attr.aria-errormessage]':
@@ -120,6 +121,7 @@ import { injectInteractiveGroupHost } from '../group-host/group-host';
   providers: [
     { provide: CNGX_CONTROL_VALUE, useExisting: CngxCheckboxGroup },
     { provide: CNGX_FORM_FIELD_CONTROL, useExisting: CngxCheckboxGroup },
+    { provide: CNGX_CHECKBOX_GROUP, useExisting: CngxCheckboxGroup },
   ],
   template: `<ng-content />`,
   styleUrls: ['./checkbox-group.component.css'],
@@ -134,8 +136,8 @@ export class CngxCheckboxGroup<T = unknown> implements CngxControlValue<T[]>, Cn
   readonly value = this.selectedValues;
   /**
    * Disables the group: `select`, `deselect` and `toggleAll` become no-ops and the host
-   * sets `aria-disabled="true"`. Projected checkboxes are not disabled automatically;
-   * bind `[disabled]` on each one. Default `false`.
+   * sets `aria-disabled="true"`. Projected checkboxes take the group's disabled state
+   * (`aria-disabled`, no flip), like radios in a radio group. Default `false`.
    */
   readonly disabled = model<boolean>(false);
   /**
@@ -264,15 +266,24 @@ export class CngxCheckboxGroup<T = unknown> implements CngxControlValue<T[]>, Cn
     labelledBy: this.labelledBy,
   });
 
-  /** The group's own `disabled` OR the disabled state of the field this group is the control of. */
-  protected readonly effectiveDisabled = computed(
-    () => this.disabled() || this.groupHost.fieldDisabled(),
-  );
+  /**
+   * The group's own `disabled` OR the disabled state of the field this group is the control of.
+   * Projected checkboxes take it into their own disabled state.
+   *
+   * @since 0.4.0
+   */
+  readonly isDisabled = computed(() => this.disabled() || this.groupHost.fieldDisabled());
+
+  /**
+   * The group is the control of a readonly field; projected checkboxes keep focus and skip
+   * their value write.
+   *
+   * @since 0.4.0
+   */
+  readonly isReadonly = computed(() => this.groupHost.fieldReadonly());
 
   /** Disabled, or the control of a readonly field: `select`, `deselect` and `toggleAll` do nothing. */
-  protected readonly interactionLocked = computed(
-    () => this.effectiveDisabled() || this.groupHost.fieldReadonly(),
-  );
+  protected readonly interactionLocked = computed(() => this.isDisabled() || this.isReadonly());
 
   protected readonly ariaLabelledBy = this.groupHost.ariaLabelledBy;
 

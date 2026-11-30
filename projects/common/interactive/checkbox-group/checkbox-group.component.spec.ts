@@ -92,6 +92,37 @@ class OutOfPoolMasterHost {
 }
 
 @Component({
+  template: `
+    <cngx-checkbox
+      [value]="group.allSelected()"
+      [indeterminate]="group.someSelected()"
+      (valueChange)="group.toggleAll()"
+      >Select all</cngx-checkbox
+    >
+    <cngx-checkbox-group
+      #group="cngxCheckboxGroup"
+      label="Locked"
+      [allValues]="pool"
+      [(selectedValues)]="picked"
+      [disabled]="true"
+    >
+      @for (opt of pool; track opt) {
+        <cngx-checkbox
+          [value]="group.selectedValues().includes(opt)"
+          (valueChange)="$event ? group.select(opt) : group.deselect(opt)"
+          >{{ opt }}</cngx-checkbox
+        >
+      }
+    </cngx-checkbox-group>
+  `,
+  imports: [CngxCheckbox, CngxCheckboxGroup],
+})
+class DisabledGroupHost {
+  readonly pool = POOL;
+  picked = signal<string[]>([]);
+}
+
+@Component({
   template: ` <cngx-checkbox-group label="Async" [state]="state" /> `,
   imports: [CngxCheckboxGroup],
 })
@@ -222,6 +253,32 @@ describe('CngxCheckboxGroup', () => {
     host.off.set(true);
     fixture.detectChanges();
     expect(groupEl.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('a disabled group locks its projected leaves (aria-disabled, no flip)', () => {
+    const fixture = TestBed.createComponent(DisabledGroupHost);
+    fixture.detectChanges();
+    const groupEl = fixture.debugElement.query(By.directive(CngxCheckboxGroup))
+      .nativeElement as HTMLElement;
+    const leaves = Array.from(groupEl.querySelectorAll<HTMLElement>('cngx-checkbox'));
+    expect(leaves.length).toBe(3);
+    for (const leaf of leaves) {
+      expect(leaf.getAttribute('aria-disabled')).toBe('true');
+    }
+
+    leaves[0].click();
+    fixture.detectChanges();
+    expect(leaves[0].getAttribute('aria-checked')).toBe('false');
+    expect(fixture.componentInstance.picked()).toEqual([]);
+  });
+
+  it('a master checkbox outside the disabled group is not locked by it', () => {
+    const fixture = TestBed.createComponent(DisabledGroupHost);
+    fixture.detectChanges();
+    const masterEl = fixture.debugElement.query(By.directive(CngxCheckbox))
+      .nativeElement as HTMLElement;
+    expect(masterEl.closest('cngx-checkbox-group')).toBeNull();
+    expect(masterEl.hasAttribute('aria-disabled')).toBe(false);
   });
 
   it('aria-required / aria-invalid / aria-errormessage are reactive and gated symmetrically', () => {
