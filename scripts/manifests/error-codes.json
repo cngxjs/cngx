@@ -1719,7 +1719,7 @@
       "messages": [
         {
           "file": "projects/common/data/async/async.directive.ts",
-          "text": "[cngxAsync] reached the error state on a first load without an error template, so it renders nothing. Bind one via \"error: errTpl\" in the microsyntax."
+          "text": "[cngxAsync] reached the error state on a first load without an error template, so it renders nothing. Bind one via \"error: errTpl\" in the microsyntax, or pass \"error: null\" when the failure is surfaced elsewhere."
         }
       ]
     },

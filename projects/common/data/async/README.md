@@ -34,33 +34,37 @@ export class ResidentsComponent {
 }
 ```
 
+Without an `error:` template a failed first load renders nothing and warns once in development mode ([`CNGX1085`](../../../../core-concepts/error-codes/cngx1085.md)). Bind `error: errTpl` once the state can fail, or pass `error: null` when another surface (alert, banner, toast) reports it.
+
 ## With Custom Templates
 
 ```html
-<ul
+<section
   *cngxAsync="residents;
     let data;
     skeleton: skelTpl;
     empty: emptyTpl;
     error: errTpl"
 >
-  @for (r of data; track r.id) {
-    <li>{{ r.name }}</li>
-  }
-</ul>
+  <ul>
+    @for (r of data; track r.id) {
+      <li>{{ r.name }}</li>
+    }
+  </ul>
+</section>
 
 <ng-template #skelTpl>
   @for (i of [1,2,3]; track i) {
-    <li class="skeleton-line"></li>
+    <div class="skeleton-line"></div>
   }
 </ng-template>
 
 <ng-template #emptyTpl>
-  <li>No residents found.</li>
+  <p>No residents found.</p>
 </ng-template>
 
 <ng-template #errTpl let-err>
-  <li>Error: {{ messageOf(err) }}</li>
+  <p role="alert">Error: {{ messageOf(err) }}</p>
 </ng-template>
 ```
 
@@ -78,7 +82,7 @@ Structural directive that renders different template slots based on `CngxAsyncSt
 - `let data` - binds `$implicit` to template as `data` variable
 - `skeleton: tpl` - (optional) template shown during first load
 - `empty: tpl` - (optional) template shown when data empty after success
-- `error: tpl` - (optional) template shown on error (first load only)
+- `error: tpl` - (optional) template shown on error (first load only); omitting it warns [`CNGX1085`](../../../../core-concepts/error-codes/cngx1085.md) in dev mode on a failed first load, pass `error: null` when surfaced elsewhere
 
 ## Rendering Logic
 
@@ -90,7 +94,7 @@ The directive uses `resolveAsyncView()` state machine to select which view to re
 | loading | true | * | skeleton |
 | refreshing | true | * | skeleton |
 | pending | true | * | skeleton |
-| error | true | * | error template |
+| error | true | * | error template (or nothing; dev mode warns [`CNGX1085`](../../../../core-concepts/error-codes/cngx1085.md)) |
 | success | * | true | empty template |
 | error | false | * | **content (data stays visible)** |
 | (any other) | * | * | content |
@@ -133,7 +137,7 @@ interface CngxAsyncContext<T> {
 
 ## Minimal Usage (Content Only)
 
-No optional templates - skeleton and error hidden:
+No optional templates - skeleton and empty are omitted. A failed first load renders nothing and logs [`CNGX1085`](../../../../core-concepts/error-codes/cngx1085.md) once in development mode; pass `error: null` if another surface already reports the error:
 
 ```html
 <ul *cngxAsync="residents; let data">
@@ -144,7 +148,7 @@ No optional templates - skeleton and error hidden:
 
 <!-- During first load: nothing (skips skeleton)
      During success: list renders
-     On error: nothing (skips error template)
+     On first-load error: nothing (warns CNGX1085 once in dev)
      If empty: nothing (skips empty template)
 -->
 ```
@@ -166,7 +170,7 @@ No optional templates - skeleton and error hidden:
 
 <!-- During first load: 3 skeleton cards
      During success: actual data
-     On error: nothing (skips error)
+     On first-load error: nothing (warns CNGX1085 once in dev; bind error: or error: null)
 -->
 ```
 
@@ -270,7 +274,7 @@ Error template receives the error as context. The error is `unknown`, and an `Ht
 </ng-template>
 ```
 
-Error template only shows on error during first load. If error occurs after data loads (refresh error), the error template is not shown - data stays visible. Error should be communicated via an alert or toast separately in that case.
+Error template only shows on error during first load. Without `error:`, a failed first load renders nothing and warns once in development mode with [`CNGX1085`](../../../../core-concepts/error-codes/cngx1085.md) (pass `error: null` when surfaced elsewhere). If error occurs after data loads (refresh error), the error template is not shown - data stays visible. Error should be communicated via an alert or toast separately in that case.
 
 ```typescript
 // Show error alert for refresh errors

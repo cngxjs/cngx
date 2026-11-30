@@ -59,7 +59,7 @@ export interface CngxAsyncContext<T> {
  * ### Minimal - just content
  * Without an error template a failed first load renders nothing, and dev mode
  * warns with [`CNGX1085`](/error-codes/cngx1085.md). Bind `error:` once the
- * state can fail.
+ * state can fail, or pass `error: null` when another surface reports it.
  * ```html
  * <ul *cngxAsync="residents; let data">
  *   @for (r of data; track r.id) { <li>{{ r.name }}</li> }
@@ -68,20 +68,24 @@ export interface CngxAsyncContext<T> {
  *
  * ### With custom templates
  * ```html
- * <ul *cngxAsync="residents; let data; skeleton: skelTpl; empty: emptyTpl; error: errTpl">
- *   @for (r of data; track r.id) { <li>{{ r.name }}</li> }
- * </ul>
+ * <section *cngxAsync="residents; let data; skeleton: skelTpl; empty: emptyTpl; error: errTpl">
+ *   <ul>
+ *     @for (r of data; track r.id) { <li>{{ r.name }}</li> }
+ *   </ul>
+ * </section>
  *
  * <ng-template #skelTpl>
- *   @for (i of [1,2,3]; track i) { <li class="skeleton-line"></li> }
+ *   <div class="skeleton-line"></div>
+ *   <div class="skeleton-line"></div>
+ *   <div class="skeleton-line"></div>
  * </ng-template>
  *
  * <ng-template #emptyTpl>
- *   <li>No residents found.</li>
+ *   <p>No residents found.</p>
  * </ng-template>
  *
  * <ng-template #errTpl let-err>
- *   <li>Error: {{ err }}</li>
+ *   <p role="alert">Error: {{ messageOf(err) }}</p>
  * </ng-template>
  * ```
  *
@@ -117,8 +121,14 @@ export class CngxAsync<T> {
   /** Optional empty template shown when data is empty after success. */
   readonly cngxAsyncEmpty = input<TemplateRef<unknown> | undefined>(undefined);
 
-  /** Optional error template shown on error during first load. Context: `{ $implicit: error }`. */
-  readonly cngxAsyncError = input<TemplateRef<{ $implicit: unknown }> | undefined>(undefined);
+  /**
+   * Optional error template shown on error during first load. Context: `{ $implicit: error }`.
+   * Pass `null` (`error: null`) to silence [`CNGX1085`](/error-codes/cngx1085.md) when another
+   * surface (such as `CngxAlertOn` or `CngxToastOn`) already reports first-load failures.
+   */
+  readonly cngxAsyncError = input<TemplateRef<{ $implicit: unknown }> | null | undefined>(
+    undefined,
+  );
 
   // content+error → content (structural directive has no dual-render)
   private readonly view = computed((): AsyncView => {
@@ -128,7 +138,7 @@ export class CngxAsync<T> {
   });
 
   // The slot template of the current view; the content template is fixed.
-  private readonly slotTemplate = computed((): TemplateRef<unknown> | undefined => {
+  private readonly slotTemplate = computed((): TemplateRef<unknown> | null | undefined => {
     switch (this.view()) {
       case 'skeleton':
         return this.cngxAsyncSkeleton();
@@ -145,8 +155,9 @@ export class CngxAsync<T> {
   // render effect - as signals they fed the effect's own dependency graph and
   // caused one spurious re-run per view switch.
   private currentView: AsyncView = 'none';
-  private currentTemplate: TemplateRef<unknown> | undefined = undefined;
+  private currentTemplate: TemplateRef<unknown> | null | undefined = undefined;
   private contentViewRef: EmbeddedViewRef<CngxAsyncContext<T>> | null = null;
+  private errorViewRef: EmbeddedViewRef<{ $implicit: unknown }> | null = null;
   // View switches left in which focus lost by a destroyed view may be handed
   // on: the switch that lost it plus one more, so a short skeleton in between
   // is bridged but a much later refresh never pulls focus back.
@@ -161,7 +172,7 @@ export class CngxAsync<T> {
       const s = this.cngxAsync();
 
       if (view === this.currentView && tpl === this.currentTemplate) {
-        this.updateContentContext(s);
+        this.updateViewContext(s);
         return;
       }
 
@@ -170,6 +181,7 @@ export class CngxAsync<T> {
       }
       this.vcr.clear();
       this.contentViewRef = null;
+      this.errorViewRef = null;
       this.currentView = view;
       this.currentTemplate = tpl;
 
@@ -231,19 +243,23 @@ export class CngxAsync<T> {
     return null;
   }
 
-  private updateContentContext(s: CngxAsyncState<T>): void {
-    if (!this.contentViewRef) {
+  private updateViewContext(s: CngxAsyncState<T>): void {
+    if (this.contentViewRef) {
+      const data = s.data() as T;
+      this.contentViewRef.context.$implicit = data;
+      this.contentViewRef.context.cngxAsync = data;
+      this.contentViewRef.markForCheck();
       return;
     }
-    const data = s.data() as T;
-    this.contentViewRef.context.$implicit = data;
-    this.contentViewRef.context.cngxAsync = data;
-    this.contentViewRef.markForCheck();
+    if (this.errorViewRef) {
+      this.errorViewRef.context.$implicit = s.error();
+      this.errorViewRef.markForCheck();
+    }
   }
 
   private renderView(
     view: AsyncView,
-    tpl: TemplateRef<unknown> | undefined,
+    tpl: TemplateRef<unknown> | null | undefined,
     s: CngxAsyncState<T>,
   ): void {
     switch (view) {
@@ -261,32 +277,36 @@ export class CngxAsync<T> {
         break;
       }
       case 'error':
-        if (
-          typeof ngDevMode !== 'undefined' &&
-          ngDevMode &&
-          !tpl &&
-          !this.missingErrorTemplateWarned
-        ) {
-          this.missingErrorTemplateWarned = true;
-          const anchor = this.vcr.element.nativeElement as Node;
-          cngxDevWarn(
-            'CNGX1085',
-            '[cngxAsync] reached the error state on a first load without an error template, ' +
-              'so it renders nothing. Bind one via "error: errTpl" in the microsyntax.',
-            anchor.parentElement ?? anchor,
-          );
+        if (!tpl) {
+          if (
+            typeof ngDevMode !== 'undefined' &&
+            ngDevMode &&
+            tpl === undefined &&
+            !this.missingErrorTemplateWarned
+          ) {
+            this.missingErrorTemplateWarned = true;
+            const anchor = this.vcr.element.nativeElement as Node;
+            cngxDevWarn(
+              'CNGX1085',
+              '[cngxAsync] reached the error state on a first load without an error template, ' +
+                'so it renders nothing. Bind one via "error: errTpl" in the microsyntax, ' +
+                'or pass "error: null" when the failure is surfaced elsewhere.',
+              anchor.parentElement ?? anchor,
+            );
+          }
+          break;
         }
-        this.renderTemplate(tpl, { $implicit: s.error() });
+        this.errorViewRef = this.vcr.createEmbeddedView(
+          tpl as TemplateRef<{ $implicit: unknown }>,
+          { $implicit: s.error() },
+        );
         break;
     }
   }
 
-  private renderTemplate(
-    tpl: TemplateRef<unknown> | undefined,
-    context?: Record<string, unknown>,
-  ): void {
+  private renderTemplate(tpl: TemplateRef<unknown> | null | undefined): void {
     if (tpl) {
-      this.vcr.createEmbeddedView(tpl, context);
+      this.vcr.createEmbeddedView(tpl);
     }
   }
 

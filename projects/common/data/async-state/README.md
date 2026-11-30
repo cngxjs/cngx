@@ -364,6 +364,8 @@ readonly residents = injectAsyncState(() => this.api.getResidents());
 </ul>
 ```
 
+Without an `error:` template a failed first load renders nothing and logs [`CNGX1085`](../../../../core-concepts/error-codes/cngx1085.md) once in dev mode (pass `error: errTpl` or `error: null` when surfaced elsewhere).
+
 **No manual subscriptions.** Signals handle cleanup via Angular's DestroyRef.
 
 **No status watchers.** All UI derived via `computed()` from the state signals.
