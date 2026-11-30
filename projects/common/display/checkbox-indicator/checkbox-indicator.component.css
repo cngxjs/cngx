@@ -13,9 +13,9 @@
  * - `--checked` - box fills with the checked-bg, glyph paints in
  *   the checked-color
  * - `--indeterminate` - same surface as checked, dash glyph
- * - `--disabled` - paints by colour, never opacity: box, glyph and a
- *   checked fill take the 38% text recipe of a disabled field; GrayText
- *   under forced colors
+ * - `--disabled` - paints by colour, never opacity: box stroke, glyph
+ *   and a checked fill take the 38% text recipe of a disabled field;
+ *   GrayText under forced colors
  *
  * **Variants**
  *
@@ -260,11 +260,19 @@
      * the bare glyph follow currentColor, and the checked fill takes the same
      * colour explicitly - a currentColor fill would resolve on the box, whose
      * colour is the glyph colour, and vanish. The glyph switches to the
-     * surface so it stays readable on the grey fill in both schemes. */
+     * surface so it stays readable on the grey fill in both schemes. The
+     * border shorthand token can carry a fixed colour (a themed one under the
+     * Material bridge), so the unchecked box re-points only the colour and
+     * keeps the token's width and style. */
     :scope.cngx-checkbox-indicator--disabled {
       --cngx-checkbox-checked-bg: color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 38%, transparent);
       --cngx-checkbox-checked-color: var(--cngx-color-surface, oklch(1 0 0));
       color: color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 38%, transparent);
+    }
+
+    :scope.cngx-checkbox-indicator--disabled:not(.cngx-checkbox-indicator--checked, .cngx-checkbox-indicator--indeterminate)
+      .cngx-checkbox-indicator__box {
+      border-color: currentColor;
     }
 
     .cngx-checkbox-indicator__check,

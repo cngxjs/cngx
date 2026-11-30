@@ -190,6 +190,12 @@ test.describe('material-bridge rendered values: disabled selection indicators', 
 <cngx-checkbox-indicator id="cb-enabled" class="cngx-checkbox-indicator cngx-checkbox-indicator--checkbox cngx-checkbox-indicator--checked">
   <span class="cngx-checkbox-indicator__box"><span class="cngx-checkbox-indicator__check"></span></span>
 </cngx-checkbox-indicator>
+<cngx-checkbox-indicator id="cb-unchecked-disabled" class="cngx-checkbox-indicator cngx-checkbox-indicator--checkbox cngx-checkbox-indicator--disabled">
+  <span class="cngx-checkbox-indicator__box"></span>
+</cngx-checkbox-indicator>
+<cngx-checkbox-indicator id="cb-unchecked-enabled" class="cngx-checkbox-indicator cngx-checkbox-indicator--checkbox">
+  <span class="cngx-checkbox-indicator__box"></span>
+</cngx-checkbox-indicator>
 <cngx-radio-indicator id="rb-disabled" class="cngx-radio-indicator cngx-radio-indicator--checked cngx-radio-indicator--disabled">${RADIO_SVG}</cngx-radio-indicator>
 <cngx-radio-indicator id="rb-enabled" class="cngx-radio-indicator cngx-radio-indicator--checked">${RADIO_SVG}</cngx-radio-indicator>
 <span id="probe-disabled" style="color: color-mix(in oklab, var(--cngx-color-text) 38%, transparent)"></span>`;
@@ -224,6 +230,16 @@ test.describe('material-bridge rendered values: disabled selection indicators', 
     expect(
       await computedValue(page, '#rb-disabled .cngx-radio-indicator__dot', 'fill'),
     ).not.toBe(matSys('primary'));
+  });
+
+  test('the disabled unchecked box border paints the disabled colour', async ({ page }) => {
+    const disabled = await computedValue(page, '#probe-disabled', 'color');
+    expect(
+      await computedValue(page, '#cb-unchecked-disabled .cngx-checkbox-indicator__box', 'border-top-color'),
+    ).toBe(disabled);
+    expect(
+      await computedValue(page, '#cb-unchecked-enabled .cngx-checkbox-indicator__box', 'border-top-color'),
+    ).toBe(matSys('outline'));
   });
 
   test('the enabled twins keep the primary role', async ({ page }) => {

@@ -225,6 +225,8 @@ describe.each(SCHEMES)('disabled indicators, %s', (scheme) => {
     <div class="cngx-material-bridge">
       <cngx-checkbox class="cb-disabled" [value]="true" [disabled]="true">Disabled</cngx-checkbox>
       <cngx-checkbox class="cb-enabled" [value]="true">Enabled</cngx-checkbox>
+      <cngx-checkbox class="cb-unchecked-disabled" [disabled]="true">Disabled</cngx-checkbox>
+      <cngx-checkbox class="cb-unchecked-enabled">Enabled</cngx-checkbox>
       <cngx-radio-group class="rg-disabled" [value]="'a'" [disabled]="true">
         <cngx-radio value="a">Disabled</cngx-radio>
       </cngx-radio-group>
@@ -233,12 +235,14 @@ describe.each(SCHEMES)('disabled indicators, %s', (scheme) => {
       </cngx-radio-group>
       <cngx-checkbox-indicator class="cbi-standalone" [checked]="true" [disabled]="true" />
       <cngx-radio-indicator class="rbi-standalone" [checked]="true" [disabled]="true" />
+      <cngx-checkbox-indicator class="cbi-unchecked-standalone" [disabled]="true" />
       <span
         class="probe-disabled"
         style="color: color-mix(in oklab, var(--cngx-color-text) 38%, transparent)"
       ></span>
       <span class="probe-surface" style="color: var(--cngx-color-surface)"></span>
       <span class="probe-primary" style="color: var(--mat-sys-primary)"></span>
+      <span class="probe-outline" style="color: var(--mat-sys-outline)"></span>
     </div>
   `,
 })
@@ -278,6 +282,22 @@ describe('disabled indicators under the Material bridge', () => {
       expect(computedValue(one(root, `${host} .cngx-radio-indicator__circle`), 'stroke'), host).toBe(disabled);
       expect(computedValue(one(root, `${host} .cngx-radio-indicator__dot`), 'fill'), host).toBe(disabled);
     }
+  });
+
+  // The bridged border token is a full shorthand with a fixed colour, which
+  // the disabled `color` cannot reach through currentColor.
+  it('fades the disabled unchecked box border, wrapper and standalone', () => {
+    const root = mountBridged();
+    const disabled = probe(root, 'disabled');
+    for (const host of ['.cb-unchecked-disabled', '.cbi-unchecked-standalone']) {
+      expect(
+        computedValue(one(root, `${host} .cngx-checkbox-indicator__box`), 'border-top-color'),
+        host,
+      ).toBe(disabled);
+    }
+    expect(
+      computedValue(one(root, '.cb-unchecked-enabled .cngx-checkbox-indicator__box'), 'border-top-color'),
+    ).toBe(probe(root, 'outline'));
   });
 
   it('keeps the primary role on the enabled twins', () => {
