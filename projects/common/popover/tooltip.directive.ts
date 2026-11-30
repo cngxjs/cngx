@@ -16,8 +16,11 @@ import { injectDirection, injectEffectiveMotion } from '@cngx/core';
 import {
   type CngxDescribedByRegistry,
   createDescribedByRegistry,
+  hasTransition,
   injectDescribedByContribution,
   nextUid,
+  onTransitionDone,
+  type TransitionDoneHandle,
 } from '@cngx/core/utils';
 
 import {
@@ -179,6 +182,7 @@ export class CngxTooltip {
   private tooltipEl: HTMLElement | null = null;
   private openTimer: ReturnType<typeof setTimeout> | null = null;
   private closeTimer: ReturnType<typeof setTimeout> | null = null;
+  private pendingClose: TransitionDoneHandle | null = null;
 
   private readonly ownDescribedBy = computed(() => (this.enabled() ? this.idSignal() : null));
 
@@ -202,6 +206,19 @@ export class CngxTooltip {
 
   constructor() {
     this.createTooltipElement();
+
+    // The motion classes live on the tooltip element, not the host, so a host
+    // binding cannot reach them; the effect only mirrors the state onto the DOM.
+    effect(() => {
+      const state = this.stateSignal();
+      const el = untracked(() => this.tooltipEl);
+      if (!el) {
+        return;
+      }
+      el.classList.toggle('cngx-popover--opening', state === 'opening');
+      el.classList.toggle('cngx-popover--open', state === 'open');
+      el.classList.toggle('cngx-popover--closing', state === 'closing');
+    });
 
     effect(() => {
       const text = this.text();
@@ -254,6 +271,8 @@ export class CngxTooltip {
 
     this.destroyRef.onDestroy(() => {
       this.clearTimers();
+      this.pendingClose?.cancel();
+      this.pendingClose = null;
       this.floatingPositioner?.stop();
       this.elRef.nativeElement.ownerDocument.removeEventListener(
         'keydown',
@@ -269,7 +288,15 @@ export class CngxTooltip {
     if (typeof ngDevMode !== 'undefined' && ngDevMode) {
       warnMissingPopoverApi(this.tooltipEl!, 'cngxTooltip');
     }
-    if (!this.enabled() || this.stateSignal() !== 'closed') {
+    if (!this.enabled()) {
+      return;
+    }
+    // A show during the fade-out finishes the close first and opens again, so
+    // a pointer back on the trigger is not dropped while the tooltip fades.
+    if (this.stateSignal() === 'closing') {
+      this.pendingClose?.flush();
+    }
+    if (this.stateSignal() !== 'closed') {
       return;
     }
     // Without the Popover API the open cannot happen; stay closed instead of
@@ -295,12 +322,22 @@ export class CngxTooltip {
     });
   }
 
-  /** Hide the tooltip immediately (bypassing delay). */
+  /**
+   * Hide the tooltip, bypassing the close delay. With a CSS transition on the
+   * tooltip it passes through `closing` for the fade-out; without one (reduced
+   * motion) it closes at once.
+   */
   hide(): void {
     if (this.stateSignal() === 'closed' || this.stateSignal() === 'closing') {
       return;
     }
     this.clearTimers();
+    const el = this.tooltipEl;
+    if (el && hasTransition(el)) {
+      this.stateSignal.set('closing');
+      this.pendingClose = onTransitionDone(el, () => this.finalize());
+      return;
+    }
     this.finalize();
   }
 
@@ -418,6 +455,8 @@ export class CngxTooltip {
   }
 
   private finalize(): void {
+    this.pendingClose?.cancel();
+    this.pendingClose = null;
     this.floatingPositioner?.stop();
     this.elRef.nativeElement.ownerDocument.removeEventListener(
       'keydown',
