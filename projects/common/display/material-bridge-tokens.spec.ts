@@ -133,7 +133,8 @@ $theme: mat.define-theme((
 `);
   }
 
-  // every name is read by chip.component.css
+  // every name is read by chip.component.css, the filter-chips label pair by
+  // filter-chips.component.css
   const CONSUMED = [
     '--cngx-chip-bg',
     '--cngx-chip-border',
@@ -158,6 +159,8 @@ $theme: mat.define-theme((
     '--cngx-chip-success-color',
     '--cngx-chip-warning-bg',
     '--cngx-chip-warning-color',
+    '--cngx-filter-chips-label-font-size',
+    '--cngx-filter-chips-label-font-weight',
   ];
 
   it('emits only consumed token names (M3)', () => {

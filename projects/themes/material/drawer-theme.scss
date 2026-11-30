@@ -1,0 +1,22 @@
+@use '@angular/material' as mat;
+@use './bridge' as bridge;
+
+// Material bridge for the CngxDrawer skin. Gives the left and right panels
+// the M3 sidenav width (360px, `_m3-sidenav.scss`), so a cngx drawer next to
+// <mat-sidenav> opens just as wide; the push margin of the content reads the
+// same token. The scrim stays with backdrop-theme.
+//
+//   @use '@cngx/themes/material/drawer-theme' as drawer;
+//   html { @include drawer.theme($theme); }
+
+@mixin base($theme) {
+  @if mat.get-theme-version($theme) == 1 {
+    --cngx-drawer-panel-inline-size: 360px;
+  }
+}
+
+@mixin theme($theme) {
+  @include bridge.on('[cngxDrawer]', '.cngx-drawer') {
+    @include base($theme);
+  }
+}

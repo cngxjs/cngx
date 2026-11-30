@@ -1,11 +1,12 @@
 @use '@angular/material' as mat;
 @use './bridge' as bridge;
 
-// Material bridge for CngxChip + CngxChipGroup + CngxMultiChipGroup.
-// Maps the chip token surface onto Material 3 system tokens so an
-// interactive chip reads like an M3 assist / filter chip:
+// Material bridge for CngxChip + CngxChipGroup + CngxMultiChipGroup +
+// CngxFilterChips. Maps the chip token surface onto Material 3 system tokens
+// so an interactive chip reads like an M3 assist / filter chip:
 //   - color: idle / hover / focus / selected / disabled / variants
-//   - typography: label-large (matches M3 chip text scale)
+//   - typography: label-large (matches M3 chip text scale), also on the
+//     CngxFilterChips group label
 //   - metrics: 32px height and 12px label inset on the density rungs
 //   - base: corner radius via corner-small (M3 chips are rounded
 //     squares, not pills)
@@ -62,6 +63,10 @@
     // M3 chip label uses label-large (14px). Falls back to the library's
     // default when the system token is absent (Material < 3 themes).
     --cngx-chip-font-size: var(--mat-sys-label-large-size, 0.875rem);
+    // CngxFilterChips group label - the same label-large role as the chips
+    // it labels.
+    --cngx-filter-chips-label-font-size: var(--mat-sys-label-large-size, 0.875rem);
+    --cngx-filter-chips-label-font-weight: var(--mat-sys-label-large-weight, 500);
   }
 }
 
@@ -116,9 +121,12 @@
     @include color($theme);
   }
   // Typography + radius are `inherits: false` per the chip component
-  // spec, so they must land on the chip element itself.
-  @include bridge.on(cngx-chip) {
+  // spec, so they must land on the chip element itself. The filter-chips
+  // label tokens are unregistered and inherit from the cngx-filter-chips host.
+  @include bridge.on(cngx-chip, cngx-filter-chips) {
     @include typography($theme);
+  }
+  @include bridge.on(cngx-chip) {
     @include base($theme);
   }
   @include metrics($theme);

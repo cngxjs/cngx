@@ -426,3 +426,15 @@ describe('select-family action-region frame', () => {
     expect(value).toBe('calc(0.625rem / 0.27)');
   });
 });
+
+// The data-mode and declarative group headers stay 1:1, so the Material
+// bridge's title-small size and weight reach both through the same tokens.
+describe('select-family optgroup header type', () => {
+  const HEADERS = ['shared/select-base.css', 'declarative/optgroup.component.css'];
+
+  it.each(HEADERS)('%s reads the optgroup size and weight tokens', (file) => {
+    const code = read(file);
+    expect(code).toContain('font-size: var(--cngx-select-optgroup-font-size, 0.75rem);');
+    expect(code).toContain('font-weight: var(--cngx-select-optgroup-font-weight, 600);');
+  });
+});

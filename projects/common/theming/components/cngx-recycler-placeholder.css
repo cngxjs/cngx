@@ -33,7 +33,8 @@
  * **Dark mode**
  *
  * The fill and shimmer are white-alpha in dark mode so they read on a dark
- * surface. Unlayered, direct selectors so they beat the layered defaults.
+ * surface. The dark values sit in `cngx.tokens`, so a theme bridge in
+ * `cngx.components` (the Material one) still wins in dark mode.
  *
  * @themes CngxRecyclerPlaceholder
  */
@@ -184,15 +185,18 @@
 }
 
 /* Dark mode: white-alpha fill + shimmer so the layer reads on a dark surface.
- * Unlayered, direct selectors so they beat the layered defaults. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-color-scheme='light']):not(.light) .cngx-recycler-placeholder {
+ * In cngx.tokens like the skeleton dark block: an unlayered rule would beat a
+ * theme bridge in cngx.components and undo it in dark mode. */
+@layer cngx.tokens {
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-color-scheme='light']):not(.light) .cngx-recycler-placeholder {
+      --cngx-recycler-placeholder-color: oklch(1 0 0 / 0.09);
+      --cngx-recycler-placeholder-shimmer-color: oklch(1 0 0 / 0.16);
+    }
+  }
+  [data-color-scheme='dark'] .cngx-recycler-placeholder,
+  .dark .cngx-recycler-placeholder {
     --cngx-recycler-placeholder-color: oklch(1 0 0 / 0.09);
     --cngx-recycler-placeholder-shimmer-color: oklch(1 0 0 / 0.16);
   }
-}
-[data-color-scheme='dark'] .cngx-recycler-placeholder,
-.dark .cngx-recycler-placeholder {
-  --cngx-recycler-placeholder-color: oklch(1 0 0 / 0.09);
-  --cngx-recycler-placeholder-shimmer-color: oklch(1 0 0 / 0.16);
 }

@@ -1,0 +1,24 @@
+@use '@angular/material' as mat;
+@use './bridge' as bridge;
+
+// Material bridge for CngxRecyclerPlaceholder. The ghost rows of a fast
+// fling take the same roles as a cngx skeleton bone under Material
+// (skeleton-theme), so a virtual list's gap and a skeleton read as one
+// loading surface. The imperative spacer rows of CngxRecyclerRow carry only
+// the class, hence both selectors.
+//
+//   @use '@cngx/themes/material/recycler-placeholder-theme' as recycler-placeholder;
+//   html { @include recycler-placeholder.theme($theme); }
+
+@mixin color($theme) {
+  @if mat.get-theme-version($theme) == 1 {
+    --cngx-recycler-placeholder-color: var(--mat-sys-surface-container);
+    --cngx-recycler-placeholder-shimmer-color: var(--mat-sys-surface-container-high);
+  }
+}
+
+@mixin theme($theme) {
+  @include bridge.on('[cngxRecyclerPlaceholder]', '.cngx-recycler-placeholder') {
+    @include color($theme);
+  }
+}

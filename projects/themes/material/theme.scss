@@ -49,6 +49,7 @@
 @use './delta-theme' as delta;
 @use './dialog-theme' as dialog;
 @use './divider-theme' as divider;
+@use './drawer-theme' as drawer;
 @use './empty-state-theme' as empty-state;
 @use './feedback-theme' as feedback;
 @use './field-theme' as field;
@@ -68,6 +69,7 @@
 @use './popover-panel-theme' as popover-panel;
 @use './popover-sheet-theme' as popover-sheet;
 @use './rating-theme' as rating;
+@use './recycler-placeholder-theme' as recycler-placeholder;
 @use './ripple-theme' as ripple;
 @use './segmented-progress-theme' as segmented-progress;
 @use './select-theme' as select;
@@ -121,6 +123,7 @@
   @include delta.theme($theme);
   @include dialog.theme($theme);
   @include divider.theme($theme);
+  @include drawer.theme($theme);
   @include empty-state.theme($theme);
   @include feedback.theme($theme);
   @include field.theme($theme);
@@ -138,6 +141,7 @@
   @include popover-panel.theme($theme);
   @include popover-sheet.theme($theme);
   @include rating.theme($theme);
+  @include recycler-placeholder.theme($theme);
   @include ripple.theme($theme);
   @include segmented-progress.theme($theme);
   @include select.theme($theme);

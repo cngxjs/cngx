@@ -766,6 +766,53 @@ test.describe('material-bridge rendered values: select family panel', () => {
   });
 });
 
+test.describe('material-bridge rendered values: select optgroup header', () => {
+  // mat-optgroup labels in title-small; the lab renders no mat-select, so the
+  // pin lives here. Three read sites: a data-mode header in a select panel, a
+  // declarative header in the shell, and a standalone <cngx-optgroup>. Each
+  // case loads only the stylesheet that styles it: optgroup.component.css is
+  // emulated-encapsulated in the app, but unscoped in this fixture, and would
+  // otherwise paint the data-mode header too.
+  const BASE_CSS = 'projects/forms/select/shared/select-base.css';
+  const OPTGROUP_CSS = 'projects/forms/select/declarative/optgroup.component.css';
+  const CASES = [
+    {
+      name: 'the data-mode header in a select panel',
+      css: BASE_CSS,
+      html: `<cngx-select class="cngx-select"><div class="cngx-select__panel">
+  <div id="header" class="cngx-select__group-header">Fruit</div></div></cngx-select>`,
+    },
+    {
+      name: 'the declarative header in the select shell',
+      css: OPTGROUP_CSS,
+      html: `<cngx-select-shell class="cngx-select-shell"><cngx-optgroup>
+  <div id="header" class="cngx-select__group-header">Veg</div></cngx-optgroup></cngx-select-shell>`,
+    },
+    {
+      name: 'the header of a standalone cngx-optgroup',
+      css: OPTGROUP_CSS,
+      html: `<div cngxListbox><cngx-optgroup>
+  <div id="header" class="cngx-select__group-header">Nuts</div></cngx-optgroup></div>`,
+    },
+  ] as const;
+
+  for (const { name, css, html } of CASES) {
+    test(`${name} paints the title-small size and weight`, async ({ page }) => {
+      await renderFixture(page, {
+        componentCss: [css],
+        bridgeCss: compileBridge('select-theme'),
+        html,
+      });
+      expect(await computedValue(page, '#header', 'font-size')).toBe(
+        matSysExtra('title-small-size'),
+      );
+      expect(await computedValue(page, '#header', 'font-weight')).toBe(
+        matSysExtra('title-small-weight'),
+      );
+    });
+  }
+});
+
 test.describe('material-bridge rendered values: system and density bridge vs the root axes', () => {
   // The bridges assign on the theme host, the same <html> the root axis
   // providers reflect data-density / data-contrast onto. The axis rules live
@@ -1005,7 +1052,10 @@ function resolvedColor(page: Page, expression: string): Promise<string> {
 const CORNER_FULL_STANDIN = '23px';
 
 test.describe('material-bridge rendered values: avatar', () => {
-  const AVATAR_CSS = ['projects/common/display/avatar/avatar.component.css'] as const;
+  const AVATAR_CSS = [
+    'projects/common/display/avatar/avatar.component.css',
+    'projects/common/display/avatar-group/avatar-group.css',
+  ] as const;
   const BRIDGE_CSS = compileBridge('avatar-theme');
 
   const AVATAR_HTML = `<style>:root { --mat-sys-corner-full: ${CORNER_FULL_STANDIN}; }</style>
@@ -1022,7 +1072,10 @@ test.describe('material-bridge rendered values: avatar', () => {
 </cngx-avatar>
 <cngx-avatar class="cngx-avatar cngx-avatar--md cngx-avatar--circle">
   <span id="dot-offline" class="cngx-avatar__status cngx-avatar__status--offline"></span>
-</cngx-avatar>`;
+</cngx-avatar>
+<cngx-avatar-group class="cngx-avatar-group">
+  <span id="group-pill" class="cngx-avatar-group__overflow">+3</span>
+</cngx-avatar-group>`;
 
   test.beforeEach(async ({ page }) => {
     await renderFixture(page, {
@@ -1070,6 +1123,14 @@ test.describe('material-bridge rendered values: avatar', () => {
       ),
     );
     expect(await computedValue(page, '#dot-online', 'border-top-color')).toBe(matSys('surface'));
+  });
+
+  test('the group overflow pill paints the avatar plate pair', async ({ page }) => {
+    // The pill is a child of cngx-avatar-group, outside every cngx-avatar host.
+    expect(await computedValue(page, '#group-pill', 'background-color')).toBe(
+      matSys('surface-container-high'),
+    );
+    expect(await computedValue(page, '#group-pill', 'color')).toBe(matSys('on-surface'));
   });
 });
 
@@ -1185,6 +1246,73 @@ test.describe('material-bridge rendered values: password-strength-meter', () => 
   ] as const) {
     test(`a ${level} score paints the ${role} role`, async ({ page }) => {
       expect(await computedValue(page, `#${level}-filled`, 'background-color')).toBe(matSys(role));
+    });
+  }
+});
+
+test.describe('material-bridge rendered values: filter-chips label', () => {
+  // The group label sits outside every cngx-chip; it takes the label-large
+  // role of the chips it names (component default 0.8125rem / 600).
+  test.beforeEach(async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: ['projects/common/data/filter-chips/filter-chips.component.css'],
+      bridgeCss: compileBridge('chip-theme'),
+      html: `
+<cngx-filter-chips class="cngx-filter-chips">
+  <span id="filter-label" class="cngx-filter-chips__label" aria-hidden="true">Status</span>
+</cngx-filter-chips>`,
+    });
+  });
+
+  test('the label paints the label-large size and weight', async ({ page }) => {
+    expect(await computedValue(page, '#filter-label', 'font-size')).toBe(
+      matSysExtra('label-large-size'),
+    );
+    expect(await computedValue(page, '#filter-label', 'font-weight')).toBe(
+      matSysExtra('label-large-weight'),
+    );
+  });
+});
+
+test.describe('material-bridge rendered values: drawer', () => {
+  // The lab renders no mat-sidenav next to a cngx drawer, so the M3 sidenav
+  // width (`_m3-sidenav.scss`, 360px) is pinned here; the skin default is 220px.
+  test.beforeEach(async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: ['projects/common/theming/components/cngx-drawer.css'],
+      bridgeCss: compileBridge('drawer-theme'),
+      html: `
+<div cngxDrawer class="cngx-drawer" style="inline-size: 800px; block-size: 400px">
+  <nav id="drawer-panel" class="cngx-drawer-panel cngx-drawer-panel--left"></nav>
+</div>`,
+    });
+  });
+
+  test('the left panel takes the M3 sidenav width', async ({ page }) => {
+    expect(await computedValue(page, '#drawer-panel', 'width')).toBe('360px');
+  });
+});
+
+test.describe('material-bridge rendered values: recycler placeholder', () => {
+  // Same roles as the skeleton bone. The dark wrapper proves the component's
+  // dark-mode values sit below the bridge in the cascade.
+  test.beforeEach(async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: ['projects/common/theming/components/cngx-recycler-placeholder.css'],
+      bridgeCss: compileBridge('recycler-placeholder-theme'),
+      html: `
+<div id="ghost-light" class="cngx-recycler-placeholder cngx-recycler-placeholder--shimmer" style="block-size: 96px"></div>
+<div data-color-scheme="dark">
+  <div id="ghost-dark" class="cngx-recycler-placeholder cngx-recycler-placeholder--shimmer" style="block-size: 96px"></div>
+</div>`,
+    });
+  });
+
+  for (const id of ['ghost-light', 'ghost-dark']) {
+    test(`#${id} paints the container band and the container-high shimmer`, async ({ page }) => {
+      const image = await computedValue(page, `#${id}`, 'background-image');
+      expect(image).toContain(matSys('surface-container'));
+      expect(image).toContain(matSys('surface-container-high'));
     });
   }
 });

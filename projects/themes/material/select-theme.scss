@@ -175,6 +175,16 @@ $-row-padding: 'calc(var(--cngx-space-sm, 8px) * 1.5) var(--cngx-space-md, 16px)
   --cngx-select-radius: 4px; // var(--mat-sys-corner-extra-small)
 }
 
+@mixin typography($theme) {
+  @if mat.get-theme-version($theme) == 1 {
+    // Group header - mat-optgroup's label uses title-small. The ink already
+    // follows on-surface-variant through --cngx-color-text-muted (system
+    // bridge); the uppercase and tracking stay cngx.
+    --cngx-select-optgroup-font-size: var(--mat-sys-title-small-size);
+    --cngx-select-optgroup-font-weight: var(--mat-sys-title-small-weight);
+  }
+}
+
 // Option padding - Material 3 menu/select options. Emitted on the option row,
 // not through `density`: see the row rule in `theme`.
 @mixin -option-padding($theme) {
@@ -287,6 +297,13 @@ $-trigger-invalid: ':is([aria-invalid="true"], :has(> [role="combobox"][aria-inv
   ) {
     @include color($theme);
     @include density($theme);
+    @include typography($theme);
+  }
+  // A standalone <cngx-optgroup> (inside [cngxListbox], no select host) takes
+  // the group header type on its own host; the tokens are unregistered and
+  // inherit to the header.
+  @include bridge.on(cngx-optgroup) {
+    @include typography($theme);
   }
 
   // `--cngx-select-option-padding` is registered `inherits: false` and SET on

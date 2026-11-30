@@ -561,12 +561,6 @@ const ALLOWLIST = [
   {
     rule: 'A',
     token: '--cngx-color-muted',
-    file: 'projects/common/display/avatar-group/avatar-group.css',
-    reason: 'out of feature area, follow-up (button family roadmap, outside-roadmap list)',
-  },
-  {
-    rule: 'A',
-    token: '--cngx-color-muted',
     file: 'projects/ui/command-palette/palette/command-palette.component.css',
     reason: 'out of feature area, follow-up (button family roadmap, outside-roadmap list)',
   },

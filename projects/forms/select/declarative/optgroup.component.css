@@ -18,7 +18,9 @@
  * `--cngx-select-optgroup-padding` (SET identically here and on
  * `.cngx-select__group-header` in `select-base.css`) so declarative and
  * data-mode groups stay visually locked and both compact under a global
- * `[data-density]`. Font-size / weight / tracking stay pinned to the base.
+ * `[data-density]`. Font size (`--cngx-select-optgroup-font-size`) and
+ * weight (`--cngx-select-optgroup-font-weight`) are read identically by both
+ * headers; tracking stays pinned to the base.
  */
 
 /* Layered like select-base.css, so a consumer rule in a later layer and the
@@ -40,7 +42,14 @@
     --cngx-select-optgroup-padding: var(--cngx-space-xs) var(--cngx-space-sm);
     padding: var(--cngx-select-optgroup-padding, 0.25rem 0.5rem);
     font-size: var(--cngx-select-optgroup-font-size, 0.75rem);
-    font-weight: 600;
+    /**
+     * Font weight of the group header label. The Material bridge sets it to
+     * the title-small weight of `mat-optgroup`; read identically by
+     * `.cngx-select__group-header` in `select-base.css`.
+     * @cssprop {<number>} [--cngx-select-optgroup-font-weight=600]
+     * @group Typography
+     */
+    font-weight: var(--cngx-select-optgroup-font-weight, 600);
     color: var(--cngx-color-text-muted, oklch(0.5 0.01 250));
     text-transform: uppercase;
     letter-spacing: 0.04em;
