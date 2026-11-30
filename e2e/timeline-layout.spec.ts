@@ -73,6 +73,17 @@ async function stampOnTimeline(page: Page, attrs: Record<string, string>): Promi
     }, attrs);
 }
 
+/**
+ * Switches the modes story to activity and waits for the host attribute.
+ * The click only sets a story signal; the app is zoneless, so
+ * `[attr.data-mode]` is written by a change-detection pass in a separate
+ * task, and a read before it still sees the narrative raster.
+ */
+async function selectActivityMode(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'activity', exact: true }).click();
+  await expect(page.locator('cngx-timeline').first()).toHaveAttribute('data-mode', 'activity');
+}
+
 test.describe('timeline layout - v1 rasters are untouched', () => {
   test('a narrative row keeps its two-track raster', async ({ page }) => {
     await page.goto(NARRATIVE);
@@ -84,7 +95,7 @@ test.describe('timeline layout - v1 rasters are untouched', () => {
 
   test('an activity row keeps its three-track raster', async ({ page }) => {
     await page.goto(MODES);
-    await page.getByRole('button', { name: 'activity', exact: true }).click();
+    await selectActivityMode(page);
     const { columns, areas } = await raster(page);
 
     expect(trackCount(columns)).toBe(3);
@@ -190,7 +201,7 @@ test.describe('timeline layout - locked cascade ties', () => {
   // stylesheet source order.
   test('activity x row-side=end resolves to the mirrored activity raster', async ({ page }) => {
     await page.goto(MODES);
-    await page.getByRole('button', { name: 'activity', exact: true }).click();
+    await selectActivityMode(page);
     await stampOnTimeline(page, { 'data-row-side': 'end' });
     const { columns, areas } = await raster(page);
 
@@ -202,7 +213,7 @@ test.describe('timeline layout - locked cascade ties', () => {
   // The exclusion is in the selector, not in source order - this pins it.
   test('activity x alternate resolves to the plain start raster', async ({ page }) => {
     await page.goto(MODES);
-    await page.getByRole('button', { name: 'activity', exact: true }).click();
+    await selectActivityMode(page);
     await stampOnTimeline(page, { 'data-placement': 'alternate' });
     const { areas } = await raster(page);
 
@@ -446,7 +457,7 @@ test.describe('timeline layout - the horizontal axis, driven standalone', () => 
     page,
   }) => {
     await page.goto(MODES);
-    await page.getByRole('button', { name: 'activity', exact: true }).click();
+    await selectActivityMode(page);
     await stampOnTimeline(page, { 'data-orientation': 'horizontal' });
     const { areas } = await raster(page);
 
