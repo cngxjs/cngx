@@ -928,6 +928,76 @@ describe('CngxInputMask', () => {
       fixture.nativeElement.remove();
     });
 
+    it('keeps the caret after the entered digits when a regroup follows focus without an edit', () => {
+      const { input, directive, fixture } = setup({ mask: 'phone:DE' });
+      document.body.appendChild(fixture.nativeElement);
+      directive.setValue('4915');
+      flush(fixture);
+      input.focus();
+      const firstEmpty = input.value.indexOf('_');
+      input.setSelectionRange(firstEmpty, firstEmpty);
+
+      fixture.componentInstance.forceAlternate.set(1);
+      flush(fixture);
+
+      expect(directive.currentPattern()).toBe('+00 000 00000000');
+      expect(input.selectionStart).toBe(input.value.indexOf('_'));
+      fixture.nativeElement.remove();
+    });
+
+    it('keeps a caret the user moved when a regroup rewrites the field', () => {
+      const { input, directive, fixture } = setup({ mask: 'phone:DE' });
+      document.body.appendChild(fixture.nativeElement);
+      input.focus();
+      typeSequence(input, '49151', directive, fixture);
+      expect(input.value.startsWith('+49 15 1')).toBe(true);
+      // Before the last digit: offset 7 in the landline grouping.
+      input.setSelectionRange(7, 7);
+
+      fixture.componentInstance.forceAlternate.set(1);
+      flush(fixture);
+
+      // Same digit, offset 6 in the mobile grouping.
+      expect(input.value.startsWith('+49 151 ')).toBe(true);
+      expect(input.selectionStart).toBe(6);
+      fixture.nativeElement.remove();
+    });
+
+    it('keeps the caret on its digit when the prefix changes length while focused', () => {
+      const { input, directive, fixture } = setup({ mask: 'phone:DE', prefix: 'Tel ' });
+      document.body.appendChild(fixture.nativeElement);
+      directive.setValue('4915');
+      flush(fixture);
+      input.focus();
+      const firstEmpty = input.value.indexOf('_');
+      input.setSelectionRange(firstEmpty, firstEmpty);
+
+      fixture.componentInstance.prefix.set('T: ');
+      flush(fixture);
+
+      expect(input.value.startsWith('T: +49 15 ')).toBe(true);
+      expect(input.selectionStart).toBe(input.value.indexOf('_'));
+      fixture.nativeElement.remove();
+    });
+
+    it('places the focus caret on the regrouped mask when a regroup lands before the focus frame', async () => {
+      const { input, directive, fixture } = setup({ mask: 'phone:DE' });
+      document.body.appendChild(fixture.nativeElement);
+      directive.setValue('4915');
+      flush(fixture);
+      input.focus();
+      // The handler must run even when the test page is not the focused window.
+      input.dispatchEvent(new FocusEvent('focus'));
+
+      fixture.componentInstance.forceAlternate.set(1);
+      flush(fixture);
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      expect(directive.currentPattern()).toBe('+00 000 00000000');
+      expect(input.selectionStart).toBe(input.value.indexOf('_'));
+      fixture.nativeElement.remove();
+    });
+
     it('restores length-based selection when reset to null', () => {
       const { directive, fixture } = setup({ mask: 'phone:DE' });
       directive.setValue('491234567890'); // 12 digits -> length-based landline

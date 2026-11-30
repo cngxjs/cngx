@@ -554,11 +554,12 @@ export class CngxInputMask {
 
   private prevMask: string | undefined;
 
-  // Logical caret as a raw-value index (grouping-independent). The edit
-  // handlers keep it in step; the mirror effect restores from it after a
-  // reactive regroup so the cursor tracks the same digit across an alternate
-  // change instead of snapping to the end.
-  private caretRawIndex = 0;
+  // Tokens and prefix length of what el.value currently shows: recorded by
+  // syncDom with every el.value write, and by the mirror effect when the DOM
+  // is already current. The effect maps the live caret through them, so the
+  // cursor stays on the same digit across a regroup.
+  private renderedTokens: MaskToken[] = [];
+  private renderedPrefixLen = 0;
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -626,18 +627,23 @@ export class CngxInputMask {
       const masked = this.maskedValue();
       const el = this.el.nativeElement;
       if (el.value === masked) {
+        this.renderedTokens = this.tokens();
+        this.renderedPrefixLen = this.prefix().length;
         return;
       }
-      // Restore the caret only when the user is mid-edit (the field is focused
-      // and the edit handlers already set the eager el.value, so this run is a
-      // reactive regroup, not the typing write). Assigning el.value drops the
-      // caret to the end; map the logical raw index through the new tokens to
-      // keep the cursor on the same digit after the alternate change.
+      // Restore the caret only for the focused field (the edit handlers write
+      // el.value eagerly, so this run is a reactive regroup, not the typing
+      // write). Assigning el.value drops the caret to the end; read the live
+      // caret as a raw index through the rendered tokens first, then map it
+      // through the new ones to keep the cursor on the same digit.
       const restoreCaret = el.ownerDocument.activeElement === el;
-      el.value = masked;
+      const rawIndex = this.rawIndexFromCursor(
+        Math.max(0, (el.selectionStart ?? 0) - this.renderedPrefixLen),
+        this.renderedTokens,
+      );
+      this.syncDom(el);
       if (restoreCaret) {
-        const pos =
-          this.cursorFromRawIndex(this.caretRawIndex, this.tokens()) + this.prefix().length;
+        const pos = this.cursorFromRawIndex(rawIndex, this.tokens()) + this.prefix().length;
         el.setSelectionRange(pos, pos);
       }
       el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -795,7 +801,7 @@ export class CngxInputMask {
     // restore the last masked render, then run the committed text through the
     // regular insert path (token filtering, transforms, pattern switching).
     const hadInterim = el.value !== this.maskedValue();
-    el.value = this.maskedValue();
+    this.syncDom(el);
     const caret = Math.min(this.compositionSelStart, tokens.length) + prefixLen;
     el.setSelectionRange(caret, caret);
 
@@ -891,15 +897,18 @@ export class CngxInputMask {
       return;
     }
     const el = this.el.nativeElement;
-    const tokens = this.tokens();
-    const masked = this.maskedValueCore();
-    const prefixLen = this.prefix().length;
-    const emptyPos = firstEmptySlot(tokens, masked, this.resolvedPlaceholder());
     if (this.focusRafHandle !== null) {
       cancelAnimationFrame(this.focusRafHandle);
     }
     this.focusRafHandle = requestAnimationFrame(() => {
       this.focusRafHandle = null;
+      // Read inside the frame: a regroup may land between focus and here.
+      const prefixLen = this.prefix().length;
+      const emptyPos = firstEmptySlot(
+        this.tokens(),
+        this.maskedValueCore(),
+        this.resolvedPlaceholder(),
+      );
       el.setSelectionRange(emptyPos + prefixLen, emptyPos + prefixLen);
     });
   }
@@ -998,12 +1007,9 @@ export class CngxInputMask {
 
     this.updateRaw(truncated);
 
-    // Sync DOM eagerly so the maskedValue effect is a no-op.
-    const newMasked = this.maskedValue();
-    el.value = newMasked;
+    this.syncDom(el);
 
     const newCursorRawIdx = rawBefore + filtered.length;
-    this.caretRawIndex = newCursorRawIdx;
     const newTokens = this.tokens();
     const cursorPos = this.cursorFromRawIndex(newCursorRawIdx, newTokens);
     el.setSelectionRange(cursorPos + prefixLen, cursorPos + prefixLen);
@@ -1017,7 +1023,6 @@ export class CngxInputMask {
       this.deleteRange(selStart, selEnd, tokens);
       this.syncDom(el);
       const cursorPos = this.adjustCursorAfterDelete(selStart, tokens);
-      this.caretRawIndex = this.rawIndexFromCursor(cursorPos, tokens);
       el.setSelectionRange(cursorPos + prefixLen, cursorPos + prefixLen);
       return;
     }
@@ -1040,7 +1045,6 @@ export class CngxInputMask {
     this.syncDom(el);
 
     const cursorPos = this.adjustCursorAfterDelete(target, tokens);
-    this.caretRawIndex = this.rawIndexFromCursor(cursorPos, tokens);
     el.setSelectionRange(cursorPos + prefixLen, cursorPos + prefixLen);
   }
 
@@ -1052,7 +1056,6 @@ export class CngxInputMask {
       this.deleteRange(selStart, selEnd, tokens);
       this.syncDom(el);
       const cursorPos = this.adjustCursorAfterDelete(selStart, tokens);
-      this.caretRawIndex = this.rawIndexFromCursor(cursorPos, tokens);
       el.setSelectionRange(cursorPos + prefixLen, cursorPos + prefixLen);
       return;
     }
@@ -1070,7 +1073,6 @@ export class CngxInputMask {
     this.updateRaw(raw.slice(0, rawIdx) + raw.slice(rawIdx + 1));
     this.syncDom(el);
 
-    this.caretRawIndex = this.rawIndexFromCursor(selStart, tokens);
     el.setSelectionRange(selStart + prefixLen, selStart + prefixLen);
   }
 
@@ -1111,10 +1113,11 @@ export class CngxInputMask {
     return tokens.length;
   }
 
-  /** Sync DOM eagerly so the maskedValue effect is a no-op. */
+  /** The single el.value writer; edit handlers call it eagerly so the maskedValue effect is a no-op. */
   private syncDom(el: HTMLInputElement): void {
-    const newMasked = this.maskedValue();
-    el.value = newMasked;
+    el.value = this.maskedValue();
+    this.renderedTokens = this.tokens();
+    this.renderedPrefixLen = this.prefix().length;
   }
 
   private updateRaw(newRaw: string): void {
