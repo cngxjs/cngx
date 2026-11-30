@@ -296,7 +296,6 @@ test.describe('select family at the default threshold, desktop', () => {
 
 test.describe('select family at the default threshold, phone', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
-  test.skip(({ browserName }) => browserName === 'firefox', 'Firefox has no isMobile emulation');
 
   for (const host of PANEL_HOSTS) {
     test.describe(host.tag, () => {

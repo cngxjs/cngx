@@ -283,7 +283,6 @@ test.describe('CngxTreeSelect demo', () => {
 
 test.describe('CngxTreeSelect on a phone (touch floor)', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
-  test.skip(({ browserName }) => browserName === 'firefox', 'Firefox has no isMobile emulation');
 
   async function openSheet(page: Page): Promise<Locator> {
     await page.goto(R.cascade);

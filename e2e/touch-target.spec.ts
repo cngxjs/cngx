@@ -270,19 +270,17 @@ async function open(
 async function constrainedSize(page: Page, selector: string, axis: 'block' | 'inline') {
   const target = page.locator(selector).first();
   await expect(target).toBeVisible();
-  const box = await target.boundingBox();
-  expect(box, `no bounding box for ${selector}`).not.toBeNull();
-  return axis === 'block' ? box!.height : box!.width;
+  const box = await target.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { width: r.width, height: r.height };
+  });
+  return axis === 'block' ? box.height : box.width;
 }
 
 for (const atom of ATOMS) {
   test(`touch-target: ${atom.name} clamps to the ${FLOOR}px floor under a coarse pointer`, async ({
     browser,
-    browserName,
   }) => {
-    // Playwright cannot open an `isMobile` (coarse-pointer) context in Firefox,
-    // so the coarse half runs on Chromium + WebKit; the fine half covers Firefox.
-    test.skip(browserName === 'firefox', 'isMobile context is unsupported in Firefox');
     const { page, close } = await open(browser, atom.route, 'coarse', atom.coarse, atom.opener);
     try {
       const size = await constrainedSize(page, atom.selector, atom.axis);
