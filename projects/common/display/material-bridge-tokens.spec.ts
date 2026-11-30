@@ -170,6 +170,14 @@ $theme: mat.define-theme((
     expect(css).toContain('--cngx-chip-color: var(--mat-sys-on-surface-variant)');
   });
 
+  it('lays the on-surface-variant 8% hover layer and keeps the rest ink (M3)', () => {
+    const css = compileChipBridge();
+    expect(css).toContain(
+      '--cngx-chip-hover-bg: color-mix(in srgb, var(--mat-sys-on-surface-variant) 8%, transparent)',
+    );
+    expect(css).toContain('--cngx-chip-hover-color: var(--mat-sys-on-surface-variant)');
+  });
+
   it('derives the metrics from the density rungs, not px maps (M3)', () => {
     const css = compileChipBridge();
     expect(css).toContain('--cngx-chip-padding-block: calc(var(--cngx-space-xs, 4px) * 1.5 - 1px)');

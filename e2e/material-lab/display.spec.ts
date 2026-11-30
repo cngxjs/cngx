@@ -14,6 +14,16 @@ import { computedValue } from '../support/material-bridge-page';
 const mat = (pair: string, part = ''): string => `[data-pair=${pair}] .probe-mat ${part}`.trim();
 const cngx = (pair: string, part = ''): string => `[data-pair=${pair}] .probe-cngx ${part}`.trim();
 
+// [r, g, b, alpha] on the 0-255 scale for rgb()/rgba() and color(srgb ...).
+function rgba(value: string): number[] {
+  const srgb = value.match(/^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/);
+  if (srgb) {
+    return [...srgb.slice(1, 4).map((c) => Math.round(Number(c) * 255)), Number(srgb[4] ?? 1)];
+  }
+  const [r, g, b, a] = (value.match(/[\d.]+/g) ?? []).map(Number);
+  return [r, g, b, a ?? 1];
+}
+
 async function expectSame(
   page: Page,
   matSelector: string,
@@ -304,6 +314,23 @@ for (const scheme of ['light', 'dark'] as const) {
         await computedValue(page, cngx('chip-option'), 'border-top-width'),
         await computedValue(page, cngx('chip-option'), 'border-top-color'),
       ]).toEqual(outline);
+    });
+
+    test('selectable chip: hover lays the mat-chip-option state layer and keeps the label ink', async ({
+      page,
+    }) => {
+      // mat-chip-option paints its state layer on a focus overlay (colour plus
+      // opacity), cngx in the chip background (colour with alpha).
+      await page.hover(mat('chip-option'));
+      const overlay = mat('chip-option', '.mat-mdc-chip-focus-overlay');
+      await expect.poll(() => computedValue(page, overlay, 'opacity')).toBe('0.08');
+      const layer = rgba(await computedValue(page, overlay, 'background-color'));
+      const matLabel = await computedValue(page, mat('chip-option', '.mdc-evolution-chip__text-label'), 'color');
+      await page.hover(cngx('chip-option'));
+      await expect
+        .poll(async () => rgba(await computedValue(page, cngx('chip-option'), 'background-color')))
+        .toEqual([...layer.slice(0, 3), 0.08]);
+      expect(await computedValue(page, cngx('chip-option', '.cngx-chip__label'), 'color')).toBe(matLabel);
     });
 
     test('ripple: the wave paints the on-surface colour of matRipple, round', async ({ page }) => {

@@ -21,9 +21,10 @@
     --cngx-chip-color: var(--mat-sys-on-surface-variant);
     --cngx-chip-border: 1px solid var(--mat-sys-outline);
 
-    // Hover - adds the M3 hover state-layer (8% on-surface).
-    --cngx-chip-hover-bg: color-mix(in srgb, var(--mat-sys-on-surface) 16%, transparent);
-    --cngx-chip-hover-color: var(--mat-sys-on-surface);
+    // Hover - the M3 hover state layer, on-surface-variant at 8%, like the
+    // focus overlay of <mat-chip-option>; the label keeps its rest ink.
+    --cngx-chip-hover-bg: color-mix(in srgb, var(--mat-sys-on-surface-variant) 8%, transparent);
+    --cngx-chip-hover-color: var(--mat-sys-on-surface-variant);
 
     // Focus ring uses primary so it stays visible on any chip surface.
     --cngx-chip-focus-outline: 2px solid var(--mat-sys-primary);
