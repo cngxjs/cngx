@@ -163,6 +163,79 @@ test.describe('material-bridge rendered values: checkbox box corner', () => {
   });
 });
 
+test.describe('material-bridge rendered values: disabled selection indicators', () => {
+  // The bridge assigns on the hosts; the indicator disabled recipe re-points
+  // the colour tokens on the indicator element, and the box, ring and dot
+  // must inherit it. system-tokens.css resolves --cngx-color-text on the
+  // indicators and on the probe alike.
+  const INDICATOR_CSS = [
+    'projects/core/theming/system-tokens.css',
+    'projects/common/display/checkbox-indicator/checkbox-indicator.component.css',
+    'projects/common/display/radio-indicator/radio-indicator.component.css',
+  ] as const;
+  const RADIO_SVG = `
+<svg class="cngx-radio-indicator__svg" viewBox="0 0 24 24">
+  <circle class="cngx-radio-indicator__circle" cx="12" cy="12" r="11.25" />
+  <circle class="cngx-radio-indicator__dot" cx="12" cy="12" r="12" />
+</svg>`;
+  const INDICATOR_HTML = `
+<cngx-checkbox class="cngx-checkbox cngx-checkbox--disabled">
+  <cngx-checkbox-indicator id="cb-wrapped" class="cngx-checkbox-indicator cngx-checkbox-indicator--checkbox cngx-checkbox-indicator--checked cngx-checkbox-indicator--disabled">
+    <span class="cngx-checkbox-indicator__box"><span class="cngx-checkbox-indicator__check"></span></span>
+  </cngx-checkbox-indicator>
+</cngx-checkbox>
+<cngx-checkbox-indicator id="cb-standalone" class="cngx-checkbox-indicator cngx-checkbox-indicator--checkbox cngx-checkbox-indicator--checked cngx-checkbox-indicator--disabled">
+  <span class="cngx-checkbox-indicator__box"><span class="cngx-checkbox-indicator__check"></span></span>
+</cngx-checkbox-indicator>
+<cngx-checkbox-indicator id="cb-enabled" class="cngx-checkbox-indicator cngx-checkbox-indicator--checkbox cngx-checkbox-indicator--checked">
+  <span class="cngx-checkbox-indicator__box"><span class="cngx-checkbox-indicator__check"></span></span>
+</cngx-checkbox-indicator>
+<cngx-radio-indicator id="rb-disabled" class="cngx-radio-indicator cngx-radio-indicator--checked cngx-radio-indicator--disabled">${RADIO_SVG}</cngx-radio-indicator>
+<cngx-radio-indicator id="rb-enabled" class="cngx-radio-indicator cngx-radio-indicator--checked">${RADIO_SVG}</cngx-radio-indicator>
+<span id="probe-disabled" style="color: color-mix(in oklab, var(--cngx-color-text) 38%, transparent)"></span>`;
+
+  test.beforeEach(async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: INDICATOR_CSS,
+      bridgeCss: compileBridge('interactive-controls-theme'),
+      html: INDICATOR_HTML,
+    });
+  });
+
+  test('the disabled checked box paints the disabled colour, wrapped and standalone', async ({
+    page,
+  }) => {
+    const disabled = await computedValue(page, '#probe-disabled', 'color');
+    for (const id of ['#cb-wrapped', '#cb-standalone']) {
+      const box = `${id} .cngx-checkbox-indicator__box`;
+      expect(await computedValue(page, box, 'background-color'), id).toBe(disabled);
+      expect(await computedValue(page, box, 'background-color'), id).not.toBe(matSys('primary'));
+    }
+  });
+
+  test('the disabled checked radio ring and dot paint the disabled colour', async ({ page }) => {
+    const disabled = await computedValue(page, '#probe-disabled', 'color');
+    expect(await computedValue(page, '#rb-disabled .cngx-radio-indicator__circle', 'stroke')).toBe(
+      disabled,
+    );
+    expect(await computedValue(page, '#rb-disabled .cngx-radio-indicator__dot', 'fill')).toBe(
+      disabled,
+    );
+    expect(
+      await computedValue(page, '#rb-disabled .cngx-radio-indicator__dot', 'fill'),
+    ).not.toBe(matSys('primary'));
+  });
+
+  test('the enabled twins keep the primary role', async ({ page }) => {
+    expect(
+      await computedValue(page, '#cb-enabled .cngx-checkbox-indicator__box', 'background-color'),
+    ).toBe(matSys('primary'));
+    expect(await computedValue(page, '#rb-enabled .cngx-radio-indicator__dot', 'fill')).toBe(
+      matSys('primary'),
+    );
+  });
+});
+
 test.describe('material-bridge rendered values: button-toggle', () => {
   const BUTTON_TOGGLE_CSS = [
     'projects/common/theming/components/cngx-button-toggle.css',

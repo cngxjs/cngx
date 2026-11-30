@@ -77,8 +77,19 @@ $theme: mat.define-theme((
     const css = compileThemeEntry(entry);
     const checkedBlock = css.match(/:where\(\.cngx-toggle--checked[^{]*\{[^}]*\}/)?.[0];
     expect(checkedBlock).toContain('--cngx-toggle-thumb-bg: var(--mat-sys-on-primary)');
-    // the resting broadcast keeps the outline thumb
+    // the resting block keeps the outline thumb
     expect(css).toContain('--cngx-toggle-thumb-bg: var(--mat-sys-outline)');
+  });
+
+  // Every emitted token inherits, so the host arm reaches the indicator
+  // internals; a `host *` arm would shadow the indicator's disabled recipe on
+  // the box, ring and dot.
+  it('emits on the hosts only, no descendant arm (M3)', () => {
+    const css = bridgeCss('interactive-controls-theme');
+    expect(css).toContain(':where(cngx-checkbox,');
+    expect(css).not.toMatch(
+      /(cngx-(checkbox|radio|toggle)[\w-]*|\.cngx-(checkbox|radio)-indicator|\.cngx-toggle--checked) \*/,
+    );
   });
 
   it('maps the check skin mark onto on-primary (M3)', () => {

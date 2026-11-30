@@ -6,6 +6,11 @@ import { computedValue } from '@cngx/testing/geometry';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cdp } from 'vitest/browser';
 
+import { CngxCheckbox, CngxRadio, CngxRadioGroup } from '@cngx/common/interactive';
+
+import { CngxCheckboxIndicator } from './checkbox-indicator/checkbox-indicator.component';
+import { CngxRadioIndicator } from './radio-indicator/radio-indicator.component';
+
 // Runs in a real Chromium (the `test-geometry` target). A disabled checkbox or
 // radio indicator fades by colour, never opacity: stroke, glyph and checked
 // fill take the 38% text recipe of a disabled field, and under forced colors
@@ -199,5 +204,87 @@ describe.each(SCHEMES)('disabled indicators, %s', (scheme) => {
     expect(computedValue(one(root, '.plain-radio .cngx-radio-indicator__dot'), 'fill')).toBe(
       computedValue(one(root, '.probe-canvastext'), 'color'),
     );
+  });
+});
+
+// The Material bridge assigns the selection-control tokens on the hosts. The
+// indicator's disabled recipe re-points them on the indicator element, and the
+// box, ring and dot must inherit that - a bridge assignment on the inner
+// elements would shadow it. The enabled twins prove the bridge is live.
+@Component({
+  selector: 'cngx-indicator-disabled-bridge-host',
+  standalone: true,
+  imports: [CngxCheckbox, CngxRadioGroup, CngxRadio, CngxCheckboxIndicator, CngxRadioIndicator],
+  styleUrls: [
+    '../../core/theming/layers.css',
+    '../../core/theming/system-tokens.css',
+    './indicator-disabled-colour.spec-host.scss',
+  ],
+  encapsulation: ViewEncapsulation.None,
+  template: `
+    <div class="cngx-material-bridge">
+      <cngx-checkbox class="cb-disabled" [value]="true" [disabled]="true">Disabled</cngx-checkbox>
+      <cngx-checkbox class="cb-enabled" [value]="true">Enabled</cngx-checkbox>
+      <cngx-radio-group class="rg-disabled" [value]="'a'" [disabled]="true">
+        <cngx-radio value="a">Disabled</cngx-radio>
+      </cngx-radio-group>
+      <cngx-radio-group class="rg-enabled" [value]="'a'">
+        <cngx-radio value="a">Enabled</cngx-radio>
+      </cngx-radio-group>
+      <cngx-checkbox-indicator class="cbi-standalone" [checked]="true" [disabled]="true" />
+      <cngx-radio-indicator class="rbi-standalone" [checked]="true" [disabled]="true" />
+      <span
+        class="probe-disabled"
+        style="color: color-mix(in oklab, var(--cngx-color-text) 38%, transparent)"
+      ></span>
+      <span class="probe-surface" style="color: var(--cngx-color-surface)"></span>
+      <span class="probe-primary" style="color: var(--mat-sys-primary)"></span>
+    </div>
+  `,
+})
+class BridgedIndicatorHost {}
+
+function mountBridged(): HTMLElement {
+  const fixture = TestBed.createComponent(BridgedIndicatorHost);
+  mountedRoot = fixture.nativeElement as HTMLElement;
+  document.body.appendChild(mountedRoot);
+  fixture.detectChanges();
+  return mountedRoot;
+}
+
+describe('disabled indicators under the Material bridge', () => {
+  const probe = (root: HTMLElement, name: string): string =>
+    computedValue(one(root, `.probe-${name}`), 'color');
+
+  it('paints the disabled checked box with the disabled colour, wrapper and standalone', () => {
+    const root = mountBridged();
+    const disabled = probe(root, 'disabled');
+    const primary = probe(root, 'primary');
+    for (const host of ['.cb-disabled', '.cbi-standalone']) {
+      const box = one(root, `${host} .cngx-checkbox-indicator__box`);
+      expect(computedValue(box, 'background-color'), host).toBe(disabled);
+      expect(computedValue(box, 'border-top-color'), host).toBe(disabled);
+      expect(computedValue(box, 'background-color'), host).not.toBe(primary);
+      expect(computedValue(one(root, `${host} .cngx-checkbox-indicator__check`), 'color'), host).toBe(
+        probe(root, 'surface'),
+      );
+    }
+  });
+
+  it('paints the disabled checked radio ring and dot with the disabled colour', () => {
+    const root = mountBridged();
+    const disabled = probe(root, 'disabled');
+    for (const host of ['.rg-disabled', '.rbi-standalone']) {
+      expect(computedValue(one(root, `${host} .cngx-radio-indicator__circle`), 'stroke'), host).toBe(disabled);
+      expect(computedValue(one(root, `${host} .cngx-radio-indicator__dot`), 'fill'), host).toBe(disabled);
+    }
+  });
+
+  it('keeps the primary role on the enabled twins', () => {
+    const root = mountBridged();
+    const primary = probe(root, 'primary');
+    expect(computedValue(one(root, '.cb-enabled .cngx-checkbox-indicator__box'), 'background-color')).toBe(primary);
+    expect(computedValue(one(root, '.rg-enabled .cngx-radio-indicator__circle'), 'stroke')).toBe(primary);
+    expect(computedValue(one(root, '.rg-enabled .cngx-radio-indicator__dot'), 'fill')).toBe(primary);
   });
 });
