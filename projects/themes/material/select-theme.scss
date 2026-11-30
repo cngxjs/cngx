@@ -175,8 +175,6 @@ $-row-padding: 'calc(var(--cngx-space-sm, 8px) * 1.5) var(--cngx-space-md, 16px)
   --cngx-select-radius: 4px; // var(--mat-sys-corner-extra-small)
 }
 
-// Option padding - Material 3 menu/select options. Emitted on the option row,
-// not through `density`: see the row rule in `theme`.
 @mixin typography($theme) {
   @if mat.get-theme-version($theme) == 1 {
     // Group header - mat-optgroup's label uses title-small. The ink already
@@ -187,6 +185,8 @@ $-row-padding: 'calc(var(--cngx-space-sm, 8px) * 1.5) var(--cngx-space-md, 16px)
   }
 }
 
+// Option padding - Material 3 menu/select options. Emitted on the option row,
+// not through `density`: see the row rule in `theme`.
 @mixin -option-padding($theme) {
   --cngx-select-option-padding: #{$-row-padding};
 }
