@@ -4,9 +4,9 @@
 
 // Material bridge for CngxSlider / CngxRangeSlider (and the headless
 // [cngxSliderTrack] / [cngxRangeSliderTrack] directives). Maps the slider's
-// color AND geometry tokens onto Material so a cngx slider reads like
-// <mat-slider>: M3 solid primary handle, outline-variant track, density-driven
-// handle size.
+// color, geometry AND typography tokens onto Material so a cngx slider reads
+// like <mat-slider>: M3 solid primary handle, outline-variant track,
+// density-driven handle size, label-medium value labels.
 //
 //   @use '@cngx/themes/material/slider-theme' as slider;
 //   html { @include slider.theme($theme); }
@@ -37,6 +37,29 @@
   --cngx-slider-track-size: 4px;
 }
 
+// mat-slider sets its value indicator in label-medium. The size rides the
+// value token the slider sheets read; family, weight, line box and tracking
+// have no token, so `theme` sets them on the label elements.
+@mixin typography($theme) {
+  @if mat.get-theme-version($theme) == 1 {
+    --cngx-slider-value-font-size: var(--mat-sys-label-medium-size, 0.75rem);
+  }
+}
+
+@mixin -value-type($theme) {
+  @if mat.get-theme-version($theme) == 1 {
+    @include bridge.on(
+      'cngx-slider :is(.cngx-slider__value, .cngx-slider__bubble)',
+      'cngx-range-slider .cngx-slider__value--range'
+    ) {
+      font-family: var(--mat-sys-label-medium-font);
+      font-weight: var(--mat-sys-label-medium-weight);
+      line-height: var(--mat-sys-label-medium-line-height);
+      letter-spacing: var(--mat-sys-label-medium-tracking);
+    }
+  }
+}
+
 @mixin theme($theme) {
   @include bridge.on(
     cngx-slider,
@@ -46,5 +69,7 @@
   ) {
     @include color($theme);
     @include density($theme);
+    @include typography($theme);
   }
+  @include -value-type($theme);
 }

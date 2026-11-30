@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+import { compileThemeEntry } from '@cngx/testing/sass';
+
 // Source-text guard for the field-skin rule set. The nine variants share ONE
 // rule set in `select-base.css` (already in every variant's `styleUrls`),
 // keyed on the `.cngx-field-trigger` class every template carries, so the
@@ -436,5 +438,50 @@ describe('select-family optgroup header type', () => {
     const code = read(file);
     expect(code).toContain('font-size: var(--cngx-select-optgroup-font-size, 0.75rem);');
     expect(code).toContain('font-weight: var(--cngx-select-optgroup-font-weight, 600);');
+  });
+});
+
+// The commit-error hint is the subscript line under a closed trigger; the
+// Material bridge sets it in body-small like the mat-error line of a field.
+describe('select-family commit-error hint type', () => {
+  it('reads the hint size token over the small font rung', () => {
+    expect(read('shared/select-base.css')).toContain(
+      'font-size: var(--cngx-select-commit-error-hint-font-size, var(--cngx-font-size-sm, 0.875rem));',
+    );
+  });
+
+  it('maps the hint size onto body-small under the Material bridge', () => {
+    const bridge = readFileSync(fromHere('../../../themes/material/select-theme.scss'), 'utf8');
+    const value = /--cngx-select-commit-error-hint-font-size:\s*([^;]+);/.exec(bridge)?.[1].trim();
+    expect(value).toBe('var(--mat-sys-body-small-size, 0.75rem)');
+  });
+
+  const M3_SELECT_BRIDGE = `
+@use '@angular/material' as mat;
+@use 'material/select-theme' as bridge;
+
+$theme: mat.define-theme((
+  color: (theme-type: light, primary: mat.$azure-palette, tertiary: mat.$blue-palette),
+));
+
+@include bridge.theme($theme);
+`;
+
+  it('sets the rest of body-small on the hint element (M3)', () => {
+    const css = compileThemeEntry(M3_SELECT_BRIDGE);
+    const hint = css.match(
+      /:where\(:is\([^)]*\) \.cngx-select__commit-error-hint\)\s*\{[^}]*\}/,
+    )?.[0];
+    expect(hint).toContain('font-family: var(--mat-sys-body-small-font)');
+    expect(hint).toContain('font-weight: var(--mat-sys-body-small-weight)');
+    expect(hint).toContain('line-height: var(--mat-sys-body-small-line-height)');
+    expect(hint).toContain('letter-spacing: var(--mat-sys-body-small-tracking)');
+  });
+
+  it('keeps the hint token off the standalone optgroup bridge (M3)', () => {
+    const css = compileThemeEntry(M3_SELECT_BRIDGE);
+    const optgroup = css.match(/:where\(cngx-optgroup\)\s*\{[^}]*\}/)?.[0];
+    expect(optgroup).toContain('--cngx-select-optgroup-font-size');
+    expect(optgroup).not.toContain('--cngx-select-commit-error-hint-font-size');
   });
 });
