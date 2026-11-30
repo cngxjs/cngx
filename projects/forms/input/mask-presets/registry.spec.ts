@@ -19,6 +19,13 @@ describe('resetMaskPresetsForTesting', () => {
     await ensureMaskPreset('zip');
     expect(maskPresetTables().zip).toBeDefined();
   });
+
+  it('keeps the phone table through a reset, without loading', () => {
+    resetMaskPresetsForTesting();
+
+    expect(maskPresetTables().phone?.['US']).toBe('+0 000 000 0000');
+    expect(maskPresetTables().zip).toBeUndefined();
+  });
 });
 
 describe('provideEagerMaskPresets', () => {
@@ -26,6 +33,12 @@ describe('provideEagerMaskPresets', () => {
     TestBed.configureTestingModule({ providers: [provideEagerMaskPresets('zip')] });
     await TestBed.inject(ApplicationInitStatus).donePromise;
     expect(maskPresetTables().zip).toBeDefined();
+  });
+
+  it('accepts the phone key, whose table ships with the entry', async () => {
+    TestBed.configureTestingModule({ providers: [provideEagerMaskPresets('phone')] });
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+    expect(maskPresetTables().phone).toBeDefined();
   });
 
   it('loads every table when no keys are given', async () => {
