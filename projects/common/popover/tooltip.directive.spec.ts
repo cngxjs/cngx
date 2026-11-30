@@ -668,6 +668,190 @@ describe('CngxTooltip', () => {
     });
   });
 
+  describe('open and close motion', () => {
+    const MOTION_CLASSES = ['cngx-popover--opening', 'cngx-popover--open', 'cngx-popover--closing'];
+
+    function motionClasses(el: HTMLElement): string[] {
+      return MOTION_CLASSES.filter((c) => el.classList.contains(c));
+    }
+
+    function stubTransition(): void {
+      vi.spyOn(globalThis, 'getComputedStyle').mockReturnValue({
+        transitionDuration: '0.15s',
+        transitionProperty: 'opacity',
+        transitionDelay: '0s',
+      } as unknown as CSSStyleDeclaration);
+    }
+
+    function setupMotion() {
+      const { fixture, triggerEl } = setup(BasicTooltipHost);
+      stubTransition();
+      const tooltip = (fixture.componentInstance as BasicTooltipHost).tooltip();
+      const tooltipEl = getTooltipEl(triggerEl)!;
+      const sync = () => {
+        fixture.detectChanges();
+        TestBed.flushEffects();
+      };
+      return { fixture, tooltip, tooltipEl, sync };
+    }
+
+    it('runs the class sequence opening -> open -> closing -> closed', () => {
+      const { tooltip, tooltipEl, sync } = setupMotion();
+
+      tooltip.show();
+      sync();
+      expect(motionClasses(tooltipEl)).toEqual(['cngx-popover--opening']);
+
+      vi.advanceTimersByTime(20);
+      sync();
+      expect(tooltip.state()).toBe('open');
+      expect(motionClasses(tooltipEl)).toEqual(['cngx-popover--open']);
+
+      tooltip.hide();
+      sync();
+      expect(tooltip.state()).toBe('closing');
+      expect(motionClasses(tooltipEl)).toEqual(['cngx-popover--closing']);
+      expect(tooltipEl.hidePopover).not.toHaveBeenCalled();
+      expect(tooltipEl.getAttribute('aria-hidden')).toBeNull();
+
+      vi.advanceTimersByTime(1000);
+      sync();
+      expect(tooltip.state()).toBe('closed');
+      expect(motionClasses(tooltipEl)).toEqual([]);
+      expect(tooltipEl.hidePopover).toHaveBeenCalledTimes(1);
+      expect(tooltipEl.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('reopens when show() lands during the fade-out', () => {
+      const { tooltip, tooltipEl, sync } = setupMotion();
+
+      tooltip.show();
+      vi.advanceTimersByTime(20);
+      tooltip.hide();
+      expect(tooltip.state()).toBe('closing');
+
+      tooltip.show();
+      expect(tooltip.state()).toBe('opening');
+      expect(tooltipEl.getAttribute('aria-hidden')).toBeNull();
+
+      vi.advanceTimersByTime(1000);
+      sync();
+      expect(tooltip.state()).toBe('open');
+      expect(tooltipEl.getAttribute('aria-hidden')).toBeNull();
+      expect(motionClasses(tooltipEl)).toEqual(['cngx-popover--open']);
+    });
+
+    it('runs no late finalize after a destroy during the fade-out', () => {
+      const { fixture, tooltip, tooltipEl } = setupMotion();
+
+      tooltip.show();
+      vi.advanceTimersByTime(20);
+      tooltip.hide();
+      expect(tooltip.state()).toBe('closing');
+
+      fixture.destroy();
+      vi.advanceTimersByTime(1000);
+
+      expect(tooltip.state()).toBe('closing');
+      expect(tooltipEl.hidePopover).not.toHaveBeenCalled();
+    });
+
+    it('closes at once without a transition', () => {
+      const { fixture, triggerEl } = setup(BasicTooltipHost);
+      const tooltip = (fixture.componentInstance as BasicTooltipHost).tooltip();
+      const tooltipEl = getTooltipEl(triggerEl)!;
+
+      tooltip.show();
+      vi.advanceTimersByTime(20);
+      tooltip.hide();
+
+      expect(tooltip.state()).toBe('closed');
+      expect(tooltipEl.hidePopover).toHaveBeenCalledTimes(1);
+    });
+
+    it('finalizes on transitionend before the fallback timer', () => {
+      const { tooltip, tooltipEl } = setupMotion();
+
+      tooltip.show();
+      vi.advanceTimersByTime(20);
+      tooltip.hide();
+      expect(tooltip.state()).toBe('closing');
+
+      const end = new Event('transitionend');
+      Object.defineProperty(end, 'propertyName', { value: 'opacity' });
+      tooltipEl.dispatchEvent(end);
+
+      expect(tooltip.state()).toBe('closed');
+      expect(tooltipEl.hidePopover).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets Escape propagate while the tooltip fades out', () => {
+      const { tooltip, tooltipEl } = setupMotion();
+
+      tooltip.show();
+      vi.advanceTimersByTime(20);
+      tooltip.hide();
+      expect(tooltip.state()).toBe('closing');
+
+      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+      const stopSpy = vi.spyOn(event, 'stopPropagation');
+      document.body.dispatchEvent(event);
+
+      expect(stopSpy).not.toHaveBeenCalled();
+      expect(tooltip.state()).toBe('closing');
+      expect(tooltipEl.hidePopover).not.toHaveBeenCalled();
+    });
+
+    describe('pending open frame', () => {
+      function holdFrames() {
+        const frames = new Map<number, FrameRequestCallback>();
+        let next = 1;
+        vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((cb) => {
+          frames.set(next, cb);
+          return next++;
+        });
+        const cancelSpy = vi.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation((id) => {
+          frames.delete(id);
+        });
+        const lastFrame = () => next - 1;
+        const runFrames = () => {
+          const pending = [...frames.values()];
+          frames.clear();
+          pending.forEach((cb) => cb(0));
+        };
+        return { cancelSpy, lastFrame, runFrames };
+      }
+
+      it('cancels the pending open frame when hidden before it runs', () => {
+        const { tooltip } = setupMotion();
+        const { cancelSpy, lastFrame, runFrames } = holdFrames();
+
+        tooltip.show();
+        const staleFrame = lastFrame();
+        tooltip.hide();
+        expect(cancelSpy).toHaveBeenCalledWith(staleFrame);
+        tooltip.show();
+        expect(tooltip.state()).toBe('opening');
+
+        runFrames();
+        expect(tooltip.state()).toBe('open');
+      });
+
+      it('cancels the frame on destroy', () => {
+        const { fixture, tooltip } = setupMotion();
+        const { cancelSpy, lastFrame, runFrames } = holdFrames();
+
+        tooltip.show();
+        const openFrame = lastFrame();
+        fixture.destroy();
+        expect(cancelSpy).toHaveBeenCalledWith(openFrame);
+
+        runFrames();
+        expect(tooltip.state()).toBe('opening');
+      });
+    });
+  });
+
   describe('tooltipPositionTryFallbacks', () => {
     it('writes no position-try-fallbacks style for an empty array', () => {
       const { triggerEl } = setup(FallbackTooltipHost);
