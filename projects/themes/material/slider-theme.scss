@@ -6,7 +6,8 @@
 // [cngxSliderTrack] / [cngxRangeSliderTrack] directives). Maps the slider's
 // color AND geometry tokens onto Material so a cngx slider reads like
 // <mat-slider>: M3 solid primary handle, outline-variant track, density-driven
-// handle size.
+// handle size. A disabled handle takes on-surface at 38%, mixed over the
+// surface so it stays opaque over the track.
 //
 //   @use '@cngx/themes/material/slider-theme' as slider;
 //   html { @include slider.theme($theme); }
@@ -37,6 +38,16 @@
   --cngx-slider-track-size: 4px;
 }
 
+// mat-slider paints the disabled handle on-surface under a 0.38 container
+// opacity. cngx disables by colour, never container opacity, and the thumb
+// sits over the track and fill, so the mix lands on the surface, not on
+// transparent.
+@mixin _disabled-thumb($theme) {
+  @if mat.get-theme-version($theme) == 1 {
+    --cngx-slider-thumb-color: color-mix(in oklab, var(--mat-sys-on-surface) 38%, var(--mat-sys-surface));
+  }
+}
+
 @mixin theme($theme) {
   @include bridge.on(
     cngx-slider,
@@ -46,5 +57,13 @@
   ) {
     @include color($theme);
     @include density($theme);
+  }
+  @include bridge.on(
+    'cngx-slider[aria-disabled="true"]',
+    'cngx-range-slider[aria-disabled="true"]',
+    '[cngxSliderTrack][aria-disabled="true"]',
+    '[cngxRangeSliderTrack][aria-disabled="true"]'
+  ) {
+    @include _disabled-thumb($theme);
   }
 }

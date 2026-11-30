@@ -252,6 +252,66 @@ test.describe('material-bridge rendered values: disabled selection indicators', 
   });
 });
 
+test.describe('material-bridge rendered values: disabled slider thumb', () => {
+  // The bridge paints a solid primary handle; the slider disabled recipes
+  // re-point fill, ring and track but not the thumb colour. mat-slider paints
+  // the disabled handle on-surface under a 0.38 container opacity; cngx mixes
+  // that over the surface so the handle stays opaque over the track.
+  const SLIDER_CSS = [
+    'projects/common/interactive/slider/slider.component.css',
+    'projects/common/interactive/slider/range-slider.component.css',
+    'projects/common/theming/components/cngx-slider.css',
+  ] as const;
+  const SLIDER_HTML = `
+<cngx-slider id="slider-disabled" aria-disabled="true">
+  <span class="cngx-slider__track"><span class="cngx-slider__fill"></span></span>
+  <span class="cngx-slider__thumb"></span>
+</cngx-slider>
+<cngx-slider id="slider-enabled">
+  <span class="cngx-slider__track"><span class="cngx-slider__fill"></span></span>
+  <span class="cngx-slider__thumb"></span>
+</cngx-slider>
+<cngx-range-slider id="range-disabled" aria-disabled="true">
+  <span class="cngx-slider__track"></span>
+  <span cngxSliderThumb="start"></span>
+  <span cngxSliderThumb="end"></span>
+</cngx-range-slider>
+<div id="track-disabled" cngxSliderTrack aria-disabled="true">
+  <span class="cngx-slider__track"><span class="cngx-slider__fill"></span></span>
+  <span class="cngx-slider__thumb"></span>
+</div>
+<span id="probe-thumb" style="color: color-mix(in oklab, var(--mat-sys-on-surface) 38%, var(--mat-sys-surface))"></span>`;
+
+  test.beforeEach(async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: SLIDER_CSS,
+      bridgeCss: compileBridge('slider-theme'),
+      html: SLIDER_HTML,
+    });
+  });
+
+  test('every disabled thumb paints the opaque on-surface 38% mix', async ({ page }) => {
+    const faded = await computedValue(page, '#probe-thumb', 'color');
+    for (const thumb of [
+      '#slider-disabled .cngx-slider__thumb',
+      '#range-disabled [cngxSliderThumb="start"]',
+      '#range-disabled [cngxSliderThumb="end"]',
+      '#track-disabled .cngx-slider__thumb',
+    ]) {
+      expect(await computedValue(page, thumb, 'background-color'), thumb).toBe(faded);
+      expect(await computedValue(page, thumb, 'background-color'), thumb).not.toBe(
+        matSys('primary'),
+      );
+    }
+  });
+
+  test('the enabled thumb keeps the primary handle', async ({ page }) => {
+    expect(
+      await computedValue(page, '#slider-enabled .cngx-slider__thumb', 'background-color'),
+    ).toBe(matSys('primary'));
+  });
+});
+
 test.describe('material-bridge rendered values: button-toggle', () => {
   const BUTTON_TOGGLE_CSS = [
     'projects/common/theming/components/cngx-button-toggle.css',
