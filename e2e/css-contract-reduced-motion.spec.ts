@@ -116,5 +116,10 @@ test.describe('css-contract: tooltip fade under OS reduce', () => {
     await page.evaluate(() => document.documentElement.setAttribute('data-motion', 'full'));
     await expect(page.locator('.cngx-tooltip').first()).toBeAttached();
     expect(await tooltipTransitionProperty(page)).toBe('opacity, transform');
+    const durations = await page
+      .locator('.cngx-tooltip')
+      .first()
+      .evaluate((el) => getComputedStyle(el).transitionDuration.split(',').map(parseFloat));
+    expect(Math.min(...durations)).toBeGreaterThan(0.05);
   });
 });

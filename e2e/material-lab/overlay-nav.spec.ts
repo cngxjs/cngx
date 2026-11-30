@@ -144,6 +144,9 @@ for (const scheme of ['light', 'dark'] as const) {
 
       await page.hover(pair('tooltip', '.probe-cngx-trigger'));
       await expect(page.locator(cngxSurface)).toBeVisible();
+      // Visible is not open either: the opening frame holds scale(0.95) until
+      // the open class starts the fade, and settle() could run before it.
+      await expect(page.locator(cngxSurface)).toHaveClass(/cngx-popover--open/);
       await settle(page);
       for (const [i, p] of props.entries()) {
         expect(await computedValue(page, cngxSurface, p), `tooltip ${p}`).toBe(matValues[i]);
