@@ -13,7 +13,8 @@
  * - `cngx-popover--open` - opacity 1, scale(1)
  * - `cngx-popover--closing` - opacity 0, scale(0.95)
  *
- * Suppressed under `prefers-reduced-motion: reduce`.
+ * Suppressed under `prefers-reduced-motion: reduce` unless the root opts
+ * back in with `data-motion='full'`.
  *
  * **Inheritance**
  *
@@ -275,11 +276,13 @@
         --cngx-tooltip-max-width: 280px;
       }
     }
+  }
 
-    @media (prefers-reduced-motion: reduce) {
-      :scope {
-        transition: none;
-      }
+  /* Outside @scope and keyed on the root, so data-motion='full' on <html>
+     opts the tooltip back into its fade under an OS reduce. */
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) .cngx-tooltip {
+      transition: none;
     }
   }
 }

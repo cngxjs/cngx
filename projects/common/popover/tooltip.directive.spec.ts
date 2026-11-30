@@ -756,7 +756,7 @@ describe('CngxTooltip', () => {
       expect(tooltipEl.hidePopover).not.toHaveBeenCalled();
     });
 
-    it('closes at once without a transition (reduced motion)', () => {
+    it('closes at once without a transition', () => {
       const { fixture, triggerEl } = setup(BasicTooltipHost);
       const tooltip = (fixture.componentInstance as BasicTooltipHost).tooltip();
       const tooltipEl = getTooltipEl(triggerEl)!;

@@ -324,8 +324,9 @@ export class CngxTooltip {
 
   /**
    * Hide the tooltip, bypassing the close delay. With a CSS transition on the
-   * tooltip it passes through `closing` for the fade-out; without one (reduced
-   * motion) it closes at once.
+   * tooltip it passes through `closing` for the fade-out; without one it
+   * closes at once. Under reduced motion the theme collapses the transition
+   * to 0.01ms, so `closing` ends within the transition-wait fallback.
    */
   hide(): void {
     if (this.stateSignal() === 'closed' || this.stateSignal() === 'closing') {

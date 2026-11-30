@@ -96,3 +96,25 @@ test('under OS reduce, a smooth root scroll-behavior computes auto', async ({ pa
   });
   expect(behavior).toBe('auto');
 });
+
+test.describe('css-contract: tooltip fade under OS reduce', () => {
+  function tooltipTransitionProperty(page: Page): Promise<string> {
+    return page
+      .locator('.cngx-tooltip')
+      .first()
+      .evaluate((el) => getComputedStyle(el).transitionProperty);
+  }
+
+  test('drops the fade', async ({ page }) => {
+    await openReduced(page, '/#/common/popover/tooltip/basic-tooltip', 'os');
+    await expect(page.locator('.cngx-tooltip').first()).toBeAttached();
+    expect(await tooltipTransitionProperty(page)).toBe('none');
+  });
+
+  test("keeps the fade when the root opts back in with data-motion='full'", async ({ page }) => {
+    await openReduced(page, '/#/common/popover/tooltip/basic-tooltip', 'os');
+    await page.evaluate(() => document.documentElement.setAttribute('data-motion', 'full'));
+    await expect(page.locator('.cngx-tooltip').first()).toBeAttached();
+    expect(await tooltipTransitionProperty(page)).toBe('opacity, transform');
+  });
+});
