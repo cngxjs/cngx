@@ -79,9 +79,20 @@ class CheckedToggleHost {}
 })
 class HostTokenToggleHost {}
 
+@Component({
+  standalone: true,
+  imports: [CngxToggle],
+  template: `
+    <cngx-toggle class="toggle-on" [value]="true">On</cngx-toggle>
+    <cngx-toggle class="toggle-off" [value]="false">Off</cngx-toggle>
+  `,
+})
+class RtlToggleHost {}
+
 afterEach(() => {
   mountedRoot?.remove();
   mountedRoot = null;
+  document.documentElement.removeAttribute('dir');
 });
 
 describe('CngxToggle geometry', () => {
@@ -165,5 +176,30 @@ describe('CngxToggle theme-derived radii', () => {
     const host = mount();
     mountedRoot!.style.setProperty('--cngx-color-primary', 'rgb(0, 0, 200)');
     expect(computedValue(host, '--cngx-toggle-focus-outline')).toBe('2px solid rgb(0, 0, 200)');
+  });
+});
+
+describe('CngxToggle under dir=rtl', () => {
+  it('moves the checked thumb toward the inline end and keeps it in the track', () => {
+    document.documentElement.dir = 'rtl';
+    const fixture = TestBed.createComponent(RtlToggleHost);
+    mountedRoot = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(mountedRoot);
+    fixture.detectChanges();
+    const on = query(mountedRoot, '.toggle-on');
+    const off = query(mountedRoot, '.toggle-off');
+    const thumbEl = query(on, '.cngx-toggle__thumb');
+    expect(computedValue(thumbEl, 'transform')).toBe('matrix(1, 0, 0, 1, -16, 0)');
+
+    const thumb = thumbEl.getBoundingClientRect();
+    const track = query(on, '.cngx-toggle__track').getBoundingClientRect();
+    expect(thumb.left).toBeGreaterThanOrEqual(track.left);
+    expect(thumb.right).toBeLessThanOrEqual(track.right);
+    const checkedEndInset = thumb.left - track.left;
+    expect(Math.abs(checkedEndInset - (thumb.top - track.top))).toBeLessThanOrEqual(1);
+
+    const offThumb = query(off, '.cngx-toggle__thumb').getBoundingClientRect();
+    const offTrack = query(off, '.cngx-toggle__track').getBoundingClientRect();
+    expect(Math.abs(checkedEndInset - (offTrack.right - offThumb.right))).toBeLessThanOrEqual(1);
   });
 });

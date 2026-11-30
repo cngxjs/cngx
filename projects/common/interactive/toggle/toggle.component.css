@@ -10,7 +10,7 @@
  * **State modifiers**
  *
  * - `--checked` - swaps the track to `--cngx-toggle-track-bg-on` and
- *   translates the thumb by `--cngx-toggle-thumb-travel`
+ *   translates the thumb toward the inline end by `--cngx-toggle-thumb-travel`
  * - `--disabled` - `cursor: not-allowed`; label and on-track take the
  *   38% text recipe of a disabled field, the off-track a faint text tint,
  *   the thumb drops its lift; GrayText under forced colors
@@ -368,6 +368,12 @@
 
     :scope.cngx-toggle--checked .cngx-toggle__thumb {
       transform: translateX(var(--cngx-toggle-thumb-travel, 1rem));
+    }
+
+    /* The travel is a physical translate; :dir(rtl) mirrors it toward the
+     * inline end. */
+    :scope.cngx-toggle--checked:dir(rtl) .cngx-toggle__thumb {
+      transform: translateX(calc(-1 * var(--cngx-toggle-thumb-travel, 1rem)));
     }
 
     /* Disabled track and thumb: the off-track takes a faint text tint, the
