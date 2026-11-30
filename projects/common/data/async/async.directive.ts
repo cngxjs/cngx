@@ -59,7 +59,7 @@ export interface CngxAsyncContext<T> {
  * ### Minimal - just content
  * Without an error template a failed first load renders nothing, and dev mode
  * warns with [`CNGX1085`](/error-codes/cngx1085.md). Bind `error:` once the
- * state can fail.
+ * state can fail, or pass `error: null` when another surface reports it.
  * ```html
  * <ul *cngxAsync="residents; let data">
  *   @for (r of data; track r.id) { <li>{{ r.name }}</li> }
@@ -85,7 +85,7 @@ export interface CngxAsyncContext<T> {
  * </ng-template>
  *
  * <ng-template #errTpl let-err>
- *   <p role="alert">Error: {{ err }}</p>
+ *   <p role="alert">Error: {{ messageOf(err) }}</p>
  * </ng-template>
  * ```
  *
@@ -157,6 +157,7 @@ export class CngxAsync<T> {
   private currentView: AsyncView = 'none';
   private currentTemplate: TemplateRef<unknown> | null | undefined = undefined;
   private contentViewRef: EmbeddedViewRef<CngxAsyncContext<T>> | null = null;
+  private errorViewRef: EmbeddedViewRef<{ $implicit: unknown }> | null = null;
   // View switches left in which focus lost by a destroyed view may be handed
   // on: the switch that lost it plus one more, so a short skeleton in between
   // is bridged but a much later refresh never pulls focus back.
@@ -171,7 +172,7 @@ export class CngxAsync<T> {
       const s = this.cngxAsync();
 
       if (view === this.currentView && tpl === this.currentTemplate) {
-        this.updateContentContext(s);
+        this.updateViewContext(s);
         return;
       }
 
@@ -180,6 +181,7 @@ export class CngxAsync<T> {
       }
       this.vcr.clear();
       this.contentViewRef = null;
+      this.errorViewRef = null;
       this.currentView = view;
       this.currentTemplate = tpl;
 
@@ -241,14 +243,18 @@ export class CngxAsync<T> {
     return null;
   }
 
-  private updateContentContext(s: CngxAsyncState<T>): void {
-    if (!this.contentViewRef) {
+  private updateViewContext(s: CngxAsyncState<T>): void {
+    if (this.contentViewRef) {
+      const data = s.data() as T;
+      this.contentViewRef.context.$implicit = data;
+      this.contentViewRef.context.cngxAsync = data;
+      this.contentViewRef.markForCheck();
       return;
     }
-    const data = s.data() as T;
-    this.contentViewRef.context.$implicit = data;
-    this.contentViewRef.context.cngxAsync = data;
-    this.contentViewRef.markForCheck();
+    if (this.errorViewRef) {
+      this.errorViewRef.context.$implicit = s.error();
+      this.errorViewRef.markForCheck();
+    }
   }
 
   private renderView(
@@ -290,17 +296,17 @@ export class CngxAsync<T> {
           }
           break;
         }
-        this.renderTemplate(tpl, { $implicit: s.error() });
+        this.errorViewRef = this.vcr.createEmbeddedView(
+          tpl as TemplateRef<{ $implicit: unknown }>,
+          { $implicit: s.error() },
+        );
         break;
     }
   }
 
-  private renderTemplate(
-    tpl: TemplateRef<unknown> | null | undefined,
-    context?: Record<string, unknown>,
-  ): void {
+  private renderTemplate(tpl: TemplateRef<unknown> | null | undefined): void {
     if (tpl) {
-      this.vcr.createEmbeddedView(tpl, context);
+      this.vcr.createEmbeddedView(tpl);
     }
   }
 

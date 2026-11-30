@@ -89,6 +89,19 @@ describe('CngxAsync', () => {
     expect(el.querySelector('.error')!.textContent).toContain('Something broke');
   });
 
+  it('updates error context in place when error changes in the error view', () => {
+    host.state.setError('first failure');
+    TestBed.flushEffects();
+    const firstEl = el.querySelector('.error');
+    expect(firstEl?.textContent).toContain('first failure');
+
+    host.state.setError('second failure');
+    TestBed.flushEffects();
+    const secondEl = el.querySelector('.error');
+    expect(secondEl).toBe(firstEl);
+    expect(secondEl?.textContent).toContain('second failure');
+  });
+
   it('keeps content visible during refresh (not skeleton)', () => {
     host.state.setSuccess('initial data');
     TestBed.flushEffects();
