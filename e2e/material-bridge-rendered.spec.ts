@@ -1293,6 +1293,30 @@ test.describe('material-bridge rendered values: drawer', () => {
   });
 });
 
+test.describe('material-bridge rendered values: recycler placeholder', () => {
+  // Same roles as the skeleton bone. The dark wrapper proves the component's
+  // dark-mode values sit below the bridge in the cascade.
+  test.beforeEach(async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: ['projects/common/theming/components/cngx-recycler-placeholder.css'],
+      bridgeCss: compileBridge('recycler-placeholder-theme'),
+      html: `
+<div id="ghost-light" class="cngx-recycler-placeholder cngx-recycler-placeholder--shimmer" style="block-size: 96px"></div>
+<div data-color-scheme="dark">
+  <div id="ghost-dark" class="cngx-recycler-placeholder cngx-recycler-placeholder--shimmer" style="block-size: 96px"></div>
+</div>`,
+    });
+  });
+
+  for (const id of ['ghost-light', 'ghost-dark']) {
+    test(`#${id} paints the container band and the container-high shimmer`, async ({ page }) => {
+      const image = await computedValue(page, `#${id}`, 'background-image');
+      expect(image).toContain(matSys('surface-container'));
+      expect(image).toContain(matSys('surface-container-high'));
+    });
+  }
+});
+
 test.describe('material-bridge rendered values: skeleton', () => {
   const SKELETON_CSS = ['projects/ui/skeleton/skeleton-container.css'] as const;
   const BRIDGE_CSS = compileBridge('skeleton-theme');
