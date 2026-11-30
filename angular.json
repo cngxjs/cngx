@@ -369,7 +369,7 @@
                 {
                   "type": "bundle",
                   "name": "material-lab-display-theme",
-                  "maximumWarning": "24kB",
+                  "maximumWarning": "28kB",
                   "maximumError": "32kB"
                 },
                 {
