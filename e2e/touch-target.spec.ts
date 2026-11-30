@@ -263,6 +263,17 @@ async function open(
   await page.evaluate(applyCompact);
   if (opener) {
     await page.locator(opener).first().click();
+    // The panel opens at scale(0.98) and gains --open only in the next frame,
+    // so wait for the class first, then for its transform transition to end:
+    // a read mid-transition measures the target scaled below the floor.
+    await expect(page.locator('.cngx-popover--open').first()).toBeVisible();
+    await page.evaluate(async () => {
+      const finite = (): Animation[] =>
+        document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity);
+      for (let pending = finite(); pending.length > 0; pending = finite()) {
+        await Promise.all(pending.map((a) => a.finished.catch(() => undefined)));
+      }
+    });
   }
   return { page, close: () => context.close() };
 }
