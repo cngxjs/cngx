@@ -4,9 +4,9 @@
 
 // Material bridge for CngxSlider / CngxRangeSlider (and the headless
 // [cngxSliderTrack] / [cngxRangeSliderTrack] directives). Maps the slider's
-// color AND geometry tokens onto Material so a cngx slider reads like
-// <mat-slider>: M3 solid primary handle, outline-variant track, density-driven
-// handle size.
+// color, geometry AND typography tokens onto Material so a cngx slider reads
+// like <mat-slider>: M3 solid primary handle, outline-variant track,
+// density-driven handle size, label-medium value labels.
 //
 //   @use '@cngx/themes/material/slider-theme' as slider;
 //   html { @include slider.theme($theme); }
