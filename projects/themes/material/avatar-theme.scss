@@ -37,6 +37,10 @@
     // dot reads punched out of the avatar plate even when the page sits
     // on a tonal Material surface.
     --cngx-avatar-status-border: var(--mat-sys-surface);
+
+    // `+N` overflow pill of CngxAvatarGroup - same plate as an avatar.
+    --cngx-avatar-group-pill-bg: var(--mat-sys-surface-container-high);
+    --cngx-avatar-group-pill-color: var(--mat-sys-on-surface);
   }
 }
 
@@ -64,8 +68,12 @@
 }
 
 @mixin theme($theme) {
-  @include bridge.on(cngx-avatar) {
+  // The overflow pill is a child of cngx-avatar-group, not of cngx-avatar.
+  @include bridge.on(cngx-avatar, cngx-avatar-group) {
     @include color($theme);
+  }
+  // The --cngx-avatar-* size and corner tokens are `inherits: false`.
+  @include bridge.on(cngx-avatar) {
     @include typography($theme);
     @include base($theme);
   }

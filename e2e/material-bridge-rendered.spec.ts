@@ -1005,7 +1005,10 @@ function resolvedColor(page: Page, expression: string): Promise<string> {
 const CORNER_FULL_STANDIN = '23px';
 
 test.describe('material-bridge rendered values: avatar', () => {
-  const AVATAR_CSS = ['projects/common/display/avatar/avatar.component.css'] as const;
+  const AVATAR_CSS = [
+    'projects/common/display/avatar/avatar.component.css',
+    'projects/common/display/avatar-group/avatar-group.css',
+  ] as const;
   const BRIDGE_CSS = compileBridge('avatar-theme');
 
   const AVATAR_HTML = `<style>:root { --mat-sys-corner-full: ${CORNER_FULL_STANDIN}; }</style>
@@ -1022,7 +1025,10 @@ test.describe('material-bridge rendered values: avatar', () => {
 </cngx-avatar>
 <cngx-avatar class="cngx-avatar cngx-avatar--md cngx-avatar--circle">
   <span id="dot-offline" class="cngx-avatar__status cngx-avatar__status--offline"></span>
-</cngx-avatar>`;
+</cngx-avatar>
+<cngx-avatar-group class="cngx-avatar-group">
+  <span id="group-pill" class="cngx-avatar-group__overflow">+3</span>
+</cngx-avatar-group>`;
 
   test.beforeEach(async ({ page }) => {
     await renderFixture(page, {
@@ -1070,6 +1076,14 @@ test.describe('material-bridge rendered values: avatar', () => {
       ),
     );
     expect(await computedValue(page, '#dot-online', 'border-top-color')).toBe(matSys('surface'));
+  });
+
+  test('the group overflow pill paints the avatar plate pair', async ({ page }) => {
+    // The pill is a child of cngx-avatar-group, outside every cngx-avatar host.
+    expect(await computedValue(page, '#group-pill', 'background-color')).toBe(
+      matSys('surface-container-high'),
+    );
+    expect(await computedValue(page, '#group-pill', 'color')).toBe(matSys('on-surface'));
   });
 });
 

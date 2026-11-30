@@ -25,7 +25,7 @@
   inline-size: var(--cngx-avatar-group-pill-size, 2.5rem);
   block-size: var(--cngx-avatar-group-pill-size, 2.5rem);
   border-radius: 50%;
-  background: var(--cngx-avatar-group-pill-bg, var(--cngx-color-muted, oklch(0.92 0.005 250)));
+  background: var(--cngx-avatar-group-pill-bg, var(--cngx-color-border, oklch(0.92 0.005 250)));
   color: var(--cngx-avatar-group-pill-color, var(--cngx-color-text, oklch(0.2 0.01 250)));
   font-size: var(--cngx-avatar-group-pill-font-size, 0.8125rem);
   font-weight: 600;
