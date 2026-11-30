@@ -41,7 +41,7 @@ import {
 </form>
 ```
 
-The visible list is yours. The live region is the directive's: it appends a visually hidden polite region to the host and writes `announcement()` into it. Do not render a second one.
+The visible list is yours. The live region is the directive's: it appends a visually hidden polite region to the host and writes `announcement()` into it. Do not render a second one. While that region is not rendered (an inactive tab body, a `hidden` branch), the text goes to `CngxLiveAnnouncer` instead.
 
 ## Inputs
 
@@ -86,6 +86,12 @@ Each aggregator speaks through one region. By default that is the directive's ow
 - Active sources without a label still speak: the count message (`1 error`, `2 errors`) from `errorCountAnnouncement` or `CNGX_INTERACTIVE_I18N`. With at least one label, the labels are spoken.
 - Every `reveal()` of the scope speaks the errors again, even when they did not change: the region is emptied and written after render.
 - A language flip does not re-speak a shown announcement; the next error change speaks the new copy.
+- While the region is not rendered (a detached tab body, `hidden`, `visibility: hidden`, `inert`), it stays empty and the text goes to `CngxLiveAnnouncer`, scoped to the host.
+  - Several polite announcements in one pass speak only the last one.
+  - A detached host inside an open modal lands in the body regions.
+  - Nothing is spoken again when the region becomes rendered.
+  - A `[scope]` swap while hidden speaks the same text again.
+  - `[autoAnnounce]="false"` also switches this route off, for a host that is never inserted and whose errors are spoken elsewhere.
 - The host carries `aria-invalid="true"` only when `shouldShow()` is `true`, so AT focus on the host element reflects the same reveal-state as the live region.
 
 To place the region yourself (next to the form, at the page root, through `LiveAnnouncer`), switch the directive's off:

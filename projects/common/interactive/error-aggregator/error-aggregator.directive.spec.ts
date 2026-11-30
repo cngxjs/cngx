@@ -9,8 +9,10 @@ import {
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { CngxLiveAnnouncer } from '@cngx/common/a11y';
+import { createAnnouncementCapture, type CngxAnnouncementCapture } from '@cngx/core/testing';
 import { stripBidiIsolates } from '@cngx/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CngxErrorRegistry } from '../error-registry/error-registry';
 import { provideErrorRegistry } from '../error-registry/provide-error-registry';
 import { CngxErrorScope } from '../error-scope/error-scope.directive';
@@ -180,6 +182,28 @@ class ScopeOverrideHost {
     reset: () => this.shown.set(false),
   };
   readonly ancestor = viewChild.required(CngxErrorScope);
+}
+
+function revealedScope(): CngxErrorScopeContract {
+  return {
+    showErrors: signal(true).asReadonly(),
+    reveal: () => undefined,
+    reset: () => undefined,
+  };
+}
+
+@Component({
+  selector: 'cngx-error-aggregator-scope-swap-host',
+  template: `
+    <div cngxErrorAggregator [scope]="scope()">
+      <span [cngxErrorSource]="'a'" [when]="aOn()" [label]="'A'"></span>
+    </div>
+  `,
+  imports: [CngxErrorAggregator, CngxErrorSource],
+})
+class ScopeSwapHost {
+  readonly aOn = signal(false);
+  readonly scope = signal<CngxErrorScopeContract>(revealedScope());
 }
 
 function aggregatorOf(fixture: ReturnType<typeof TestBed.createComponent>): CngxErrorAggregator {
@@ -727,5 +751,258 @@ describe('CngxErrorAggregator scope override and region ownership', () => {
     fixture.componentInstance.auto.set(false);
     fixture.detectChanges();
     expect(host.querySelectorAll('[aria-live]').length).toBe(0);
+  });
+});
+
+describe('CngxErrorAggregator hidden region fallback', () => {
+  type Fixture = ReturnType<typeof TestBed.createComponent>;
+
+  const roots: HTMLElement[] = [];
+  let capture: CngxAnnouncementCapture | null = null;
+
+  afterEach(() => {
+    capture?.stop();
+    capture = null;
+    for (const root of roots.splice(0)) {
+      root.remove();
+    }
+  });
+
+  function spyAnnounce() {
+    return vi.spyOn(TestBed.inject(CngxLiveAnnouncer), 'announce');
+  }
+
+  function mount<T>(component: new () => T) {
+    const fixture = TestBed.createComponent(component);
+    const root = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(root);
+    roots.push(root);
+    return fixture;
+  }
+
+  function hostsOf(fixture: Fixture): HTMLElement[] {
+    return fixture.debugElement
+      .queryAll(By.directive(CngxErrorAggregator))
+      .map((de) => de.nativeElement as HTMLElement);
+  }
+
+  function regionOf(host: HTMLElement): HTMLSpanElement {
+    return host.querySelector('span[aria-live]')!;
+  }
+
+  async function render(fixture: Fixture): Promise<void> {
+    fixture.detectChanges();
+    await fixture.whenStable();
+  }
+
+  // The announcer writes 16 ms after announce(); the capture sees the write a
+  // microtask later.
+  async function announcerWrites(): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, 60));
+  }
+
+  it('speaks through its own region and not the announcer while the region is rendered', async () => {
+    const announce = spyAnnounce();
+    const fixture = mount(AutoAnnounceHost);
+    await render(fixture);
+    const [host] = hostsOf(fixture);
+
+    fixture.componentInstance.aOn.set(true);
+    await render(fixture);
+
+    expect(announce).not.toHaveBeenCalled();
+    expect(regionOf(host).textContent).toBe('A failed');
+  });
+
+  it('hands the text to the announcer and keeps the region empty while the host is detached', async () => {
+    const announce = spyAnnounce();
+    const fixture = mount(AutoAnnounceHost);
+    await render(fixture);
+    const [host] = hostsOf(fixture);
+    const region = regionOf(host);
+    host.remove();
+
+    fixture.componentInstance.aOn.set(true);
+    await render(fixture);
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(announce).toHaveBeenCalledWith('A failed', 'polite', host);
+    expect(region.textContent).toBe('');
+
+    fixture.componentInstance.aOn.set(false);
+    await render(fixture);
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(region.textContent).toBe('');
+  });
+
+  it('passes an assertive politeness through when checkVisibility reports the region hidden', async () => {
+    const announce = spyAnnounce();
+    const fixture = mount(AutoAnnounceHost);
+    fixture.componentInstance.politeness.set('assertive');
+    await render(fixture);
+    const [host] = hostsOf(fixture);
+    const region = regionOf(host);
+    // jsdom has no checkVisibility; a hidden branch reads false here.
+    Object.assign(region, { checkVisibility: () => false });
+
+    fixture.componentInstance.aOn.set(true);
+    await render(fixture);
+
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(announce).toHaveBeenCalledWith('A failed', 'assertive', host);
+    expect(region.textContent).toBe('');
+  });
+
+  it('hands the text to the announcer under an inert ancestor', async () => {
+    const announce = spyAnnounce();
+    const fixture = mount(AutoAnnounceHost);
+    await render(fixture);
+    const [host] = hostsOf(fixture);
+    (fixture.nativeElement as HTMLElement).setAttribute('inert', '');
+
+    fixture.componentInstance.aOn.set(true);
+    await render(fixture);
+
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(announce).toHaveBeenCalledWith('A failed', 'polite', host);
+    expect(regionOf(host).textContent).toBe('');
+  });
+
+  it('never announces with politeness off', async () => {
+    const announce = spyAnnounce();
+    const fixture = mount(AutoAnnounceHost);
+    fixture.componentInstance.politeness.set('off');
+    await render(fixture);
+    const [host] = hostsOf(fixture);
+    host.remove();
+
+    fixture.componentInstance.aOn.set(true);
+    await render(fixture);
+
+    expect(announce).not.toHaveBeenCalled();
+    expect(regionOf(host).textContent).toBe('');
+  });
+
+  it('announces the same text again on every reveal() while detached', async () => {
+    const announce = spyAnnounce();
+    const fixture = mount(RevoiceHost);
+    await render(fixture);
+    const [host] = hostsOf(fixture);
+    host.remove();
+
+    fixture.componentInstance.scope().reveal();
+    await render(fixture);
+    expect(announce).toHaveBeenCalledTimes(1);
+
+    fixture.componentInstance.scope().reveal();
+    await render(fixture);
+    expect(announce).toHaveBeenCalledTimes(2);
+    expect(announce).toHaveBeenLastCalledWith('A', 'polite', host);
+  });
+
+  it('announces nothing when destroyed between scheduling and render', async () => {
+    const announce = spyAnnounce();
+    const fixture = mount(AutoAnnounceHost);
+    await render(fixture);
+    const [host] = hostsOf(fixture);
+    host.remove();
+
+    fixture.componentInstance.aOn.set(true);
+    fixture.componentRef.changeDetectorRef.detectChanges();
+    fixture.destroy();
+    // Angular drops a pending afterNextRender with its injector: this pins the
+    // outcome of a render after the destroy, not the directive's own flag.
+    TestBed.tick();
+    await Promise.resolve();
+
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it('announces nothing for a region replaced between scheduling and render', async () => {
+    const announce = spyAnnounce();
+    const fixture = mount(AutoAnnounceHost);
+    await render(fixture);
+    const [host] = hostsOf(fixture);
+    const replaced = regionOf(host);
+
+    fixture.componentInstance.aOn.set(true);
+    fixture.componentRef.changeDetectorRef.detectChanges();
+    // The politeness change removes the region whose hook is still pending.
+    fixture.componentInstance.politeness.set('assertive');
+    await render(fixture);
+
+    expect(replaced.isConnected).toBe(false);
+    expect(regionOf(host).textContent).toBe('A failed');
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it('writes a rendered text change into the region exactly once', async () => {
+    const fixture = mount(AutoAnnounceHost);
+    await render(fixture);
+    const region = regionOf(hostsOf(fixture)[0]);
+    const records: MutationRecord[] = [];
+    const observer = new MutationObserver((list) => records.push(...list));
+    observer.observe(region, { childList: true, characterData: true, subtree: true });
+
+    fixture.componentInstance.aOn.set(true);
+    await render(fixture);
+    records.push(...observer.takeRecords());
+    observer.disconnect();
+
+    expect(records.filter((r) => r.type === 'childList').length).toBe(1);
+    expect(region.textContent).toBe('A failed');
+  });
+
+  // Recorded limit: the announcer replaces a pending write of the same
+  // politeness, so one pass speaks only its last polite announcement.
+  it('speaks only the last of two detached aggregators toggled in one pass', async () => {
+    const announce = spyAnnounce();
+    const fixture = mount(DuplicateNameHost);
+    await render(fixture);
+    for (const host of hostsOf(fixture)) {
+      host.remove();
+    }
+    capture = createAnnouncementCapture();
+
+    fixture.componentInstance.active.set([true, true]);
+    await render(fixture);
+    await announcerWrites();
+
+    expect(announce).toHaveBeenCalledTimes(2);
+    expect(capture.heard()).toEqual(['B failed']);
+  });
+
+  it('supersedes a pending polite announcement of another consumer in the same pass', async () => {
+    const announce = spyAnnounce();
+    const fixture = mount(AutoAnnounceHost);
+    await render(fixture);
+    hostsOf(fixture)[0].remove();
+    capture = createAnnouncementCapture();
+
+    TestBed.inject(CngxLiveAnnouncer).announce('Tab change refused');
+    fixture.componentInstance.aOn.set(true);
+    await render(fixture);
+    await announcerWrites();
+
+    expect(announce).toHaveBeenCalledTimes(2);
+    expect(capture.heard()).toEqual(['A failed']);
+  });
+
+  // Recorded limit: after a fallback the region is empty, so the effect reads
+  // an unchanged text as a change.
+  it('announces the same text again on a [scope] swap while detached', async () => {
+    const announce = spyAnnounce();
+    const fixture = mount(ScopeSwapHost);
+    await render(fixture);
+    const [host] = hostsOf(fixture);
+    host.remove();
+
+    fixture.componentInstance.aOn.set(true);
+    await render(fixture);
+    expect(announce).toHaveBeenCalledTimes(1);
+
+    fixture.componentInstance.scope.set(revealedScope());
+    await render(fixture);
+    expect(announce).toHaveBeenCalledTimes(2);
+    expect(announce).toHaveBeenLastCalledWith('A', 'polite', host);
   });
 });
