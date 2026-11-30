@@ -62,6 +62,10 @@
     // M3 chip label uses label-large (14px). Falls back to the library's
     // default when the system token is absent (Material < 3 themes).
     --cngx-chip-font-size: var(--mat-sys-label-large-size, 0.875rem);
+    // CngxFilterChips group label - the same label-large role as the chips
+    // it labels.
+    --cngx-filter-chips-label-font-size: var(--mat-sys-label-large-size, 0.875rem);
+    --cngx-filter-chips-label-font-weight: var(--mat-sys-label-large-weight, 500);
   }
 }
 
@@ -116,9 +120,12 @@
     @include color($theme);
   }
   // Typography + radius are `inherits: false` per the chip component
-  // spec, so they must land on the chip element itself.
-  @include bridge.on(cngx-chip) {
+  // spec, so they must land on the chip element itself. The filter-chips
+  // label tokens are unregistered and inherit from the cngx-filter-chips host.
+  @include bridge.on(cngx-chip, cngx-filter-chips) {
     @include typography($theme);
+  }
+  @include bridge.on(cngx-chip) {
     @include base($theme);
   }
   @include metrics($theme);

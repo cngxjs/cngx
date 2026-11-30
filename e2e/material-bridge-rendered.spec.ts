@@ -1203,6 +1203,30 @@ test.describe('material-bridge rendered values: password-strength-meter', () => 
   }
 });
 
+test.describe('material-bridge rendered values: filter-chips label', () => {
+  // The group label sits outside every cngx-chip; it takes the label-large
+  // role of the chips it names (component default 0.8125rem / 600).
+  test.beforeEach(async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: ['projects/common/data/filter-chips/filter-chips.component.css'],
+      bridgeCss: compileBridge('chip-theme'),
+      html: `
+<cngx-filter-chips class="cngx-filter-chips">
+  <span id="filter-label" class="cngx-filter-chips__label" aria-hidden="true">Status</span>
+</cngx-filter-chips>`,
+    });
+  });
+
+  test('the label paints the label-large size and weight', async ({ page }) => {
+    expect(await computedValue(page, '#filter-label', 'font-size')).toBe(
+      matSysExtra('label-large-size'),
+    );
+    expect(await computedValue(page, '#filter-label', 'font-weight')).toBe(
+      matSysExtra('label-large-weight'),
+    );
+  });
+});
+
 test.describe('material-bridge rendered values: drawer', () => {
   // The lab renders no mat-sidenav next to a cngx drawer, so the M3 sidenav
   // width (`_m3-sidenav.scss`, 360px) is pinned here; the skin default is 220px.

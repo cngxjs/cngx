@@ -116,6 +116,7 @@ export const MAT_SYS_EXTRAS = {
   'label-medium-size': '13.5px',
   'label-medium-weight': '610',
   'label-large-size': '15px',
+  'label-large-weight': '520',
   'title-small-size': '19px',
   'title-medium-size': '17.5px',
   'title-medium-weight': '540',
