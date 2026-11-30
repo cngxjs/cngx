@@ -70,6 +70,28 @@ class MasterHost {
 }
 
 @Component({
+  template: `
+    <cngx-checkbox
+      [value]="group.allSelected()"
+      [indeterminate]="group.someSelected()"
+      (valueChange)="group.toggleAll()"
+      >Select all</cngx-checkbox
+    >
+    <cngx-checkbox-group
+      #group="cngxCheckboxGroup"
+      label="Pool"
+      [(selectedValues)]="picked"
+      [allValues]="pool"
+    />
+  `,
+  imports: [CngxCheckbox, CngxCheckboxGroup],
+})
+class OutOfPoolMasterHost {
+  readonly pool: readonly string[] = ['a', 'b'];
+  picked = signal<string[]>(['zz']);
+}
+
+@Component({
   template: ` <cngx-checkbox-group label="Async" [state]="state" /> `,
   imports: [CngxCheckboxGroup],
 })
@@ -155,6 +177,24 @@ describe('CngxCheckboxGroup', () => {
     fixture.componentInstance.picked.set([]);
     fixture.detectChanges();
     expect(checkboxEl.getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('master ignores selected values outside allValues (never sticks on mixed)', () => {
+    const fixture = TestBed.createComponent(OutOfPoolMasterHost);
+    fixture.detectChanges();
+    const masterEl = fixture.debugElement.query(By.directive(CngxCheckbox))
+      .nativeElement as HTMLElement;
+    expect(masterEl.getAttribute('aria-checked')).toBe('false');
+
+    masterEl.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.picked()).toEqual(['zz', 'a', 'b']);
+    expect(masterEl.getAttribute('aria-checked')).toBe('true');
+
+    masterEl.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.picked()).toEqual(['zz']);
+    expect(masterEl.getAttribute('aria-checked')).toBe('false');
   });
 
   it('select / deselect are idempotent and respect disabled', () => {

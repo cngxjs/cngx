@@ -243,7 +243,17 @@ export class CngxCheckboxGroup<T = unknown> implements CngxControlValue<T[]>, Cn
     return true;
   });
 
-  readonly someSelected = computed(() => this.selectedCount() > 0 && !this.allSelected());
+  /**
+   * True while some but not all `[allValues]` members are selected; values outside the
+   * pool do not count. Always `false` without `[allValues]`.
+   */
+  readonly someSelected = computed(() => {
+    const pool = this.allValues();
+    if (pool === undefined) {
+      return false;
+    }
+    return !this.allSelected() && pool.some((v) => this.controller.isSelected(v)());
+  });
 
   protected readonly groupHost = injectInteractiveGroupHost({
     uidPrefix: 'cngx-checkbox-group-',
