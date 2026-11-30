@@ -153,6 +153,7 @@ $theme: mat.define-theme((
     '--cngx-chip-remove-focus-color',
     '--cngx-chip-selected-bg',
     '--cngx-chip-selected-color',
+    '--cngx-chip-selected-hover-bg',
     '--cngx-chip-success-bg',
     '--cngx-chip-success-color',
     '--cngx-chip-warning-bg',
@@ -176,6 +177,16 @@ $theme: mat.define-theme((
       '--cngx-chip-hover-bg: color-mix(in srgb, var(--mat-sys-on-surface-variant) 8%, transparent)',
     );
     expect(css).toContain('--cngx-chip-hover-color: var(--mat-sys-on-surface-variant)');
+  });
+
+  it('mixes the twin hover layer over the selected fill and drops the selected edge (M3)', () => {
+    const css = compileChipBridge();
+    expect(css).toMatch(
+      /--cngx-chip-selected-hover-bg: color-mix\(\s*in srgb,\s*var\(--mat-sys-on-surface-variant\) 8%,\s*var\(--mat-sys-secondary-container\)\s*\)/,
+    );
+    expect(css).toMatch(
+      /cngx-chip\.cngx-chip:is\(\[aria-selected=["']?true["']?\], \[aria-pressed=["']?true["']?\]\)\s*\{\s*--cngx-chip-border: 0 solid transparent;\s*\}/,
+    );
   });
 
   it('derives the metrics from the density rungs, not px maps (M3)', () => {

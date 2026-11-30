@@ -333,6 +333,53 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(await computedValue(page, cngx('chip-option', '.cngx-chip__label'), 'color')).toBe(matLabel);
     });
 
+    test('selectable chip: the selected option takes the mat-chip-option fill, ink and no edge', async ({
+      page,
+    }) => {
+      const selected = '.probe-selected';
+      await expectSame(
+        page,
+        `[data-pair=chip-option] .probe-mat${selected}`,
+        `[data-pair=chip-option] .probe-cngx${selected}`,
+        ['height', 'background-color'],
+      );
+      // ::before carries the mat outline; the selected width is 0.
+      const outlineWidth = await page
+        .locator(`[data-pair=chip-option] .probe-mat${selected} .mdc-evolution-chip__action--primary`)
+        .evaluate((el) => getComputedStyle(el, '::before').borderTopWidth);
+      expect(await computedValue(page, `[data-pair=chip-option] .probe-cngx${selected}`, 'border-top-width')).toBe(
+        outlineWidth,
+      );
+      await expectSame(
+        page,
+        `[data-pair=chip-option] .probe-mat${selected} .mdc-evolution-chip__text-label`,
+        `[data-pair=chip-option] .probe-cngx${selected} .cngx-chip__label`,
+        ['color'],
+      );
+    });
+
+    test('selectable chip: hover keeps the selected fill under the mat-chip-option state layer', async ({
+      page,
+    }) => {
+      // mat composites its overlay (colour at opacity) over the selected
+      // fill; cngx mixes the same layer into one opaque fill.
+      const matChip = '[data-pair=chip-option] .probe-mat.probe-selected';
+      const cngxChip = '[data-pair=chip-option] .probe-cngx.probe-selected';
+      await page.hover(matChip);
+      const overlay = `${matChip} .mat-mdc-chip-focus-overlay`;
+      await expect.poll(() => computedValue(page, overlay, 'opacity')).toBe('0.08');
+      const fill = rgba(await computedValue(page, matChip, 'background-color'));
+      const layer = rgba(await computedValue(page, overlay, 'background-color'));
+      const expected = fill.slice(0, 3).map((c, i) => c * 0.92 + layer[i] * 0.08);
+      await page.hover(cngxChip);
+      await expect
+        .poll(async () => {
+          const painted = rgba(await computedValue(page, cngxChip, 'background-color'));
+          return painted.slice(0, 3).every((c, i) => Math.abs(c - expected[i]) <= 1) && painted[3] === 1;
+        })
+        .toBe(true);
+    });
+
     test('ripple: the wave paints the on-surface colour of matRipple, round', async ({ page }) => {
       // matRipple carries its 10% in the colour alpha, cngx in an opacity
       // token (roadmap item 16): compare the colour channels only.

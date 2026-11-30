@@ -503,6 +503,20 @@
       background: var(--cngx-chip-selected-bg);
       color: var(--cngx-chip-selected-color, inherit);
     }
+    /* A hovered selected chip keeps its selected fill: the hover rule above
+     * (0,3,0) outranks the selected rule (0,2,0), so without this rule the
+     * selection would vanish under the pointer. */
+    :scope[aria-selected='true']:hover,
+    :scope[aria-pressed='true']:hover {
+      /**
+       * Fill of a selected chip under the pointer. Falls back to the selected
+       * fill, so the selection stays visible on hover.
+       * @cssprop {<color>} [--cngx-chip-selected-hover-bg=var(--cngx-chip-selected-bg)]
+       * @group Surface
+       */
+      background: var(--cngx-chip-selected-hover-bg, var(--cngx-chip-selected-bg));
+      color: var(--cngx-chip-selected-color, inherit);
+    }
     /* Variant palette via [data-color] attribute (open-string so consumers
      * can add their own families on top of the four built-in ones). */
     :scope[data-color='info'] {

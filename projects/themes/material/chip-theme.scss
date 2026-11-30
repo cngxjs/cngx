@@ -32,6 +32,15 @@
     // Selected - M3 filter-chip selected fill (primary-container surface).
     --cngx-chip-selected-bg: var(--mat-sys-secondary-container);
     --cngx-chip-selected-color: var(--mat-sys-on-secondary-container);
+    // Selected hover - the state layer <mat-chip-option> renders over the
+    // selected fill. Material's own selected-hover rule never matches (its
+    // selector puts the overlay before the chip), so the twin keeps the
+    // on-surface-variant 8% layer of the unselected chip.
+    --cngx-chip-selected-hover-bg: color-mix(
+      in srgb,
+      var(--mat-sys-on-surface-variant) 8%,
+      var(--mat-sys-secondary-container)
+    );
 
     // Variant palette - Material's container tones.
     --cngx-chip-info-bg: var(--mat-sys-primary-container);
@@ -78,6 +87,12 @@
         font-weight: var(--mat-sys-label-large-weight, 500);
         letter-spacing: var(--mat-sys-label-large-tracking, 0.0063rem);
         font-family: var(--mat-sys-label-large-font, Roboto, sans-serif);
+      }
+      // M3 selected filter chip has no outline (selected outline width 0).
+      // The edge token is `inherits: false` and set on the chip, so the
+      // selected chip gets its own raw rule (0,2,1).
+      cngx-chip.cngx-chip:is([aria-selected='true'], [aria-pressed='true']) {
+        --cngx-chip-border: 0 solid transparent;
       }
     }
   }
