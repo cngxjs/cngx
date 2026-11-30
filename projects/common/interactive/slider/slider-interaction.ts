@@ -6,7 +6,9 @@ import type { CngxSliderCore } from './slider-core';
 /**
  * Maps a pointer position to a `0..1` track fraction against `el`'s geometry.
  * Vertical sliders measure bottom-up (fraction 0 at the lower edge) to match the
- * skin's bottom-anchored fill. Shared by the single slider and the range host so
+ * skin's bottom-anchored fill. The horizontal fraction runs from the element's
+ * resolved inline start (the right edge under `:dir(rtl)`), the same predicate
+ * the skin's rtl rules use. Shared by the single slider and the range host so
  * the geometry math lives in exactly one place.
  *
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/slider/slider-interaction.ts
@@ -20,15 +22,30 @@ export function pointerFraction(
   clientY: number,
 ): number {
   const rect = el.getBoundingClientRect();
-  const fraction =
-    orientation === 'vertical'
-      ? rect.height > 0
-        ? (rect.bottom - clientY) / rect.height
-        : 0
-      : rect.width > 0
-        ? (clientX - rect.left) / rect.width
-        : 0;
+  if (orientation === 'vertical') {
+    if (rect.height <= 0) {
+      return 0;
+    }
+    return clampFraction((rect.bottom - clientY) / rect.height);
+  }
+  if (rect.width <= 0) {
+    return 0;
+  }
+  const raw = (clientX - rect.left) / rect.width;
+  return clampFraction(isRtlElement(el) ? 1 - raw : raw);
+}
+
+function clampFraction(fraction: number): number {
   return Math.min(1, Math.max(0, fraction));
+}
+
+function isRtlElement(el: HTMLElement): boolean {
+  try {
+    return el.matches(':dir(rtl)');
+  } catch {
+    // An engine without `:dir()` throws a SyntaxError on the selector.
+    return false;
+  }
 }
 
 /**

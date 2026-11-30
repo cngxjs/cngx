@@ -183,3 +183,20 @@ describe('CngxSliderThumb placement (CNGX1062)', () => {
     expect(() => setup()).not.toThrow();
   });
 });
+
+describe('CngxRangeSliderTrack pointer under rtl', () => {
+  it('measures a thumb drag from the right edge of a dir="rtl" track', () => {
+    const { fixture, host, start } = setup();
+    const rangeEl = fixture.debugElement.query(By.directive(CngxRangeSliderTrack))
+      .nativeElement as HTMLElement;
+    rangeEl.setAttribute('dir', 'rtl');
+    rangeEl.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 200, height: 10, right: 200, bottom: 10 }) as DOMRect;
+    start.setPointerCapture = () => undefined;
+    start.dispatchEvent(
+      new PointerEvent('pointerdown', { clientX: 140, clientY: 5, pointerId: 1, cancelable: true }),
+    );
+    fixture.detectChanges();
+    expect(host.v()[0]).toBe(30);
+  });
+});
