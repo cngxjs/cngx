@@ -20,6 +20,7 @@ import { CngxChip } from '@cngx/common/display';
 import {
   CngxButtonMultiToggleGroup,
   CngxButtonToggle,
+  CngxButtonToggleGroup,
   CngxCheckbox,
   CngxCheckboxGroup,
   CngxChipInGroup,
@@ -58,6 +59,19 @@ class RadioHost {
   @ViewChild('host', { read: ElementRef }) hostEl!: ElementRef<HTMLElement>;
   @ViewChild('host', { read: CngxFormBridge })
   bridge!: CngxFormBridge<string | null>;
+}
+
+@Component({
+  template: `
+    <cngx-button-toggle-group label="Layout" [formControl]="ctrl" #host>
+      <button cngxButtonToggle value="grid">Grid</button>
+    </cngx-button-toggle-group>
+  `,
+  imports: [CngxButtonToggleGroup, CngxButtonToggle, ReactiveFormsModule, CngxFormBridge],
+})
+class ButtonToggleGroupHost {
+  readonly ctrl = new FormControl<string | null>('grid');
+  @ViewChild('host', { read: CngxButtonToggleGroup }) group!: CngxButtonToggleGroup<string>;
 }
 
 // ── Array atom (CngxCheckboxGroup) ────────────────────────────────────
@@ -256,6 +270,39 @@ describe('CngxFormBridge', () => {
       TestBed.flushEffects();
       fixture.detectChanges();
       expect(host.ctrl.value).toBe('card');
+    });
+
+    it('reset() reports empty on CngxRadioGroup (H-G11)', () => {
+      TestBed.configureTestingModule({ imports: [RadioHost] });
+      const fixture = TestBed.createComponent(RadioHost);
+      const host = fixture.componentInstance;
+      host.ctrl.setValue('cash');
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      expect(host.group.empty()).toBe(false);
+
+      host.ctrl.reset();
+      fixture.detectChanges();
+      TestBed.flushEffects();
+
+      expect(host.group.value()).toBeNull();
+      expect(host.group.empty()).toBe(true);
+    });
+
+    it('reset() reports empty on CngxButtonToggleGroup (H-G11)', () => {
+      TestBed.configureTestingModule({ imports: [ButtonToggleGroupHost] });
+      const fixture = TestBed.createComponent(ButtonToggleGroupHost);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      const host = fixture.componentInstance;
+      expect(host.group.empty()).toBe(false);
+
+      host.ctrl.reset();
+      fixture.detectChanges();
+      TestBed.flushEffects();
+
+      expect(host.group.value()).toBeNull();
+      expect(host.group.empty()).toBe(true);
     });
   });
 

@@ -225,6 +225,19 @@ describe('CngxButtonMultiToggleGroup + CngxButtonToggle (multi mode)', () => {
     expect(a).toBe(b);
   });
 
+  it('renders a null selectedValues binding as an empty selection (forms reset)', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.componentInstance.picked.set(null as unknown as string[]);
+
+    expect(() => fixture.detectChanges()).not.toThrow();
+
+    const groupDe = fixture.debugElement.query(By.directive(CngxButtonMultiToggleGroup));
+    expect(groupDe.injector.get(CngxButtonMultiToggleGroup).empty()).toBe(true);
+    fixture.debugElement
+      .queryAll(By.directive(CngxButtonToggle))
+      .forEach((de) => expect(de.nativeElement.getAttribute('aria-pressed')).toBe('false'));
+  });
+
   describe('aria-invalid + aria-errormessage symmetric semantics', () => {
     it('aria-invalid reflects invalid() alone (no form-field host)', () => {
       @Component({

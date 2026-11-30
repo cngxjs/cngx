@@ -282,6 +282,19 @@ describe('CngxCheckboxGroup', () => {
     expect(group.selectedCount()).toBe(first);
   });
 
+  it('renders a null selectedValues binding as an empty selection (forms reset)', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.componentInstance.picked.set(null as unknown as string[]);
+
+    expect(() => fixture.detectChanges()).not.toThrow();
+
+    const group = fixture.debugElement
+      .query(By.directive(CngxCheckboxGroup))
+      .injector.get(CngxCheckboxGroup);
+    expect(group.empty()).toBe(true);
+    expect(group.selectedCount()).toBe(0);
+  });
+
   describe('aria-invalid + aria-errormessage symmetric semantics', () => {
     it('aria-invalid reflects errorState() alone (form-field host showError=true)', () => {
       @Component({

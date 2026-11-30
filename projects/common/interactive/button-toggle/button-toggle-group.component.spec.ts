@@ -342,6 +342,17 @@ describe('CngxButtonToggleGroup + CngxButtonToggle (single mode)', () => {
     );
   });
 
+  it('reports empty for a null value (forms reset)', () => {
+    const { fixture, host, group } = setup();
+    host.v.set('list');
+    fixture.detectChanges();
+    expect(group.empty()).toBe(false);
+
+    host.v.set(null as unknown as string);
+    fixture.detectChanges();
+    expect(group.empty()).toBe(true);
+  });
+
   describe('aria-invalid + aria-errormessage symmetric semantics', () => {
     it('aria-invalid reflects invalid() alone (no form-field host)', () => {
       @Component({

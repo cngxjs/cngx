@@ -314,7 +314,7 @@ export class CngxCheckboxGroup<T = unknown> implements CngxControlValue<T[]>, Cn
   readonly focused = this.groupHost.focused;
 
   /** Empty when no values selected. */
-  readonly empty = computed(() => this.selectedValues().length === 0);
+  readonly empty = this.controller.isEmpty;
 
   readonly errorState = this.groupHost.errorState;
 

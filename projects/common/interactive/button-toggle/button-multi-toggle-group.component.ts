@@ -173,7 +173,7 @@ export class CngxButtonMultiToggleGroup<T = unknown>
   readonly focused = this.groupHost.focused;
 
   /** True when no toggle is selected. */
-  readonly empty = computed(() => this.selectedValues().length === 0);
+  readonly empty = this.controller.isEmpty;
 
   /** True while the surrounding `cngx-form-field` or a `CngxErrorAggregator` shows an error. */
   readonly errorState = this.groupHost.errorState;

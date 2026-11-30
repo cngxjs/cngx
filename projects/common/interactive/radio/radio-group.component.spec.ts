@@ -305,6 +305,17 @@ describe('CngxRadioGroup + CngxRadio', () => {
     expect(indicator.dotGlyph()).not.toBeNull();
   });
 
+  it('reports empty for a null value (forms reset)', () => {
+    const { fixture, host, group } = setup();
+    host.v.set('b');
+    fixture.detectChanges();
+    expect(group.empty()).toBe(false);
+
+    host.v.set(null as unknown as string);
+    fixture.detectChanges();
+    expect(group.empty()).toBe(true);
+  });
+
   describe('disabled-reason describedby gating', () => {
     @Component({
       template: `
