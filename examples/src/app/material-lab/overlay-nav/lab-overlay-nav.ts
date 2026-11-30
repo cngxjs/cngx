@@ -268,7 +268,7 @@ import { LabPages } from '../lab-pages';
         <h3>toc (scroll the article)</h3>
         <div class="lab-row lab-toc-row">
           <cngx-toc autoDiscover contentRoot=".lab-toc-article" headingSelector="h4" />
-          <div class="lab-toc-article">
+          <div class="lab-toc-article" role="region" tabindex="0" aria-label="Lab toc article">
             <h4 id="lab-toc-overview">Overview</h4>
             <p>The rail lists these headings.</p>
             <h4 id="lab-toc-install">Installation</h4>

@@ -74,6 +74,13 @@ function itemsEqual(a: readonly CngxTocItem[], b: readonly CngxTocItem[]): boole
  * a required input. The spy resolves its targets through `getElementById`, so
  * its host placement is irrelevant to its function.
  *
+ * Activation focuses the jumped-to section, and its focus ring sits 5px
+ * outside the section box. The scroll container needs `padding` of at least
+ * 5px on every side and `scroll-padding-block` of at least 5px (or
+ * `scroll-margin-block` on the targets), otherwise its overflow clips the
+ * ring; without the scroll padding, `scrollIntoView` scrolls the top padding
+ * away.
+ *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/ui/toc/toc.component.ts
  * @since 0.3.0

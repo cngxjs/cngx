@@ -36,7 +36,7 @@ export const STORY: DemoSpec = {
               [items]="toc"
               contentRoot=".toc-article-router"
               style="position:sticky; top:0; align-self:flex-start; min-width:160px"></cngx-toc>
-    <div class="toc-article-router demo-toc-scroll" style="height:320px; overflow-y:auto; flex:1">
+    <div class="toc-article-router demo-toc-scroll" role="region" tabindex="0" aria-label="Deep-link article" style="height:320px; overflow-y:auto; flex:1">
       @for (s of sections; track s.id) {
         <section [id]="s.id" style="min-height:220px">
           <h3 style="margin-top:0">{{ s.label }}</h3>
