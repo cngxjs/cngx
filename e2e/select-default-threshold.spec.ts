@@ -59,6 +59,12 @@ interface SettledScroll {
  * not moved for 400 ms. A one-shot read after the jump can catch the short lived
  * window between the jump and a bounce, so every assertion reads this end state.
  * The popover scrolls while anchored, the panel shell in a sheet.
+ *
+ * The quiet window starts on the first frame that sees no change, so one long
+ * frame after a stall never counts as rest. Wall time is not a criterion: a
+ * stalled main thread delays the first change by seconds. A list that never
+ * comes to rest changes on many frames, so more than 20 changes reject; a
+ * settle takes 2.
  */
 async function jumpAndSettle(panel: Locator, top: number): Promise<SettledScroll> {
   return panel.evaluate(
@@ -82,20 +88,24 @@ async function jumpAndSettle(panel: Locator, top: number): Promise<SettledScroll
           };
         };
         scroller.scrollTop = value;
-        const start = performance.now();
         let last = JSON.stringify(read());
-        let lastChange = start;
+        let quietSince: number | null = null;
+        let changes = 0;
         const sample = (): void => {
           const now = performance.now();
-          const current = JSON.stringify(read());
+          const snapshot = read();
+          const current = JSON.stringify(snapshot);
           if (current !== last) {
             last = current;
-            lastChange = now;
+            changes++;
+            quietSince = null;
+          } else {
+            quietSince ??= now;
           }
-          if (now - lastChange >= 400) {
-            resolve(read());
-          } else if (now - start > 5000) {
-            reject(new Error(`scroll did not settle within 5 s: ${current}`));
+          if (changes > 20) {
+            reject(new Error(`scroll kept changing: ${changes} state changes, last ${current}`));
+          } else if (quietSince !== null && now - quietSince >= 400) {
+            resolve(snapshot);
           } else {
             requestAnimationFrame(sample);
           }
@@ -145,10 +155,12 @@ async function expectScrollHolds(panel: Locator, top: number): Promise<void> {
         const scroller = shell && getComputedStyle(el).overflowY === 'hidden' ? shell : el;
         scroller.scrollTop = value;
         const seen: number[] = [];
-        const start = performance.now();
+        let start: number | null = null;
         const sample = (): void => {
+          const now = performance.now();
+          start ??= now;
           seen.push(scroller.scrollTop);
-          if (performance.now() - start < 400) {
+          if (seen.length < 2 || now - start < 400) {
             requestAnimationFrame(sample);
           } else {
             resolve(seen);
