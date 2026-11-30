@@ -3900,11 +3900,16 @@ mat-icon.demo-breadcrumb-icon {
   --cngx-tab-overflow-button-bg: var(--cngx-color-surface, oklch(1 0 0));
 }
 
-/* Toc demos: scrollbar gutter on the scroll container and the muted hint
-   paragraph. Static demo styling moved off inline styles so thematic
-   properties stay theme-owned, not baked into the story template. */
+/* Toc demos: the scroll container and the muted hint paragraph. CngxToc
+   focuses the jumped-to section, and the global focus ring sits 5px outside
+   it (2px outline + 3px offset). The padding keeps the ring inside the
+   scrollport on every side; scroll-padding-block stops scrollIntoView from
+   scrolling the top padding away. The inline-end side doubles as the
+   scrollbar gutter. */
 .demo-toc-scroll {
+  padding: 8px;
   padding-inline-end: var(--demo-toc-scroll-gutter, 8px);
+  scroll-padding-block: 8px;
 }
 .demo-toc-hint {
   color: var(--cngx-color-text-muted, #71717a);

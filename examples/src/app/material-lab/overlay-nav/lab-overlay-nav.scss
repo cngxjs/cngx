@@ -110,10 +110,14 @@ html {
   gap: 24px;
 }
 
+/* CngxToc focuses the jumped-to heading; the padding pair keeps its 5px
+   focus ring inside the scrollport (same contract as .demo-toc-scroll). */
 .lab-toc-article {
   inline-size: 280px;
   block-size: 160px;
   overflow-y: auto;
+  padding: 8px;
+  scroll-padding-block: 8px;
 }
 
 .lab-toc-article p {
