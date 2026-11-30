@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { computedValue, containerState } from '@cngx/testing/geometry';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -532,14 +532,23 @@ describe('CngxSidenav focus after an expanded to compact change under focus', ()
   imports: [CngxSidenavLayout, CngxSidenav, CngxSidenavContent],
   template: `
     <cngx-sidenav-layout style="block-size: 300px">
-      <cngx-sidenav mode="side" [opened]="true" [resizable]="true" ariaLabel="Nav">
+      <cngx-sidenav
+        [mode]="mode()"
+        [collapsed]="collapsed()"
+        [opened]="true"
+        [resizable]="true"
+        ariaLabel="Nav"
+      >
         <button type="button" class="nav-row" style="display: block; inline-size: 100%">Row</button>
       </cngx-sidenav>
       <cngx-sidenav-content>Main</cngx-sidenav-content>
     </cngx-sidenav-layout>
   `,
 })
-class ResizableSidenavHost {}
+class ResizableSidenavHost {
+  readonly mode = signal<'side' | 'over'>('side');
+  readonly collapsed = signal(false);
+}
 
 // WCAG 2.5.8 on a mouse: `--cngx-target-min` is 0px on a fine pointer, so the
 // handle hit zone reaches 24px through its own token while the bar stays 4px.
@@ -582,5 +591,80 @@ describe('CngxSidenav resize handle hit zone on a fine pointer', () => {
     const y = bar.top + bar.height / 2;
     expect(document.elementFromPoint(edge + 21, y)).toBe(handle);
     expect(document.elementFromPoint(edge - 21, y)).toBe(handle);
+  });
+
+  // The clip splits by state: clip-path where the handle meets an overflowing
+  // body, plain overflow clipping without a handle, no clip on the over drawer.
+  it('clips the overflowing body past the handle reach on the docked expanded rail', async () => {
+    const fixture = TestBed.createComponent(ResizableSidenavHost);
+    mountedRoot = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(mountedRoot);
+    fixture.detectChanges();
+    await settled(mountedRoot);
+    const rail = mountedRoot.querySelector<HTMLElement>('cngx-sidenav')!;
+    const handle = mountedRoot.querySelector<HTMLElement>('.cngx-sidenav__resize-handle')!;
+    const row = mountedRoot.querySelector<HTMLElement>('.nav-row')!;
+    expect(rail.getAttribute('data-sidebar-state')).toBe('expanded');
+    expect(getComputedStyle(rail).overflowX).toBe('visible');
+    expect(getComputedStyle(rail).clipPath).not.toBe('none');
+
+    // The body keeps min-width: 280px, so a 120px rail overflows by 160px.
+    rail.style.transition = 'none';
+    rail.style.width = '120px';
+    await nextFrame();
+    const bar = handle.getBoundingClientRect();
+    const edge = bar.left + bar.width / 2;
+    const y = row.getBoundingClientRect().top + row.getBoundingClientRect().height / 2;
+    expect(row.getBoundingClientRect().right).toBeGreaterThan(edge + 14);
+    expect(document.elementFromPoint(edge + 11, y)).toBe(handle);
+    expect(document.elementFromPoint(edge + 14, y)?.closest('.cngx-sidenav__body')).toBeFalsy();
+  });
+
+  it('clips the overflowing body at the edge of the collapsed rail', async () => {
+    const fixture = TestBed.createComponent(ResizableSidenavHost);
+    fixture.componentInstance.collapsed.set(true);
+    mountedRoot = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(mountedRoot);
+    fixture.detectChanges();
+    await settled(mountedRoot);
+    const rail = mountedRoot.querySelector<HTMLElement>('cngx-sidenav')!;
+    const body = mountedRoot.querySelector<HTMLElement>('.cngx-sidenav__body')!;
+    const row = mountedRoot.querySelector<HTMLElement>('.nav-row')!;
+    expect(rail.getAttribute('data-sidebar-state')).toBe('rail');
+    expect(getComputedStyle(rail).overflowX).toBe('clip');
+    expect(getComputedStyle(rail).clipPath).toBe('none');
+
+    // The rail state sets min-width: 0 on the body; force it wide again.
+    body.style.minWidth = '280px';
+    await nextFrame();
+    const railRight = rail.getBoundingClientRect().right;
+    const rowY = row.getBoundingClientRect().top + row.getBoundingClientRect().height / 2;
+    expect(row.getBoundingClientRect().right).toBeGreaterThan(railRight + 8);
+    expect(rail.contains(document.elementFromPoint(railRight + 8, rowY))).toBe(false);
+  });
+
+  it('leaves the open over drawer unclipped with the handle reaching past its edge', async () => {
+    const fixture = TestBed.createComponent(ResizableSidenavHost);
+    // Before the first change detection, so the presentation reset keeps it open.
+    fixture.componentInstance.mode.set('over');
+    mountedRoot = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(mountedRoot);
+    fixture.detectChanges();
+    await settled(mountedRoot);
+    const rail = mountedRoot.querySelector<HTMLElement>('cngx-sidenav')!;
+    const handle = mountedRoot.querySelector<HTMLElement>('.cngx-sidenav__resize-handle')!;
+    expect(rail.classList.contains('cngx-sidenav--open')).toBe(true);
+    expect(getComputedStyle(rail).overflowX).toBe('visible');
+    expect(getComputedStyle(rail).clipPath).toBe('none');
+
+    // Hit test against the resting position, not a frame of the slide-in.
+    rail.style.transition = 'none';
+    await nextFrame();
+    const bar = handle.getBoundingClientRect();
+    const edge = bar.left + bar.width / 2;
+    const y = bar.top + bar.height / 2;
+    expect(document.elementFromPoint(edge + 11, y)).toBe(handle);
+    // Removing the host alone leaves the open overlay behind for later specs.
+    fixture.destroy();
   });
 });

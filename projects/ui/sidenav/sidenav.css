@@ -296,14 +296,6 @@
     initial-value: 24px;
   }
 
-  /* Private: half the handle hit zone, computed to a length for
-     overflow-clip-margin. */
-  @property --_cngx-sidenav-handle-reach {
-    syntax: '<length>';
-    inherits: false;
-    initial-value: 0px;
-  }
-
   /**
    * Color of the resize handle on hover / drag. Falls back to
    * `--cngx-color-primary`.
@@ -793,9 +785,10 @@
   }
 
   /* The rail clips its content, which also cut the handle and its hit zone
-     at the edge. A resizable rail clips instead of hiding (no scroll
-     container) and lets half the hit zone reach past the edge; the body
-     still clips its own rows (overflow-x: hidden). */
+     at the edge. A resizable rail clips instead of hiding, so it is no
+     scroll container and the body, wider than a narrowed rail, stays cut at
+     the edge. Without the handle (collapsed rail, peek) plain overflow
+     clipping is enough and leaves the rail's own shadow whole. */
   cngx-sidenav.cngx-sidenav--resizable {
     --_cngx-sidenav-handle-reach: calc(
       max(
@@ -806,9 +799,21 @@
         2
     );
     overflow: clip;
-    /* overflow-clip-margin takes no calc(); the registered <length> above
-       hands it a computed length. */
-    overflow-clip-margin: var(--_cngx-sidenav-handle-reach);
+  }
+
+  /* Docked at full width the handle renders and the body overflows the rail
+     while it widens. clip-path cuts the body past the edge but lets half the
+     hit zone reach out, in WebKit too. No library shadow paints in this
+     state. */
+  cngx-sidenav.cngx-sidenav--resizable[data-sidebar-state='expanded'] {
+    overflow: visible;
+    clip-path: inset(0 calc(-1 * var(--_cngx-sidenav-handle-reach)));
+  }
+
+  /* The open over drawer keeps its full width while it resizes, so nothing
+     overflows, and its shadow must stay whole: no clip at all. */
+  cngx-sidenav.cngx-sidenav--resizable.cngx-sidenav--over.cngx-sidenav--open {
+    clip-path: none;
   }
 
   /* Pointer hit zone: the visual bar stays 4px, the strip is 24px on a mouse
