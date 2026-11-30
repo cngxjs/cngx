@@ -766,6 +766,53 @@ test.describe('material-bridge rendered values: select family panel', () => {
   });
 });
 
+test.describe('material-bridge rendered values: select optgroup header', () => {
+  // mat-optgroup labels in title-small; the lab renders no mat-select, so the
+  // pin lives here. Three read sites: a data-mode header in a select panel, a
+  // declarative header in the shell, and a standalone <cngx-optgroup>. Each
+  // case loads only the stylesheet that styles it: optgroup.component.css is
+  // emulated-encapsulated in the app, but unscoped in this fixture, and would
+  // otherwise paint the data-mode header too.
+  const BASE_CSS = 'projects/forms/select/shared/select-base.css';
+  const OPTGROUP_CSS = 'projects/forms/select/declarative/optgroup.component.css';
+  const CASES = [
+    {
+      name: 'the data-mode header in a select panel',
+      css: BASE_CSS,
+      html: `<cngx-select class="cngx-select"><div class="cngx-select__panel">
+  <div id="header" class="cngx-select__group-header">Fruit</div></div></cngx-select>`,
+    },
+    {
+      name: 'the declarative header in the select shell',
+      css: OPTGROUP_CSS,
+      html: `<cngx-select-shell class="cngx-select-shell"><cngx-optgroup>
+  <div id="header" class="cngx-select__group-header">Veg</div></cngx-optgroup></cngx-select-shell>`,
+    },
+    {
+      name: 'the header of a standalone cngx-optgroup',
+      css: OPTGROUP_CSS,
+      html: `<div cngxListbox><cngx-optgroup>
+  <div id="header" class="cngx-select__group-header">Nuts</div></cngx-optgroup></div>`,
+    },
+  ] as const;
+
+  for (const { name, css, html } of CASES) {
+    test(`${name} paints the title-small size and weight`, async ({ page }) => {
+      await renderFixture(page, {
+        componentCss: [css],
+        bridgeCss: compileBridge('select-theme'),
+        html,
+      });
+      expect(await computedValue(page, '#header', 'font-size')).toBe(
+        matSysExtra('title-small-size'),
+      );
+      expect(await computedValue(page, '#header', 'font-weight')).toBe(
+        matSysExtra('title-small-weight'),
+      );
+    });
+  }
+});
+
 test.describe('material-bridge rendered values: system and density bridge vs the root axes', () => {
   // The bridges assign on the theme host, the same <html> the root axis
   // providers reflect data-density / data-contrast onto. The axis rules live
