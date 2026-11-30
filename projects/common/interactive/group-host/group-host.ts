@@ -41,9 +41,9 @@ export interface CngxInteractiveGroupHostOptions {
   readonly labelledBy?: Signal<string | undefined>;
   /**
    * The host instance, the object it provides as `CNGX_FORM_FIELD_CONTROL`.
-   * The field ARIA below applies only while the surrounding field
-   * discovered this instance as its control, never to an affix or to the
-   * members of a group.
+   * The field ARIA below and the field arm of `errorState` apply only while
+   * the surrounding field discovered this instance as its control, never to
+   * an affix or to the members of a group.
    */
   readonly control?: object;
 }
@@ -61,9 +61,10 @@ export interface CngxInteractiveGroupHost {
   readonly focused: Signal<boolean>;
   /**
    * Field-host to aggregator cascade. Inside `<cngx-form-field>` the
-   * form-field's `showError()` decides; outside a form-field but inside
-   * an `CngxErrorAggregator` the aggregator's `shouldShow()` decides;
-   * standalone it stays `false`.
+   * form-field's `showError()` decides, but only while the field discovered
+   * this host as its control; an affix or a group member inside the field
+   * stays `false`. Outside a form-field but inside an `CngxErrorAggregator`
+   * the aggregator's `shouldShow()` decides; standalone it stays `false`.
    */
   readonly errorState: Signal<boolean>;
   /** `invalid() || errorState()` - the shared `aria-invalid` gate. */
@@ -162,8 +163,8 @@ export function injectInteractiveGroupHost(
 
   const focusedState = signal(false);
 
-  const errorState = computed<boolean>(
-    () => field.host?.showError() ?? aggregator?.shouldShow() ?? false,
+  const errorState = computed<boolean>(() =>
+    field.host ? field.showError() : (aggregator?.shouldShow() ?? false),
   );
   const ariaLabelledBy = computed<string | null>(() => {
     const explicit = options.labelledBy?.();

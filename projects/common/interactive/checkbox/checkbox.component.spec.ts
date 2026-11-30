@@ -138,6 +138,7 @@ describe('CngxCheckbox', () => {
     });
 
     it('aria-invalid reflects errorState() alone (form-field host showError=true)', () => {
+      const control = signal<object | undefined>(undefined);
       @Component({
         template: `<cngx-checkbox>L</cngx-checkbox>`,
         imports: [CngxCheckbox],
@@ -147,12 +148,14 @@ describe('CngxCheckbox', () => {
             useValue: {
               showError: () => true,
               markAsTouched: () => undefined,
+              control,
             },
           },
         ],
       })
       class FieldHost {}
       const fixture = TestBed.createComponent(FieldHost);
+      control.set(fixture.debugElement.query(By.directive(CngxCheckbox)).injector.get(CngxCheckbox));
       fixture.detectChanges();
       const el = fixture.debugElement.query(By.directive(CngxCheckbox))
         .nativeElement as HTMLElement;

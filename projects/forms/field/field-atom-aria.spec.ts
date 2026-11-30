@@ -242,6 +242,7 @@ describe('field atom aria - the discovered atom takes the field aria', () => {
       expect(ids(box, 'aria-describedby')).not.toContain(hintId);
       expect(box.hasAttribute('aria-errormessage')).toBe(false);
       expect(box.hasAttribute('aria-required')).toBe(false);
+      expect(box.hasAttribute('aria-invalid')).toBe(false);
       expect(ids(box, 'aria-labelledby')).not.toContain(el.querySelector('label')!.id);
     }
   });
@@ -274,6 +275,7 @@ describe('field atom aria - the discovered atom takes the field aria', () => {
     expect(ids(box, 'aria-describedby')).not.toContain(hintId);
     expect(box.hasAttribute('aria-errormessage')).toBe(false);
     expect(box.hasAttribute('aria-required')).toBe(false);
+    expect(box.hasAttribute('aria-invalid')).toBe(false);
     expect(ids(box, 'aria-labelledby')).not.toContain(el.querySelector('label')!.id);
   });
 });

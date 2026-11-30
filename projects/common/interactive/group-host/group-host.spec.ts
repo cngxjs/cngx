@@ -23,8 +23,13 @@ const aggregatorStub = {
   removeSource: () => {},
 } satisfies CngxErrorAggregatorContract;
 
-function makeFieldHost(showError: Signal<boolean>, labelId?: Signal<string>) {
-  return { showError, markAsTouched: vi.fn(), labelId };
+function makeFieldHost(showError: Signal<boolean>, labelId?: Signal<string>, control?: object) {
+  return {
+    showError,
+    markAsTouched: vi.fn(),
+    labelId,
+    control: signal<object | undefined>(control),
+  };
 }
 
 function setupHost(opts?: {
@@ -33,6 +38,7 @@ function setupHost(opts?: {
   state?: Signal<CngxAsyncState<unknown> | undefined>;
   label?: Signal<string | undefined>;
   labelledBy?: Signal<string | undefined>;
+  control?: object;
 }) {
   TestBed.configureTestingModule({ providers: opts?.providers ?? [] });
   return TestBed.runInInjectionContext(() =>
@@ -42,6 +48,7 @@ function setupHost(opts?: {
       state: opts?.state,
       label: opts?.label,
       labelledBy: opts?.labelledBy,
+      control: opts?.control,
     }),
   );
 }
@@ -111,12 +118,34 @@ describe('injectInteractiveGroupHost', () => {
 
   it('errorState follows the field host, and a false field host short-circuits the cascade', () => {
     const showError = signal(false);
+    const control = {};
     const host = setupHost({
-      providers: [{ provide: CNGX_FORM_FIELD_HOST, useValue: makeFieldHost(showError) }],
+      control,
+      providers: [
+        {
+          provide: CNGX_FORM_FIELD_HOST,
+          useValue: makeFieldHost(showError, undefined, control),
+        },
+      ],
     });
     expect(host.errorState()).toBe(false);
     showError.set(true);
     expect(host.errorState()).toBe(true);
+  });
+
+  it('errorState and ariaInvalid stay false while the field discovered another control', () => {
+    const showError = signal(true);
+    const host = setupHost({
+      control: {},
+      providers: [
+        {
+          provide: CNGX_FORM_FIELD_HOST,
+          useValue: makeFieldHost(showError, undefined, {}),
+        },
+      ],
+    });
+    expect(host.errorState()).toBe(false);
+    expect(host.ariaInvalid()).toBe(false);
   });
 
   it('errorState falls back to an ancestor aggregator when no field host wraps the control', () => {
@@ -141,9 +170,16 @@ describe('injectInteractiveGroupHost', () => {
   it('ariaInvalid ORs the invalid model with errorState', () => {
     const invalid = signal(false);
     const showError = signal(false);
+    const control = {};
     const host = setupHost({
       invalid,
-      providers: [{ provide: CNGX_FORM_FIELD_HOST, useValue: makeFieldHost(showError) }],
+      control,
+      providers: [
+        {
+          provide: CNGX_FORM_FIELD_HOST,
+          useValue: makeFieldHost(showError, undefined, control),
+        },
+      ],
     });
     expect(host.ariaInvalid()).toBe(false);
     invalid.set(true);

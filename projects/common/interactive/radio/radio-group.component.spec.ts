@@ -378,6 +378,7 @@ describe('CngxRadioGroup + CngxRadio', () => {
 
   describe('aria-invalid + aria-errormessage symmetric semantics', () => {
     it('aria-invalid reflects errorState() alone (form-field host showError=true)', () => {
+      const control = signal<object | undefined>(undefined);
       @Component({
         template: `<cngx-radio-group><cngx-radio value="a">A</cngx-radio></cngx-radio-group>`,
         imports: [CngxRadioGroup, CngxRadio],
@@ -387,12 +388,14 @@ describe('CngxRadioGroup + CngxRadio', () => {
             useValue: {
               showError: () => true,
               markAsTouched: () => undefined,
+              control,
             },
           },
         ],
       })
       class FieldHost {}
       const fixture = TestBed.createComponent(FieldHost);
+      control.set(fixture.debugElement.query(By.directive(CngxRadioGroup)).injector.get(CngxRadioGroup));
       fixture.detectChanges();
       const groupEl = fixture.debugElement.query(By.directive(CngxRadioGroup))
         .nativeElement as HTMLElement;

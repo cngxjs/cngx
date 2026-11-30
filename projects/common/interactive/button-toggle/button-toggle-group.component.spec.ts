@@ -373,6 +373,7 @@ describe('CngxButtonToggleGroup + CngxButtonToggle (single mode)', () => {
     });
 
     it('aria-invalid reflects errorState() alone (form-field host showError=true)', () => {
+      const control = signal<object | undefined>(undefined);
       @Component({
         template: `<cngx-button-toggle-group label="L"><button cngxButtonToggle [value]="'a'">A</button></cngx-button-toggle-group>`,
         imports: [CngxButtonToggleGroup, CngxButtonToggle],
@@ -382,12 +383,14 @@ describe('CngxButtonToggleGroup + CngxButtonToggle (single mode)', () => {
             useValue: {
               showError: () => true,
               markAsTouched: () => undefined,
+              control,
             },
           },
         ],
       })
       class FieldHost {}
       const fixture = TestBed.createComponent(FieldHost);
+      control.set(fixture.debugElement.query(By.directive(CngxButtonToggleGroup)).injector.get(CngxButtonToggleGroup));
       fixture.detectChanges();
       const groupEl = fixture.debugElement.query(By.directive(CngxButtonToggleGroup))
         .nativeElement as HTMLElement;

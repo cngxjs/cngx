@@ -175,7 +175,10 @@ export class CngxButtonMultiToggleGroup<T = unknown>
   /** True when no toggle is selected. */
   readonly empty = this.controller.isEmpty;
 
-  /** True while the surrounding `cngx-form-field` or a `CngxErrorAggregator` shows an error. */
+  /**
+   * True while the field this group is the control of, or a `CngxErrorAggregator`
+   * outside any field, shows an error.
+   */
   readonly errorState = this.groupHost.errorState;
 
   /** The group's own `disabled` OR the disabled state of the field this group is the control of. */

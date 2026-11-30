@@ -297,6 +297,7 @@ describe('CngxCheckboxGroup', () => {
 
   describe('aria-invalid + aria-errormessage symmetric semantics', () => {
     it('aria-invalid reflects errorState() alone (form-field host showError=true)', () => {
+      const control = signal<object | undefined>(undefined);
       @Component({
         template: `<cngx-checkbox-group [allValues]="vs"
           ><cngx-checkbox [value]="false">A</cngx-checkbox></cngx-checkbox-group
@@ -308,6 +309,7 @@ describe('CngxCheckboxGroup', () => {
             useValue: {
               showError: () => true,
               markAsTouched: () => undefined,
+              control,
             },
           },
         ],
@@ -316,6 +318,7 @@ describe('CngxCheckboxGroup', () => {
         vs = ['a'];
       }
       const fixture = TestBed.createComponent(FieldHost);
+      control.set(fixture.debugElement.query(By.directive(CngxCheckboxGroup)).injector.get(CngxCheckboxGroup));
       fixture.detectChanges();
       const groupEl = fixture.debugElement.query(By.directive(CngxCheckboxGroup))
         .nativeElement as HTMLElement;
