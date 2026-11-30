@@ -43,7 +43,8 @@
 // Unchecked: M3 leaves the segment transparent (`button-toggle-background-color`),
 // written as a background in a raw rule (0,3,1); the disabled segment keeps
 // its own fill. Hover: an on-surface state layer at 8% over that transparent
-// rest and over the checked fill, in raw rules (0,4,1).
+// rest and over the checked fill, in raw rules (0,4,1). Keyboard focus: the
+// same layer at 12%, in raw rules after the hover ones (0,4,1).
 // The shape is routed through the --cngx-radius-md knob for the same
 // reason as the colours: the visible corners are painted by the first and
 // last segment from that knob, and the group radius token derives from it
@@ -102,6 +103,16 @@ $_checked: '#{$_segment}.cngx-button-toggle--checked';
       }
       #{$_checked}:hover:not(.cngx-button-toggle--disabled) {
         background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, var(--mat-sys-secondary-container));
+      }
+      // M3 keyboard focus is an on-surface state layer at 12% (the focus
+      // overlay of mat-button-toggle), over the transparent rest and over the
+      // checked fill. After the hover rules at the same specificity, so a
+      // hovered focused segment shows the focus layer, as the twin does.
+      #{$_segment}:focus-visible:not(.cngx-button-toggle--disabled):not(.cngx-button-toggle--checked) {
+        background: color-mix(in srgb, var(--mat-sys-on-surface) 12%, transparent);
+      }
+      #{$_checked}:focus-visible:not(.cngx-button-toggle--disabled) {
+        background: color-mix(in srgb, var(--mat-sys-on-surface) 12%, var(--mat-sys-secondary-container));
       }
     }
   }

@@ -203,6 +203,45 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
+    test('button-toggle: keyboard focus lays the mat on-surface focus layer over the checked segment', async ({
+      page,
+    }) => {
+      // Tab into each group, then arrow onto the checked segment (mat roves
+      // onto it, cngx enters at its first segment). mat paints the focus
+      // overlay only for keyboard focus (cdk-keyboard-focused).
+      const tabInto = async (group: string, side: string): Promise<void> => {
+        await page.locator('[data-pair=badge] h3').click();
+        const inside = (s: string): Promise<boolean> =>
+          page.evaluate((sel) => !!document.activeElement?.closest(sel), s);
+        for (let presses = 0; presses < 20 && !(await inside(group)); presses++) {
+          await page.keyboard.press('Tab');
+        }
+        for (let presses = 0; presses < 3 && !(await inside(side)); presses++) {
+          await page.keyboard.press('ArrowRight');
+        }
+        expect(await inside(side), side).toBe(true);
+      };
+      await tabInto(mat('button-toggle'), mat('button-toggle', '.mat-button-toggle-checked'));
+      const toggle = mat('button-toggle', '.mat-button-toggle-checked');
+      const overlay = page.locator(`${toggle} .mat-button-toggle-focus-overlay`);
+      await expect.poll(() => overlay.evaluate((el) => getComputedStyle(el).opacity)).toBe('0.12');
+      const rest = await computedValue(page, toggle, 'background-color');
+      const expected = await overlay.evaluate((el, base) => {
+        const style = getComputedStyle(el);
+        const probe = document.createElement('div');
+        probe.style.background = `color-mix(in srgb, ${style.backgroundColor} ${Number(style.opacity) * 100}%, ${base})`;
+        document.body.append(probe);
+        const value = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return value;
+      }, rest);
+      await tabInto(cngx('button-toggle'), cngx('button-toggle', 'button[aria-checked=true]'));
+      const segment = page.locator(cngx('button-toggle', 'button[aria-checked=true]'));
+      await expect(segment).toBeFocused();
+      await expect.poll(() => segment.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(expected);
+      expect(await segment.evaluate((el) => getComputedStyle(el).outlineOffset)).toBe('-2px');
+    });
+
     test('button-toggle: the label sits at the mat inset in label-large type', async ({ page }) => {
       // mat pads the label content, cngx the segment; the text paints in
       // both with the tracking the inner button resets to normal.
