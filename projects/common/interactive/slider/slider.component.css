@@ -260,9 +260,9 @@ cngx-slider[aria-orientation='vertical'] .cngx-slider__thumb {
   translate: calc(-50% * var(--_cngx-slider-inline-sign, 1)) 50%;
 }
 
-/* Value bubble sits to the LEFT of a vertical track so it never collides with
- * the tick labels (which run down the right). */
-cngx-slider[aria-orientation='vertical'] .cngx-slider__value {
+/* The value label and the value bubble sit to the LEFT of a vertical track so
+ * they never collide with the tick labels (which run down the right). */
+cngx-slider[aria-orientation='vertical'] :is(.cngx-slider__value, .cngx-slider__bubble) {
   inset-block-end: auto;
   inset-block-start: calc(100% - var(--cngx-slider-fraction, 0) * 100%);
   inset-inline-start: auto;
