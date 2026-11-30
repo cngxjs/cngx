@@ -17,6 +17,8 @@
  * - `--checked:hover:not(--disabled)` - strong fill shaded away from its ink,
  *   keeping the label contrast (an unguarded plain hover would drop a checked
  *   segment to the pale tint under its ink)
+ * - `:focus-visible` - the reset focus ring, drawn 2px inside the segment so
+ *   the neighbours in the row do not cover it
  *
  * **Segmented-control geometry**
  *
@@ -101,6 +103,13 @@
     :scope:last-child {
       border-start-end-radius: var(--cngx-radius-md, 0.375rem);
       border-end-end-radius: var(--cngx-radius-md, 0.375rem);
+    }
+
+    /* Focus ring inside the segment: the segments share their edges, so the
+     * reset ring (offset 3px) would run under the neighbours. The ring itself
+     * (colour, width) still comes from the reset. */
+    :scope:focus-visible {
+      outline-offset: -2px;
     }
 
     /* Hover on an UNCHECKED segment: 8% primary tint over the surface. The
