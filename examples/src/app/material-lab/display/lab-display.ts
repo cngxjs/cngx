@@ -26,6 +26,8 @@ import {
   CngxAsyncClick,
   CngxButtonToggle,
   CngxButtonToggleGroup,
+  CngxChipGroup,
+  CngxChipInGroup,
   CngxCopyBlock,
   CngxRipple,
   CngxSpeak,
@@ -40,8 +42,9 @@ import { LabPages } from '../lab-pages';
 
 /**
  * Display pairs of the Material bridge fidelity harness: badge, button-toggle,
- * card, chip, divider and ripple. Material left (`probe-mat`), cngx right
- * (`probe-cngx`), both under the `material-lab-display-theme` bundle.
+ * card, chip, selectable chip, divider and ripple. Material left
+ * (`probe-mat`), cngx right (`probe-cngx`), both under the
+ * `material-lab-display-theme` bundle.
  *
  * Below the pairs sit the cngx-only display widgets, each under its bridge.
  * Material has no twin for them, so they are here for the eye; their token
@@ -72,6 +75,8 @@ import { LabPages } from '../lab-pages';
     CngxCardSubtitle,
     CngxCardTitle,
     CngxChip,
+    CngxChipGroup,
+    CngxChipInGroup,
     CngxCopyBlock,
     CngxDivider,
     CngxEmptyState,
@@ -154,6 +159,20 @@ import { LabPages } from '../lab-pages';
             <mat-chip class="probe-mat">Design</mat-chip>
           </mat-chip-set>
           <cngx-chip class="probe-cngx">Design</cngx-chip>
+        </div>
+      </section>
+
+      <section class="lab-wide" data-pair="chip-option">
+        <h3>selectable chip (Material left, cngx right; Large is selected)</h3>
+        <div class="lab-row">
+          <mat-chip-listbox aria-label="Material sizes" value="lg">
+            <mat-chip-option class="probe-mat" value="sm">Small</mat-chip-option>
+            <mat-chip-option class="probe-mat probe-selected" value="lg">Large</mat-chip-option>
+          </mat-chip-listbox>
+          <cngx-chip-group label="cngx sizes" [(selected)]="chipSize">
+            <cngx-chip class="probe-cngx" cngxChipInGroup value="sm">Small</cngx-chip>
+            <cngx-chip class="probe-cngx probe-selected" cngxChipInGroup value="lg">Large</cngx-chip>
+          </cngx-chip-group>
         </div>
       </section>
 
@@ -253,6 +272,7 @@ import { LabPages } from '../lab-pages';
 export class LabDisplay {
   protected readonly matView = signal('list');
   protected readonly cngxView = signal<string | undefined>('list');
+  protected readonly chipSize = signal<string | undefined>('lg');
   protected readonly segments = ['done', 'done', 'active', 'todo', 'error'] as const;
   protected readonly speakText = 'Read this line aloud.';
   protected readonly succeed = (): Promise<void> => Promise.resolve();

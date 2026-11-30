@@ -287,6 +287,25 @@ for (const scheme of ['light', 'dark'] as const) {
       ]);
     });
 
+    test('selectable chip: the unselected option rests like mat-chip-option', async ({ page }) => {
+      await expectSame(page, mat('chip-option'), cngx('chip-option'), [
+        'height',
+        'border-top-left-radius',
+        'background-color',
+      ]);
+      const outline = await page
+        .locator(mat('chip-option', '.mdc-evolution-chip__action--primary'))
+        .first()
+        .evaluate((el) => {
+          const before = getComputedStyle(el, '::before');
+          return [before.borderTopWidth, before.borderTopColor];
+        });
+      expect([
+        await computedValue(page, cngx('chip-option'), 'border-top-width'),
+        await computedValue(page, cngx('chip-option'), 'border-top-color'),
+      ]).toEqual(outline);
+    });
+
     test('ripple: the wave paints the on-surface colour of matRipple, round', async ({ page }) => {
       // matRipple carries its 10% in the colour alpha, cngx in an opacity
       // token (roadmap item 16): compare the colour channels only.
