@@ -113,6 +113,22 @@ the target **only** when it is not focusable by default and carries no
 author-set `tabindex`; an author value is never overwritten. This is a
 documented, persistent mutation of borrowed DOM.
 
+**Scroll container.** The focused section shows the global focus ring 5px
+outside its box (2px outline, 3px offset), and the scroll container's overflow
+clips whatever falls outside its scrollport. Give the container `padding` of at
+least 5px on every side, plus `scroll-padding-block` of at least 5px (or
+`scroll-margin-block` on the targets). Padding alone leaves the top edge
+clipped: `scrollIntoView` aligns the target to the start of the scrollport and
+scrolls the top padding away.
+
+```css
+.article {
+  overflow-y: auto;
+  padding: 8px;
+  scroll-padding-block: 8px;
+}
+```
+
 ## Item slot
 
 Project an `<ng-template cngxTocItem>` to replace the built-in label. The
