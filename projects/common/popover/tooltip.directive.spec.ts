@@ -768,6 +768,88 @@ describe('CngxTooltip', () => {
       expect(tooltip.state()).toBe('closed');
       expect(tooltipEl.hidePopover).toHaveBeenCalledTimes(1);
     });
+
+    it('finalizes on transitionend before the fallback timer', () => {
+      const { tooltip, tooltipEl } = setupMotion();
+
+      tooltip.show();
+      vi.advanceTimersByTime(20);
+      tooltip.hide();
+      expect(tooltip.state()).toBe('closing');
+
+      const end = new Event('transitionend');
+      Object.defineProperty(end, 'propertyName', { value: 'opacity' });
+      tooltipEl.dispatchEvent(end);
+
+      expect(tooltip.state()).toBe('closed');
+      expect(tooltipEl.hidePopover).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets Escape propagate while the tooltip fades out', () => {
+      const { tooltip, tooltipEl } = setupMotion();
+
+      tooltip.show();
+      vi.advanceTimersByTime(20);
+      tooltip.hide();
+      expect(tooltip.state()).toBe('closing');
+
+      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+      const stopSpy = vi.spyOn(event, 'stopPropagation');
+      document.body.dispatchEvent(event);
+
+      expect(stopSpy).not.toHaveBeenCalled();
+      expect(tooltip.state()).toBe('closing');
+      expect(tooltipEl.hidePopover).not.toHaveBeenCalled();
+    });
+
+    describe('pending open frame', () => {
+      function holdFrames() {
+        const frames = new Map<number, FrameRequestCallback>();
+        let next = 1;
+        vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((cb) => {
+          frames.set(next, cb);
+          return next++;
+        });
+        const cancelSpy = vi.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation((id) => {
+          frames.delete(id);
+        });
+        const lastFrame = () => next - 1;
+        const runFrames = () => {
+          const pending = [...frames.values()];
+          frames.clear();
+          pending.forEach((cb) => cb(0));
+        };
+        return { cancelSpy, lastFrame, runFrames };
+      }
+
+      it('cancels the pending open frame when hidden before it runs', () => {
+        const { tooltip } = setupMotion();
+        const { cancelSpy, lastFrame, runFrames } = holdFrames();
+
+        tooltip.show();
+        const staleFrame = lastFrame();
+        tooltip.hide();
+        expect(cancelSpy).toHaveBeenCalledWith(staleFrame);
+        tooltip.show();
+        expect(tooltip.state()).toBe('opening');
+
+        runFrames();
+        expect(tooltip.state()).toBe('open');
+      });
+
+      it('cancels the frame on destroy', () => {
+        const { fixture, tooltip } = setupMotion();
+        const { cancelSpy, lastFrame, runFrames } = holdFrames();
+
+        tooltip.show();
+        const openFrame = lastFrame();
+        fixture.destroy();
+        expect(cancelSpy).toHaveBeenCalledWith(openFrame);
+
+        runFrames();
+        expect(tooltip.state()).toBe('opening');
+      });
+    });
   });
 
   describe('tooltipPositionTryFallbacks', () => {

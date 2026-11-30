@@ -183,6 +183,7 @@ export class CngxTooltip {
   private openTimer: ReturnType<typeof setTimeout> | null = null;
   private closeTimer: ReturnType<typeof setTimeout> | null = null;
   private pendingClose: TransitionDoneHandle | null = null;
+  private openFrame: number | null = null;
 
   private readonly ownDescribedBy = computed(() => (this.enabled() ? this.idSignal() : null));
 
@@ -273,6 +274,7 @@ export class CngxTooltip {
       this.clearTimers();
       this.pendingClose?.cancel();
       this.pendingClose = null;
+      this.cancelOpenFrame();
       this.floatingPositioner?.stop();
       this.elRef.nativeElement.ownerDocument.removeEventListener(
         'keydown',
@@ -315,7 +317,8 @@ export class CngxTooltip {
       true,
     );
     this.applyFloatingPosition();
-    requestAnimationFrame(() => {
+    this.openFrame = requestAnimationFrame(() => {
+      this.openFrame = null;
       if (this.stateSignal() === 'opening') {
         this.stateSignal.set('open');
       }
@@ -333,6 +336,7 @@ export class CngxTooltip {
       return;
     }
     this.clearTimers();
+    this.cancelOpenFrame();
     const el = this.tooltipEl;
     if (el && hasTransition(el)) {
       this.stateSignal.set('closing');
@@ -394,7 +398,10 @@ export class CngxTooltip {
    * popover) open: Escape dismisses the innermost surface only.
    */
   private readonly handleDocumentEscape = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || this.stateSignal() === 'closed') {
+    // A fading tooltip is already dismissed; the Escape belongs to the
+    // surface underneath and must keep propagating.
+    const state = this.stateSignal();
+    if (event.key !== 'Escape' || state === 'closed' || state === 'closing') {
       return;
     }
     event.stopPropagation();
@@ -458,6 +465,7 @@ export class CngxTooltip {
   private finalize(): void {
     this.pendingClose?.cancel();
     this.pendingClose = null;
+    this.cancelOpenFrame();
     this.floatingPositioner?.stop();
     this.elRef.nativeElement.ownerDocument.removeEventListener(
       'keydown',
@@ -473,6 +481,13 @@ export class CngxTooltip {
       this.tooltipEl.setAttribute('aria-hidden', 'true');
     }
     this.stateSignal.set('closed');
+  }
+
+  private cancelOpenFrame(): void {
+    if (this.openFrame !== null) {
+      cancelAnimationFrame(this.openFrame);
+      this.openFrame = null;
+    }
   }
 
   private clearTimers(): void {
