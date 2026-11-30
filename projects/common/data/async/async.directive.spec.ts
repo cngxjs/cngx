@@ -1,4 +1,4 @@
-import { Component, resource, signal, type TemplateRef, viewChild } from '@angular/core';
+import { Component, computed, resource, signal, type TemplateRef, viewChild } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { type AsyncStatus, buildAsyncStateView } from '@cngx/core/utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -379,6 +379,16 @@ class NoErrorTemplateHost {
   state: ManualAsyncState<string> = createManualState<string>();
 }
 
+@Component({
+  template: `<div class="wrap">
+    <p *cngxAsync="state; let data; error: null">CONTENT {{ data }}</p>
+  </div>`,
+  imports: [CngxAsync],
+})
+class ExplicitNullErrorHost {
+  state: ManualAsyncState<string> = createManualState<string>();
+}
+
 describe('CngxAsync without an error template (CNGX1085)', () => {
   afterEach(() => vi.restoreAllMocks());
 
@@ -441,5 +451,52 @@ describe('CngxAsync without an error template (CNGX1085)', () => {
 
     expect(fixture.nativeElement.querySelector('.error')?.textContent).toContain('boom');
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('does not warn when error: null is passed explicitly', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    TestBed.configureTestingModule({ imports: [ExplicitNullErrorHost] });
+    const fixture = TestBed.createComponent(ExplicitNullErrorHost);
+    fixture.detectChanges();
+    fixture.componentInstance.state.setError('boom');
+    fixture.detectChanges();
+
+    const wrap = fixture.nativeElement.querySelector('.wrap') as HTMLElement;
+    expect(wrap.textContent!.trim()).toBe('');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('does not read state.error() when no error template is bound', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const errorReads = vi.fn();
+    const status = signal<AsyncStatus>('idle');
+    const errorSig = signal<unknown>(undefined);
+    const state = buildAsyncStateView<string>({
+      status,
+      data: signal(undefined),
+      error: computed(() => {
+        errorReads();
+        return errorSig();
+      }),
+      isFirstLoad: signal(true),
+    });
+
+    @Component({
+      template: `<p *cngxAsync="state; let data">CONTENT {{ data }}</p>`,
+      imports: [CngxAsync],
+    })
+    class ProbeHost {
+      readonly state = state;
+    }
+
+    TestBed.configureTestingModule({ imports: [ProbeHost] });
+    const fixture = TestBed.createComponent(ProbeHost);
+    fixture.detectChanges();
+
+    errorSig.set('first');
+    status.set('error');
+    fixture.detectChanges();
+
+    expect(errorReads).not.toHaveBeenCalled();
   });
 });
