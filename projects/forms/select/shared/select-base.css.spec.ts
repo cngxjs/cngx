@@ -438,3 +438,19 @@ describe('select-family optgroup header type', () => {
     expect(code).toContain('font-weight: var(--cngx-select-optgroup-font-weight, 600);');
   });
 });
+
+// The commit-error hint is the subscript line under a closed trigger; the
+// Material bridge sets it in body-small like the mat-error line of a field.
+describe('select-family commit-error hint type', () => {
+  it('reads the hint size token over the small font rung', () => {
+    expect(read('shared/select-base.css')).toContain(
+      'font-size: var(--cngx-select-commit-error-hint-font-size, var(--cngx-font-size-sm, 0.875rem));',
+    );
+  });
+
+  it('maps the hint size onto body-small under the Material bridge', () => {
+    const bridge = readFileSync(fromHere('../../../themes/material/select-theme.scss'), 'utf8');
+    const value = /--cngx-select-commit-error-hint-font-size:\s*([^;]+);/.exec(bridge)?.[1].trim();
+    expect(value).toBe('var(--mat-sys-body-small-size, 0.75rem)');
+  });
+});

@@ -160,7 +160,14 @@ cngx-range-slider .cngx-slider__value--range {
   inset-block-end: calc(100% + var(--cngx-slider-value-gap, 0.25rem));
   inset-inline-start: calc(var(--cngx-slider-mid-fraction, 0.5) * 100%);
   translate: -50% 0;
-  font-size: var(--cngx-font-size-sm, 0.8125rem);
+  /**
+   * Font size of the combined range value label. Unset by default, so it
+   * follows the small font rung; the Material bridge sets it to the
+   * label-medium size of `mat-slider`.
+   * @cssprop {<length>} [--cngx-slider-value-font-size=var(--cngx-font-size-sm)]
+   * @group Typography
+   */
+  font-size: var(--cngx-slider-value-font-size, var(--cngx-font-size-sm, 0.8125rem));
   font-variant-numeric: tabular-nums;
   color: var(--cngx-color-text, oklch(0.2 0.01 250));
   pointer-events: none;

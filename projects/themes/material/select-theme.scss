@@ -182,6 +182,22 @@ $-row-padding: 'calc(var(--cngx-space-sm, 8px) * 1.5) var(--cngx-space-md, 16px)
     // bridge); the uppercase and tracking stay cngx.
     --cngx-select-optgroup-font-size: var(--mat-sys-title-small-size);
     --cngx-select-optgroup-font-weight: var(--mat-sys-title-small-weight);
+    // Commit-error hint under a closed trigger - the mat-error subscript line,
+    // body-small like field-theme.scss.
+    --cngx-select-commit-error-hint-font-size: var(--mat-sys-body-small-size, 0.75rem);
+  }
+}
+
+// The rest of the body-small role on the commit-error hint: family, weight,
+// line box and tracking have no token, so they are set on the element.
+@mixin -hint-type($theme) {
+  @if mat.get-theme-version($theme) == 1 {
+    @include bridge.on(':is(#{$-hosts}) .cngx-select__commit-error-hint') {
+      font-family: var(--mat-sys-body-small-font);
+      font-weight: var(--mat-sys-body-small-weight);
+      line-height: var(--mat-sys-body-small-line-height);
+      letter-spacing: var(--mat-sys-body-small-tracking);
+    }
   }
 }
 
@@ -368,4 +384,5 @@ $-trigger-invalid: ':is([aria-invalid="true"], :has(> [role="combobox"][aria-inv
 
   @include -option-states($theme);
   @include -focus-ring($theme);
+  @include -hint-type($theme);
 }
