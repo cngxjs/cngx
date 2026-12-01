@@ -96,6 +96,33 @@ describe('CngxSliderTrack', () => {
     expect(host.v()).toBe(100);
   });
 
+  it('stores and announces the last on-grid value below an off-grid max', () => {
+    const { fixture, host, el } = setup();
+    host.max.set(10);
+    host.step.set(3);
+    host.v.set(9);
+    fixture.detectChanges();
+    press(el, 'ArrowRight');
+    fixture.detectChanges();
+    expect(host.v()).toBe(9);
+    expect(el.getAttribute('aria-valuenow')).toBe('9');
+    press(el, 'End');
+    fixture.detectChanges();
+    expect(host.v()).toBe(9);
+  });
+
+  it('renders a NaN value as the lower bound and recovers on ArrowRight', () => {
+    const { fixture, host, el } = setup();
+    host.v.set(NaN);
+    fixture.detectChanges();
+    expect(el.getAttribute('aria-valuenow')).toBe('0');
+    expect(el.style.getPropertyValue('--cngx-slider-fraction')).toBe('0');
+    press(el, 'ArrowRight');
+    fixture.detectChanges();
+    expect(host.v()).toBe(1);
+    expect(el.getAttribute('aria-valuenow')).toBe('1');
+  });
+
   it('aria-valuetext reflects the formatter reactively', () => {
     const { fixture, host, el } = setup();
     expect(el.getAttribute('aria-valuetext')).toBe('50');

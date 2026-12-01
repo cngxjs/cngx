@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { signal, type WritableSignal } from '@angular/core';
 import { describe, expect, it } from 'vitest';
 
 import { createSliderCore } from './slider-core';
@@ -109,5 +109,47 @@ describe('createSliderCore', () => {
     const { core, value } = makeCore({ value: 0, min: 0, max: 1, step: 0 });
     core.setValue(0.1234);
     expect(value()).toBeCloseTo(0.1234, 6);
+  });
+
+  it('stops at the last on-grid value below an off-grid max on read and write', () => {
+    const { core, value } = makeCore({ value: 9, min: 0, max: 10, step: 3 });
+    core.stepBy(1);
+    expect(value()).toBe(9);
+    expect(core.clampedValue()).toBe(9);
+    expect(core.atMax()).toBe(true);
+    core.stepToMin();
+    core.stepToMax();
+    expect(value()).toBe(9);
+    expect(core.clampedValue()).toBe(9);
+  });
+
+  it('reaches a max that sits on a float step grid', () => {
+    const { core, value } = makeCore({ value: 0, min: 0, max: 0.3, step: 0.1 });
+    core.stepToMax();
+    expect(value()).toBe(0.3);
+    expect(core.clampedValue()).toBe(0.3);
+  });
+
+  it('reads NaN as the lower bound and recovers on the first step', () => {
+    const { core, value } = makeCore({ value: NaN, min: 0, max: 10, step: 1 });
+    expect(core.clampedValue()).toBe(0);
+    expect(core.fraction()).toBe(0);
+    expect(core.ariaValueText()).toBe('0');
+    core.stepBy(1);
+    expect(value()).toBe(1);
+  });
+
+  it('reads a non-number value as the lower bound', () => {
+    const value = signal(null) as unknown as WritableSignal<number>;
+    const core = createSliderCore({
+      value,
+      min: signal(5),
+      max: signal(10),
+      step: signal(1),
+    });
+    expect(core.clampedValue()).toBe(5);
+    expect(core.fraction()).toBe(0);
+    core.stepBy(1);
+    expect(value()).toBe(6);
   });
 });
