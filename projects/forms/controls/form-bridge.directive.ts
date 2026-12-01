@@ -110,12 +110,19 @@ export class CngxFormBridge<T = unknown> implements ControlValueAccessor {
   /**
    * RF → view. Writes the atom's model signal; the model emits synchronously
    * inside `set`, and the one-shot `echo` keeps that emit out of `onChange`.
+   * A `null` / `undefined` written to an atom that holds an array (checkbox
+   * group, multi toggle group, multi chip group) lands as `[]`; the form
+   * control keeps its own value.
    */
   writeValue(value: T): void {
     untracked(() => {
-      this.echo = { value };
+      const current = this.control.value();
+      const next = (
+        value == null && Array.isArray(current) ? (current.length === 0 ? current : []) : value
+      ) as T;
+      this.echo = { value: next };
       try {
-        this.control.value.set(value);
+        this.control.value.set(next);
       } finally {
         this.echo = null;
       }

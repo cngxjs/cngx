@@ -179,6 +179,7 @@ describe('CngxMultiChipGroup', () => {
     });
 
     it('aria-invalid reflects errorState() alone (form-field host showError=true)', () => {
+      const control = signal<object | undefined>(undefined);
       @Component({
         template: `<cngx-multi-chip-group label="L"><cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip></cngx-multi-chip-group>`,
         imports: [CngxMultiChipGroup, CngxChip, CngxChipInGroup],
@@ -188,12 +189,14 @@ describe('CngxMultiChipGroup', () => {
             useValue: {
               showError: () => true,
               markAsTouched: () => undefined,
+              control,
             },
           },
         ],
       })
       class FieldHost {}
       const fixture = TestBed.createComponent(FieldHost);
+      control.set(fixture.debugElement.query(By.directive(CngxMultiChipGroup)).injector.get(CngxMultiChipGroup));
       fixture.detectChanges();
       const groupEl = fixture.debugElement.query(By.directive(CngxMultiChipGroup))
         .nativeElement as HTMLElement;

@@ -77,12 +77,14 @@ toggle.
 
 - Name the group with `label` or `labelledBy`. Inside a `cngx-form-field` with neither set, the
   field label names it.
-- `disabled`, `required`, `invalid` and `errorMessageId` land on the host as `aria-disabled`,
-  `aria-required`, `aria-invalid` and `aria-errormessage`. `aria-invalid` also turns on while the
-  surrounding field or `CngxErrorAggregator` shows an error.
+- `disabled`, `invalid` and `errorMessageId` land on the host as `aria-disabled`, `aria-invalid`
+  and `aria-errormessage`. `aria-invalid` also turns on while the surrounding field or
+  `CngxErrorAggregator` shows an error.
 - `aria-busy` is set while `state` reports `loading`. With `state` unbound, the nearest
   `CNGX_STATEFUL` producer counts.
-- `required` only sets `aria-required`. Validation belongs to the form.
+- `required` exists on the single group only and only sets `aria-required`. Validation belongs to
+  the form. The multi group's `role="toolbar"` does not support `aria-required`, so it has no
+  `required` input.
 - Disabled toggles render `aria-disabled`, stay focusable and swallow activation. Arrow keys skip
   a toggle disabled by its own `disabled` but reach one disabled by the group, so its
   `[cngxDescribedBy]` reason (render it yourself and pass its id) is announced.

@@ -60,9 +60,10 @@ import {
     '[attr.aria-labelledby]': 'ariaLabelledBy()',
     '[attr.aria-disabled]': 'isDisabled() ? "true" : null',
     '[attr.aria-readonly]': 'isReadonly() ? "true" : null',
-    '[attr.aria-required]': 'required() ? "true" : null',
+    '[attr.aria-required]': 'required() || groupHost.fieldRequired() ? "true" : null',
     '[attr.aria-invalid]': '(invalid() || errorState()) ? "true" : null',
-    '[attr.aria-errormessage]': 'errorMessageId()',
+    '[attr.aria-errormessage]': 'errorMessageId() ?? groupHost.fieldErrorMessage()',
+    '[attr.aria-describedby]': 'groupHost.fieldDescribedBy()',
     '[attr.aria-orientation]': 'orientation()',
     '[attr.aria-busy]': 'ariaBusy() ? "true" : null',
     '[class.cngx-button-toggle-group--horizontal]': 'orientation() === "horizontal"',
@@ -127,7 +128,7 @@ export class CngxButtonToggleGroup<T = unknown>
     return true;
   }
 
-  private readonly groupHost = injectInteractiveGroupHost({
+  protected readonly groupHost = injectInteractiveGroupHost({
     uidPrefix: 'cngx-button-toggle-group-',
     control: this,
     invalid: this.invalid,
@@ -147,9 +148,12 @@ export class CngxButtonToggleGroup<T = unknown>
   readonly focused = this.groupHost.focused;
 
   /** True when no toggle is selected. */
-  readonly empty = computed(() => this.value() === undefined);
+  readonly empty = computed(() => this.value() == null);
 
-  /** True while the surrounding `cngx-form-field` or a `CngxErrorAggregator` shows an error. */
+  /**
+   * True while the field this group is the control of, or a `CngxErrorAggregator`
+   * outside any field, shows an error.
+   */
   readonly errorState = this.groupHost.errorState;
 
   /** The group's own `disabled` OR the disabled state of the field this group is the control of. */

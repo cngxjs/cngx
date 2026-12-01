@@ -169,6 +169,7 @@ describe('CngxToggle', () => {
     });
 
     it('aria-invalid reflects errorState() alone (form-field host showError=true)', () => {
+      const control = signal<object | undefined>(undefined);
       @Component({
         template: `<cngx-toggle>L</cngx-toggle>`,
         imports: [CngxToggle],
@@ -178,12 +179,14 @@ describe('CngxToggle', () => {
             useValue: {
               showError: () => true,
               markAsTouched: () => undefined,
+              control,
             },
           },
         ],
       })
       class FieldHost {}
       const fixture = TestBed.createComponent(FieldHost);
+      control.set(fixture.debugElement.query(By.directive(CngxToggle)).injector.get(CngxToggle));
       fixture.detectChanges();
       const el = fixture.debugElement.query(By.directive(CngxToggle))
         .nativeElement as HTMLElement;

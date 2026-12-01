@@ -23,8 +23,13 @@ const aggregatorStub = {
   removeSource: () => {},
 } satisfies CngxErrorAggregatorContract;
 
-function makeFieldHost(showError: Signal<boolean>, labelId?: Signal<string>) {
-  return { showError, markAsTouched: vi.fn(), labelId };
+function makeFieldHost(showError: Signal<boolean>, labelId?: Signal<string>, control?: object) {
+  return {
+    showError,
+    markAsTouched: vi.fn(),
+    labelId,
+    control: signal<object | undefined>(control),
+  };
 }
 
 function setupHost(opts?: {
@@ -33,6 +38,7 @@ function setupHost(opts?: {
   state?: Signal<CngxAsyncState<unknown> | undefined>;
   label?: Signal<string | undefined>;
   labelledBy?: Signal<string | undefined>;
+  control?: object;
 }) {
   TestBed.configureTestingModule({ providers: opts?.providers ?? [] });
   return TestBed.runInInjectionContext(() =>
@@ -42,6 +48,7 @@ function setupHost(opts?: {
       state: opts?.state,
       label: opts?.label,
       labelledBy: opts?.labelledBy,
+      control: opts?.control,
     }),
   );
 }
@@ -111,12 +118,34 @@ describe('injectInteractiveGroupHost', () => {
 
   it('errorState follows the field host, and a false field host short-circuits the cascade', () => {
     const showError = signal(false);
+    const control = {};
     const host = setupHost({
-      providers: [{ provide: CNGX_FORM_FIELD_HOST, useValue: makeFieldHost(showError) }],
+      control,
+      providers: [
+        {
+          provide: CNGX_FORM_FIELD_HOST,
+          useValue: makeFieldHost(showError, undefined, control),
+        },
+      ],
     });
     expect(host.errorState()).toBe(false);
     showError.set(true);
     expect(host.errorState()).toBe(true);
+  });
+
+  it('errorState and ariaInvalid stay false while the field discovered another control', () => {
+    const showError = signal(true);
+    const host = setupHost({
+      control: {},
+      providers: [
+        {
+          provide: CNGX_FORM_FIELD_HOST,
+          useValue: makeFieldHost(showError, undefined, {}),
+        },
+      ],
+    });
+    expect(host.errorState()).toBe(false);
+    expect(host.ariaInvalid()).toBe(false);
   });
 
   it('errorState falls back to an ancestor aggregator when no field host wraps the control', () => {
@@ -141,9 +170,16 @@ describe('injectInteractiveGroupHost', () => {
   it('ariaInvalid ORs the invalid model with errorState', () => {
     const invalid = signal(false);
     const showError = signal(false);
+    const control = {};
     const host = setupHost({
       invalid,
-      providers: [{ provide: CNGX_FORM_FIELD_HOST, useValue: makeFieldHost(showError) }],
+      control,
+      providers: [
+        {
+          provide: CNGX_FORM_FIELD_HOST,
+          useValue: makeFieldHost(showError, undefined, control),
+        },
+      ],
     });
     expect(host.ariaInvalid()).toBe(false);
     invalid.set(true);
@@ -199,16 +235,31 @@ describe('injectInteractiveGroupHost', () => {
     expect(host.ariaBusy()).toBe(false);
   });
 
-  it('ariaLabelledBy resolves the field-host labelId', () => {
+  it('ariaLabelledBy resolves the field-host labelId while the group is the field control', () => {
+    const control = {};
     const host = setupHost({
+      control,
       providers: [
         {
           provide: CNGX_FORM_FIELD_HOST,
-          useValue: makeFieldHost(signal(false), signal('field-label-1')),
+          useValue: makeFieldHost(signal(false), signal('field-label-1'), control),
         },
       ],
     });
     expect(host.ariaLabelledBy()).toBe('field-label-1');
+  });
+
+  it('ariaLabelledBy stays null for a group inside a field that discovered another control', () => {
+    const host = setupHost({
+      control: {},
+      providers: [
+        {
+          provide: CNGX_FORM_FIELD_HOST,
+          useValue: makeFieldHost(signal(false), signal('field-label-1'), {}),
+        },
+      ],
+    });
+    expect(host.ariaLabelledBy()).toBeNull();
   });
 
   it('ariaLabelledBy stays null without a field host', () => {
@@ -225,12 +276,14 @@ describe('injectInteractiveGroupHost', () => {
 
   it('an explicit labelledBy option wins over the field-label reference', () => {
     const labelledBy = signal<string | undefined>('consumer-label-id');
+    const control = {};
     const host = setupHost({
       labelledBy,
+      control,
       providers: [
         {
           provide: CNGX_FORM_FIELD_HOST,
-          useValue: makeFieldHost(signal(false), signal('field-label-1')),
+          useValue: makeFieldHost(signal(false), signal('field-label-1'), control),
         },
       ],
     });
@@ -241,12 +294,14 @@ describe('injectInteractiveGroupHost', () => {
 
   it('an explicit label suppresses ariaLabelledBy until cleared', () => {
     const label = signal<string | undefined>('Explicit name');
+    const control = {};
     const host = setupHost({
       label,
+      control,
       providers: [
         {
           provide: CNGX_FORM_FIELD_HOST,
-          useValue: makeFieldHost(signal(false), signal('field-label-1')),
+          useValue: makeFieldHost(signal(false), signal('field-label-1'), control),
         },
       ],
     });

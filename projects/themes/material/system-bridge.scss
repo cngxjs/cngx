@@ -2,8 +2,8 @@
 @use '@angular/material' as mat;
 
 // System-token bridge - maps cngx foundation tokens
-// (--cngx-color-*, --cngx-space-*, --cngx-radius-*, --cngx-duration-*,
-// --cngx-shadow-*, --cngx-font-size-*) onto Material's design tokens so
+// (--cngx-color-*, --cngx-gradient-*, --cngx-radius-*, --cngx-duration-*,
+// --cngx-easing-*, --cngx-shadow-*) onto Material's design tokens so
 // every component that falls back through the system layer picks up the
 // Material theme automatically. Component-level bridges (action-button,
 // sidenav, …) become optional - call them only when a component-token

@@ -171,6 +171,36 @@ describe('createSelectionController', () => {
     });
   });
 
+  describe('null values (forms reset)', () => {
+    it('reads a null model as an empty selection', () => {
+      const values = signal<string[]>(null as unknown as string[]);
+      const c = TestBed.runInInjectionContext(() => createSelectionController(values));
+
+      expect(c.selectedCount()).toBe(0);
+      expect(c.isEmpty()).toBe(true);
+      expect(c.isSelected('a')()).toBe(false);
+      expect(c.selected()).toEqual([]);
+    });
+
+    it('select on a null model writes a fresh array', () => {
+      const values = signal<string[]>(null as unknown as string[]);
+      const c = TestBed.runInInjectionContext(() => createSelectionController(values));
+
+      c.select('a');
+
+      expect(values()).toEqual(['a']);
+    });
+
+    it('toggleAll on a null model writes every value', () => {
+      const values = signal<string[]>(null as unknown as string[]);
+      const c = TestBed.runInInjectionContext(() => createSelectionController(values));
+
+      c.toggleAll(['a', 'b']);
+
+      expect(values()).toEqual(['a', 'b']);
+    });
+  });
+
   describe('custom keyFn', () => {
     it('matches membership by key, not reference', () => {
       const alice1: Item = { id: 1, label: 'Alice' };

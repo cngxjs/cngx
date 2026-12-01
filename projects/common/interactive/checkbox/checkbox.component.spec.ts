@@ -6,6 +6,7 @@ import { CngxCheckboxIndicator } from '@cngx/common/display';
 import { describe, expect, it } from 'vitest';
 import { CNGX_FORM_FIELD_HOST } from '@cngx/core/tokens';
 
+import { CNGX_CHECKBOX_GROUP } from '../checkbox-group/checkbox-group.token';
 import { CNGX_CONTROL_VALUE } from '../control-value/control-value.token';
 import { CngxCheckbox } from './checkbox.component';
 
@@ -29,6 +30,25 @@ function setup() {
     dir: de.injector.get(CngxCheckbox),
     el: de.nativeElement as HTMLElement,
   };
+}
+
+const contractDisabled = signal(false);
+
+@Component({
+  template: `<cngx-checkbox [(value)]="v">L</cngx-checkbox>`,
+  imports: [CngxCheckbox],
+  providers: [
+    {
+      provide: CNGX_CHECKBOX_GROUP,
+      useValue: {
+        isDisabled: contractDisabled.asReadonly(),
+        isReadonly: signal(false).asReadonly(),
+      },
+    },
+  ],
+})
+class CustomGroupHost {
+  v = signal(false);
 }
 
 describe('CngxCheckbox', () => {
@@ -138,6 +158,7 @@ describe('CngxCheckbox', () => {
     });
 
     it('aria-invalid reflects errorState() alone (form-field host showError=true)', () => {
+      const control = signal<object | undefined>(undefined);
       @Component({
         template: `<cngx-checkbox>L</cngx-checkbox>`,
         imports: [CngxCheckbox],
@@ -147,12 +168,14 @@ describe('CngxCheckbox', () => {
             useValue: {
               showError: () => true,
               markAsTouched: () => undefined,
+              control,
             },
           },
         ],
       })
       class FieldHost {}
       const fixture = TestBed.createComponent(FieldHost);
+      control.set(fixture.debugElement.query(By.directive(CngxCheckbox)).injector.get(CngxCheckbox));
       fixture.detectChanges();
       const el = fixture.debugElement.query(By.directive(CngxCheckbox))
         .nativeElement as HTMLElement;
@@ -396,5 +419,21 @@ describe('CngxCheckbox', () => {
       expect(checkboxes[1].getAttribute('tabindex')).toBe('-1');
       expect(checkboxes[2].getAttribute('tabindex')).toBe('0');
     });
+  });
+
+  it('takes the lock from any CNGX_CHECKBOX_GROUP provider, not only CngxCheckboxGroup', () => {
+    contractDisabled.set(true);
+    const fixture = TestBed.createComponent(CustomGroupHost);
+    fixture.detectChanges();
+    const el = fixture.debugElement.query(By.directive(CngxCheckbox)).nativeElement as HTMLElement;
+    expect(el.getAttribute('aria-disabled')).toBe('true');
+    el.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.v()).toBe(false);
+    contractDisabled.set(false);
+    fixture.detectChanges();
+    el.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.v()).toBe(true);
   });
 });

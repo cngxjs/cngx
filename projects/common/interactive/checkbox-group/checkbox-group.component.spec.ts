@@ -70,6 +70,59 @@ class MasterHost {
 }
 
 @Component({
+  template: `
+    <cngx-checkbox
+      [value]="group.allSelected()"
+      [indeterminate]="group.someSelected()"
+      (valueChange)="group.toggleAll()"
+      >Select all</cngx-checkbox
+    >
+    <cngx-checkbox-group
+      #group="cngxCheckboxGroup"
+      label="Pool"
+      [(selectedValues)]="picked"
+      [allValues]="pool"
+    />
+  `,
+  imports: [CngxCheckbox, CngxCheckboxGroup],
+})
+class OutOfPoolMasterHost {
+  readonly pool: readonly string[] = ['a', 'b'];
+  picked = signal<string[]>(['zz']);
+}
+
+@Component({
+  template: `
+    <cngx-checkbox
+      [value]="group.allSelected()"
+      [indeterminate]="group.someSelected()"
+      (valueChange)="group.toggleAll()"
+      >Select all</cngx-checkbox
+    >
+    <cngx-checkbox-group
+      #group="cngxCheckboxGroup"
+      label="Locked"
+      [allValues]="pool"
+      [(selectedValues)]="picked"
+      [disabled]="true"
+    >
+      @for (opt of pool; track opt) {
+        <cngx-checkbox
+          [value]="group.selectedValues().includes(opt)"
+          (valueChange)="$event ? group.select(opt) : group.deselect(opt)"
+          >{{ opt }}</cngx-checkbox
+        >
+      }
+    </cngx-checkbox-group>
+  `,
+  imports: [CngxCheckbox, CngxCheckboxGroup],
+})
+class DisabledGroupHost {
+  readonly pool = POOL;
+  picked = signal<string[]>([]);
+}
+
+@Component({
   template: ` <cngx-checkbox-group label="Async" [state]="state" /> `,
   imports: [CngxCheckboxGroup],
 })
@@ -157,6 +210,24 @@ describe('CngxCheckboxGroup', () => {
     expect(checkboxEl.getAttribute('aria-checked')).toBe('false');
   });
 
+  it('master ignores selected values outside allValues (never sticks on mixed)', () => {
+    const fixture = TestBed.createComponent(OutOfPoolMasterHost);
+    fixture.detectChanges();
+    const masterEl = fixture.debugElement.query(By.directive(CngxCheckbox))
+      .nativeElement as HTMLElement;
+    expect(masterEl.getAttribute('aria-checked')).toBe('false');
+
+    masterEl.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.picked()).toEqual(['zz', 'a', 'b']);
+    expect(masterEl.getAttribute('aria-checked')).toBe('true');
+
+    masterEl.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.picked()).toEqual(['zz']);
+    expect(masterEl.getAttribute('aria-checked')).toBe('false');
+  });
+
   it('select / deselect are idempotent and respect disabled', () => {
     const { fixture, group, host } = setup();
     group.select('a');
@@ -182,6 +253,32 @@ describe('CngxCheckboxGroup', () => {
     host.off.set(true);
     fixture.detectChanges();
     expect(groupEl.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('a disabled group locks its projected leaves (aria-disabled, no flip)', () => {
+    const fixture = TestBed.createComponent(DisabledGroupHost);
+    fixture.detectChanges();
+    const groupEl = fixture.debugElement.query(By.directive(CngxCheckboxGroup))
+      .nativeElement as HTMLElement;
+    const leaves = Array.from(groupEl.querySelectorAll<HTMLElement>('cngx-checkbox'));
+    expect(leaves.length).toBe(3);
+    for (const leaf of leaves) {
+      expect(leaf.getAttribute('aria-disabled')).toBe('true');
+    }
+
+    leaves[0].click();
+    fixture.detectChanges();
+    expect(leaves[0].getAttribute('aria-checked')).toBe('false');
+    expect(fixture.componentInstance.picked()).toEqual([]);
+  });
+
+  it('a master checkbox outside the disabled group is not locked by it', () => {
+    const fixture = TestBed.createComponent(DisabledGroupHost);
+    fixture.detectChanges();
+    const masterEl = fixture.debugElement.query(By.directive(CngxCheckbox))
+      .nativeElement as HTMLElement;
+    expect(masterEl.closest('cngx-checkbox-group')).toBeNull();
+    expect(masterEl.hasAttribute('aria-disabled')).toBe(false);
   });
 
   it('aria-required / aria-invalid / aria-errormessage are reactive and gated symmetrically', () => {
@@ -282,8 +379,22 @@ describe('CngxCheckboxGroup', () => {
     expect(group.selectedCount()).toBe(first);
   });
 
+  it('renders a null selectedValues binding as an empty selection (forms reset)', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.componentInstance.picked.set(null as unknown as string[]);
+
+    expect(() => fixture.detectChanges()).not.toThrow();
+
+    const group = fixture.debugElement
+      .query(By.directive(CngxCheckboxGroup))
+      .injector.get(CngxCheckboxGroup);
+    expect(group.empty()).toBe(true);
+    expect(group.selectedCount()).toBe(0);
+  });
+
   describe('aria-invalid + aria-errormessage symmetric semantics', () => {
     it('aria-invalid reflects errorState() alone (form-field host showError=true)', () => {
+      const control = signal<object | undefined>(undefined);
       @Component({
         template: `<cngx-checkbox-group [allValues]="vs"
           ><cngx-checkbox [value]="false">A</cngx-checkbox></cngx-checkbox-group
@@ -295,6 +406,7 @@ describe('CngxCheckboxGroup', () => {
             useValue: {
               showError: () => true,
               markAsTouched: () => undefined,
+              control,
             },
           },
         ],
@@ -303,6 +415,7 @@ describe('CngxCheckboxGroup', () => {
         vs = ['a'];
       }
       const fixture = TestBed.createComponent(FieldHost);
+      control.set(fixture.debugElement.query(By.directive(CngxCheckboxGroup)).injector.get(CngxCheckboxGroup));
       fixture.detectChanges();
       const groupEl = fixture.debugElement.query(By.directive(CngxCheckboxGroup))
         .nativeElement as HTMLElement;

@@ -4,6 +4,9 @@ import { form, FormField, required } from '@angular/forms/signals';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  CngxButtonMultiToggleGroup,
+  CngxButtonToggle,
+  CngxButtonToggleGroup,
   CngxCheckbox,
   CngxCheckboxGroup,
   CngxRadio,
@@ -210,6 +213,78 @@ describe('field atom aria - the discovered atom takes the field aria', () => {
 
   @Component({
     template: `
+      <cngx-form-field [field]="f.view">
+        <label cngxLabel>View</label>
+        <cngx-button-toggle-group [(value)]="view">
+          <button cngxButtonToggle value="list">List</button>
+          <button cngxButtonToggle value="grid">Grid</button>
+        </cngx-button-toggle-group>
+        <span cngxHint>Pick one.</span>
+      </cngx-form-field>
+    `,
+    imports: [CngxFormField, CngxLabel, CngxButtonToggleGroup, CngxButtonToggle, CngxHint],
+  })
+  class ButtonToggleGroupHost {
+    readonly f = form(signal({ view: '' }), (p) => {
+      required(p.view);
+    });
+    readonly view = signal<string | undefined>(undefined);
+  }
+
+  it('button toggle group: described, required, error message after touch; its toggles take none', () => {
+    const { fixture, host, el } = mount(ButtonToggleGroupHost);
+    const group = el.querySelector('cngx-button-toggle-group')!;
+    const hintId = el.querySelector('[cngxHint]')!.id;
+    expect(ids(group, 'aria-describedby')).toContain(hintId);
+    expect(group.getAttribute('aria-required')).toBe('true');
+    host.f.view().markAsTouched();
+    flush(fixture);
+    expect(group.getAttribute('aria-errormessage')).toMatch(/-error$/);
+    for (const toggle of Array.from(el.querySelectorAll('[cngxButtonToggle]'))) {
+      expect(ids(toggle, 'aria-describedby')).not.toContain(hintId);
+      expect(toggle.hasAttribute('aria-errormessage')).toBe(false);
+      expect(toggle.hasAttribute('aria-required')).toBe(false);
+    }
+  });
+
+  @Component({
+    template: `
+      <cngx-form-field [field]="f.channels">
+        <label cngxLabel>Channels</label>
+        <cngx-button-multi-toggle-group [(selectedValues)]="channels">
+          <button cngxButtonToggle value="mail">Mail</button>
+          <button cngxButtonToggle value="sms">SMS</button>
+        </cngx-button-multi-toggle-group>
+        <span cngxHint>Pick any.</span>
+      </cngx-form-field>
+    `,
+    imports: [CngxFormField, CngxLabel, CngxButtonMultiToggleGroup, CngxButtonToggle, CngxHint],
+  })
+  class ButtonMultiToggleGroupHost {
+    readonly f = form(signal({ channels: '' }), (p) => {
+      required(p.channels);
+    });
+    readonly channels = signal<string[]>([]);
+  }
+
+  it('button multi toggle group: described and error message after touch, no aria-required on the toolbar; its toggles take none', () => {
+    const { fixture, host, el } = mount(ButtonMultiToggleGroupHost);
+    const group = el.querySelector('cngx-button-multi-toggle-group')!;
+    const hintId = el.querySelector('[cngxHint]')!.id;
+    expect(ids(group, 'aria-describedby')).toContain(hintId);
+    expect(group.hasAttribute('aria-required')).toBe(false);
+    host.f.channels().markAsTouched();
+    flush(fixture);
+    expect(group.getAttribute('aria-errormessage')).toMatch(/-error$/);
+    for (const toggle of Array.from(el.querySelectorAll('[cngxButtonToggle]'))) {
+      expect(ids(toggle, 'aria-describedby')).not.toContain(hintId);
+      expect(toggle.hasAttribute('aria-errormessage')).toBe(false);
+      expect(toggle.hasAttribute('aria-required')).toBe(false);
+    }
+  });
+
+  @Component({
+    template: `
       <cngx-form-field [field]="f.tags">
         <label cngxLabel>Tags</label>
         <cngx-checkbox-group [(selectedValues)]="tags" [allValues]="all">
@@ -242,6 +317,7 @@ describe('field atom aria - the discovered atom takes the field aria', () => {
       expect(ids(box, 'aria-describedby')).not.toContain(hintId);
       expect(box.hasAttribute('aria-errormessage')).toBe(false);
       expect(box.hasAttribute('aria-required')).toBe(false);
+      expect(box.hasAttribute('aria-invalid')).toBe(false);
       expect(ids(box, 'aria-labelledby')).not.toContain(el.querySelector('label')!.id);
     }
   });
@@ -274,6 +350,7 @@ describe('field atom aria - the discovered atom takes the field aria', () => {
     expect(ids(box, 'aria-describedby')).not.toContain(hintId);
     expect(box.hasAttribute('aria-errormessage')).toBe(false);
     expect(box.hasAttribute('aria-required')).toBe(false);
+    expect(box.hasAttribute('aria-invalid')).toBe(false);
     expect(ids(box, 'aria-labelledby')).not.toContain(el.querySelector('label')!.id);
   });
 });

@@ -305,6 +305,17 @@ describe('CngxRadioGroup + CngxRadio', () => {
     expect(indicator.dotGlyph()).not.toBeNull();
   });
 
+  it('reports empty for a null value (forms reset)', () => {
+    const { fixture, host, group } = setup();
+    host.v.set('b');
+    fixture.detectChanges();
+    expect(group.empty()).toBe(false);
+
+    host.v.set(null as unknown as string);
+    fixture.detectChanges();
+    expect(group.empty()).toBe(true);
+  });
+
   describe('disabled-reason describedby gating', () => {
     @Component({
       template: `
@@ -367,6 +378,7 @@ describe('CngxRadioGroup + CngxRadio', () => {
 
   describe('aria-invalid + aria-errormessage symmetric semantics', () => {
     it('aria-invalid reflects errorState() alone (form-field host showError=true)', () => {
+      const control = signal<object | undefined>(undefined);
       @Component({
         template: `<cngx-radio-group><cngx-radio value="a">A</cngx-radio></cngx-radio-group>`,
         imports: [CngxRadioGroup, CngxRadio],
@@ -376,12 +388,14 @@ describe('CngxRadioGroup + CngxRadio', () => {
             useValue: {
               showError: () => true,
               markAsTouched: () => undefined,
+              control,
             },
           },
         ],
       })
       class FieldHost {}
       const fixture = TestBed.createComponent(FieldHost);
+      control.set(fixture.debugElement.query(By.directive(CngxRadioGroup)).injector.get(CngxRadioGroup));
       fixture.detectChanges();
       const groupEl = fixture.debugElement.query(By.directive(CngxRadioGroup))
         .nativeElement as HTMLElement;

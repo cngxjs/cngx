@@ -255,6 +255,7 @@ describe('CngxChipInteraction', () => {
     });
 
     it('aria-invalid reflects errorState() alone (form-field host showError=true)', () => {
+      const control = signal<object | undefined>(undefined);
       @Component({
         template: `<cngx-chip cngxChipInteraction [value]="'a'" [(selected)]="b">A</cngx-chip>`,
         imports: [CngxChip, CngxChipInteraction],
@@ -264,6 +265,7 @@ describe('CngxChipInteraction', () => {
             useValue: {
               showError: () => true,
               markAsTouched: () => undefined,
+              control,
             },
           },
         ],
@@ -272,6 +274,7 @@ describe('CngxChipInteraction', () => {
         b = signal(false);
       }
       const fixture = TestBed.createComponent(FieldHost);
+      control.set(fixture.debugElement.query(By.directive(CngxChipInteraction)).injector.get(CngxChipInteraction));
       fixture.detectChanges();
       const el = fixture.debugElement.query(By.directive(CngxChipInteraction))
         .nativeElement as HTMLElement;

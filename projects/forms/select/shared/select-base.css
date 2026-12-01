@@ -2037,7 +2037,14 @@
     --cngx-select-commit-error-hint-margin: var(--cngx-space-xs);
     margin-block-start: var(--cngx-select-commit-error-hint-margin, 0.25rem);
     color: var(--cngx-select-commit-error-hint-color);
-    font-size: var(--cngx-font-size-sm, 0.875rem);
+    /**
+     * Font size of the commit-error hint under a closed trigger. Unset by
+     * default, so it follows the small font rung; the Material bridge sets it
+     * to the body-small size of the `mat-error` subscript line.
+     * @cssprop {<length>} [--cngx-select-commit-error-hint-font-size=var(--cngx-font-size-sm)]
+     * @group Typography
+     */
+    font-size: var(--cngx-select-commit-error-hint-font-size, var(--cngx-font-size-sm, 0.875rem));
   }
 
   /* The skeleton shimmer and the option-spinner track derive from the
