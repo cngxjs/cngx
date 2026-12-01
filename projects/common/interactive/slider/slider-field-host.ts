@@ -13,6 +13,8 @@ export interface CngxSliderFieldHost {
   readonly describedBy: Signal<string | null>;
   /** Whether the field that bridges this track is disabled. */
   readonly disabled: Signal<boolean>;
+  /** Whether the field that bridges this track is readonly. */
+  readonly readonly: Signal<boolean>;
 }
 
 /**
@@ -22,8 +24,9 @@ export interface CngxSliderFieldHost {
  * in a field takes nothing. The control is looked up lazily: the bridge
  * injects the track, so resolving it during construction would be a cycle.
  *
- * Keeps the track the single writer of `aria-describedby` and lets a
- * consumer `[disabled]` stay in force while the field toggles its own.
+ * Keeps the track the single writer of `aria-describedby` and
+ * `aria-readonly`, and lets a consumer `[disabled]` stay in force while the
+ * field toggles its own.
  * Must run in an injection context.
  * @internal
  */
@@ -33,5 +36,5 @@ export function injectSliderFieldHost(): CngxSliderFieldHost {
   const field = injectFieldControlBinding(
     () => (own ??= injector.get(CNGX_FORM_FIELD_CONTROL, null, { self: true, optional: true })),
   );
-  return { describedBy: field.describedBy, disabled: field.disabled };
+  return { describedBy: field.describedBy, disabled: field.disabled, readonly: field.readonly };
 }

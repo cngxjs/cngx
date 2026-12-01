@@ -113,6 +113,13 @@ export class CngxRangeSliderTrack implements CngxSliderRangeHost {
    */
   readonly isDisabled = computed(() => this.disabled() || this.field.disabled());
 
+  /**
+   * Whether a readonly field bridges this track. Both thumbs read it to block
+   * keyboard and pointer and to set `aria-readonly` (the `group` host role
+   * takes no `aria-readonly`); the thumbs stay focusable.
+   */
+  readonly isReadonly = computed(() => this.field.readonly());
+
   /** Disabled-"why" span + gated `aria-describedby` resolution. */
   protected readonly reason = createSliderDisabledReason({
     idPrefix: 'cngx-range-slider-desc',

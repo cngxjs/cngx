@@ -60,6 +60,7 @@ import { createSliderInteraction, pointerFraction } from './slider-interaction';
     '[attr.aria-valuetext]': 'core.ariaValueText()',
     '[attr.aria-orientation]': 'orientation()',
     '[attr.aria-disabled]': 'isDisabled() || null',
+    '[attr.aria-readonly]': 'isReadonly() || null',
     '[attr.aria-describedby]': 'reason.resolvedDescribedBy()',
     '[attr.tabindex]': 'isDisabled() ? -1 : 0',
     '[style.touch-action]': "'none'",
@@ -124,6 +125,15 @@ export class CngxSliderTrack {
    */
   readonly isDisabled = computed(() => this.disabled() || this.field.disabled());
 
+  /**
+   * Whether a readonly field bridges this track. Blocks keyboard and pointer
+   * and sets `aria-readonly`; the track stays focusable (`tabindex=0`).
+   */
+  readonly isReadonly = computed(() => this.field.readonly());
+
+  /** Keyboard and pointer gate: disabled or readonly. */
+  protected readonly interactionLocked = computed(() => this.isDisabled() || this.isReadonly());
+
   /** Disabled-"why" span + gated `aria-describedby` resolution. */
   protected readonly reason = createSliderDisabledReason({
     idPrefix: 'cngx-slider-desc',
@@ -165,7 +175,7 @@ export class CngxSliderTrack {
   protected readonly interaction = createSliderInteraction({
     core: this.core,
     el: this.el,
-    disabled: () => this.isDisabled(),
+    locked: () => this.interactionLocked(),
     pageStep: () => this.pageStep(),
     fractionFromPointer: (x, y) => pointerFraction(this.el, this.orientation(), x, y),
     direction: injectDirection(),

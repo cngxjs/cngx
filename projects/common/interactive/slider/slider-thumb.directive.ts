@@ -69,6 +69,7 @@ function createThumbValue(
     '[attr.aria-valuetext]': 'core.ariaValueText()',
     '[attr.aria-orientation]': 'range.orientation()',
     '[attr.aria-disabled]': 'range.isDisabled() || null',
+    '[attr.aria-readonly]': 'range.isReadonly() || null',
     '[attr.tabindex]': 'range.isDisabled() ? -1 : 0',
     '[style.touch-action]': "'none'",
     '[style.--cngx-slider-fraction]': 'core.fraction()',
@@ -130,7 +131,7 @@ export class CngxSliderThumb {
   protected readonly interaction = createSliderInteraction({
     core: this.core,
     el: this.el,
-    disabled: () => this.range.isDisabled(),
+    locked: () => this.range.isDisabled() || this.range.isReadonly(),
     pageStep: () => this.pageStep(),
     fractionFromPointer: (x, y) => this.range.fractionFromPointer(x, y),
     direction: injectDirection(),

@@ -16,11 +16,15 @@ import {
   CngxMultiChipGroup,
   CngxRadio,
   CngxRadioGroup,
+  CngxRangeSlider,
+  CngxSlider,
   CngxToggle,
 } from '@cngx/common/interactive';
 import { CngxInput } from '@cngx/forms/input';
 
 import { CngxFormField } from './form-field.component';
+import { CngxRangeSliderFieldBridge } from './range-slider-field-bridge.directive';
+import { CngxSliderFieldBridge } from './slider-field-bridge.directive';
 import { CngxSuffix } from './suffix.directive';
 
 // A disabled or readonly field reaches the atom it discovered: disabled
@@ -83,6 +87,12 @@ type Lock = 'none' | 'disabled' | 'readonly';
         <cngx-chip cngxChipInGroup [value]="'b'">B</cngx-chip>
       </cngx-multi-chip-group>
     </cngx-form-field>
+    <cngx-form-field [field]="f.volume" data-atom="slider">
+      <cngx-slider cngxSliderFieldBridge [min]="0" [max]="100" />
+    </cngx-form-field>
+    <cngx-form-field [field]="f.price" data-atom="range-slider">
+      <cngx-range-slider cngxRangeSliderFieldBridge [min]="0" [max]="100" />
+    </cngx-form-field>
   `,
   imports: [
     CngxFormField,
@@ -99,6 +109,10 @@ type Lock = 'none' | 'disabled' | 'readonly';
     CngxChipGroup,
     CngxMultiChipGroup,
     CngxChipInGroup,
+    CngxSlider,
+    CngxSliderFieldBridge,
+    CngxRangeSlider,
+    CngxRangeSliderFieldBridge,
   ],
 })
 class AtomsHost {
@@ -114,6 +128,8 @@ class AtomsHost {
     boxes: [] as string[],
     size: '',
     tags: [] as string[],
+    volume: 50,
+    price: [20, 80] as [number, number],
   });
   readonly f = form(this.model, (p) => {
     disabled(p, () => this.lock() === 'disabled');
@@ -129,7 +145,7 @@ interface AtomCase {
   readonly target: string;
   /** Leaves that must report the group's disabled state. */
   readonly leaves?: string;
-  /** Whether the host role allows `aria-readonly` (checkbox, switch, radiogroup, listbox). */
+  /** Whether the host role allows `aria-readonly` (checkbox, switch, radiogroup, listbox, slider). */
   readonly ariaReadonly: boolean;
   readonly state: (field: HTMLElement) => string;
 }
@@ -207,6 +223,22 @@ const CASES: readonly AtomCase[] = [
     ariaReadonly: true,
     state: attr('[cngxChipInGroup]', 'aria-selected'),
   },
+  {
+    name: 'slider',
+    host: 'cngx-slider',
+    target: 'cngx-slider',
+    ariaReadonly: true,
+    state: attr('cngx-slider', 'aria-valuenow'),
+  },
+  {
+    name: 'range-slider',
+    host: 'cngx-range-slider',
+    target: '[cngxSliderThumb]',
+    leaves: '[cngxSliderThumb]',
+    // role="group" takes no aria-readonly; the thumbs carry it.
+    ariaReadonly: false,
+    state: attr('[cngxSliderThumb]', 'aria-valuenow'),
+  },
 ];
 
 function flush(fixture: { detectChanges: () => void }): void {
@@ -246,6 +278,58 @@ function interact(fixture: { detectChanges: () => void }, field: HTMLElement, c:
 
 afterEach(() => {
   document.body.innerHTML = '';
+});
+
+// The range host has no keydown of its own, so interact() never reaches a
+// thumb with an arrow. These drive the single track and each thumb directly
+// with ArrowRight and a pointerdown at 90% of a mocked track.
+function driveSliders(fixture: { detectChanges: () => void }, el: HTMLElement): void {
+  const rect = () =>
+    ({ left: 0, top: 0, width: 200, height: 10, right: 200, bottom: 10 }) as DOMRect;
+  const single = el.querySelector<HTMLElement>('cngx-slider')!;
+  const range = el.querySelector<HTMLElement>('cngx-range-slider')!;
+  single.getBoundingClientRect = rect;
+  range.getBoundingClientRect = rect;
+  const targets = [single, ...Array.from(range.querySelectorAll<HTMLElement>('[cngxSliderThumb]'))];
+  for (const target of targets) {
+    target.setPointerCapture = () => undefined;
+    key(target, 'ArrowRight');
+    flush(fixture);
+    target.dispatchEvent(
+      new PointerEvent('pointerdown', { clientX: 180, clientY: 5, pointerId: 1, cancelable: true }),
+    );
+    target.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }));
+    flush(fixture);
+  }
+}
+
+describe('field atom interaction lock - sliders', () => {
+  it('an unlocked field lets arrows and the pointer move the slider and both thumbs', () => {
+    const { fixture, host, el } = mountAtoms('none');
+    driveSliders(fixture, el);
+    expect(host.model().volume).not.toBe(50);
+    expect(host.model().price).not.toEqual([20, 80]);
+  });
+
+  for (const lock of ['disabled', 'readonly'] as const) {
+    it(`a ${lock} field blocks arrows and the pointer on the slider and both thumbs`, () => {
+      const { fixture, host, el } = mountAtoms(lock);
+      const thumbs = Array.from(el.querySelectorAll<HTMLElement>('[cngxSliderThumb]'));
+      expect(thumbs.length).toBe(2);
+      for (const thumb of thumbs) {
+        expect(thumb.getAttribute('aria-readonly')).toBe(lock === 'readonly' ? 'true' : null);
+      }
+      const valuesBefore = attr('[role="slider"]', 'aria-valuenow')(el);
+
+      driveSliders(fixture, el);
+
+      expect(attr('[role="slider"]', 'aria-valuenow')(el)).toBe(valuesBefore);
+      expect(host.model().volume).toBe(50);
+      expect(host.model().price).toEqual([20, 80]);
+      expect(host.f.volume().dirty()).toBe(false);
+      expect(host.f.price().dirty()).toBe(false);
+    });
+  }
 });
 
 describe('field atom interaction lock - disabled field', () => {

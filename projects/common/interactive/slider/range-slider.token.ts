@@ -37,6 +37,11 @@ export interface CngxSliderRangeHost {
   readonly disabled: Signal<boolean>;
   /** Effective disabled state: the input OR a disabled bridging field. Thumbs read this. */
   readonly isDisabled: Signal<boolean>;
+  /**
+   * Whether a readonly field bridges the range. Thumbs read this to block
+   * input and set `aria-readonly`; they stay focusable.
+   */
+  readonly isReadonly: Signal<boolean>;
   /** Track axis shared by both thumbs. */
   readonly orientation: Signal<'horizontal' | 'vertical'>;
   /** Current `[start, end]` tuple - the single source of truth. */

@@ -57,8 +57,11 @@ export interface CngxSliderInteractionOptions {
   readonly core: CngxSliderCore;
   /** The focusable host element (pointer-capture target). */
   readonly el: HTMLElement;
-  /** Whether interaction is currently disabled. */
-  disabled(): boolean;
+  /**
+   * Whether keyboard and pointer input are blocked: a disabled slider, or one
+   * a readonly field holds. Focus is not the factory's concern.
+   */
+  locked(): boolean;
   /** Page-key jump size (absolute). */
   pageStep(): number;
   /** Map a pointer position to a `0..1` track fraction. */
@@ -107,7 +110,7 @@ export function createSliderInteraction(
 
   return {
     handleKeydown(event: KeyboardEvent): void {
-      if (options.disabled()) {
+      if (options.locked()) {
         return;
       }
       // Alt / Ctrl / Meta chords belong to the browser and assistive
@@ -153,7 +156,7 @@ export function createSliderInteraction(
     },
 
     handlePointerDown(event: PointerEvent): void {
-      if (options.disabled()) {
+      if (options.locked()) {
         return;
       }
       try {
