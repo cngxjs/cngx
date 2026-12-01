@@ -3241,8 +3241,14 @@ cngx-multi-chip-group {
 cngx-checkbox-group,
 cngx-radio-group {
   display: flex;
-  flex-direction: column;
   gap: 6px;
+}
+
+// Column only for the vertical groups: this unlayered rule would otherwise
+// beat the library's layered `--horizontal` row rule.
+cngx-checkbox-group:not(.cngx-checkbox-group--horizontal),
+cngx-radio-group:not(.cngx-radio-group--horizontal) {
+  flex-direction: column;
 }
 
 // The library leaf adds `margin-inline-start: 1rem` between adjacent
