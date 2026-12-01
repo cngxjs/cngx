@@ -164,7 +164,6 @@ When a terminal is attached, `ng add` asks only what workspace detection leaves 
 |-|-|-|
 |`package.json`|always|Selected `@cngx/*` packages pinned to the release, `@cngx/themes` when themed, `@angular/cdk` matched to the Angular major, `@floating-ui/dom` when enabled, and `@cngx/eslint-plugin` (+ `@angular-eslint/template-parser` when needed). `@angular/material` is never added.|
 |Global styles|theme chosen|`@import '@cngx/themes/cngx.css';` ahead of cngx layers.|
-|`cngx-layers.css`|theme chosen, consumer uses Tailwind v4|Declares `@layer theme, base, cngx, components, utilities;` before `@import 'tailwindcss'`. See [Tailwind](#tailwind).|
 |`src/cngx-theme.css`|cngx theme|Commented-out system token overrides at their defaults.|
 |`src/cngx-theme.scss`|Material M3 theme|Maps Material M3 `--mat-sys-*` tokens onto `--cngx-*` tokens (`theme($theme)` or `theme-system($density)`).|
 |`angular.json`|theme / starter|Registers the generated theme stylesheet (and raises the initial warning budget from `500 kB` to `550 kB` when the starter page is written).|
@@ -177,27 +176,7 @@ When a terminal is attached, `ng add` asks only what workspace detection leaves 
 
 Files not authored by cngx are never overwritten; the schematic records a note instead.
 
-## Interop & troubleshooting reference
-
-### Tailwind
-
-cngx itself uses zero Tailwind. This step runs **only when onboarding an existing consumer app that already has Tailwind v4 installed**.
-
-Tailwind v4 declares `@layer theme, base, components, utilities` inside the expanded body of `@import 'tailwindcss'`. Because CSS bundlers hoist `@import` rules above inline body rules, `@import '@cngx/themes/cngx.css'` would otherwise declare its `cngx.*` layers *before* Tailwind's `base` layer, letting Tailwind Preflight zero out cngx component padding and borders.
-
-When Tailwind v4 is detected, `ng add` writes `cngx-layers.css` and imports it first in your global stylesheet:
-
-```scss
-@import './cngx-layers.css';
-@import 'tailwindcss';
-@import '@cngx/themes/cngx.css';
-```
-
-```css
-@layer theme, base, cngx, components, utilities;
-```
-
-This orders the cascade as `theme, base, cngx.*, components, utilities, app`: Tailwind Preflight stays below cngx components, while Tailwind utilities (`p-8`, `hidden`) and `app` styles win above them. Tailwind v3 emits unlayered rules that override all `@layer` styles; `ng add` leaves a note recommending Tailwind v4 in that case.
+## Troubleshooting reference
 
 ### Package managers without peer auto-install, and `@cngx/utils`
 
