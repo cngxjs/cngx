@@ -52,8 +52,7 @@ export interface CngxRadioGroupContract<T = unknown> {
  * DI token a `CngxRadio` leaf injects to find its parent group.
  * Always provided via
  * `{ provide: CNGX_RADIO_GROUP, useExisting: CngxRadioGroup }`
- * - never via concrete-class injection (per
- * `reference_atomic_decompose` §4).
+ * - never via concrete-class injection.
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/radio/radio-group.token.ts

@@ -46,7 +46,7 @@ No value binding needed; see [Binding an atom](../../../forms/field/README.md#bi
 Two selectors, same component:
 
 - `<cngx-toggle>` as element: renders the track + thumb skin and projects label content via `<ng-content>`.
-- `[cngxToggle]` as attribute: applies the contract to a host element that owns its own markup. Use this when the surrounding row already paints the switch chrome.
+- `[cngxToggle]` as attribute: renders the same track, thumb and label markup on a host element you choose, for example a `div` in a settings row. The skin comes along; only the host element changes.
 
 Both forms emit `role="switch"`. On a native `<button cngxToggle>` the browser turns Space and Enter into a click, and that click is the only activation: the key handler leaves a button host alone. Give a button host `type="button"`: inside a `<form>` an untyped button submits on that click.
 
