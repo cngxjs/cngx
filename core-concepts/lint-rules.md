@@ -4,11 +4,11 @@
 
 <aside class="cc-tldr">
 
-`@cngx/eslint-plugin` turns the CNGX signal idioms and wiring contracts into six ESLint rules for consumer apps. Static, per-file, no LLM. Spread `configs.recommended` into your flat config and the five hard rules run at `error`; `configs.all` adds the advisory `untracked-in-effect` at `warn`.
+`@cngx/eslint-plugin` turns the cngx signal idioms and wiring contracts into six ESLint rules for consumer apps. Static, per-file, no LLM. Spread `configs.recommended` into your flat config and the five hard rules run at `error`; `configs.all` adds the advisory `untracked-in-effect` at `warn`.
 
 </aside>
 
-Most CNGX conventions are easy to state and easy to break: an `effect()` written in
+Most cngx conventions are easy to state and easy to break: an `effect()` written in
 `ngOnInit`, local state kept in a `BehaviorSubject`, a menu trigger without its popover
 anchor. Each mistake compiles. Some throw at runtime, some fail silently, some only
 show up as a panel stuck in the top-left corner. The plugin catches the ones a single
@@ -177,7 +177,7 @@ No options.
 
 ## Wiring
 
-These rules guard contracts between CNGX parts and between a component and its
+These rules guard contracts between cngx parts and between a component and its
 consumer. Each one catches a shape that compiles and looks reasonable, but breaks the
 contract the shape is supposed to express.
 
@@ -188,7 +188,7 @@ Flags an `input()` or `input.required()` field `x` on a class that also declares
 
 The pair compiles and even supports the `[(x)]` banana-in-a-box syntax, but it spreads
 one value over two declarations and loses the single writable signal `model()` gives
-you. CNGX makes every two-way bindable atom a `model()`. See
+you. cngx makes every two-way bindable atom a `model()`. See
 [`model<T>()` for two-way bindable atoms](signal-first-internals.html#modellttgt-for-two-way-bindable-atoms).
 
 ```ts
@@ -249,7 +249,7 @@ replaces the default, so keep `CNGX_STATEFUL` in it:
 ```
 
 |Option|Type|Default|Meaning|
-|-|-|-|-|
+|-|-|-|
 |`tokens`|`string[]`|`['CNGX_STATEFUL']`|Fallback token names that mark a class as a bridge.|
 
 ### `menu-trigger-needs-popover-anchor`
@@ -329,7 +329,7 @@ It narrows in three ways:
   form of one of them. Signals passed in from elsewhere are not recognised and still
   warn.
 - A class named `CngxAsyncContainer` is skipped. The exception matches by name and
-  exists for the CNGX organism of that name.
+  exists for the cngx organism of that name.
 - A `cngx-allow-effect-writes` comment silences it: before the `effect()` call, before
   the class, or anywhere inside the class body. A marker inside the class covers every
   effect in that class.

@@ -8,7 +8,7 @@ Signal everywhere inside. RxJS only at the boundary.
 
 </aside>
 
-CNGX is built on Angular Signals. Not "uses Signals where convenient" - built on them.
+cngx is built on Angular Signals. Not "uses Signals where convenient" - built on them.
 
 Every reactive value flowing through a directive is a `Signal<T>`. RxJS exists at the boundary; the interior is signal-only.
 
@@ -29,7 +29,7 @@ This chapter is the operational manual: which primitive to use when, which rules
 
 ## Inputs and outputs
 
-CNGX never uses decorators for inputs/outputs. They are signal-based across the entire library:
+cngx never uses decorators for inputs/outputs. They are signal-based across the entire library:
 
 ```typescript
 readonly label = input<string | undefined>(undefined);
@@ -40,7 +40,7 @@ readonly selectionChange = output<CngxSelectChange<T>>();
 
 ### `input<T>()` for one-way bindings
 
-The CNGX atoms use the plain `input<boolean>(false)` form for boolean flags - no `transform: coerceBooleanProperty` wrapper.
+The cngx atoms use the plain `input<boolean>(false)` form for boolean flags - no `transform: coerceBooleanProperty` wrapper.
 
 `coerceBooleanProperty` is exported from `@cngx/core/utils` for consumer code, but the library itself relies on Angular's built-in attribute coercion. See `CngxSidenav.resizable`, `CngxLoadingIndicator.loading`, `CngxSkeletonContainer.shimmer`.
 
@@ -58,7 +58,7 @@ See `CngxToastOn.state`, `CngxAlertOn.state`, `CngxBannerOn.state`.
 
 `[value]`, `(valueChange)`, and `[(value)]` all work identically.
 
-CNGX uses `model()` not only for the primary value but also for **bridge-writable** mirrors like `CngxButtonToggleGroup.disabled` / `.required` / `.invalid`.
+cngx uses `model()` not only for the primary value but also for **bridge-writable** mirrors like `CngxButtonToggleGroup.disabled` / `.required` / `.invalid`.
 
 This lets the Signal-Forms / RF adapters drive those flags from outside without a parallel API.
 
@@ -72,7 +72,7 @@ Event handlers in component code use the `handle` prefix (`handleKeydown`, `hand
 
 A `computed` that emits a fresh reference on every recomputation will cascade into every downstream consumer, even when the value is structurally identical.
 
-CNGX routes around this with explicit `equal` functions on every hot `computed`. The canonical shape is in `createSelectionController` (`projects/core/utils/selection-controller.ts`):
+cngx routes around this with explicit `equal` functions on every hot `computed`. The canonical shape is in `createSelectionController` (`projects/core/utils/selection-controller.ts`):
 
 ```typescript
 const selected = computed<readonly T[]>(() => values().slice(), {
@@ -107,7 +107,7 @@ const selected = computed<readonly T[]>(() => values().slice(), {
 
 <aside class="cc-note">
 
-**Note.** If a `computed` is read by another `computed` or by a template `@if`, it needs an `equal`. The default `Object.is` is rarely correct for CNGX's shapes.
+**Note.** If a `computed` is read by another `computed` or by a template `@if`, it needs an `equal`. The default `Object.is` is rarely correct for cngx's shapes.
 
 </aside>
 
@@ -205,7 +205,7 @@ The structural `equal` short-circuits those re-runs and is what makes the tracke
 
 `linkedSignal({ source, computation })` is for the rare case where you need to track a transition and remember the latest result across source changes.
 
-Real CNGX examples:
+Real cngx examples:
 
 - **`createTransitionTracker`** (above): the prior `AsyncStatus` is read from `prev?.value.current` to produce the next `{ current, previous }` pair.
 - **`CngxTabOverflow.visibilityState`** (`projects/ui/tabs/tab-overflow.component.ts`): a `ReadonlyMap<tabId, visible>` whose `source` is the live tabs array.
@@ -278,7 +278,7 @@ Use it for:
 
 ## Controlled vs uncontrolled
 
-CNGX directives that own internal state but also accept a controlled input use a single `computed()` to merge them. The input wins when bound; the state signal is the fallback.
+cngx directives that own internal state but also accept a controlled input use a single `computed()` to merge them. The input wins when bound; the state signal is the fallback.
 
 This is a one-line pattern, repeated across the library:
 
@@ -289,7 +289,7 @@ private readonly sortsState = signal<SortEntry[]>([]);
 readonly active = computed(() => this.activeInput() ?? this.sortsState()[0]?.active);
 ```
 
-Real CNGX examples:
+Real cngx examples:
 
 - `CngxSort.active` / `.direction`
 - `CngxDrawer.opened`
@@ -317,9 +317,9 @@ The interior is signal-only.
 
 ### Conversion rule
 
-Take the `Observable` in, hand a `Signal` out. Two real shapes from CNGX:
+Take the `Observable` in, hand a `Signal` out. Two real shapes from cngx:
 
-- **`toSignal()` at the boundary.** `projects/ui/mat-tabs/material-bridge/handle.ts` reads `MatTab._stateChanges` (a Material-internal `Subject`) through `toSignal(...)` and exposes a signal-shaped handle to the CNGX side; the consumer never sees the Subject.
+- **`toSignal()` at the boundary.** `projects/ui/mat-tabs/material-bridge/handle.ts` reads `MatTab._stateChanges` (a Material-internal `Subject`) through `toSignal(...)` and exposes a signal-shaped handle to the cngx side; the consumer never sees the Subject.
 
     The reverse direction uses `outputToObservable()` from `@angular/core/rxjs-interop` - `CngxMenu` pipes `ad.activated` through it because the menu's wiring is RxJS-shaped (`pipe(takeUntilDestroyed())`).
 
@@ -327,7 +327,7 @@ Take the `Observable` in, hand a `Signal` out. Two real shapes from CNGX:
 
 ### What you must not do
 
-- Expose raw `Observable`s on the public surface of a CNGX directive.
+- Expose raw `Observable`s on the public surface of a cngx directive.
 - Build local component state on `BehaviorSubject`.
 - Read `Observable | async` in a template.
 
@@ -339,11 +339,11 @@ Consumers who want RxJS pipe-ergonomics convert with `outputToObservable()` them
 
 ## What public is vs protected vs private
 
-CNGX components have a strict access discipline because templates and host bindings have visibility rules:
+cngx components have a strict access discipline because templates and host bindings have visibility rules:
 
 - **`readonly` (public)** - public API: `input()`, `output()`, `model()`, public computed/signals/methods, anything a consumer reads or writes via the directive reference.
 
-    All `input()`s in CNGX are public; templates and the compiler both require it.
+    All `input()`s in cngx are public; templates and the compiler both require it.
 
 - **`protected readonly`** - members accessed from the component's own template or host bindings.
 

@@ -1,6 +1,6 @@
 <!-- @aiGenerated Claude -->
 
-# The CNGX Way
+# The cngx Way
 
 <aside class="cc-tldr">
 
@@ -8,7 +8,7 @@ Signal-native components for Angular. CDK and Material are opt-in primitives, ne
 
 </aside>
 
-CNGX is a Signal-native composition library for Angular. Declarative, communicative by construction, built on plain signals and modern DOM.
+cngx is a Signal-native composition library for Angular. Declarative, communicative by construction, built on plain signals and modern DOM.
 
 CDK and Material are opt-in primitives, not foundations.
 
@@ -38,7 +38,7 @@ Every directive and component is audited against these constraints:
 
 ## Package levels and atomic taxonomy
 
-CNGX uses two orthogonal axes:
+cngx uses two orthogonal axes:
 
 - **Package levels** are the import budget enforced by Sheriff.
 - **Atomic taxonomy** (atom / molecule / organism) describes how a unit is composed inside a lib.
@@ -72,17 +72,17 @@ Atoms and molecules are terminal: they have no skin to eject.
 
 ---
 
-## What CNGX is not
+## What cngx is not
 
 - **Not a style kit.** Structural CSS plus CSS custom properties (with sensible fallback defaults). No "look" to fight against. The Material bridge under `@cngx/themes/material/` is opt-in.
-- **Not a state store.** No global data layer. CNGX gives you the primitives to keep local component state predictable and derived.
-- **Not a Material replacement.** Where Material is the right answer, CNGX instruments it (`@cngx/ui/mat-stepper`, `@cngx/ui/mat-tabs`) via attribute directives that attach a Signal-native brain to the existing Material markup.
+- **Not a state store.** No global data layer. cngx gives you the primitives to keep local component state predictable and derived.
+- **Not a Material replacement.** Where Material is the right answer, cngx instruments it (`@cngx/ui/mat-stepper`, `@cngx/ui/mat-tabs`) via attribute directives that attach a Signal-native brain to the existing Material markup.
 
     See [Instrumentation Pattern](instrumentation-pattern.html).
 
 ---
 
-## What CNGX is
+## What cngx is
 
 - **An atom-up architecture.** Everything starts with single-responsibility directives. Composition over inheritance, no God-Components.
 - **A reactive A11y layer.** ARIA (`aria-busy`, `aria-disabled`, `aria-describedby`, `aria-live`, `aria-required`, `aria-invalid`) is part of the `computed()` graph from day one.
@@ -102,4 +102,4 @@ Atoms and molecules are terminal: they have no skin to eject.
 |**Layered Design**|Strict Sheriff boundaries and dependency rules between Level 0 and Level 4.|
 |**Signal-First Internals**|Conventions for `computed`, `linkedSignal`, `untracked`, `afterNextRender`.|
 |**Async State Machine**|The `CngxAsyncState` protocol and the six-state `AsyncStatus` lifecycle.|
-|**Instrumentation Pattern**|How CNGX attaches a Signal-native brain to Angular Material (`@cngx/ui/mat-*`).|
+|**Instrumentation Pattern**|How cngx attaches a Signal-native brain to Angular Material (`@cngx/ui/mat-*`).|

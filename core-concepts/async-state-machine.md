@@ -90,7 +90,7 @@ The interface and the low-level `buildAsyncStateView` kernel live in `@cngx/core
 |`createManualState<T>()`|`@cngx/common/data`|You drive status transitions imperatively (typical inside a commit controller or a Web Worker pipeline). No injection context required. Returns `ManualAsyncState<T>` with `set` / `setSuccess` / `setError` / `setIdle` / `setProgress` / `reset`.|
 |`createAsyncState<T>()`|`@cngx/common/data`|Explicit user-triggered mutation (POST/PUT/DELETE). Returns `MutableAsyncState<T>` with an `execute(fn)` method that runs the action, cancels a superseded run (an Observable is unsubscribed, a Promise result is dropped), and transitions through `pending` -> `success`/`error`. Requires an injection context.|
 |`injectAsyncState<T>(fn, options?)`|`@cngx/common/data`|Auto-loading reactive query. Re-runs `fn` when any signal it reads changes, debounced (default 50 ms). First call -> `loading`, subsequent calls -> `refreshing`. Returns `ReactiveAsyncState<T>` with a `refresh()` method. Requires an injection context.|
-|`fromResource<T>(resource)`|`@cngx/common/data`|Projects an Angular `Resource<T>` onto the CNGX shape. Maps `idle`/`loading`/`reloading`/`resolved`/`local`/`error` -> CNGX statuses; tracks `isFirstLoad` with a `linkedSignal` latch per request identity. Requires an injection context: a read-only `effect()` keeps the latch observed.|
+|`fromResource<T>(resource)`|`@cngx/common/data`|Projects an Angular `Resource<T>` onto the cngx shape. Maps `idle`/`loading`/`reloading`/`resolved`/`local`/`error` -> cngx statuses; tracks `isFirstLoad` with a `linkedSignal` latch per request identity. Requires an injection context: a read-only `effect()` keeps the latch observed.|
 |`fromHttpResource<T>(resource)`|`@cngx/common/data`|Same as `fromResource` plus the HTTP progress signal mapped to `progress` (0-100, clamped, rounded). Declared structurally against `HttpResourceLike<T>` so the entry point does not import `@angular/common/http`.|
 |`tapAsyncState`, `tapAsyncProgress`, `tapHttpAsyncState`|`@cngx/common/data`|RxJS operators that update a `ManualAsyncState` alongside an existing pipeline. `tapAsyncState` sets `loading` on subscribe, or `refreshing` when the sink's `isFirstLoad()` is `false` (override via `{ status }`), `setSuccess` on next, `setError` on error (re-throws, does not swallow). `tapHttpAsyncState` adds progress and filters down to the response body.|
 
@@ -325,7 +325,7 @@ const showSkeleton = computed(() => {
 
 The duration is a wall-clock sample taken at the busy edge through an injectable monotonic clock (default `performance.now()`), so it is a **measurement side effect**, not derived state. The probe writes `lastDuration` from an `effect` that tracks only the busy source, reads the clock in `untracked()`, and never reads its own output back. The Signal-First Internals chapter documents why this is a sanctioned write-in-effect.
 
-In `@cngx/common/data`, `injectLatencyProbe()` bridges the app-wide `CngxAsyncRegistry.isAnythingLoading` signal into a probe, so the whole app's busy-envelope drives the choice. When no registry is provided it returns a probe that is simply never busy. The selection stays a two-line consumer `@if`: CNGX ships the primitive, the bridge, and the cutoff; the consumer composes the indicator.
+In `@cngx/common/data`, `injectLatencyProbe()` bridges the app-wide `CngxAsyncRegistry.isAnythingLoading` signal into a probe, so the whole app's busy-envelope drives the choice. When no registry is provided it returns a probe that is simply never busy. The selection stays a two-line consumer `@if`: cngx ships the primitive, the bridge, and the cutoff; the consumer composes the indicator.
 
 ---
 
@@ -378,7 +378,7 @@ A **transition bridge** reacts to a status transition (`idle -> success`, `loadi
 
 All three are implemented on top of `createTransitionTracker(() => effectiveState()?.status() ?? 'idle')`, guard `current() === previous()` to skip non-transitions, and run their side effects inside `untracked()`.
 
-CNGX ships three, all as **attribute directives** (live in `@cngx/ui/feedback`):
+cngx ships three, all as **attribute directives** (live in `@cngx/ui/feedback`):
 
 - `[cngxToastOn]` - fires a `CngxToaster.show(...)` on transition to `success` or `error`. Inputs: `toastSuccess`, `toastError`, `toastErrorDetail`, `toastSuccessDuration`, `toastErrorDuration` (unbound, `CngxToaster` resolves both: `withToasts({ defaultDuration })` for success, `'persistent'` for errors).
 - `[cngxAlertOn]` - pushes an alert into the nearest `CngxAlertStack` (scoped via the `alertScope` input). Fires on `success` and/or `error` depending on which message inputs are set.

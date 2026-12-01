@@ -4,7 +4,7 @@
 
 <aside class="cc-tldr">
 
-A CNGX form is three things kept apart: a **shell** (`<cngx-form-field>`) that paints the label, hint, errors, and all the ARIA wiring; a **control** you put inside it (a native `<input cngxInput>`, a select, a checkbox); and a **value binding** that connects that control to your data. You pick the value binding once - Signal Forms, Reactive Forms, or a plain `[(value)]` - and every CNGX control fits without rewriting it. Accessibility is not something you add afterwards; it is what the shell does.
+A cngx form is three things kept apart: a **shell** (`<cngx-form-field>`) that paints the label, hint, errors, and all the ARIA wiring; a **control** you put inside it (a native `<input cngxInput>`, a select, a checkbox); and a **value binding** that connects that control to your data. You pick the value binding once - Signal Forms, Reactive Forms, or a plain `[(value)]` - and every cngx control fits without rewriting it. Accessibility is not something you add afterwards; it is what the shell does.
 
 </aside>
 
@@ -16,7 +16,7 @@ This page is the consumer's guide: what the pieces are, how they fit, and why th
 
 Most form libraries fuse three jobs into one component: the visual frame, the input, and the data binding all live in the same widget. That fusion is why swapping form systems, or theming a field, or making it accessible, tends to mean fighting the widget.
 
-CNGX splits those three jobs and never lets them overlap:
+cngx splits those three jobs and never lets them overlap:
 
 |Job|Who does it|What it owns|
 |-|-|-|
@@ -26,7 +26,7 @@ CNGX splits those three jobs and never lets them overlap:
 
 <aside class="cc-note">
 
-**Why this matters to you.** Because the shell owns accessibility, every field you build is screen-reader-correct by default - the label is associated, errors are announced, the required state is exposed. You do not wire `aria-describedby` by hand and you cannot forget to. And because the value binding is a separate directive, the *same* CNGX control works whether your app is on Signal Forms, Reactive Forms, or no form at all. You learn the controls once.
+**Why this matters to you.** Because the shell owns accessibility, every field you build is screen-reader-correct by default - the label is associated, errors are announced, the required state is exposed. You do not wire `aria-describedby` by hand and you cannot forget to. And because the value binding is a separate directive, the *same* cngx control works whether your app is on Signal Forms, Reactive Forms, or no form at all. You learn the controls once.
 
 </aside>
 
@@ -120,7 +120,7 @@ To read a control back out of a `FormGroup` with its type intact instead of cast
 
 ### A control on its own
 
-Every CNGX control with a value exposes a two-way binding - `value` on the single-value controls, `values` on the multi-value ones (`cngx-multi-select`, `cngx-combobox`). Used outside a form, that is all you need:
+Every cngx control with a value exposes a two-way binding - `value` on the single-value controls, `values` on the multi-value ones (`cngx-multi-select`, `cngx-combobox`). Used outside a form, that is all you need:
 
 ```html
 <cngx-multi-select [(values)]="selectedTags" [options]="allTags" />
@@ -191,7 +191,7 @@ Two `@cngx/forms/input` controls are organisms rather than enhancer directives -
 
 ## Beyond text: selects, choices, and chips
 
-Not every control is a native input. CNGX ships two families that plug into the same shell and the same bindings.
+Not every control is a native input. cngx ships two families that plug into the same shell and the same bindings.
 
 ### The select family
 
@@ -221,7 +221,7 @@ These atoms live in `@cngx/common/interactive` (`CngxCheckbox`, `CngxRadioGroup`
 </form>
 ```
 
-You never reference the bridge; it is the single place in CNGX that speaks the old `ControlValueAccessor` protocol, so the atoms themselves stay clean.
+You never reference the bridge; it is the single place in cngx that speaks the old `ControlValueAccessor` protocol, so the atoms themselves stay clean.
 
 ### Bringing your own control
 
@@ -241,7 +241,7 @@ Have a Material control, a native element, or a third-party widget that already 
 
 ## Validation and telling the user about it
 
-A failing field is useless if the user cannot tell. CNGX treats the message, not just the rule, as part of the field:
+A failing field is useless if the user cannot tell. cngx treats the message, not just the rule, as part of the field:
 
 - **`<cngx-field-errors />`** renders whatever is currently invalid, reading messages from configuration so they stay consistent and translatable. Configure them with `provideFormField(withErrorMessages({ required: () => 'This field is required.' }))`.
 - **`withConstraintHints(...)`** can turn a validator (min length, pattern) into an automatic hint, so the rule is visible *before* the user trips it, not only after.
@@ -269,4 +269,4 @@ That is also why the value binding is separable: a control that derives its stat
 
 - [Forms Integration](forms-integration.html) - the DI-token contracts, the adapter internals, and the full decision matrix.
 - [The Three Pillars](the-three-pillars.html) - the principles this design comes from.
-- [The CNGX Way](the-cngx-way.html) - how these ideas show up across the whole library, not just forms.
+- [The cngx Way](the-cngx-way.html) - how these ideas show up across the whole library, not just forms.

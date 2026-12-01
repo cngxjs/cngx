@@ -8,17 +8,17 @@ Take a Material organism, attach a cngx presenter via host directive, and the br
 
 </aside>
 
-This document defines the **Instrumentation Pattern**, the primary strategy used by CNGX to enhance, synchronize, and "infect" third-party components (specifically Angular Material) with Signal-native logic.
+This document defines the **Instrumentation Pattern**, the primary strategy used by cngx to enhance, synchronize, and "infect" third-party components (specifically Angular Material) with Signal-native logic.
 
 The goal is to do this without breaking their internal templates or incurring heavy migration costs.
 
-CNGX does not attempt to replace Angular Material; it **instruments** it.
+cngx does not attempt to replace Angular Material; it **instruments** it.
 
 Most libraries fail by trying to wrap Material components in "Thin Shells."
 
 This breaks Material's internal `ContentChildren` queries, interferes with DI hierarchies, and creates a "Transclusion Deadlock" where the library and the consumer fight over the same DOM space.
 
-CNGX solves this by separating the **Logic (Presenter)** from the **Rendering (Host)** and connecting them via an **Attribute Directive (the Bridge)**.
+cngx solves this by separating the **Logic (Presenter)** from the **Rendering (Host)** and connecting them via an **Attribute Directive (the Bridge)**.
 
 ---
 
@@ -54,7 +54,7 @@ The presenter `provides` the contract token via `useExisting`.
 
 ## Reference Implementation: `[cngxMatStepper]`
 
-The Material Stepper is a "closed society" (hard inheritance, strict child queries). Wrapping it in a CNGX-component would be brittle.
+The Material Stepper is a "closed society" (hard inheritance, strict child queries). Wrapping it in a cngx-component would be brittle.
 
 Instead, we use a Bridge directive that sits on the same element as `<mat-stepper>`.
 
@@ -143,7 +143,7 @@ The bidirectional sync lives in `@cngx/common/data` (`createMaterialBidirectiona
 The developer does not rewrite their template. They upgrade existing Material markup by adding **exactly one attribute**:
 
 ```html
-<!-- Native Material markup remains. CNGX adds Signal power and async gating. -->
+<!-- Native Material markup remains. cngx adds Signal power and async gating. -->
 <mat-stepper cngxMatStepper [commitAction]="saveStep">
   <mat-step label="Customer Data">...</mat-step>
   <mat-step label="Payment">...</mat-step>
@@ -184,8 +184,8 @@ They share the brain, so a migration from one shape to the other is mechanical.
 
 The Instrumentation Pattern is the ultimate expression of the **Atomic Decompose** strategy. Because the logic is entirely encapsulated in the Level-2 presenter, the "Skin" (Material) is irrelevant to the brain.
 
-- **For CNGX-native components:** `ng decompose` ejects the HTML/CSS so the consumer owns the skin.
-- **For Material components:** The consumer **already owns the skin** (the Material tags in their HTML). They simply use the CNGX Bridge directive as a "software update" for their existing UI hardware.
+- **For cngx-native components:** `ng decompose` ejects the HTML/CSS so the consumer owns the skin.
+- **For Material components:** The consumer **already owns the skin** (the Material tags in their HTML). They simply use the cngx Bridge directive as a "software update" for their existing UI hardware.
 
 ---
 
@@ -214,7 +214,7 @@ The Instrumentation Pattern is the ultimate expression of the **Atomic Decompose
 
 ## Instrumentation Tokens in the Wild
 
-The Bridge pattern is the visible tip. The same factory-override style surfaces throughout CNGX wherever a default strategy needs to stay swappable:
+The Bridge pattern is the visible tip. The same factory-override style surfaces throughout cngx wherever a default strategy needs to stay swappable:
 
 - `CNGX_SELECTION_CONTROLLER_FACTORY` (`@cngx/core/utils`) - swap the default selection controller across the entire select family.
 - `CNGX_TREE_CONTROLLER_FACTORY`, `CNGX_TREE_CONFIG` (`@cngx/common/interactive`) - tree controller and tree behaviour configuration.

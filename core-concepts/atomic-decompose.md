@@ -12,7 +12,7 @@ The first question a serious team asks before adopting a component library is th
 
 > "If we ship our design system on top of this, can we take the visuals back later without rewriting our consumer code?"
 
-CNGX is built so the answer is **yes**.
+cngx is built so the answer is **yes**.
 
 Every organism is authored as two seams the consumer can separate:
 
@@ -23,7 +23,7 @@ The exit is mechanical, not a rewrite.
 
 This page is about the contract that makes that split work.
 
-The [Instrumentation Pattern](instrumentation-pattern.html) doc covers the same idea applied to Angular Material; here we describe the CNGX-internal authoring rules every organism follows so the decompose split lands cleanly.
+The [Instrumentation Pattern](instrumentation-pattern.html) doc covers the same idea applied to Angular Material; here we describe the cngx-internal authoring rules every organism follows so the decompose split lands cleanly.
 
 ---
 
@@ -75,7 +75,7 @@ Level-2 atoms in `@cngx/common/*` can provide the token and integrate with form-
 
 ## Three decompose levels
 
-Decompose targets are scoped by atomic level. The operational consequence is short: only organisms can be ejected. See [The CNGX Way](the-cngx-way.html) for the full atomic taxonomy.
+Decompose targets are scoped by atomic level. The operational consequence is short: only organisms can be ejected. See [The cngx Way](the-cngx-way.html) for the full atomic taxonomy.
 
 ### The taxonomy
 

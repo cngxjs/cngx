@@ -4,11 +4,11 @@
 
 <aside class="cc-tldr">
 
-CNGX ships an MCP server and a plugin of skills and agents so an LLM coding agent works CNGX from a drift-free source of truth, not from memory.
+cngx ships an MCP server and a plugin of skills and agents so an LLM coding agent works cngx from a drift-free source of truth, not from memory.
 
 </aside>
 
-CNGX publishes more than libraries. It ships a tooling surface for LLM coding
+cngx publishes more than libraries. It ships a tooling surface for LLM coding
 agents working in consumer apps, so an agent reaches for the real API instead of
 guessing one. The surface has three layers, and the division of labor is the whole
 design:
@@ -29,10 +29,10 @@ cite rather than re-derive.
 ## The MCP server
 
 `@cngx/mcp` is a stdio [Model Context Protocol](https://modelcontextprotocol.io)
-server over a `documentation.json` snapshot of the CNGX public API, bundled into
+server over a `documentation.json` snapshot of the cngx public API, bundled into
 the package at build time. It answers `get_api CngxSelect` with a few hundred bytes
 of typed API instead of a multi-megabyte docs dump, and it runs standalone with no
-CNGX repository present:
+cngx repository present:
 
 ```bash
 npx @cngx/mcp
@@ -60,10 +60,10 @@ config queries fetch a different release's snapshot when handed an optional
 |`get_di_tokens`|`{ query?, version? }`|The top-level DI injection tokens, optionally filtered by a name fragment.|
 |`get_config`|`{ name, version? }`|A configuration cascade by config token name, stem, or component name: the config token, its provider functions, the `with*` feature functions, and the resolution-priority ordering.|
 |`get_story_example`|`{ name }`|`{ ok: true, groundedVersion, result }` like the other name tools, `groundedVersion` always the bundled release: the runnable example URLs (public documentation links) and a StackBlitz URL when one exists. `result` is null for an unknown name.|
-|`migrate_usage`|`{ from, to? }`|A structured API delta between two CNGX releases: removed, renamed, and signature-changed components (injectable services included), inputs, outputs, slots, and DI tokens. `to` defaults to the bundled snapshot version.|
-|`get_error_code`|`{ code, version? }`|`{ ok: true, groundedVersion, result }`: a CNGX error code's title, owning lib, severity, production behaviour, call-site messages, and documentation page. Accepts a bare code, a four-digit number, or a pasted console line. `result` is null for an input that is not a code, and a not-found view (the matching lib and its nearest codes) for an unknown code.|
+|`migrate_usage`|`{ from, to? }`|A structured API delta between two cngx releases: removed, renamed, and signature-changed components (injectable services included), inputs, outputs, slots, and DI tokens. `to` defaults to the bundled snapshot version.|
+|`get_error_code`|`{ code, version? }`|`{ ok: true, groundedVersion, result }`: a cngx error code's title, owning lib, severity, production behaviour, call-site messages, and documentation page. Accepts a bare code, a four-digit number, or a pasted console line. `result` is null for an input that is not a code, and a not-found view (the matching lib and its nearest codes) for an unknown code.|
 
-Each answer grounds against one CNGX release; the server reports the bundled
+Each answer grounds against one cngx release; the server reports the bundled
 version and the snapshot timestamp in its connect-time instructions. An answer
 carries the release it grounded against, so a caller always knows which version
 it reflects. Confirm the consuming app runs a matching release, or pass a
@@ -75,8 +75,8 @@ The shape and config queries - `find_component`, `get_api`, `get_slots`,
 `get_theme_tokens`, `get_di_tokens`, and `get_config` - take an optional `version`.
 Omitted, or equal to the bundled snapshot, they answer offline against the bundled
 release with no fetch. Given a different version they resolve that release's
-snapshot from the CNGX release assets via `gh release download` (pinned to the
-CNGX repo, so it works from any working directory), or over HTTPS from the public
+snapshot from the cngx release assets via `gh release download` (pinned to the
+cngx repo, so it works from any working directory), or over HTTPS from the public
 release asset URL when `gh` is missing, unauthenticated or fails, cache it in memory for the
 session, and query that instead. Either way the answer names the release it
 grounded against, so a caller reading one component's API at an older version knows
@@ -119,7 +119,7 @@ from the tools the server registers.
 ### Resources and prompts
 
 The same offline snapshot is served as two further MCP surfaces beyond the tools.
-Resources let a client browse and attach CNGX documents without an imperative
+Resources let a client browse and attach cngx documents without an imperative
 call: `cngx://catalog` (every component, directive, and injectable service),
 `cngx://tokens` (the DI tokens), `cngx://provenance` (the snapshot's version and
 timestamp), and a
@@ -151,15 +151,15 @@ is doing.
 |`cngx-forms`|Wire a form: the Signal-Forms-first field pattern, the select-family decision tree, the Reactive-Forms adapter, and error surfaces.|
 |`cngx-data`|Wire a sortable, filterable, paginated collection: compose the orthogonal data directives through one `computed()` chain.|
 |`cngx-async`|Wire loading, error, and success state: the async state machine, projecting a branch, and bridging transitions to toasts, alerts, and banners.|
-|`cngx-a11y`|Keep a screen accessible: preserve the ARIA CNGX derives in the reactive graph, and wire the `@cngx/common/a11y` atoms.|
+|`cngx-a11y`|Keep a screen accessible: preserve the ARIA cngx derives in the reactive graph, and wire the `@cngx/common/a11y` atoms.|
 |`cngx-theme`|Theme an app: import the theme bundle so directive styling renders, then set brand tokens via the `--cngx-*` custom properties.|
-|`cngx-from-material`|Migrate an Angular Material screen: the `mat-*` to CNGX symbol mapping and the idiom shifts the move requires.|
-|`cngx-migrate`|Upgrade an app across CNGX versions: pull the machine API delta from `migrate_usage`, confirm each changed symbol, and produce an ordered edit plan.|
+|`cngx-from-material`|Migrate an Angular Material screen: the `mat-*` to cngx symbol mapping and the idiom shifts the move requires.|
+|`cngx-migrate`|Upgrade an app across cngx versions: pull the machine API delta from `migrate_usage`, confirm each changed symbol, and produce an ordered edit plan.|
 |`cngx-doctor`|Act on a doctor finding: read the machine finding contract and apply the fix it names.|
 
 `cngx-from-material` and `cngx-migrate` are two different migrations and must not be
-confused. `cngx-from-material` moves an app *off Angular Material onto CNGX*.
-`cngx-migrate` moves an app *already on CNGX from one version to the next*.
+confused. `cngx-from-material` moves an app *off Angular Material onto cngx*.
+`cngx-migrate` moves an app *already on cngx from one version to the next*.
 
 ---
 
@@ -172,7 +172,7 @@ skills: a read-only review cannot mutate the code it reviews.
 
 |Agent|Class|Does|
 |-|-|-|
-|`cngx:reviewer`|read-only|A Pillar-grounded review of a CNGX change. Reviews holistically, cites the mechanical rule ids where they apply, routes that verdict to the linter and the doctor. Edits nothing.|
+|`cngx:reviewer`|read-only|A Pillar-grounded review of a cngx change. Reviews holistically, cites the mechanical rule ids where they apply, routes that verdict to the linter and the doctor. Edits nothing.|
 |`cngx:a11y-auditor`|read-only|An accessibility sweep of a screen. Finds where the consumer has silenced a guarantee the contract already ships (a described-by target removed, a disabled control that no longer says why, focus not restored after an overlay closes). Edits nothing.|
 |`cngx:upgrader`|executor|Executes a version upgrade. Applies the ordered plan `cngx-migrate` produces one file at a time, runs the consumer's own build, test, and lint between steps, and halts on the first failure. The one edit-capable agent.|
 
@@ -233,6 +233,6 @@ memory, and an edit never lands past a red check. The same discipline runs throu
 every layer: ground the symbol against the live source of record, or it is a guess,
 and a guessed API is a defect rather than a shortcut.
 
-See [The CNGX Way](the-cngx-way.html) for the library architecture these tools
+See [The cngx Way](the-cngx-way.html) for the library architecture these tools
 document, and [The Three Pillars](the-three-pillars.html) for the bar the review agents
 hold a change to.

@@ -8,7 +8,7 @@ State is derived, not managed. Communication is architecture, not an afterthough
 
 </aside>
 
-CNGX rests on three non-negotiable rules. Every directive, component, and PR is auditable against them.
+cngx rests on three non-negotiable rules. Every directive, component, and PR is auditable against them.
 
 A pillar violation is a functional defect, not a stylistic preference. There is no "low severity" tier.
 
@@ -90,7 +90,7 @@ State changes are never silent. Every transition must be communicated:
 - Semantically
 - To assistive technology (AT)
 
-In CNGX, A11y is part of the `computed()` graph from day one, not a post-production audit task.
+In cngx, A11y is part of the `computed()` graph from day one, not a post-production audit task.
 
 ### Anti-pattern
 
@@ -184,7 +184,7 @@ The combinatorial explosion of flags makes the API opaque, the internal logic un
 Two further problems:
 
 - `extends CngxBase` couples the variants through inheritance.
-- `@Input` decorators are forbidden in CNGX (use `input()` signals).
+- `@Input` decorators are forbidden in cngx (use `input()` signals).
 
 ### Pattern
 
@@ -212,7 +212,7 @@ Shared logic is never shared by inheritance. It is shared via three mechanisms:
 
 ### Operational rules
 
-- **No Class Inheritance.** CNGX components never `extend` a shared base. Behaviour is composed through `hostDirectives` and shared via factory functions. Inheritance is rejected at review.
+- **No Class Inheritance.** cngx components never `extend` a shared base. Behaviour is composed through `hostDirectives` and shared via factory functions. Inheritance is rejected at review.
 - **No Options Objects.** Every configuration concern is a discrete, typed `input()`. Options objects hide dependencies, defeat template type-checking, and break the controlled/uncontrolled pattern.
 - **No Decorators on Members.** `@Input()`, `@Output()`, `@HostBinding()`, `@ViewChild()`, `@Inject()` are forbidden. Use `input()`, `output()`, the `host` metadata, `viewChild()`, and `inject()`.
 - **No `ControlValueAccessor`.** Level-3 controls provide `CNGX_FORM_FIELD_CONTROL` directly. CVA-based form controls are wrapped with `[cngxBindField]`.

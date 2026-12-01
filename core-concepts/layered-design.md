@@ -8,7 +8,7 @@ Five levels. Imports flow upward only. Sheriff and ESLint enforce it at lint tim
 
 </aside>
 
-CNGX is organized into five levels (0 through 4). Each level has a specific dependency budget, a specific scope, and a specific reason to exist.
+cngx is organized into five levels (0 through 4). Each level has a specific dependency budget, a specific scope, and a specific reason to exist.
 
 The hierarchy is enforced in two places:
 
@@ -27,7 +27,7 @@ A cross-level violation fails the lint stage in CI.
 |-|-|-|
 |0|`@cngx/utils`|Framework-agnostic utilities. Source files import zero `@angular/*` packages. Pure functions, types, tree helpers, RxJS interop helpers.|
 |1|`@cngx/core`|Angular-aware primitives that do not render. DI tokens, coercion helpers, async state machine, transition tracker, selection controller, key combos.|
-|2|`@cngx/common`|Atoms and molecules, plus pure-CNGX organisms. Single-responsibility directives across a11y, interactive, popover, display, card, data, dialog, layout, chart, tabs, stepper. CDK touched in exactly two spots (`a11y/focus-trap`, `data/data-source`). Never imports `@angular/material`.|
+|2|`@cngx/common`|Atoms and molecules, plus pure-cngx organisms. Single-responsibility directives across a11y, interactive, popover, display, card, data, dialog, layout, chart, tabs, stepper. CDK touched in exactly two spots (`a11y/focus-trap`, `data/data-source`). Never imports `@angular/material`.|
 |3|`@cngx/forms`, `@cngx/data-display`, `@cngx/interop`|Organisms in a feature domain, plus the bridges from external async ecosystems. `@cngx/forms` (controls, validators, field bridges, select family, filter-builder, input) has zero CDK touchpoints. `@cngx/data-display/treetable` uses `@angular/cdk/table`; selection and expansion are signal models. `@cngx/interop` projects TanStack Query results (`query`) and NgRx SignalStore state (`signals`) onto `CngxAsyncState`. None of them imports `@angular/material`.|
 |4|`@cngx/ui`|The organism layer, 26 secondary entries. CDK and Material are opt-in per entry: CDK in `overlay` (via `cdk/overlay` + `cdk/portal`) and `sidenav`, Material in the four bridges `mat-accordion`, `mat-paginator`, `mat-stepper`, `mat-tabs`. The other twenty entries need neither CDK nor Material.|
 
@@ -181,7 +181,7 @@ None of the three libs imports `@angular/material`.
 
 It is also the only lib that may import `@angular/material`, and the opt-in is per entry:
 
-- Material: the four bridges `mat-accordion`, `mat-paginator`, `mat-stepper`, `mat-tabs`. Each one re-uses the brain of its pure-CNGX twin.
+- Material: the four bridges `mat-accordion`, `mat-paginator`, `mat-stepper`, `mat-tabs`. Each one re-uses the brain of its pure-cngx twin.
 - CDK: `overlay` uses `cdk/overlay` + `cdk/portal` as its engine, `sidenav` takes its focus trap from `cdk/a11y`.
 
 The remaining twenty entries need neither CDK nor Material.
@@ -200,7 +200,7 @@ A library is defined by **what it hosts**, not by which framework toolkit it hap
 
 ### Per-lib charter
 
-- **`@cngx/common`** - atoms, molecules, plus pure-CNGX organisms that do not fit a feature domain (e.g. `CngxMenu`, `CngxChart`).
+- **`@cngx/common`** - atoms, molecules, plus pure-cngx organisms that do not fit a feature domain (e.g. `CngxMenu`, `CngxChart`).
 
     CDK in exactly two spots (`a11y/focus-trap`, `data/data-source`). Never imports `@angular/material`.
 - **`@cngx/forms`** - forms-related organisms (controls, validators, field bridges, the entire select family, filter-builder, input).
@@ -212,7 +212,7 @@ A library is defined by **what it hosts**, not by which framework toolkit it hap
 
 ### Placement test
 
-A pure-CNGX data-display organism without a Material twin belongs in `@cngx/data-display`, not `@cngx/ui`.
+A pure-cngx data-display organism without a Material twin belongs in `@cngx/data-display`, not `@cngx/ui`.
 
 Conversely, a Forms-related organism that happens to wrap a Material control belongs in `@cngx/forms`, with the Material import isolated behind a bridge.
 
@@ -349,13 +349,13 @@ The hierarchy is not bureaucracy. It is a **dependency budget**:
 
     The `no-restricted-imports` block in `eslint.config.js` fails the lint stage on any `@angular/material` import.
 
-    The rule exists because Material is heavy, opinionated, and changes on its own schedule. CNGX atoms and data-display organisms must remain portable across Material's lifecycle.
+    The rule exists because Material is heavy, opinionated, and changes on its own schedule. cngx atoms and data-display organisms must remain portable across Material's lifecycle.
 - `@cngx/ui` is the only place where Material's API drift can land, and even there only the four bridges `mat-accordion`, `mat-paginator`, `mat-stepper`, `mat-tabs` opt in. The rest of the library is insulated.
 
 ### Why insulation matters
 
 This insulation is what makes the instrumentation pattern inside `@cngx/ui` possible at all.
 
-The brain lives in a pure-CNGX twin (`@cngx/ui/accordion`, `@cngx/ui/paginator`, `@cngx/ui/stepper`, `@cngx/ui/tabs`) in an entry where Material cannot leak in.
+The brain lives in a pure-cngx twin (`@cngx/ui/accordion`, `@cngx/ui/paginator`, `@cngx/ui/stepper`, `@cngx/ui/tabs`) in an entry where Material cannot leak in.
 
 The Material twin (`@cngx/ui/mat-accordion`, `@cngx/ui/mat-paginator`, `@cngx/ui/mat-stepper`, `@cngx/ui/mat-tabs`) is a thin bridge that re-uses the brain via host directives.

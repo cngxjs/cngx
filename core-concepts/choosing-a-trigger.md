@@ -4,17 +4,17 @@
 
 <aside class="cc-tldr">
 
-"Dropdown" is not one widget. A button that runs a command, a button that opens a menu of commands, a control that picks a value, and a button that shows or hides a block of content are four different ARIA patterns, and a screen reader announces each of them differently. Pick the pattern by what the user is doing, not by what the closed control looks like: run something, choose a value, or reveal content. CNGX ships one piece per pattern, so the choice is also the import.
+"Dropdown" is not one widget. A button that runs a command, a button that opens a menu of commands, a control that picks a value, and a button that shows or hides a block of content are four different ARIA patterns, and a screen reader announces each of them differently. Pick the pattern by what the user is doing, not by what the closed control looks like: run something, choose a value, or reveal content. cngx ships one piece per pattern, so the choice is also the import.
 
 </aside>
 
-This page maps each intent to its pattern and its CNGX piece, then lists the questions that decide between them. Every row links to a running example.
+This page maps each intent to its pattern and its cngx piece, then lists the questions that decide between them. Every row links to a running example.
 
 ---
 
 ## The nine patterns
 
-|Intent|Pattern|What assistive technology hears|CNGX piece|Example|
+|Intent|Pattern|What assistive technology hears|cngx piece|Example|
 |-|-|-|-|-|
 |Run one command|Action button|button|`cngxButton`; `cngxAsyncClick` or `cngxActionButton` when the command is async|[Variants](https://cngxjs.github.io/cngx/examples/#/common/button/button/variants), [Async button](https://cngxjs.github.io/cngx/examples/#/ui/action-button/async-button/random-outcome)|
 |Run one command, no room for a label|Icon button|button with a name from `aria-label`|`cngxIconButton`|[Icon button](https://cngxjs.github.io/cngx/examples/#/common/button/icon-button/basic)|
@@ -47,7 +47,7 @@ Ask them in this order. The first "yes" is your pattern.
 A split button earns its seam when one command is the default and the menu holds variants of it: "Save" with "Save as draft" and "Save a copy", "Merge" with "Squash and merge". The main part runs the default in one click; the caret opens the alternatives.
 
 - Use a **menu button** when no command dominates. A split button whose main part is a guess makes every user read the menu anyway, and adds a second tab stop for nothing.
-- The two parts are two buttons. Each one needs to make sense alone: the main button carries a verb ("Save"), the caret is named for what it opens. CNGX names the caret "More options" by default inside a split button.
+- The two parts are two buttons. Each one needs to make sense alone: the main button carries a verb ("Save"), the caret is named for what it opens. cngx names the caret "More options" by default inside a split button.
 - While the main command runs, the caret is blocked too, and an open menu closes. A user cannot start a variant of a command that is already in flight.
 - Keep the menu entries close to the main command. A split button is not a place to collect unrelated actions.
 

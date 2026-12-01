@@ -8,7 +8,7 @@ Every component reacts to the width it actually has, with nothing bound. Breakpo
 
 </aside>
 
-A component that needs an attribute before it adapts is not responsive; it is configurable. CNGX ships the adaptation as the default behaviour of the component and leaves the consumer an escape hatch, not a switch.
+A component that needs an attribute before it adapts is not responsive; it is configurable. cngx ships the adaptation as the default behaviour of the component and leaves the consumer an escape hatch, not a switch.
 
 ---
 

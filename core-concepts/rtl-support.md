@@ -8,7 +8,7 @@ Set `dir="rtl"` on the host. Layout, horizontal keyboard semantics, popover and 
 
 </aside>
 
-CNGX reads the writing direction the DOM already owns and mirrors every direction-sensitive surface from it. Right-to-left is not a mode you switch a component into; it is a document attribute the library observes. A consumer opts in in exactly one place and the rest follows.
+cngx reads the writing direction the DOM already owns and mirrors every direction-sensitive surface from it. Right-to-left is not a mode you switch a component into; it is a document attribute the library observes. A consumer opts in in exactly one place and the rest follows.
 
 ---
 
@@ -20,7 +20,7 @@ Set `dir` on the document, or on any host that scopes a subtree:
 <html dir="rtl">
 ```
 
-That is the whole opt-in. Under Angular i18n the framework already sets `<html dir>` from the active locale, so a localized RTL build needs no extra CNGX wiring. Everything below reacts to that attribute, and no component takes an `[rtl]` input. The one place CNGX writes it is `provideCngxI18n` (`@cngx/core/i18n`): by default it sets `<html lang>` and `<html dir>` from the active language pack (the pack's `dir`, else derived from its `locale`). Pass `withDocumentLanguage('off')` to leave both attributes to the app; see [Localisation](localisation.html).
+That is the whole opt-in. Under Angular i18n the framework already sets `<html dir>` from the active locale, so a localized RTL build needs no extra cngx wiring. Everything below reacts to that attribute, and no component takes an `[rtl]` input. The one place cngx writes it is `provideCngxI18n` (`@cngx/core/i18n`): by default it sets `<html lang>` and `<html dir>` from the active language pack (the pack's `dir`, else derived from its `locale`). Pass `withDocumentLanguage('off')` to leave both attributes to the app; see [Localisation](localisation.html).
 
 ---
 

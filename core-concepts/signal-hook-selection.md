@@ -16,7 +16,7 @@ For the *why* behind each pattern - equality functions, untracked rationale, tra
 
 ## Hook lookup
 
-|Hook|Purpose|CNGX use|Forbidden in|
+|Hook|Purpose|cngx use|Forbidden in|
 |-|-|-|-|
 |`signal(initial)`|Owned writable state.|Private backing state where the directive is the sole writer.|Any value a `computed()` could derive.|
 |`computed(fn)`|Derive a value.|Every derived value - ARIA flags, view models, controlled+uncontrolled merges, equality-keyed lists.|Side effects. Service calls. DOM writes.|
@@ -136,7 +136,7 @@ This hung the `CngxToastOn` / `CngxAlertOn` / `CngxBannerOn` specs for 15 minute
 
 **Warning.** A `linkedSignal` MUST NOT be written from inside an `effect()` that also reads it. The write retriggers the effect; the effect rewrites; the graph never settles.
 
-The only place in CNGX that gets away with it is the `CngxAsyncContainer` announcement layer, and only because it does not use `createTransitionTracker`.
+The only place in cngx that gets away with it is the `CngxAsyncContainer` announcement layer, and only because it does not use `createTransitionTracker`.
 
 </aside>
 
@@ -177,9 +177,9 @@ The content-children gate in `projects/common/interactive/listbox/listbox.direct
 
 One-shot callback that runs after the next render. Outside the reactive graph - no deps, no re-fire, no dead node.
 
-### CNGX uses
+### cngx uses
 
-Used for two things in CNGX:
+Used for two things in cngx:
 
 - **Dev-mode binding checks.** `projects/ui/feedback/toast/toast-on.directive.ts:110-121` checks "did the consumer bind a state, or is there a DI fallback?" exactly once after the first render.
 
@@ -206,9 +206,9 @@ The current test pattern is `TestBed.tick()` / `TestBed.flushEffects()`, no fake
 
 `afterRenderEffect(fn)` is the reactive variant - reads signals, re-runs when they change, in the post-render phase.
 
-### CNGX uses
+### cngx uses
 
-Used in CNGX for geometry sync where the DOM measurement must follow layout. Real callsites:
+Used in cngx for geometry sync where the DOM measurement must follow layout. Real callsites:
 
 - `projects/forms/field/bind-field.directive.ts:83`
 - `projects/common/display/badge/badge.directive.ts:107`
@@ -251,7 +251,7 @@ See `signal-first-internals.md` "Untracked" for the full example.
 
 Two-way bindable input. `[value]`, `(valueChange)`, and `[(value)]` all work identically. The replacement for `input() + output()` when the consumer owns the value.
 
-### CNGX uses
+### cngx uses
 
 Used for the primary value on every two-way atom, and for bridge-writable mirrors.
 
@@ -304,4 +304,3 @@ The `CngxToastOn` / `CngxAlertOn` / `CngxBannerOn` bridges in `@cngx/ui/feedback
 
     The fake-timer scheduler stalls and `whenStable()` resolves before the render callback fires. Old guidance was "do not use `afterNextRender` at all" - the current guidance is "use it, just do not use fake timers in the same spec."
 - **`TestBed.flushEffects()` is the right hook after a signal mutation.** Effects do not run synchronously on `.set()` - they batch to the next microtask. Specs that read post-effect state must flush first.
-
