@@ -23,7 +23,12 @@ export {
   type CngxFocusTrapDriver,
 } from './focus/focus-trap.directive';
 export { CngxFocusVisible } from './focus/focus-visible.directive';
-export { CngxRovingTabindex, CngxRovingItem } from './roving/roving-tabindex.directive';
+export {
+  CngxRovingTabindex,
+  CngxRovingItem,
+  CNGX_ROVING_ANCHOR,
+  type CngxRovingAnchor,
+} from './roving/roving-tabindex.directive';
 export { CngxActiveDescendant } from './active-descendant/active-descendant.directive';
 export {
   CNGX_AD_ITEM,

@@ -1,11 +1,16 @@
-import { Component, signal } from '@angular/core';
+import { Component, Directive, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { provideDirection } from '@cngx/core';
 
-import { CngxRovingItem, CngxRovingTabindex } from './roving-tabindex.directive';
+import {
+  CNGX_ROVING_ANCHOR,
+  CngxRovingItem,
+  CngxRovingTabindex,
+  type CngxRovingAnchor,
+} from './roving-tabindex.directive';
 
 @Component({
   template: `
@@ -728,5 +733,156 @@ describe('CngxRovingTabindex - two-way initial write-back', () => {
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('[data-testid="bound"]')?.textContent,
     ).toBe('1');
+  });
+});
+
+@Directive({
+  selector: '[testAnchor]',
+  providers: [{ provide: CNGX_ROVING_ANCHOR, useExisting: TestAnchor }],
+})
+class TestAnchor implements CngxRovingAnchor {
+  readonly rovingAnchor = input(false, { alias: 'testAnchor' });
+}
+
+@Component({
+  template: `
+    <div cngxRovingTabindex>
+      @for (label of labels; track label; let i = $index) {
+        <button
+          cngxRovingItem
+          [testAnchor]="anchor() === i"
+          [cngxRovingItemDisabled]="disabled() === i"
+        >
+          {{ label }}
+        </button>
+      }
+    </div>
+  `,
+  imports: [CngxRovingTabindex, CngxRovingItem, TestAnchor],
+})
+class AnchorHost {
+  readonly labels = ['One', 'Two', 'Three'];
+  readonly anchor = signal(-1);
+  readonly disabled = signal(-1);
+}
+
+@Component({
+  template: `
+    <div cngxRovingTabindex orientation="vertical" [virtualCount]="20">
+      @for (i of rendered; track i) {
+        <button cngxRovingItem [attr.data-cngx-recycle-index]="i" [testAnchor]="i === 3">
+          Item {{ i }}
+        </button>
+      }
+    </div>
+  `,
+  imports: [CngxRovingTabindex, CngxRovingItem, TestAnchor],
+})
+class VirtualAnchorHost {
+  readonly rendered = [0, 1, 2, 3, 4];
+}
+
+describe('CngxRovingTabindex - anchor item', () => {
+  beforeEach(() => TestBed.configureTestingModule({ imports: [AnchorHost, VirtualAnchorHost] }));
+
+  function setup(anchor = -1, disabled = -1) {
+    const fixture = TestBed.createComponent(AnchorHost);
+    fixture.componentInstance.anchor.set(anchor);
+    fixture.componentInstance.disabled.set(disabled);
+    const settle = (): void => {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+    };
+    settle();
+    const container = fixture.debugElement.query(By.directive(CngxRovingTabindex));
+    const dir = container.injector.get(CngxRovingTabindex);
+    const buttons = fixture.debugElement
+      .queryAll(By.css('button'))
+      .map((b) => b.nativeElement as HTMLButtonElement);
+    const stops = (): string => buttons.map((b) => b.getAttribute('tabindex')).join(',');
+    const outside = document.createElement('button');
+    const focusIn = (i: number): void => {
+      buttons[i].dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      settle();
+    };
+    const focusOut = (i: number, relatedTarget: EventTarget | null): void => {
+      buttons[i].dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget }));
+      settle();
+    };
+    const moveAnchor = (i: number): void => {
+      fixture.componentInstance.anchor.set(i);
+      settle();
+    };
+    return { dir, buttons, stops, outside, focusIn, focusOut, moveAnchor };
+  }
+
+  it('leaves the tab stop on the active item without an anchor', () => {
+    const { stops, dir } = setup();
+    expect(stops()).toBe('0,-1,-1');
+    expect(dir.activeIndex()).toBe(0);
+  });
+
+  it('puts the tab stop on the anchor without writing activeIndex', () => {
+    const { stops, dir, moveAnchor } = setup(2);
+    const changes = vi.fn();
+    dir.activeIndex.subscribe(changes);
+    expect(stops()).toBe('-1,-1,0');
+    expect(dir.activeIndex()).toBe(0);
+    moveAnchor(1);
+    expect(stops()).toBe('-1,0,-1');
+    expect(dir.activeIndex()).toBe(0);
+    expect(changes).not.toHaveBeenCalled();
+  });
+
+  it('moves activeIndex to the anchor when Tab lands on it', () => {
+    const { dir, focusIn } = setup(2);
+    focusIn(2);
+    expect(dir.activeIndex()).toBe(2);
+  });
+
+  it('ignores the anchor while focus is inside and hands the stop back on leaving', () => {
+    const { stops, focusIn, focusOut, moveAnchor, outside } = setup();
+    focusIn(0);
+    moveAnchor(2);
+    expect(stops()).toBe('0,-1,-1');
+    focusOut(0, outside);
+    expect(stops()).toBe('-1,-1,0');
+  });
+
+  it('keeps the stop when focus moves to another item inside the group', () => {
+    const { stops, focusIn, focusOut, moveAnchor, buttons } = setup();
+    focusIn(0);
+    moveAnchor(2);
+    focusOut(0, buttons[1]);
+    expect(stops()).toBe('0,-1,-1');
+  });
+
+  it('falls back to the first enabled item when the anchor item is disabled', () => {
+    const { stops } = setup(2, 2);
+    expect(stops()).toBe('0,-1,-1');
+  });
+
+  it('returns the stop to the focused item after a window blur and refocus', () => {
+    const { stops, dir, focusIn, focusOut } = setup(2);
+    focusIn(0);
+    expect(stops()).toBe('0,-1,-1');
+    focusOut(0, null);
+    expect(stops()).toBe('-1,-1,0');
+    focusIn(0);
+    expect(stops()).toBe('0,-1,-1');
+    expect(dir.activeIndex()).toBe(0);
+  });
+
+  it('ignores an anchor in virtual mode', () => {
+    const fixture = TestBed.createComponent(VirtualAnchorHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const stops = fixture.debugElement
+      .queryAll(By.css('button'))
+      .map((b) => (b.nativeElement as HTMLElement).getAttribute('tabindex'))
+      .join(',');
+    expect(stops).toBe('0,-1,-1,-1,-1');
   });
 });

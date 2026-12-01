@@ -77,6 +77,7 @@ Reactive autofocus for dynamically inserted elements. The native `autofocus` att
 |-|-|
 | `CngxAriaExpanded`, `CngxFocusTrap`, `CngxFocusVisible`, `CngxLiveRegion`, `CngxReducedMotion` | Directives |
 | `CngxRovingItem` | Item marker for `CngxRovingTabindex` |
+| `CNGX_ROVING_ANCHOR`, `CngxRovingAnchor` | Let a roving item's host mark it as the tab-stop entry point while focus is outside the group |
 | `CngxActiveDescendant` | Directive: `aria-activedescendant` navigation for listbox-like hosts |
 | `CngxLiveAnnouncer`, `AriaLivePoliteness` | Root service for imperative announcements, its politeness type |
 | `injectScopedLiveRegion`, `CngxScopedLiveRegion`, `CngxPendingAnnouncement` | Live-region pair inside a host element (modal overlays) |

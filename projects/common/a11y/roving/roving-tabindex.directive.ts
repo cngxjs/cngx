@@ -1,14 +1,17 @@
 import {
   afterNextRender,
+  computed,
   contentChildren,
   Directive,
   effect,
   ElementRef,
   inject,
+  InjectionToken,
   input,
   model,
   signal,
   untracked,
+  type Signal,
 } from '@angular/core';
 import {
   injectDirection,
@@ -16,7 +19,7 @@ import {
   resolveInlineStep,
   resolveStepFrom,
 } from '@cngx/core';
-import { isComposingKeydown, isTextEntryTarget } from '@cngx/core/utils';
+import { injectLazySelf, isComposingKeydown, isTextEntryTarget } from '@cngx/core/utils';
 
 /**
  * Widgets whose arrow keys are their own. A key from inside one that sits in
@@ -39,6 +42,42 @@ const ARROW_KEY_WIDGETS = [
   '[role="radiogroup"]',
   '[role="toolbar"]',
 ].join(', ');
+
+/**
+ * Contract a roving item's host implements to mark the item as the group's
+ * anchor: the item that holds the tab stop as the group's entry point while
+ * focus is outside the group.
+ *
+ * Reach for it in single-select composites, where Tab must enter on the
+ * checked item (the checked radio, the selected toggle; WAI-ARIA APG radio
+ * group). Provide it on the item's host with
+ * `{ provide: CNGX_ROVING_ANCHOR, useExisting: Host }`. `CngxRovingItem`
+ * resolves it lazily with `self: true`, because a composing host constructs
+ * after its host directives.
+ *
+ * The anchor wins only while focus is outside the group, and only when the
+ * item is enabled. Once focus is inside, arrows and focus move the tab stop
+ * as usual; `activeIndex` is never written by the anchor, it follows when
+ * Tab lands on the anchor item (`focusin`).
+ *
+ * @github https://github.com/cngxjs/cngx/blob/main/projects/common/a11y/roving/roving-tabindex.directive.ts
+ * @since 0.4.0
+ * @relatedTo CngxRovingTabindex, CngxRovingItem
+ */
+export interface CngxRovingAnchor {
+  /** Whether this item is currently the group's anchor (for example, it is checked). */
+  readonly rovingAnchor: Signal<boolean>;
+}
+
+/**
+ * Marks a roving item as the group's tab-stop anchor while focus is outside
+ * the group. Provided by the item's host; see {@link CngxRovingAnchor}.
+ *
+ * @github https://github.com/cngxjs/cngx/blob/main/projects/common/a11y/roving/roving-tabindex.directive.ts
+ * @since 0.4.0
+ * @relatedTo CngxRovingTabindex, CngxRovingItem
+ */
+export const CNGX_ROVING_ANCHOR = new InjectionToken<CngxRovingAnchor>('CngxRovingAnchor');
 
 /**
  * Marker directive for items managed by `CngxRovingTabindex`.
@@ -74,6 +113,11 @@ export class CngxRovingItem {
   /** Whether this item is disabled and should be skipped during navigation. */
   readonly disabled = input<boolean>(false, { alias: 'cngxRovingItemDisabled' });
 
+  private readonly anchorSource = injectLazySelf(CNGX_ROVING_ANCHOR, { optional: true });
+
+  /** @internal Whether the item's host marks it as the group's tab-stop anchor. */
+  readonly anchor = computed(() => this.anchorSource()?.rovingAnchor() ?? false);
+
   /** Programmatically focus this item. Called by the parent on arrow-key navigation. */
   focus(): void {
     (this.elementRef.nativeElement as HTMLElement).focus();
@@ -108,6 +152,17 @@ export class CngxRovingItem {
  * `data-cngx-recycle-index` attribute. When the target item is not in the DOM
  * (out of rendered range), `pendingFocus` is set so a wiring function like
  * `connectRecyclerToRoving()` can scroll it into view.
+ *
+ * ### Anchor item
+ *
+ * The anchor item is the tab-stop entry point while focus is outside the
+ * group, distinct from `activeIndex`, the index navigation starts from. An
+ * item becomes the anchor when its host provides `CNGX_ROVING_ANCHOR` and
+ * reports `true` (the checked radio, the selected single toggle). While focus
+ * is outside the group and an enabled anchor item is present, `tabindex="0"`
+ * sits on it instead of the `activeIndex` item; Tab landing on it moves
+ * `activeIndex` there. Without a provider nothing changes. Virtual mode
+ * ignores anchors.
  *
  * ### Horizontal toolbar
  * ```html
@@ -153,6 +208,7 @@ export class CngxRovingItem {
   host: {
     '(keydown)': 'handleKeyDown($event)',
     '(focusin)': 'handleFocusIn($event)',
+    '(focusout)': 'handleFocusOut($event)',
   },
 })
 export class CngxRovingTabindex {
@@ -166,7 +222,12 @@ export class CngxRovingTabindex {
   readonly orientation = model<'horizontal' | 'vertical' | 'both'>('horizontal');
   /** Whether navigation wraps from last to first and vice versa. */
   readonly loop = input<boolean>(true);
-  /** Index of the currently active (focusable) item. Supports two-way `[(activeIndex)]` binding. */
+  /**
+   * Index the navigation starts from, and the tab stop. While focus is
+   * outside the group and an enabled anchor item is present (see
+   * {@link CngxRovingAnchor}), the tab stop sits on the anchor instead.
+   * Supports two-way `[(activeIndex)]` binding.
+   */
   readonly activeIndex = model<number>(0);
 
   /**
@@ -193,6 +254,16 @@ export class CngxRovingTabindex {
   private readonly hostEl = inject(ElementRef<HTMLElement>);
 
   private readonly pendingFocusState = signal<number | null>(null);
+
+  /** Whether focus is inside the group. The anchor holds the tab stop only while it is not. */
+  private readonly focusWithin = signal(false);
+
+  /** Index of the enabled anchor item while focus is outside the group, else `-1`. */
+  private readonly anchorIndex = computed(() =>
+    this.focusWithin()
+      ? -1
+      : this.items().findIndex((item) => item.anchor() && !item.disabled()),
+  );
 
   /** Document writing direction - flips the horizontal-arrow index deltas under `rtl` (APG). */
   private readonly direction = injectDirection();
@@ -260,13 +331,13 @@ export class CngxRovingTabindex {
       if (items.length === 0) {
         return;
       }
-      let anchor = active;
+      let base = active;
       if (items !== previousItems && active === previousActive) {
         const held = previousItems[active];
         const moved = held ? items.indexOf(held) : -1;
-        anchor = moved >= 0 ? moved : active;
+        base = moved >= 0 ? moved : active;
       }
-      let target = Math.max(0, Math.min(anchor, items.length - 1));
+      let target = Math.max(0, Math.min(base, items.length - 1));
       if (items[target]?.disabled()) {
         target = this.findFirst(items) ?? target;
       }
@@ -275,10 +346,12 @@ export class CngxRovingTabindex {
       if (target !== active) {
         untracked(() => this.activeIndex.set(target));
       }
+      const anchorIdx = this.anchorIndex();
+      const stop = anchorIdx >= 0 ? anchorIdx : target;
       items.forEach((item, i) =>
         (item.elementRef.nativeElement as HTMLElement).setAttribute(
           'tabindex',
-          i === target ? '0' : '-1',
+          i === stop ? '0' : '-1',
         ),
       );
     });
@@ -406,6 +479,7 @@ export class CngxRovingTabindex {
    * tab stop follows it instead of staying on the last arrow-key target.
    */
   protected handleFocusIn(event: FocusEvent): void {
+    this.focusWithin.set(true);
     const target = event.target as HTMLElement | null;
     if (target === null) {
       return;
@@ -426,6 +500,20 @@ export class CngxRovingTabindex {
     });
     if (idx >= 0 && !items[idx].disabled() && idx !== this.activeIndex()) {
       this.activeIndex.set(idx);
+    }
+  }
+
+  /**
+   * Hands the tab stop back to the anchor item once focus leaves the group.
+   * A move to another element inside the group keeps it; a `null`
+   * `relatedTarget` (window or tab blur, click on a non-focusable area)
+   * counts as leaving, and the `focusin` on refocus restores it.
+   */
+  protected handleFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    const host = this.hostEl.nativeElement as HTMLElement;
+    if (next === null || !host.contains(next)) {
+      this.focusWithin.set(false);
     }
   }
 
