@@ -10,6 +10,7 @@ import {
 import { injectDirection } from '@cngx/core';
 import { injectLocale } from '@cngx/core/utils';
 
+import { CNGX_CONTROL_VALUE, type CngxControlValue } from '../control-value/control-value.token';
 import { createSliderCore, formatSliderValue, warnInvertedSliderBounds } from './slider-core';
 import { createSliderDisabledReason } from './slider-disabled-reason';
 import { injectSliderFieldHost } from './slider-field-host';
@@ -52,6 +53,7 @@ import { createSliderInteraction, pointerFraction } from './slider-interaction';
   selector: '[cngxSliderTrack]',
   exportAs: 'cngxSliderTrack',
   standalone: true,
+  providers: [{ provide: CNGX_CONTROL_VALUE, useExisting: CngxSliderTrack }],
   host: {
     role: 'slider',
     '[attr.aria-valuemin]': 'min()',
@@ -72,7 +74,7 @@ import { createSliderInteraction, pointerFraction } from './slider-interaction';
     '(pointercancel)': 'interaction.handlePointerUp($event)',
   },
 })
-export class CngxSliderTrack {
+export class CngxSliderTrack implements CngxControlValue<number> {
   /** Two-way value. The only state the keyboard / pointer handlers write. */
   readonly value = model<number>(0);
   /** Track lower bound (`aria-valuemin`). */

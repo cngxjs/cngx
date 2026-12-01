@@ -8,6 +8,7 @@ import {
   model,
 } from '@angular/core';
 
+import { CNGX_CONTROL_VALUE, type CngxControlValue } from '../control-value/control-value.token';
 import { resolveSliderValue, warnInvertedSliderBounds } from './slider-core';
 import { createSliderDisabledReason } from './slider-disabled-reason';
 import { injectSliderFieldHost } from './slider-field-host';
@@ -54,7 +55,10 @@ const tupleEqual = (a: readonly [number, number], b: readonly [number, number]):
   selector: '[cngxRangeSliderTrack]',
   exportAs: 'cngxRangeSliderTrack',
   standalone: true,
-  providers: [{ provide: CNGX_SLIDER_RANGE, useExisting: CngxRangeSliderTrack }],
+  providers: [
+    { provide: CNGX_SLIDER_RANGE, useExisting: CngxRangeSliderTrack },
+    { provide: CNGX_CONTROL_VALUE, useExisting: CngxRangeSliderTrack },
+  ],
   host: {
     role: 'group',
     '[attr.aria-disabled]': 'isDisabled() || null',
@@ -64,7 +68,9 @@ const tupleEqual = (a: readonly [number, number], b: readonly [number, number]):
     '[style.--cngx-slider-end-fraction]': 'endFraction()',
   },
 })
-export class CngxRangeSliderTrack implements CngxSliderRangeHost {
+export class CngxRangeSliderTrack
+  implements CngxSliderRangeHost, CngxControlValue<[number, number]>
+{
   /** Two-way `[start, end]` tuple - the single source of truth for both thumbs. */
   readonly value = model<[number, number]>([0, 100]);
   /** Track lower bound. */

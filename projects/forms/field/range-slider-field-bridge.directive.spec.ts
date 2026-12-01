@@ -3,7 +3,11 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { CngxRangeSlider, CngxRangeSliderTrack } from '@cngx/common/interactive';
+import {
+  CNGX_CONTROL_VALUE,
+  CngxRangeSlider,
+  CngxRangeSliderTrack,
+} from '@cngx/common/interactive';
 
 import { CngxFormField } from './form-field.component';
 import { CNGX_FORM_FIELD_CONTROL } from './form-field.token';
@@ -85,6 +89,24 @@ describe('CngxRangeSliderFieldBridge', () => {
     ref.value.set([0, Infinity]);
     flush(fixture);
     expect(brain.value()).toEqual([200, 800]);
+  });
+
+  it('provides CNGX_CONTROL_VALUE from the track and still syncs one ArrowRight once', () => {
+    const { fixture, brain, ref } = setup();
+    const sliderDe = fixture.debugElement.query(By.directive(CngxRangeSlider));
+    expect(sliderDe.injector.get(CNGX_CONTROL_VALUE)).toBe(brain);
+
+    const writes: (readonly [number, number])[] = [];
+    brain.value.subscribe((v) => writes.push(v));
+    const start = (sliderDe.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '[cngxSliderThumb="start"]',
+    )!;
+    start.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+    );
+    flush(fixture);
+    expect(writes).toEqual([[210, 800]]);
+    expect(ref.value()).toEqual([210, 800]);
   });
 
   it('is never empty (a range slider always has a tuple)', () => {
