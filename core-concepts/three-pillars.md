@@ -67,8 +67,6 @@ The same shape powers `directionInput` / `direction`, and is repeated throughout
 - **`signal()`** is for **owned writable state** only; **`computed()`** is for **every derived value**; **`linkedSignal()`** (with explicit `equal` on objects/arrays) is only for state that resets or tracks transitions across source changes.
 - **`effect()`** lives in the constructor or field initializer (never `ngOnInit` -> `NG0203`), never mirrors state into another signal, and wraps every external service call in **`untracked()`** so internal service signals cannot loop back.
 
-For equality functions, transition trackers, and hook edge cases, see [Signal-First Internals](signal-first-internals.html) and [Signal Hook Selection](signal-hook-selection.html).
-
 ---
 
 ## 2. Kommunikation als First-Class Concern - Communication is Architecture

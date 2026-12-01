@@ -8,7 +8,7 @@ A cngx form is three things kept apart: a **shell** (`<cngx-form-field>`) that p
 
 </aside>
 
-This page is the consumer's guide: what the pieces are, how they fit, and why they are shaped this way. For the DI-token contracts underneath, see [Forms Integration](forms-integration.html).
+This page is the consumer's guide: what the pieces are, how they fit, and why they are shaped this way. For the DI-token contracts underneath, see [Forms Integration](forms-&-inputs/forms-integration.html).
 
 ---
 
@@ -255,6 +255,7 @@ All of it is driven by the field's actual validity. You define the rule once; th
 
 ## Where to go next
 
-- [Forms Integration](forms-integration.html) - the DI-token contracts, the adapter internals, and the full decision matrix.
+- [Forms Integration](forms-&-inputs/forms-integration.html) - the DI-token contracts, the adapter internals, and the full decision matrix.
+- [Choosing a Trigger](forms-&-inputs/choosing-a-trigger.html) - when to pick a select versus a menu button, split button, disclosure, or toggle group.
 - [The Three Pillars](the-three-pillars.html) - the derivation, communication, and composition rules behind this split.
 - [The cngx Way](the-cngx-way.html) - how these ideas show up across the whole library, not just forms.

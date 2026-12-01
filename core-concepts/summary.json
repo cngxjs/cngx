@@ -5,11 +5,13 @@
     },
     {
         "title": "Install",
-        "file": "install.md"
-    },
-    {
-        "title": "Update",
-        "file": "update.md"
+        "file": "install.md",
+        "children": [
+            {
+                "title": "Update",
+                "file": "update.md"
+            }
+        ]
     },
     {
         "title": "The Three Pillars",
@@ -24,52 +26,32 @@
         "file": "atomic-decompose.md"
     },
     {
-        "title": "Signal-First Internals",
-        "file": "signal-first-internals.md"
-    },
-    {
-        "title": "Signal Hook Selection",
-        "file": "signal-hook-selection.md"
-    },
-    {
         "title": "Async State Machine",
-        "file": "async-state-machine.md"
+        "file": "async-state-machine.md",
+        "children": [
+            {
+                "title": "Store Bridges & Async Observability",
+                "file": "store-bridges-and-observability.md"
+            }
+        ]
     },
     {
-        "title": "Testing",
-        "file": "testing.md"
-    },
-    {
-        "title": "Store Bridges & Async Observability",
-        "file": "store-bridges-and-observability.md"
+        "title": "Forms & Inputs",
+        "file": "forms-and-inputs.md",
+        "children": [
+            {
+                "title": "Forms Integration",
+                "file": "forms-integration.md"
+            },
+            {
+                "title": "Choosing a Trigger",
+                "file": "choosing-a-trigger.md"
+            }
+        ]
     },
     {
         "title": "Instrumentation Pattern",
         "file": "instrumentation-pattern.md"
-    },
-    {
-        "title": "Forms & Inputs",
-        "file": "forms-and-inputs.md"
-    },
-    {
-        "title": "Choosing a Trigger",
-        "file": "choosing-a-trigger.md"
-    },
-    {
-        "title": "Forms Integration",
-        "file": "forms-integration.md"
-    },
-    {
-        "title": "Agent Tooling",
-        "file": "agent-tooling.md"
-    },
-    {
-        "title": "Lint Rules",
-        "file": "lint-rules.md"
-    },
-    {
-        "title": "RTL Support",
-        "file": "rtl-support.md"
     },
     {
         "title": "Responsive by Default",
@@ -80,10 +62,24 @@
         "file": "i18n.md",
         "children": [
             {
-                "title": "Localisation Migration",
-                "file": "i18n-migration.md"
+                "title": "RTL Support",
+                "file": "rtl-support.md"
             }
         ]
+    },
+    {
+        "title": "Agent Tooling",
+        "file": "agent-tooling.md",
+        "children": [
+            {
+                "title": "Lint Rules",
+                "file": "lint-rules.md"
+            }
+        ]
+    },
+    {
+        "title": "Testing",
+        "file": "testing.md"
     },
     {
         "title": "Error Codes",

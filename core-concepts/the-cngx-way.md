@@ -50,16 +50,15 @@ Every directive and component is audited against three hard constraints (see [Th
 
 |Chapter|Focus|
 |-|-|
-|[Install](install.html) / [Update](update.html)|Onboarding via `ng add @cngx/core` and lockstep migrations via `ng update`.|
+|[Install](install.html) / [Update](install/update.html)|Onboarding via `ng add @cngx/core` and lockstep migrations via `ng update`.|
 |[The Three Pillars](the-three-pillars.html)|Non-negotiable rules for derivation, communication, and composition.|
-|[Layered Design](layered-design.html)|Sheriff dependency budgets (Level 0 - 4) and skin/story ownership rules.|
+|[Layered Design](layered-design.html)|Five-level dependency hierarchy (Level 0 - 4) and secondary entry boundaries.|
 |[Atomic Decompose](atomic-decompose.html)|The brain-vs-skin seam, template slots, and contract tokens.|
-|[Signal-First Internals](signal-first-internals.html) / [Hook Selection](signal-hook-selection.html)|Operational rules for `computed`, `linkedSignal`, `effect`, `untracked`, and equality.|
-|[Async State Machine](async-state-machine.html) / [Store Bridges](store-bridges-&-async-observability.html)|The six-phase `CngxAsyncState<T>` protocol, TanStack/NgRx adapters, and shell observability.|
-|[Forms & Inputs](forms-&-inputs.html) / [Forms Integration](forms-integration.html)|`<cngx-form-field>`, Signal Forms, Reactive Forms adapters, masks, and selects.|
-|[Choosing a Trigger](choosing-a-trigger.html)|Picking the right ARIA pattern across buttons, menus, disclosures, and selects.|
+|[Async State Machine](async-state-machine.html) / [Store Bridges](async-state-machine/store-bridges-&-async-observability.html)|The six-phase `CngxAsyncState<T>` protocol, TanStack/NgRx adapters, and shell observability.|
+|[Forms & Inputs](forms-&-inputs.html) / [Forms Integration](forms-&-inputs/forms-integration.html)|`<cngx-form-field>`, Signal Forms, Reactive Forms adapters, masks, and selects.|
+|[Choosing a Trigger](forms-&-inputs/choosing-a-trigger.html)|Picking the right ARIA pattern across buttons, menus, disclosures, and selects.|
 |[Instrumentation Pattern](instrumentation-pattern.html)|Attaching a Signal-native presenter brain to existing Angular Material markup.|
-|[Responsive by Default](responsive-by-default.html) / [RTL Support](rtl-support.html)|CSS `@container` breakpoints and automatic right-to-left mirroring.|
-|[Localisation](localisation.html)|Reactive language packs (`en`, `de`, custom) and screen-reader copy resolution.|
-|[Testing](testing.html) / [Lint Rules](lint-rules.html)|Deterministic specs (`@cngx/core/testing`), announcement capture, and ESLint rules.|
-|[Agent Tooling](agent-tooling.html) / [Error Codes](error-codes.html)|`@cngx/mcp`, `@cngx/cli`, `@cngx/doctor`, and `CNGXnnnn` diagnostics.|
+|[Responsive by Default](responsive-by-default.html)|CSS `@container` breakpoints and TypeScript custom-property reads.|
+|[Localisation](localisation.html) / [RTL Support](localisation/rtl-support.html)|Reactive language packs (`en`, `de`, custom), screen-reader copy, and automatic right-to-left mirroring.|
+|[Agent Tooling](agent-tooling.html) / [Lint Rules](agent-tooling/lint-rules.html)|`@cngx/mcp`, `@cngx/cli`, `@cngx/doctor`, and `@cngx/eslint-plugin` rules.|
+|[Testing](testing.html) / [Error Codes](error-codes.html)|Deterministic specs (`@cngx/core/testing`), announcement capture, and `CNGXnnnn` diagnostics.|

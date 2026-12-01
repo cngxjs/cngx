@@ -18,7 +18,7 @@ The interface lives in `@cngx/core/utils` (file: `projects/core/utils/async-stat
 
 It drives skeleton, loading bar, toast, empty state, ARIA, focus. It does **not** replace SignalStore, NgRx, or any data store; it composes with them.
 
-A store still owns the canonical entity cache; `CngxAsyncState<T>` is the lifecycle view that a single UI surface reads.
+A store still owns the canonical entity cache; `CngxAsyncState<T>` is the lifecycle view that a single UI surface reads. For TanStack Query and NgRx SignalStore adapters plus app-shell observability, see [Store Bridges & Async Observability](async-state-machine/store-bridges-&-async-observability.html).
 
 ---
 
@@ -302,7 +302,7 @@ What stays immediate (never behind a timer):
 
 Changing `[showDelay]` or `[minDwell]` mid-run: only `isActive` is tracked, so the gate reads the timings once per activation (untracked). A change applies to the next activation and never restarts or cuts short a running delay or dwell.
 
-Testing it: advance the fake clock by `showDelay + minDwell + 1` to pass both timers (see the Loading timings recipe in `core-concepts/testing.md`). Do not `vi.waitFor` the real 120 ms gate; bind `[showDelay]="0"` or use fake timers.
+Testing it: advance the fake clock by `showDelay + minDwell + 1` to pass both timers (see [Loading timings](testing.html#loading-timings)). Do not `vi.waitFor` the real 120 ms gate; bind `[showDelay]="0"` or use fake timers.
 
 The internal `CngxButtonCore.busyVisible` member (`@internal`, `projects/common/button/button-core.ts`) is the signal every button host reads for its gated `data-busy` / spinner; it is not part of the public API.
 
@@ -323,7 +323,7 @@ const showSkeleton = computed(() => {
 });
 ```
 
-The duration is a wall-clock sample taken at the busy edge through an injectable monotonic clock (default `performance.now()`), so it is a **measurement side effect**, not derived state. The probe writes `lastDuration` from an `effect` that tracks only the busy source, reads the clock in `untracked()`, and never reads its own output back. The Signal-First Internals chapter documents why this is a sanctioned write-in-effect.
+The duration is a wall-clock sample taken at the busy edge through an injectable monotonic clock (default `performance.now()`), so it is a **measurement side effect**, not derived state. The probe writes `lastDuration` from an `effect` that tracks only the busy source, reads the clock in `untracked()`, and never reads its own output back.
 
 In `@cngx/common/data`, `injectLatencyProbe()` bridges the app-wide `CngxAsyncRegistry.isAnythingLoading` signal into a probe, so the whole app's busy-envelope drives the choice. When no registry is provided it returns a probe that is simply never busy. The selection stays a two-line consumer `@if`: cngx ships the primitive, the bridge, and the cutoff; the consumer composes the indicator.
 

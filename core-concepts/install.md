@@ -492,7 +492,7 @@ tooling steps decide them. To remove a package, delete it from `package.json`
 and from `projects.<name>.answers.libs` in `.cngx/install.json`.
 
 A newer cngx release comes in through `ng update @cngx/core`, not through
-`ng add` (see [Update](update.html)). `ng add @cngx/<package>@<newer>` on
+`ng add` (see [Update](install/update.html)). `ng add @cngx/<package>@<newer>` on
 an installed app installs one package at the new release while the rest of
 the group stays on the old one, and npm refuses the mismatched
 cross-package peers with `ERESOLVE`.
@@ -522,7 +522,7 @@ record and leaves the others as they are. What is shared by the workspace,
 `package.json`, `.cngx/README.md` and the editor configs, follows every
 record: the README lists the libs of all of them. Commit the file: `ng update`
 reads it to re-run the recorded steps of every project (see
-[Update](update.html)).
+[Update](install/update.html)).
 
 A file cngx cannot read (hand-edited into another shape, cut off, or from an
 earlier schema) is never taken for a missing one. `ng add` keeps it as

@@ -8,7 +8,7 @@ cngx is Signal-Forms-first. Every control exposes `value = model<T>()`; every fo
 
 </aside>
 
-This page documents the **DI-token contracts and bridge architecture** behind `@cngx/forms`. For consumer usage, skins, input enhancers, and worked templates, start with [Forms & Inputs](forms-&-inputs.html).
+This page documents the **DI-token contracts and bridge architecture** behind `@cngx/forms`. For consumer usage, skins, input enhancers, and worked templates, start with [Forms & Inputs](../forms-&-inputs.html).
 
 <aside class="cc-note">
 
@@ -43,7 +43,7 @@ A bridge lets a control - or a form system - that does not natively speak cngx p
 |`CngxListboxFieldBridge`, `CngxSliderFieldBridge`, ...|Control bridge|ARIA *and* value: provides `CNGX_FORM_FIELD_CONTROL` and two-way-syncs `Field<T>` with the atom's `value = model<T>()`.|cngx atoms in `@cngx/common/interactive` that stay Forms-agnostic and carry no CVA.|
 |`CngxErrorScopeFieldBridge`|Scope bridge|Error-gate visibility: maps an ambient `CngxErrorScope` onto the form-field's reveal contract (auto-wired via `hostDirectives`).|Ambient error scopes from `@cngx/common/interactive`.|
 
-For full setup and template snippets of Signal Forms, `adaptFormControl`, and `cngxBindField`, see [Choosing how the value binds](forms-&-inputs.html#choosing-how-the-value-binds) and [Bringing your own control](forms-&-inputs.html#bringing-your-own-control).
+For full setup and template snippets of Signal Forms, `adaptFormControl`, and `cngxBindField`, see [Choosing how the value binds](../forms-&-inputs.html#choosing-how-the-value-binds) and [Bringing your own control](../forms-&-inputs.html#bringing-your-own-control).
 
 ---
 
