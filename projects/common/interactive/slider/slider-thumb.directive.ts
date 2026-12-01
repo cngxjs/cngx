@@ -73,7 +73,7 @@ function createThumbValue(
     '[attr.tabindex]': 'range.isDisabled() ? -1 : 0',
     '[style.touch-action]': "'none'",
     '[style.--cngx-slider-fraction]': 'core.fraction()',
-    '[style.z-index]': 'raised() ? 1 : null',
+    '[style.z-index]': "raised() ? 'var(--cngx-slider-raised-z, 1)' : null",
     '(keydown)': 'interaction.handleKeydown($event)',
     '(pointerdown)': 'interaction.handlePointerDown($event)',
     '(pointermove)': 'interaction.handlePointerMove($event)',
@@ -92,6 +92,9 @@ export class CngxSliderThumb {
   /**
    * Stacks the start thumb above the end thumb while both meet in the upper
    * half of the track, so the pointer reaches the thumb that can still move.
+   * Written as an inline `z-index` of `var(--cngx-slider-raised-z, 1)`; a skin
+   * whose thumbs already stack above 1 sets `--cngx-slider-raised-z` instead
+   * of fighting the inline style.
    */
   protected readonly raised = computed(
     () => this.position() === 'start' && this.range.startRaised(),

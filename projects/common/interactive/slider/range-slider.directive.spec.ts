@@ -178,7 +178,7 @@ describe('CngxRangeSliderTrack + CngxSliderThumb', () => {
     const { fixture, host, start, end } = setup();
     host.v.set([100, 100]);
     fixture.detectChanges();
-    expect(start.style.zIndex).toBe('1');
+    expect(start.style.getPropertyValue('z-index')).toBe('var(--cngx-slider-raised-z, 1)');
     expect(end.style.zIndex).toBe('');
 
     host.v.set([0, 0]);

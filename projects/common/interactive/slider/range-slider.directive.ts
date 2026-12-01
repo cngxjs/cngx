@@ -178,10 +178,11 @@ export class CngxRangeSliderTrack
 
   /**
    * True when both thumbs sit on the same value in the upper half of the
-   * track. The start thumb then paints above the end thumb (the thumb skin
-   * reads it as a `z-index`), so a pointer can still grab the start thumb and
-   * drag it down; at `max` the end thumb could not move, and the thumbs would
-   * stay stacked. A headless skin reads it to stack its own thumbs.
+   * track. The start thumb then paints above the end thumb, so a pointer can
+   * still grab the start thumb and drag it down; at `max` the end thumb could
+   * not move, and the thumbs would stay stacked. `CngxSliderThumb` applies it
+   * itself as an inline `z-index` of `var(--cngx-slider-raised-z, 1)` on the
+   * start thumb; a skin tunes the layer through that custom property.
    */
   readonly startRaised = computed(() => {
     const [start, end] = this.currentValue();
