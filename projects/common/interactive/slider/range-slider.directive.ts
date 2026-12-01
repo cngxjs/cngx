@@ -163,6 +163,18 @@ export class CngxRangeSliderTrack implements CngxSliderRangeHost {
   readonly startFraction = computed(() => this.fractionOf(this.currentValue()[0]));
   readonly endFraction = computed(() => this.fractionOf(this.currentValue()[1]));
 
+  /**
+   * True when both thumbs sit on the same value in the upper half of the
+   * track. The start thumb then paints above the end thumb (the thumb skin
+   * reads it as a `z-index`), so a pointer can still grab the start thumb and
+   * drag it down; at `max` the end thumb could not move, and the thumbs would
+   * stay stacked. A headless skin reads it to stack its own thumbs.
+   */
+  readonly startRaised = computed(() => {
+    const [start, end] = this.currentValue();
+    return start === end && this.fractionOf(end) > 0.5;
+  });
+
   private fractionOf(value: number): number {
     const span = this.max() - this.min();
     if (span <= 0) {

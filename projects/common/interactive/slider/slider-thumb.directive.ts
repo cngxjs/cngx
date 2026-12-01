@@ -72,6 +72,7 @@ function createThumbValue(
     '[attr.tabindex]': 'range.isDisabled() ? -1 : 0',
     '[style.touch-action]': "'none'",
     '[style.--cngx-slider-fraction]': 'core.fraction()',
+    '[style.z-index]': 'raised() ? 1 : null',
     '(keydown)': 'interaction.handleKeydown($event)',
     '(pointerdown)': 'interaction.handlePointerDown($event)',
     '(pointermove)': 'interaction.handlePointerMove($event)',
@@ -86,6 +87,14 @@ export class CngxSliderThumb {
   protected readonly range = injectSliderRange();
   private readonly el = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
   private readonly locale = injectLocale();
+
+  /**
+   * Stacks the start thumb above the end thumb while both meet in the upper
+   * half of the track, so the pointer reaches the thumb that can still move.
+   */
+  protected readonly raised = computed(
+    () => this.position() === 'start' && this.range.startRaised(),
+  );
 
   /** Sibling-clamped bounds for this thumb, selected reactively by position. */
   protected readonly bounds = computed(() => this.range.boundsFor(this.position()));

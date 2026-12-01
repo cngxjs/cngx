@@ -174,6 +174,23 @@ describe('CngxRangeSliderTrack + CngxSliderThumb', () => {
     expect(track.currentValue()).toBe(before);
   });
 
+  it('raises the start thumb when both thumbs meet in the upper half', () => {
+    const { fixture, host, start, end } = setup();
+    host.v.set([100, 100]);
+    fixture.detectChanges();
+    expect(start.style.zIndex).toBe('1');
+    expect(end.style.zIndex).toBe('');
+
+    host.v.set([0, 0]);
+    fixture.detectChanges();
+    expect(start.style.zIndex).toBe('');
+    expect(end.style.zIndex).toBe('');
+
+    host.v.set([60, 70]);
+    fixture.detectChanges();
+    expect(start.style.zIndex).toBe('');
+  });
+
   describe('disabled-reason describedby (Toggle/Radio convergence)', () => {
     @Component({
       template: `<div

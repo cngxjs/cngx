@@ -46,6 +46,11 @@ export interface CngxSliderRangeHost {
    * never the raw `value`.
    */
   readonly currentValue: Signal<readonly [number, number]>;
+  /**
+   * True when both thumbs meet in the upper half of the track; the start thumb
+   * then paints above the end thumb so a pointer can separate them.
+   */
+  readonly startRaised: Signal<boolean>;
   /** Optional `aria-valuetext` formatter shared across both thumbs. */
   readonly valueText: Signal<((value: number) => string) | undefined>;
   /** Sibling-clamped bounds for one thumb, preventing thumb-cross. */
