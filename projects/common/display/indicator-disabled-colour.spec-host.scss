@@ -1,0 +1,21 @@
+// Test-only entry for indicator-disabled-colour.geometry.spec.ts: compiles
+// the working-tree interactive-controls bridge the way a consumer stylesheet
+// would. Not shipped. Scoped to a wrapper class so the bridge cannot leak
+// into the unbridged cases of the same spec file.
+@use '@angular/material' as mat;
+@use '../../themes/material/interactive-controls-theme' as controls;
+
+$theme: mat.define-theme(
+  (
+    color: (
+      theme-type: light,
+      primary: mat.$azure-palette,
+      tertiary: mat.$blue-palette,
+    ),
+  )
+);
+
+.cngx-material-bridge {
+  @include mat.theme((color: (primary: mat.$azure-palette), typography: Roboto, density: 0));
+  @include controls.theme($theme);
+}

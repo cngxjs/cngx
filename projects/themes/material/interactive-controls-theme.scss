@@ -46,28 +46,28 @@
 }
 
 @mixin theme($theme) {
-  // Host + descendants broadcast (select-theme precedent). The toggle
-  // track/thumb tokens inherit, so the descendant arm is redundant for
-  // them but harmless. The bare indicator classes cover standalone usage
-  // outside a cngx-checkbox / cngx-radio host.
+  // Host arm only: every token emitted here is registered `inherits: true`
+  // (or unregistered), so it reaches the indicator internals by inheritance.
+  // The indicator disabled recipe re-points the colour tokens on the
+  // indicator element; a bridge assignment on the box, ring or dot would
+  // shadow it. The disabled rule (0,2,0) beats this zero-specificity block
+  // while the bridge is included below that specificity. The bare indicator
+  // classes cover standalone usage outside a cngx-checkbox / cngx-radio host.
   @include bridge.on(
-    bridge.broadcast(
-      cngx-checkbox,
-      cngx-checkbox-group,
-      cngx-radio,
-      cngx-radio-group,
-      cngx-toggle,
-      '.cngx-checkbox-indicator',
-      '.cngx-radio-indicator'
-    )
+    cngx-checkbox,
+    cngx-checkbox-group,
+    cngx-radio,
+    cngx-radio-group,
+    cngx-toggle,
+    '.cngx-checkbox-indicator',
+    '.cngx-radio-indicator'
   ) {
     @include color($theme);
     @include base($theme);
   }
   // One thumb token cannot satisfy contrast on both tracks - the
-  // checked state re-scopes it to on-primary, read on the __thumb
-  // descendant.
-  @include bridge.on(bridge.broadcast('.cngx-toggle--checked')) {
+  // checked state re-scopes it to on-primary, inherited by the __thumb.
+  @include bridge.on('.cngx-toggle--checked') {
     @include _checked-thumb($theme);
   }
 }

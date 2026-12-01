@@ -163,6 +163,155 @@ test.describe('material-bridge rendered values: checkbox box corner', () => {
   });
 });
 
+test.describe('material-bridge rendered values: disabled selection indicators', () => {
+  // The bridge assigns on the hosts; the indicator disabled recipe re-points
+  // the colour tokens on the indicator element, and the box, ring and dot
+  // must inherit it. system-tokens.css resolves --cngx-color-text on the
+  // indicators and on the probe alike.
+  const INDICATOR_CSS = [
+    'projects/core/theming/system-tokens.css',
+    'projects/common/display/checkbox-indicator/checkbox-indicator.component.css',
+    'projects/common/display/radio-indicator/radio-indicator.component.css',
+  ] as const;
+  const RADIO_SVG = `
+<svg class="cngx-radio-indicator__svg" viewBox="0 0 24 24">
+  <circle class="cngx-radio-indicator__circle" cx="12" cy="12" r="11.25" />
+  <circle class="cngx-radio-indicator__dot" cx="12" cy="12" r="12" />
+</svg>`;
+  const INDICATOR_HTML = `
+<cngx-checkbox class="cngx-checkbox cngx-checkbox--disabled">
+  <cngx-checkbox-indicator id="cb-wrapped" class="cngx-checkbox-indicator cngx-checkbox-indicator--checkbox cngx-checkbox-indicator--checked cngx-checkbox-indicator--disabled">
+    <span class="cngx-checkbox-indicator__box"><span class="cngx-checkbox-indicator__check"></span></span>
+  </cngx-checkbox-indicator>
+</cngx-checkbox>
+<cngx-checkbox-indicator id="cb-standalone" class="cngx-checkbox-indicator cngx-checkbox-indicator--checkbox cngx-checkbox-indicator--checked cngx-checkbox-indicator--disabled">
+  <span class="cngx-checkbox-indicator__box"><span class="cngx-checkbox-indicator__check"></span></span>
+</cngx-checkbox-indicator>
+<cngx-checkbox-indicator id="cb-enabled" class="cngx-checkbox-indicator cngx-checkbox-indicator--checkbox cngx-checkbox-indicator--checked">
+  <span class="cngx-checkbox-indicator__box"><span class="cngx-checkbox-indicator__check"></span></span>
+</cngx-checkbox-indicator>
+<cngx-checkbox-indicator id="cb-unchecked-disabled" class="cngx-checkbox-indicator cngx-checkbox-indicator--checkbox cngx-checkbox-indicator--disabled">
+  <span class="cngx-checkbox-indicator__box"></span>
+</cngx-checkbox-indicator>
+<cngx-checkbox-indicator id="cb-unchecked-enabled" class="cngx-checkbox-indicator cngx-checkbox-indicator--checkbox">
+  <span class="cngx-checkbox-indicator__box"></span>
+</cngx-checkbox-indicator>
+<cngx-radio-indicator id="rb-disabled" class="cngx-radio-indicator cngx-radio-indicator--checked cngx-radio-indicator--disabled">${RADIO_SVG}</cngx-radio-indicator>
+<cngx-radio-indicator id="rb-enabled" class="cngx-radio-indicator cngx-radio-indicator--checked">${RADIO_SVG}</cngx-radio-indicator>
+<span id="probe-disabled" style="color: color-mix(in oklab, var(--cngx-color-text) 38%, transparent)"></span>`;
+
+  test.beforeEach(async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: INDICATOR_CSS,
+      bridgeCss: compileBridge('interactive-controls-theme'),
+      html: INDICATOR_HTML,
+    });
+  });
+
+  test('the disabled checked box paints the disabled colour, wrapped and standalone', async ({
+    page,
+  }) => {
+    const disabled = await computedValue(page, '#probe-disabled', 'color');
+    for (const id of ['#cb-wrapped', '#cb-standalone']) {
+      const box = `${id} .cngx-checkbox-indicator__box`;
+      expect(await computedValue(page, box, 'background-color'), id).toBe(disabled);
+      expect(await computedValue(page, box, 'background-color'), id).not.toBe(matSys('primary'));
+    }
+  });
+
+  test('the disabled checked radio ring and dot paint the disabled colour', async ({ page }) => {
+    const disabled = await computedValue(page, '#probe-disabled', 'color');
+    expect(await computedValue(page, '#rb-disabled .cngx-radio-indicator__circle', 'stroke')).toBe(
+      disabled,
+    );
+    expect(await computedValue(page, '#rb-disabled .cngx-radio-indicator__dot', 'fill')).toBe(
+      disabled,
+    );
+    expect(
+      await computedValue(page, '#rb-disabled .cngx-radio-indicator__dot', 'fill'),
+    ).not.toBe(matSys('primary'));
+  });
+
+  test('the disabled unchecked box border paints the disabled colour', async ({ page }) => {
+    const disabled = await computedValue(page, '#probe-disabled', 'color');
+    expect(
+      await computedValue(page, '#cb-unchecked-disabled .cngx-checkbox-indicator__box', 'border-top-color'),
+    ).toBe(disabled);
+    expect(
+      await computedValue(page, '#cb-unchecked-enabled .cngx-checkbox-indicator__box', 'border-top-color'),
+    ).toBe(matSys('outline'));
+  });
+
+  test('the enabled twins keep the primary role', async ({ page }) => {
+    expect(
+      await computedValue(page, '#cb-enabled .cngx-checkbox-indicator__box', 'background-color'),
+    ).toBe(matSys('primary'));
+    expect(await computedValue(page, '#rb-enabled .cngx-radio-indicator__dot', 'fill')).toBe(
+      matSys('primary'),
+    );
+  });
+});
+
+test.describe('material-bridge rendered values: disabled slider thumb', () => {
+  // The bridge paints a solid primary handle; the slider disabled recipes
+  // re-point fill, ring and track but not the thumb colour. mat-slider paints
+  // the disabled handle on-surface under a 0.38 container opacity; cngx mixes
+  // that over the surface so the handle stays opaque over the track.
+  const SLIDER_CSS = [
+    'projects/common/interactive/slider/slider.component.css',
+    'projects/common/interactive/slider/range-slider.component.css',
+    'projects/common/theming/components/cngx-slider.css',
+  ] as const;
+  const SLIDER_HTML = `
+<cngx-slider id="slider-disabled" aria-disabled="true">
+  <span class="cngx-slider__track"><span class="cngx-slider__fill"></span></span>
+  <span class="cngx-slider__thumb"></span>
+</cngx-slider>
+<cngx-slider id="slider-enabled">
+  <span class="cngx-slider__track"><span class="cngx-slider__fill"></span></span>
+  <span class="cngx-slider__thumb"></span>
+</cngx-slider>
+<cngx-range-slider id="range-disabled" aria-disabled="true">
+  <span class="cngx-slider__track"></span>
+  <span cngxSliderThumb="start"></span>
+  <span cngxSliderThumb="end"></span>
+</cngx-range-slider>
+<div id="track-disabled" cngxSliderTrack aria-disabled="true">
+  <span class="cngx-slider__track"><span class="cngx-slider__fill"></span></span>
+  <span class="cngx-slider__thumb"></span>
+</div>
+<span id="probe-thumb" style="color: color-mix(in oklab, var(--mat-sys-on-surface) 38%, var(--mat-sys-surface))"></span>`;
+
+  test.beforeEach(async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: SLIDER_CSS,
+      bridgeCss: compileBridge('slider-theme'),
+      html: SLIDER_HTML,
+    });
+  });
+
+  test('every disabled thumb paints the opaque on-surface 38% mix', async ({ page }) => {
+    const faded = await computedValue(page, '#probe-thumb', 'color');
+    for (const thumb of [
+      '#slider-disabled .cngx-slider__thumb',
+      '#range-disabled [cngxSliderThumb="start"]',
+      '#range-disabled [cngxSliderThumb="end"]',
+      '#track-disabled .cngx-slider__thumb',
+    ]) {
+      expect(await computedValue(page, thumb, 'background-color'), thumb).toBe(faded);
+      expect(await computedValue(page, thumb, 'background-color'), thumb).not.toBe(
+        matSys('primary'),
+      );
+    }
+  });
+
+  test('the enabled thumb keeps the primary handle', async ({ page }) => {
+    expect(
+      await computedValue(page, '#slider-enabled .cngx-slider__thumb', 'background-color'),
+    ).toBe(matSys('primary'));
+  });
+});
+
 test.describe('material-bridge rendered values: button-toggle', () => {
   const BUTTON_TOGGLE_CSS = [
     'projects/common/theming/components/cngx-button-toggle.css',
