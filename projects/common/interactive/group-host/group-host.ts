@@ -171,7 +171,7 @@ export function injectInteractiveGroupHost(
     if (explicit) {
       return explicit;
     }
-    return options.label?.() ? null : (field.host?.labelId?.() ?? null);
+    return options.label?.() ? null : field.labelledBy();
   });
   const resolvedState = computed(() => options.state?.() ?? statefulFallback?.state);
 

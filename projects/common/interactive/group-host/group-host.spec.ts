@@ -235,16 +235,31 @@ describe('injectInteractiveGroupHost', () => {
     expect(host.ariaBusy()).toBe(false);
   });
 
-  it('ariaLabelledBy resolves the field-host labelId', () => {
+  it('ariaLabelledBy resolves the field-host labelId while the group is the field control', () => {
+    const control = {};
     const host = setupHost({
+      control,
       providers: [
         {
           provide: CNGX_FORM_FIELD_HOST,
-          useValue: makeFieldHost(signal(false), signal('field-label-1')),
+          useValue: makeFieldHost(signal(false), signal('field-label-1'), control),
         },
       ],
     });
     expect(host.ariaLabelledBy()).toBe('field-label-1');
+  });
+
+  it('ariaLabelledBy stays null for a group inside a field that discovered another control', () => {
+    const host = setupHost({
+      control: {},
+      providers: [
+        {
+          provide: CNGX_FORM_FIELD_HOST,
+          useValue: makeFieldHost(signal(false), signal('field-label-1'), {}),
+        },
+      ],
+    });
+    expect(host.ariaLabelledBy()).toBeNull();
   });
 
   it('ariaLabelledBy stays null without a field host', () => {
@@ -261,12 +276,14 @@ describe('injectInteractiveGroupHost', () => {
 
   it('an explicit labelledBy option wins over the field-label reference', () => {
     const labelledBy = signal<string | undefined>('consumer-label-id');
+    const control = {};
     const host = setupHost({
       labelledBy,
+      control,
       providers: [
         {
           provide: CNGX_FORM_FIELD_HOST,
-          useValue: makeFieldHost(signal(false), signal('field-label-1')),
+          useValue: makeFieldHost(signal(false), signal('field-label-1'), control),
         },
       ],
     });
@@ -277,12 +294,14 @@ describe('injectInteractiveGroupHost', () => {
 
   it('an explicit label suppresses ariaLabelledBy until cleared', () => {
     const label = signal<string | undefined>('Explicit name');
+    const control = {};
     const host = setupHost({
       label,
+      control,
       providers: [
         {
           provide: CNGX_FORM_FIELD_HOST,
-          useValue: makeFieldHost(signal(false), signal('field-label-1')),
+          useValue: makeFieldHost(signal(false), signal('field-label-1'), control),
         },
       ],
     });
