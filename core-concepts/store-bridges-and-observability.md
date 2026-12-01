@@ -8,7 +8,7 @@ Every async source funnels into one `CngxAsyncState` protocol. `@cngx/interop` a
 
 </aside>
 
-`CngxAsyncState<T>` is the one lifecycle protocol a UI surface reads (see **Async State Machine**). This page covers the two ways a source that cngx does not own gets onto that protocol, and how a whole app reads "is anything loading?" from a single derived signal instead of N hand-maintained booleans.
+`CngxAsyncState<T>` is the one lifecycle protocol a UI surface reads (see [Async State Machine](async-state-machine.html)). This page covers the two ways a source that cngx does not own gets onto that protocol, and how a whole app reads "is anything loading?" from a single derived signal instead of N hand-maintained booleans.
 
 Two questions drive the design:
 
@@ -124,7 +124,7 @@ Inner status reactivity flows through each entry's `CngxAsyncState` signals - ex
 
 **Error reaction stays consumer-wired.** The registry exposes read-only views; it never calls a toaster, alerter, or announcer. That would be a layer breach (`common` reaching into `ui`/`forms`) and Pillar-1 management. Error reaction runs through the transition bridges (`CngxToastOn` / `CngxAlertOn` / `CngxBannerOn`) against the produced state, exactly as with any other `CngxAsyncState`.
 
-**Latency reads off the same source.** `injectLatencyProbe()` (also `@cngx/common/data`) bridges `isAnythingLoading` into a `createLatencyProbe`, so the app's whole busy-envelope - first operation to start, last to finish - yields a `lastDuration`. An app-shell indicator compares that against `CNGX_LOADING_CONFIG.spinnerVsSkeletonCutoff` to pick spinner-vs-skeleton for the next load before it renders. When no registry is provided, the probe is simply never busy. See the Async State Machine chapter for the timing cascade.
+**Latency reads off the same source.** `injectLatencyProbe()` (also `@cngx/common/data`) bridges `isAnythingLoading` into a `createLatencyProbe`, so the app's whole busy-envelope - first operation to start, last to finish - yields a `lastDuration`. An app-shell indicator compares that against `CNGX_LOADING_CONFIG.spinnerVsSkeletonCutoff` to pick spinner-vs-skeleton for the next load before it renders. When no registry is provided, the probe is simply never busy. See [Async State Machine](async-state-machine.html#loading-timing) for the timing cascade.
 
 ---
 

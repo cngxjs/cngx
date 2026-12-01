@@ -364,7 +364,7 @@ The split matters because:
 - The Angular compiler enforces it for host bindings and templates.
 - `protected` and `private` members are not part of the directive's typed surface.
 
-    A consumer reading `myDir.somePrivate` is a type error, which keeps the boundary honest and keeps the future decompose step (atoms eject the structural/thematic skin into the consumer; the brain stays via `hostDirectives`) reading off a stable contract.
+    A consumer reading `myDir.somePrivate` is a type error, which keeps the boundary honest and keeps organisms [decompose-ready](atomic-decompose.html) (only organisms eject their structural/thematic skin; the brain stays linked via `hostDirectives`).
 
 ---
 
@@ -382,7 +382,7 @@ constructor(@Inject(TOKEN) private svc: S) { }        // no constructor decorato
 readonly sortChange = this.matSort.sortChange;        // wrap CDK with toSignal()
 <div *ngIf="x$ | async">                              // use @if (x())
 private readonly hostClass = computed(...);           // host bindings need protected
-describedBy = computed(() => hasError ? 'a b' : 'a'); // IDs always present; toggle aria-hidden
+describedBy = computed(() => this.reasonId);          // gate the ref: cond() ? id : null (AccName 1.2 traverses referenced hidden nodes)
 private readonly x = input<T>(v);                     // inputs must be public for the template / compiler to bind
 input<T>(v).asReadonly()                              // no such method - InputSignal is already read-only
 effect(() => state.set(other()));                     // effects don't write signals - use computed()

@@ -253,20 +253,8 @@ All of it is driven by the field's actual validity. You define the rule once; th
 
 ---
 
-## Why it is built this way
-
-The three [Pillars](the-three-pillars.html) are visible in every choice above:
-
-- **Derivation over management.** The required mark, the error list, the `aria-invalid` state, the hint - none of them are flags you set. They are computed from one source: the field's validity. You cannot get them out of sync because there is nothing to sync.
-- **Communication is architecture.** Accessibility is not a checklist applied to a finished field. The shell *is* the communication layer - label association, error announcement, required exposure, focus management are its entire job. A field that renders is a field that is accessible.
-- **Composition over configuration.** There is no mega `<cngx-field>` with thirty inputs. There is a shell, a set of slots, a set of enhancer directives, and a family of controls. A complex field is a handful of small pieces placed together, each of which you can read and reason about on its own.
-
-That is also why the value binding is separable: a control that derives its state from one `value` signal, and communicates through a shell it does not own, is a control that does not care which form system you bound it to.
-
----
-
 ## Where to go next
 
 - [Forms Integration](forms-integration.html) - the DI-token contracts, the adapter internals, and the full decision matrix.
-- [The Three Pillars](the-three-pillars.html) - the principles this design comes from.
+- [The Three Pillars](the-three-pillars.html) - the derivation, communication, and composition rules behind this split.
 - [The cngx Way](the-cngx-way.html) - how these ideas show up across the whole library, not just forms.

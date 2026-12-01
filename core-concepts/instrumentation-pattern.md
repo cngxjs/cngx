@@ -27,7 +27,7 @@ cngx solves this by separating the **Logic (Presenter)** from the **Rendering (H
 The pattern relies on three distinct layers:
 
 |Piece|Role|Sheriff Level|Location|
-|:-|:-|:-|:-|
+|-|-|-|-|
 |**Presenter (Brain)**|A headless directive owning all signals, state machines, and a11y derivations.|2|`@cngx/common/<feature>`|
 |**Host (Hardware)**|The third-party component providing the DOM and styles (`MatStepper`, `MatTabGroup`).|-|`@angular/material`|
 |**Bridge (Instrument)**|An attribute directive that attaches the presenter to the host and bidirectionally syncs them.|4|`@cngx/ui/mat-*`|
@@ -163,18 +163,18 @@ Because the presenter provides `CNGX_STATEFUL`, transition bridges compose as si
 ## Why Instrumentation Wins over Wrapping
 
 |Feature|Wrapping (`<cngx-mat-tabs>`)|Instrumentation (`[cngxMatTabs]`)|
-|:-|:-|:-|
+|-|-|-|
 |**Migration Tax**|High (rename tags, move content)|**Zero (add one attribute)**|
 |**Shadow DOM**|Risk of breaking `ContentChildren`|**None (Bridge sits on the same node)**|
 |**Logic Source**|Divergent / forked|**Unified (same presenter as the headless twin)**|
 |**Maintenance**|Brittle (breaks on Material HTML changes)|**Robust (relies on Material public API)**|
 
-Both shapes ship side by side across every instrumented Material organism:
+Four Material organisms ship instrumented bridges under `@cngx/ui`:
 
-- Stepper: `<cngx-mat-stepper>` for fresh markup, `[cngxMatStepper]` for adoption.
-- Tabs: `<cngx-mat-tabs>` for fresh markup, `[cngxMatTabs]` for adoption.
-- Paginator: `CngxMatPaginatorWrapper` (`<cngx-mat-paginator>`) for fresh markup,
-  `CngxMatPaginator` (`[cngxMatPaginator]`) for adoption.
+- Accordion: `[cngxMatAccordion]` (`@cngx/ui/mat-accordion`)
+- Stepper: `<cngx-mat-stepper>` for fresh markup, `[cngxMatStepper]` for in-place adoption (`@cngx/ui/mat-stepper`)
+- Tabs: `<cngx-mat-tabs>` for fresh markup, `[cngxMatTabs]` for in-place adoption (`@cngx/ui/mat-tabs`)
+- Paginator: `CngxMatPaginatorWrapper` (`<cngx-mat-paginator>`) for fresh markup, `CngxMatPaginator` (`[cngxMatPaginator]`) for in-place adoption (`@cngx/ui/mat-paginator`)
 
 They share the brain, so a migration from one shape to the other is mechanical.
 
@@ -212,26 +212,12 @@ The Instrumentation Pattern is the ultimate expression of the **Atomic Decompose
 
 ---
 
-## Instrumentation Tokens in the Wild
+## Factory vs. Contract Tokens Across cngx
 
-The Bridge pattern is the visible tip. The same factory-override style surfaces throughout cngx wherever a default strategy needs to stay swappable:
+The same split between **instrumentation (factory-override) tokens** and **contract (handshake) tokens** runs across all decompose-ready organisms:
 
-- `CNGX_SELECTION_CONTROLLER_FACTORY` (`@cngx/core/utils`) - swap the default selection controller across the entire select family.
-- `CNGX_TREE_CONTROLLER_FACTORY`, `CNGX_TREE_CONFIG` (`@cngx/common/interactive`) - tree controller and tree behaviour configuration.
-- `CNGX_SELECT_COMMIT_CONTROLLER_FACTORY`, `CNGX_ARRAY_COMMIT_HANDLER_FACTORY`, `CNGX_COMMIT_ERROR_ANNOUNCER_FACTORY`, `CNGX_DISPLAY_BINDING_FACTORY`, `CNGX_TRIGGER_FOCUS_FACTORY`, `CNGX_TEMPLATE_REGISTRY_FACTORY`, `CNGX_DISMISS_HANDLER_FACTORY`, `CNGX_PANEL_RENDERER_FACTORY`, `CNGX_ACTION_HOST_BRIDGE_FACTORY`, `CNGX_CHIP_REMOVAL_HANDLER_FACTORY`, `CNGX_LOCAL_ITEMS_BUFFER_FACTORY`, `CNGX_FLAT_NAV_STRATEGY` (`@cngx/forms/select/shared`).
-
-    These are the override slots that make the select organisms decompose-ready.
-- `CNGX_HIERARCHICAL_NAV_STRATEGY`, `CNGX_CHIP_STRIP_ROVING_FACTORY`, `CNGX_MENU_ANNOUNCER_FACTORY` (`@cngx/common/interactive`).
-- `CNGX_MAT_STEP_HANDLE_FACTORY`, `CNGX_MAT_TAB_HANDLE_FACTORY`, `CNGX_TABS_COMMIT_HANDLER_FACTORY`, `CNGX_ORGANISM_SCROLL_SYNC_FACTORY`, `CNGX_DOM_ANCHOR_RETRY_FACTORY`, `CNGX_DIRECTIVE_BY_ID_MAP_FACTORY` (tabs / stepper).
-- `CNGX_FILTER_BUILDER_STATE_FACTORY`, `CNGX_FILTER_BUILDER_TEMPLATE_REGISTRY_FACTORY` (`@cngx/forms/filter-builder`).
-
-Contract tokens that a component provides for its children (not overridable - they are handshakes):
-
-- `CNGX_STEPPER_HOST`, `CNGX_TAB_GROUP_HOST`, `CNGX_TAB_PANEL_HOST`, `CNGX_STEP_PANEL_HOST`, `CNGX_STEP_GROUP_HOST`.
-- `CNGX_FORM_FIELD_CONTROL`, `CNGX_FORM_FIELD_HOST`, `CNGX_STATEFUL`.
-- `CNGX_SELECT_PANEL_HOST`, `CNGX_SELECT_PANEL_VIEW_HOST`, `CNGX_TREE_SELECT_PANEL_HOST`, `CNGX_SELECT_SHELL_SEARCH_HOST`.
-- `CNGX_FILTER_BUILDER_HOST`, `CNGX_CHIP_GROUP_HOST`, `CNGX_MAT_TABS_REGISTRY_HOST`.
-- `CNGX_OPTION_FILTER_HOST`, `CNGX_OPTION_INTERACTION_HOST`, `CNGX_OPTION_STATUS_HOST`.
+- **Factory-override tokens (`CNGX_*_FACTORY`):** Overridable via `providers` or `viewProviders` to swap policies without subclassing (for example `CNGX_MAT_STEP_HANDLE_FACTORY`, `CNGX_MAT_TAB_HANDLE_FACTORY`, `CNGX_TAB_OVERFLOW_DOM_ADAPTER_FACTORY`, `CNGX_SELECTION_CONTROLLER_FACTORY`, and the 18 override tokens in `@cngx/forms/select`).
+- **Contract tokens (`CNGX_*_HOST` / `CNGX_FORM_FIELD_CONTROL` / `CNGX_STATEFUL`):** Provided by a presenter or shell via `useExisting` so children and bridges talk to an interface rather than a concrete parent class. See [Atomic Decompose](atomic-decompose.html#the-contract-token).
 
 ---
 

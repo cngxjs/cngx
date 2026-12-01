@@ -64,21 +64,10 @@ The same shape powers `directionInput` / `direction`, and is repeated throughout
 
 ### Operational rules
 
-- **`signal()`** is for **owned writable state** only - a slot that this component is the exclusive writer of.
-- **`computed()`** is for **every derived value**, including ARIA attributes (`aria-busy`, `aria-disabled`, `aria-invalid`), disabled states, visibility flags, and panel view discriminators.
-- **`linkedSignal()`** is the only sanctioned way to "reset" or "branch" writable state based on a source signal.
+- **`signal()`** is for **owned writable state** only; **`computed()`** is for **every derived value**; **`linkedSignal()`** (with explicit `equal` on objects/arrays) is only for state that resets or tracks transitions across source changes.
+- **`effect()`** lives in the constructor or field initializer (never `ngOnInit` -> `NG0203`), never mirrors state into another signal, and wraps every external service call in **`untracked()`** so internal service signals cannot loop back.
 
-    Real example: `CngxAlertStack` collapses `expanded` back to `false` when the alert count drops to `maxVisible` (`projects/ui/feedback/alert/alert-stack.ts`). Return objects/arrays from `linkedSignal` only with an explicit `equal` function, otherwise every recomputation looks dirty and downstream effects loop.
-
-- **`effect()`** is strictly for **imperative side effects** that exit the reactive graph: DOM measurement, calling a service, manual focus management.
-
-    Never put `effect()` in `ngOnInit` (NG0203) - declare in field init or constructor.
-
-- **`untracked()`** is mandatory around every external service call inside an effect.
-
-    Services like `CngxToaster`, `CngxAlerter`, and `CngxBanner` read their own internal dedup signals. Without `untracked()` your effect silently subscribes to them and any `.update()` they trigger loops back. See `mat-stepper.directive.ts` for a real bidirectional-sync example.
-
-- **No `effect()` that writes a signal.** The single documented exception (`CngxAsyncContainer`) is itself wrapped in a transition guard. Everything else uses `computed()` or `linkedSignal()`.
+For equality functions, transition trackers, and hook edge cases, see [Signal-First Internals](signal-first-internals.html) and [Signal Hook Selection](signal-hook-selection.html).
 
 ---
 
@@ -146,7 +135,7 @@ Real-world references:
 
 ### Operational rules
 
-- **Persistent IDs.** `aria-describedby` and `aria-labelledby` IDs are always present in the DOM. Toggle visibility via `aria-hidden` or CSS on the target node, never by removing the ID reference. Screen readers cache lookups and a missing ID is announced as "blank".
+- **Persistent target nodes, gated ID references.** Keep `aria-describedby` and `aria-labelledby` target elements mounted in the DOM, and compute the attribute to emit the target ID only when the description applies (otherwise `null`). Note that `aria-hidden="true"` on a directly referenced target does **not** silence it (WAI-ARIA AccName 1.2 §2A still traverses directly referenced hidden nodes).
 - **Reactive Live Regions.** SR live regions (`CngxLiveRegion` in `@cngx/common/a11y`) are permanent DOM fixtures. Their content is reactive; never recreate or "re-inject" a region to fire a message.
 - **Contextual Disabled.** The `disabled` state communicates *why* it is disabled via `aria-describedby` pointing to a hint/status element.
 - **Total ARIA Coverage.** `aria-required`, `aria-invalid`, `aria-busy`, `aria-expanded`, `aria-selected`, and `aria-controls` are always part of the `computed()` graph.
