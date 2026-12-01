@@ -92,6 +92,26 @@ Pass `keyFn` so membership stays stable across re-emissions that produce new arr
 protected readonly userKey = (u: User) => u.id;
 ```
 
+## API
+
+Selector: `cngx-checkbox-group, [cngxCheckboxGroup]`. `exportAs: 'cngxCheckboxGroup'`. Generic over `T`.
+
+| Input | Type | Default | Notes |
+|-|-|-|-|
+| `selectedValues` | `T[]` | `[]` | `model()`, two-way bindable; `value` is an alias of the same model. Membership compared by `keyFn`. |
+| `disabled` | `boolean` | `false` | `model()`. Blocks `select`, `deselect` and `toggleAll`; cascades to every projected leaf. |
+| `required` | `boolean` | `false` | `model()`. Sets `aria-required="true"`; the group does not validate. |
+| `invalid` | `boolean` | `false` | `model()`. Bridge-writable; sets `aria-invalid="true"`. |
+| `errorMessageId` | `string \| null` | `null` | Emitted as `aria-errormessage` only while `aria-invalid` is set. |
+| `orientation` | `'horizontal' \| 'vertical'` | `'vertical'` | Layout and arrow-key axis of the host `CngxRovingTabindex`. |
+| `label` | `string \| undefined` | `undefined` | Emitted as `aria-label`. |
+| `labelledBy` | `string \| undefined` | `undefined` | Emitted as `aria-labelledby`. Wins over the automatic `cngx-form-field` label reference. |
+| `allValues` | `readonly T[] \| undefined` | `undefined` | Option pool behind `allSelected`, `someSelected` and `toggleAll`. |
+| `state` | `CngxAsyncState<unknown> \| undefined` | `undefined` | Drives `aria-busy`; falls back to an ancestor `CNGX_STATEFUL`. |
+| `keyFn` | `(value: T) => unknown` | identity | Membership key, e.g. `(u) => u.id` for object values. |
+
+Read-only signals: `selectedCount`, `allSelected`, `someSelected`, `noneSelected`, `isDisabled`, `isReadonly`, `errorState`.
+
 ## `CNGX_CHECKBOX_GROUP` DI contract
 
 The leaf injects `CNGX_CHECKBOX_GROUP` and gets a `CngxCheckboxGroupContract`. Decompose-ready: replace the group with any implementation of this contract and the leaf keeps its disabled and readonly lock.
@@ -105,7 +125,7 @@ export interface CngxCheckboxGroupContract {
 
 ## Accessibility
 
-The host carries `role="group"`. Use `label` to name the group, or wrap with `<cngx-form-field label="...">` and let the field own the label.
+The host carries `role="group"`. Use `label` (or `labelledBy` for a visible heading) to name the group, or wrap with `<cngx-form-field label="...">` and let the field own the label.
 
 Computed ARIA:
 
