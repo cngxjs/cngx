@@ -131,7 +131,8 @@ export class CngxSliderThumb {
   protected readonly interaction = createSliderInteraction({
     core: this.core,
     el: this.el,
-    locked: () => this.range.isDisabled() || this.range.isReadonly(),
+    disabled: () => this.range.isDisabled(),
+    readonly: () => this.range.isReadonly(),
     pageStep: () => this.pageStep(),
     fractionFromPointer: (x, y) => this.range.fractionFromPointer(x, y),
     direction: injectDirection(),

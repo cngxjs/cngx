@@ -236,4 +236,75 @@ describe('slider bridge aria - readonly field', () => {
       expect(thumb.hasAttribute('aria-readonly')).toBe(false);
     }
   });
+
+  function press(target: HTMLElement, key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+    target.dispatchEvent(event);
+    return event;
+  }
+
+  const NAV_KEYS = [
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    'PageUp',
+    'PageDown',
+    'Home',
+    'End',
+  ];
+
+  it('keeps the navigation keys from scrolling the page while the value stays put', () => {
+    const { fixture, host, el } = mount(Host);
+    const targets = Array.from(el.querySelectorAll<HTMLElement>('[role="slider"]'));
+    expect(targets.length).toBe(3);
+    for (const target of targets) {
+      for (const key of NAV_KEYS) {
+        expect(press(target, key).defaultPrevented).toBe(true);
+      }
+    }
+    flush(fixture);
+    expect(host.f.volume().value()).toBe(10);
+    expect(host.f.price().value()).toEqual([100, 400]);
+    expect(targets.map((t) => t.getAttribute('aria-valuenow'))).toEqual(['10', '100', '400']);
+  });
+
+  it('leaves modifier chords and unrelated keys to the page', () => {
+    const { el } = mount(Host);
+    const track = el.querySelector<HTMLElement>('cngx-slider')!;
+    expect(press(track, 'ArrowRight', { ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(press(track, 'ArrowRight', { altKey: true }).defaultPrevented).toBe(false);
+    expect(press(track, 'ArrowRight', { metaKey: true }).defaultPrevented).toBe(false);
+    expect(press(track, 'Tab').defaultPrevented).toBe(false);
+  });
+});
+
+describe('slider bridge aria - disabled field', () => {
+  @Component({
+    template: `
+      <cngx-form-field [field]="f.volume">
+        <label cngxLabel>Volume</label>
+        <cngx-slider cngxSliderFieldBridge [min]="0" [max]="100" />
+      </cngx-form-field>
+    `,
+    imports: [CngxFormField, CngxLabel, CngxSlider, CngxSliderFieldBridge],
+  })
+  class Host {
+    readonly f = form(signal({ volume: 10 }), (p) => {
+      disabled(p);
+    });
+  }
+
+  it('leaves every key to the page', () => {
+    const { el } = mount(Host);
+    const track = el.querySelector<HTMLElement>('cngx-slider')!;
+    const event = new KeyboardEvent('keydown', {
+      key: 'ArrowRight',
+      bubbles: true,
+      cancelable: true,
+    });
+    track.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(track.getAttribute('aria-valuenow')).toBe('10');
+  });
 });

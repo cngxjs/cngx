@@ -133,9 +133,6 @@ export class CngxSliderTrack implements CngxControlValue<number> {
    */
   readonly isReadonly = computed(() => this.field.readonly());
 
-  /** Keyboard and pointer gate: disabled or readonly. */
-  protected readonly interactionLocked = computed(() => this.isDisabled() || this.isReadonly());
-
   /** Disabled-"why" span + gated `aria-describedby` resolution. */
   protected readonly reason = createSliderDisabledReason({
     idPrefix: 'cngx-slider-desc',
@@ -177,7 +174,8 @@ export class CngxSliderTrack implements CngxControlValue<number> {
   protected readonly interaction = createSliderInteraction({
     core: this.core,
     el: this.el,
-    locked: () => this.interactionLocked(),
+    disabled: () => this.isDisabled(),
+    readonly: () => this.isReadonly(),
     pageStep: () => this.pageStep(),
     fractionFromPointer: (x, y) => pointerFraction(this.el, this.orientation(), x, y),
     direction: injectDirection(),
