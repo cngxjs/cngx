@@ -19,8 +19,8 @@
  *
  * **Variants**
  *
- * - `--checkmark` - bare glyph, no box; the checked color is honored
- *   on the inner `__check` / `__dash` directly
+ * - `--checkmark` - bare glyph, no box; the inner `__check` / `__dash`
+ *   paint in `--cngx-checkbox-color` (default `currentColor`)
  *
  * **Size variants**
  *
@@ -298,7 +298,7 @@
       --cngx-icon-svg-stroke-width: var(--cngx-checkbox-glyph-stroke-width, 3);
     }
 
-    /* checkmark variant - bare glyph, no box. Honor the checked color directly.
+    /* checkmark variant - bare glyph, no box, painted in --cngx-checkbox-color.
        The glyph fills the whole box once the box rounds out of the micro band
        (14.5px and up, so 16px md and 20px lg); a smaller box keeps the boxed
        rule's 12px micro glyph. The min() term is the box size from 14.5px up

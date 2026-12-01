@@ -116,8 +116,9 @@ export class CngxCheckboxIndicator {
   readonly indeterminate = input<boolean>(false);
 
   /**
-   * Disabled visual state. Purely cosmetic (opacity dim) - the indicator
-   * never intercepts events, so this is a hint, not a block.
+   * Disabled visual state. Purely cosmetic (paints stroke, glyph and a
+   * checked fill in a muted colour) - the indicator never intercepts
+   * events, so this is a hint, not a block.
    */
   readonly disabled = input<boolean>(false);
 
