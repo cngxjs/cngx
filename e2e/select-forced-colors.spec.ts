@@ -13,7 +13,6 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 // The disabled reorder move button (further C) is a touch-floor-only button, so
 // its GrayText check lives in a direct component mount at
 // shared/internal/reorder-list/reorder-list-forced-colors.geometry.spec.ts.
-// All cases here are green after Phase 2.
 //
 // Skipped on WebKit: under emulation it matches `(forced-colors: active)` but
 // forces no colours (measured 2026-11-30), so the UA repaint these rows rely
@@ -89,8 +88,15 @@ test.describe('select forced-colors (WHCM) row paint', () => {
   test('the active option row draws a HighlightText outline inside its plate', async ({ page }) => {
     await openForced(page, '/#/forms/select/single-select/clearable');
     await openPanel(page);
+    // The route pre-seeds "red", so "Red" is highlighted on open. Wait for it so
+    // the keystroke lands on rendered rows, then pin the row it moves to.
+    await expect(
+      page.locator('.cngx-ex-artifact .cngx-option--highlighted', { hasText: 'Red' }),
+    ).toBeVisible();
     await page.keyboard.press('ArrowDown');
-    const active = page.locator('.cngx-ex-artifact .cngx-option--highlighted').first();
+    const active = page.locator('.cngx-ex-artifact .cngx-option--highlighted', {
+      hasText: 'Green',
+    });
     await expect(active).toBeVisible();
     const sys = await systemColours(page);
     const s = await style(active, ['outline-style', 'outline-color']);
@@ -108,8 +114,15 @@ test.describe('select forced-colors (WHCM) row paint', () => {
   test('a flat select option highlights with the Highlight pair', async ({ page }) => {
     await openForced(page, '/#/forms/select/single-select/clearable');
     await openPanel(page);
+    // The route pre-seeds "red", so "Red" is highlighted on open. Wait for it so
+    // the keystroke lands on rendered rows, then pin the row it moves to.
+    await expect(
+      page.locator('.cngx-ex-artifact .cngx-option--highlighted', { hasText: 'Red' }),
+    ).toBeVisible();
     await page.keyboard.press('ArrowDown');
-    const active = page.locator('.cngx-ex-artifact .cngx-option--highlighted').first();
+    const active = page.locator('.cngx-ex-artifact .cngx-option--highlighted', {
+      hasText: 'Green',
+    });
     await expect(active).toBeVisible();
     const sys = await systemColours(page);
     const s = await style(active, ['background-color', 'color']);
