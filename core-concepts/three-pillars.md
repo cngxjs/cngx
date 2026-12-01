@@ -4,27 +4,19 @@
 
 <aside class="cc-tldr">
 
-State is derived, not managed. Communication is architecture, not an afterthought.
+State is derived, not managed. Communication is architecture, not an afterthought. Small units compose via directives, factories, and DI tokens.
 
 </aside>
 
-cngx rests on three non-negotiable rules. Every directive, component, and PR is auditable against them.
-
-A pillar violation is a functional defect, not a stylistic preference. There is no "low severity" tier.
-
----
+Every directive and component in cngx is held to three architectural rules. A violation is treated as a functional defect, not a style nit.
 
 ## 1. Ableitung statt Verwaltung - Derivation over Management
 
-State is never "synced"; it is projected. Every derived value is a `computed()` from a single source of truth.
-
-Manual state management (event handlers or effects mirroring one signal into another) is the primary source of bugs and is strictly forbidden.
-
-If a value can be calculated via a formula, it belongs in a `computed`.
+Every calculable value is a `computed()` or `linkedSignal()` from a single source of truth. Mirroring one signal into another from event handlers or `effect()` callbacks splits state across two slots, obscures precedence, and introduces update cycles.
 
 <aside class="cc-warning">
 
-**Warning.** If you find yourself writing `effect(() => other.set(self()))`, the design is flawed. Use `computed()` or `linkedSignal()` instead.
+**Warning.** `effect(() => other.set(self()))` is a design bug. Derive `other` with `computed()` or `linkedSignal()`.
 
 </aside>
 
@@ -43,11 +35,9 @@ constructor() {
 }
 ```
 
-Obscures precedence, risks circularity, and splits the source of truth across two slots.
+### Controlled + uncontrolled derivation
 
-### Pattern
-
-The canonical "controlled + uncontrolled" pattern, taken from `CngxSort` in `projects/common/data/sort/sort.directive.ts`:
+From `CngxSort` (`projects/common/data/sort/sort.directive.ts`):
 
 ```typescript
 readonly activeInput = input<string | undefined>(undefined, { alias: 'cngxSortActive' });
@@ -58,26 +48,16 @@ private readonly sortsState = signal<SortEntry[]>([]);
 readonly active = computed(() => this.activeInput() ?? this.sortsState()[0]?.active);
 ```
 
-The directive is both controlled and uncontrolled by construction, with zero synchronization logic.
+One `computed()` handles both controlled and uncontrolled usage with zero synchronization code.
 
-The same shape powers `directionInput` / `direction`, and is repeated throughout the codebase wherever a binding may be controlled or uncontrolled.
+### Rules
 
-### Operational rules
-
-- **`signal()`** is for **owned writable state** only; **`computed()`** is for **every derived value**; **`linkedSignal()`** (with explicit `equal` on objects/arrays) is only for state that resets or tracks transitions across source changes.
-- **`effect()`** lives in the constructor or field initializer (never `ngOnInit` -> `NG0203`), never mirrors state into another signal, and wraps every external service call in **`untracked()`** so internal service signals cannot loop back.
-
----
+- `signal()` holds owned writable state only; `computed()` holds derived state; `linkedSignal()` (with explicit `equal` for objects or arrays) holds state that resets or tracks transitions across source changes.
+- `effect()` runs in the constructor or field initializer (calling it in `ngOnInit` throws `NG0203`), never mirrors state into another signal, and wraps external service calls in `untracked()` so internal service signal reads cannot re-trigger the effect.
 
 ## 2. Kommunikation als First-Class Concern - Communication is Architecture
 
-State changes are never silent. Every transition must be communicated:
-
-- Visually
-- Semantically
-- To assistive technology (AT)
-
-In cngx, A11y is part of the `computed()` graph from day one, not a post-production audit task.
+State transitions project simultaneously to visuals, DOM semantics, and assistive technology. ARIA attributes live in the same `computed()` graph as visual state rather than imperative lifecycle hooks.
 
 ### Anti-pattern
 
@@ -90,13 +70,9 @@ ngOnChanges(changes: SimpleChanges) {
 }
 ```
 
-Communication as audit: bolted on, conditional, prone to drifting out of sync with the actual state.
+### Declarative host projection
 
-### Pattern
-
-Bind ARIA attributes declaratively on the host through `computed()` signals.
-
-Consumers typically derive `disabled` externally as `computed(() => parentDisabled() || fieldDisabled())` and forward it in. The `CNGX_CONTROL_VALUE` contract documents this shape (`projects/common/interactive/control-value/control-value.token.ts`).
+Consumers derive `disabled` upstream (`computed(() => parentDisabled() || fieldDisabled())`) and bind it in; the host projects ARIA directly from its inputs (`CNGX_CONTROL_VALUE` in `@cngx/common/interactive`):
 
 ```typescript
 @Directive({
@@ -118,39 +94,23 @@ export class CngxThing {
 }
 ```
 
-The semantic state and the visual state share the same `computed()`. They cannot drift because there is only one source of truth.
-
 <aside class="cc-note">
 
-**Note.** Members read by templates or host bindings must be `protected`, not `private`. Private members are inaccessible to the generated view code.
+**Note.** Members read by templates or `host` bindings must be `protected`, not `private`, so generated view code can read them.
 
 </aside>
 
-Real-world references:
+### Rules
 
-- `CngxOption` (`projects/common/interactive/listbox/`) binds `role="option"`, `aria-selected`, and `aria-disabled` as reactive host bindings.
-- `CngxButtonToggleGroup` (`projects/common/interactive/button-toggle/`) computes `aria-disabled`, `aria-required`, `aria-invalid`, `aria-orientation`, `aria-busy`, and `aria-errormessage` from inputs plus optional field-host wiring.
-
-### Operational rules
-
-- **Persistent target nodes, gated ID references.** Keep `aria-describedby` and `aria-labelledby` target elements mounted in the DOM, and compute the attribute to emit the target ID only when the description applies (otherwise `null`). Note that `aria-hidden="true"` on a directly referenced target does **not** silence it (WAI-ARIA AccName 1.2 §2A still traverses directly referenced hidden nodes).
-- **Reactive Live Regions.** SR live regions (`CngxLiveRegion` in `@cngx/common/a11y`) are permanent DOM fixtures. Their content is reactive; never recreate or "re-inject" a region to fire a message.
-- **Contextual Disabled.** The `disabled` state communicates *why* it is disabled via `aria-describedby` pointing to a hint/status element.
-- **Total ARIA Coverage.** `aria-required`, `aria-invalid`, `aria-busy`, `aria-expanded`, `aria-selected`, and `aria-controls` are always part of the `computed()` graph.
-
-    See `projects/forms/select/select-shell/` for the canonical combobox wiring (trigger carries `role="combobox"` with all six attributes reactive).
-
-- **Focus Memory.** Popovers, Dialogs, and Menus store the trigger element as a signal on open and restore focus reactively on close.
-
-    The shared atom is `CngxFocusRestore` (`projects/common/a11y/focus/focus-restore.directive.ts`), which captures `document.activeElement` on init and restores it on destroy with a fallback chain.
-
----
+- **Persistent target nodes, gated IDs.** Keep `aria-describedby` and `aria-labelledby` targets mounted in the DOM and compute the attribute to emit the target ID only when active (`cond() ? id : null`). Setting `aria-hidden="true"` on a directly referenced node does not silence it under WAI-ARIA AccName 1.2 §2A.
+- **Permanent live regions.** `CngxLiveRegion` (`@cngx/common/a11y`) stays mounted; update its bound text reactively instead of recreating the element.
+- **Contextual disabled state.** Disabled controls stay explainable via `aria-describedby` pointing to the reason.
+- **Complete ARIA projection.** `aria-required`, `aria-invalid`, `aria-busy`, `aria-expanded`, `aria-selected`, and `aria-controls` derive through `computed()` (see `CngxSelectShell` for full `role="combobox"` wiring).
+- **Focus restore.** Overlays capture the trigger element on open and restore focus on close (`CngxFocusRestore` in `@cngx/common/a11y`).
 
 ## 3. Komposition statt Konfiguration - Composition over Configuration
 
-We build small, single-responsibility units. We reject "God-Components" that attempt to handle every use case via a forest of `@Input` flags.
-
-If a feature has multiple responsibilities, it is implemented as multiple directives or as a sibling organism.
+cngx ships small, single-responsibility directives and dedicated organisms instead of monoliths controlled by boolean flag matrices.
 
 ### Anti-pattern
 
@@ -166,16 +126,11 @@ export class CngxMegaSelect extends CngxBase {
 }
 ```
 
-The combinatorial explosion of flags makes the API opaque, the internal logic unmaintainable, and the bundle size bloated for simple use cases.
+Flag combinations bloat simple call sites, `extends CngxBase` couples variants through inheritance, and legacy `@Input()` decorators bypass signal inputs.
 
-Two further problems:
+### Dedicated organisms + shared primitives
 
-- `extends CngxBase` couples the variants through inheritance.
-- `@Input` decorators are forbidden in cngx (use `input()` signals).
-
-### Pattern
-
-The select family is the canonical example. `@cngx/forms/select` ships six dedicated organisms, one per intent, instead of one monolith with a `[mode]` flag:
+`@cngx/forms/select` ships one organism per interaction pattern instead of a `[mode]` flag:
 
 ```html
 <cngx-select [(value)]="single" [options]="opts" />
@@ -186,50 +141,16 @@ The select family is the canonical example. `@cngx/forms/select` ships six dedic
 <cngx-reorderable-multi-select [(values)]="ordered" [options]="opts" />
 ```
 
-Shared logic is never shared by inheritance. It is shared via three mechanisms:
+Shared behaviour composes through three seams:
 
-- **Factories** that return controllers: `createSelectionController<T>` (`projects/core/utils/selection-controller.ts`), `createCommitController<T>`, `createArrayCommitHandler<T>`, `createTransitionTracker`.
-- **DI tokens** for swap-points. The select family alone declares 18 override tokens, including `CNGX_SELECT_COMMIT_CONTROLLER_FACTORY`, `CNGX_ARRAY_COMMIT_HANDLER_FACTORY`, `CNGX_SELECTION_CONTROLLER_FACTORY`, `CNGX_SELECT_PANEL_HOST`, and `CNGX_COMMIT_ERROR_ANNOUNCER_FACTORY`.
+- **Controller factories:** `createSelectionController<T>`, `createCommitController<T>`, `createArrayCommitHandler<T>`, `createTransitionTracker`.
+- **DI override tokens (`CNGX_*_FACTORY`):** Swap selection, commit, navigation, or panel-hosting strategies via `providers` without subclassing.
+- **`hostDirectives` + contract tokens:** `CngxStepper` and `CngxTabGroup` compose `CngxRovingTabindex` and `CngxFocusRestore` via `hostDirectives`. Child directives inject contract tokens (`useExisting`), never concrete parent classes.
 
-    See `projects/forms/select/ARCHITECTURE.md` for the full table.
+### Rules
 
-- **`hostDirectives`** for behaviour atoms. `CngxStepper` and `CngxTabGroup` compose `CngxRovingTabindex` and `CngxFocusRestore` via `hostDirectives`; `CngxMatStepper` composes `CngxStepperPresenter` the same way.
-
-    Never inject a concrete parent component class. Use a token with `useExisting`.
-
-### Operational rules
-
-- **No Class Inheritance.** cngx components never `extend` a shared base. Behaviour is composed through `hostDirectives` and shared via factory functions. Inheritance is rejected at review.
-- **No Options Objects.** Every configuration concern is a discrete, typed `input()`. Options objects hide dependencies, defeat template type-checking, and break the controlled/uncontrolled pattern.
-- **No Decorators on Members.** `@Input()`, `@Output()`, `@HostBinding()`, `@ViewChild()`, `@Inject()` are forbidden. Use `input()`, `output()`, the `host` metadata, `viewChild()`, and `inject()`.
-- **No `ControlValueAccessor`.** Level-3 controls provide `CNGX_FORM_FIELD_CONTROL` directly. CVA-based form controls are wrapped with `[cngxBindField]`.
-
-    Signal Forms is the default integration (`[field]="f.x"`); Reactive Forms goes through `adaptFormControl(control, name, destroyRef)`.
-
-- **Swap-points via DI.** Every logic controller (Selection, Commit, Tree, Navigation, Hierarchical Strategy) is provided via a factory token.
-
-    Consumers swap implementations (telemetry, offline-sync, custom selection semantics) without forking the component. Tokens use the `CNGX_*_FACTORY` naming convention.
-
-- **Atom-First Development.** New behaviour starts as an atom: a headless directive in `@cngx/common` with a single responsibility (e.g. `CngxFocusTrap`, `CngxRovingTabindex`, `CngxActiveDescendant`, `CngxAriaExpanded`, `CngxLiveRegion`).
-
-    Molecules compose atoms; organisms compose molecules and atoms. Only organisms are decompose-eligible; atoms and molecules are terminal units.
-- **Two-way bindings use `model()`.** Bindable state on atoms is `model<T>()`, never `input()` + `output()` pairs.
-- **Bridge inputs are optional, not required.** Directives that inject `CNGX_STATEFUL` (or equivalent) as an optional fallback **must not** use `input.required()`.
-
-    The empty-string attribute case (`<div cngxToastOn>`) needs to read as "not bound" so the DI fallback fires. Use `input<T | undefined, T | '' | undefined>(undefined, { transform: v => typeof v === 'string' ? undefined : v })`.
-
----
-
-## Quick audit
-
-During every review, ask:
-
-1. **Derivation.** Is there any manual state syncing? Could this signal write be a `computed()` or `linkedSignal()`? Is every external service call inside an `effect()` wrapped in `untracked()`?
-2. **Communication.** Is the ARIA state a 1:1 projection of the visual state? Are describedby IDs always present? Does a screen reader "see" every transition? Does focus restore on close?
-3. **Composition.** Is the component trying to do too much? Should this flag be a separate organism? Is shared logic a factory / DI token / `hostDirective` rather than a base class? Are atoms reused instead of re-implemented?
-
-<aside class="cc-danger">
-
-**Important.** Pillar violations are defects that must be resolved before merge.
-
-</aside>
+- **No class inheritance.** Share behaviour via `hostDirectives` and factory functions.
+- **Discrete signal inputs.** Expose typed `input()` bindings rather than opaque options objects. Member decorators (`@Input`, `@Output`, `@HostBinding`, `@ViewChild`, `@Inject`) are forbidden.
+- **No `ControlValueAccessor` on cngx controls.** Controls provide `CNGX_FORM_FIELD_CONTROL` and expose `model<T>()`. Foreign CVA widgets bridge at the consumer boundary via `[cngxBindField]`.
+- **Atom -> molecule -> organism.** New behaviour starts as a headless directive in `@cngx/common`. Molecules coordinate atoms; organisms add a template and skin. Only organisms are decompose-eligible.
+- **Optional bridge inputs.** Directives with a DI fallback (`CNGX_STATEFUL`) must not declare `input.required()`. Accept the empty-string bare-attribute case via `input<T | undefined, T | '' | undefined>(undefined, { transform: v => typeof v === 'string' ? undefined : v })`.

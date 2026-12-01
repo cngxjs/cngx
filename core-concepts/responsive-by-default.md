@@ -10,8 +10,6 @@ Every component reacts to the width it actually has, with nothing bound. Breakpo
 
 A component that needs an attribute before it adapts is not responsive; it is configurable. cngx ships the adaptation as the default behaviour of the component and leaves the consumer an escape hatch, not a switch.
 
----
-
 ## The four rules
 
 1. **On by default.** A component that can adapt to its width does so without any binding. Opting out is either a CSS custom property or an input that already exists for another reason. No component gains a boolean flag whose only job is enabling its own normal behaviour.
@@ -23,24 +21,20 @@ The shipped case for rule 2 is `[cngxPopoverSheet]` (`@cngx/common/popover`). `c
 
 All nine `@cngx/forms/select` composites compose it by default, with nothing bound: on a phone `CngxSelect`, `CngxMultiSelect`, `CngxTreeSelect` and `CngxReorderableMultiSelect` open as a bottom sheet, the variants led by a text input (`CngxCombobox`, `CngxTypeahead`, `CngxActionSelect`, `CngxActionMultiSelect`, `CngxSelectShell` with a `<cngx-select-search>`) open fullscreen. Opting out works as everywhere else: `withMobileSheet('off')` keeps them anchored, and a per-instance `[presentation]` wins.
 
----
-
 ## The tier table
 
 Container breakpoints come from a fixed set of rem rungs, the same discipline the spacing scale uses. A component picks a rung; it does not invent a literal.
 
-| Rung | Value | At a 16px root |
+|Rung|Value|At a 16px root|
 |-|-|-|
-| `xs` | `20rem` | 320px |
-| `sm` | `30rem` | 480px |
-| `md` | `48rem` | 768px |
-| `lg` | `64rem` | 1024px |
+|`xs`|`20rem`|320px|
+|`sm`|`30rem`|480px|
+|`md`|`48rem`|768px|
+|`lg`|`64rem`|1024px|
 
 The unit is `rem` and not `px` because `CNGX_TEXT_SCALE` sets a real `font-size` on the root. A user at 150% text scale crosses a rem threshold earlier - exactly when the extra glyph width has actually consumed the space. A px threshold would keep the wide layout precisely in the situation that needed the narrow one.
 
 The tier table is a convention, not an exported constant: nothing in TypeScript consumes it, because rule 3 keeps the comparison in CSS. `projects/core/theming/container-query-coverage.spec.ts` enforces it across every library stylesheet.
-
----
 
 ## Declaring a container
 
@@ -65,8 +59,6 @@ Two exceptions:
 
 - **Atoms never declare a container.** `container-type: inline-size` applies size containment, which kills auto-width shrink-wrap. An inline chip, badge or status atom must keep sizing to its content.
 - **`max-content` skins are exempt.** A skin whose enclosure is `width: max-content` has its content width zeroed by inline-size containment. `projects/ui/paginator/paginator.component.css` exempts its `bar` skin for exactly this reason.
-
----
 
 ## When TypeScript needs the answer
 
@@ -118,8 +110,6 @@ The rule in one line: **a descendant reads -> `[cngxContainer]` + the token; a h
 
 Until the first resize entry arrives the property reads as the empty string and the component takes its narrow branch. The observer's initial callback runs after layout and before paint, so nothing flashes; seeding the value synchronously in a constructor would read before the first layout and return the wrong answer.
 
----
-
 ## Opting out
 
 Three shapes, in order of preference:
@@ -129,8 +119,6 @@ Three shapes, in order of preference:
 - **Nothing.** Most visual adaptation has no opt-out and needs none.
 
 A new boolean input whose only purpose is enabling the component's own default behaviour is a Pillar 3 violation and will be rejected in review.
-
----
 
 ## Reference: CngxSidenav
 
@@ -149,8 +137,6 @@ warns in dev mode.
 
 Live: `/ui/sidenav/auto-mode`. The same shape, one layer down, is
 `/common/layout/container/css-decides-js-reads`.
-
----
 
 ## Proving it
 

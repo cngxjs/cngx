@@ -8,23 +8,13 @@ cngx ships an MCP server and a plugin of skills and agents so an LLM coding agen
 
 </aside>
 
-cngx publishes more than libraries. It ships a tooling surface for LLM coding
-agents working in consumer apps, so an agent reaches for the real API instead of
-guessing one. The surface has three layers, and the division of labor is the whole
-design:
+cngx ships three tooling layers for LLM coding agents working in consumer apps so agents query the installed API surface instead of guessing symbols:
 
-- The **MCP server** answers *what* exists - the live API shape and the delta
-  between two releases.
-- The **skills** teach *how* to use it - the composition patterns, wired to the
-  MCP so they never carry an API shape that can drift.
-- The **agents** *do* the work under a locked persona and a restricted tool set -
-  read-only review by default, one audited executor for edits.
+- **MCP server (`@cngx/mcp`):** Serves the bundled API snapshot and cross-release diffs.
+- **Skills (`@cngx/plugin`):** Teach composition idioms and route concrete API lookups to the MCP server.
+- **Agents (`@cngx/plugin`):** Run under explicit tool allow-lists (read-only review by default, one gated executor for version upgrades).
 
-A mechanical layer sits under all three: the `@cngx/eslint-plugin` per-file rules
-and the `@cngx/doctor` project-wiring scan give a deterministic verdict the agents
-cite rather than re-derive.
-
----
+Underneath all three, `@cngx/eslint-plugin` (per-file AST rules) and `@cngx/doctor` (project-wide wiring scan) produce deterministic diagnostics that agents cite directly.
 
 ## The MCP server
 
@@ -135,8 +125,6 @@ Prompts are single framing messages a client exposes as slash-commands -
 `wire_component`, `theme_component`, and `migrate_cngx` - each names the tools to
 ground against, carries no data, and never writes code.
 
----
-
 ## The skills
 
 Skills are auto-discovered how-to guides. Each one teaches a composition pattern
@@ -160,8 +148,6 @@ is doing.
 `cngx-from-material` and `cngx-migrate` are two different migrations and must not be
 confused. `cngx-from-material` moves an app *off Angular Material onto cngx*.
 `cngx-migrate` moves an app *already on cngx from one version to the next*.
-
----
 
 ## The agents
 
@@ -193,8 +179,6 @@ and stops on the first red step rather than pushing past a failure. Producing th
 plan and applying it stay separate on purpose - one reasons over the whole delta,
 the other executes under the gate.
 
----
-
 ## The mechanical layer
 
 The agents do not invent a mechanical verdict; they route to one. Two deterministic
@@ -215,24 +199,12 @@ tools own it:
 An agent that meets a finding either tool already owns cites its id and defers the
 verdict to that tool, so the three never contradict.
 
----
+## Upgrade workflow
 
-## How the layers compose
+During a version upgrade, the three layers execute sequentially:
 
-The three surfaces are one story. Take a version upgrade end to end:
+1. `migrate_usage` computes the structured API delta between the installed and target releases.
+2. `cngx-migrate` cross-checks changed symbols against `get_api`, `get_slots`, and `get_di_tokens` and writes an ordered edit plan.
+3. `cngx:upgrader` applies the plan file by file, running build, test, and lint between steps and halting on the first failure.
 
-1. `migrate_usage` returns the machine delta between the two releases - the *what*.
-2. `cngx-migrate` reads that delta, cross-references the release notes, confirms
-   every renamed or signature-changed symbol against `get_api`, `get_slots`, and
-   `get_di_tokens`, and produces an ordered edit plan - the *how*.
-3. `cngx:upgrader` applies that plan file by file, validating between steps and
-   halting on the first failure - the *do*.
-
-A rename is never a blind find and replace, an API shape is never carried from
-memory, and an edit never lands past a red check. The same discipline runs through
-every layer: ground the symbol against the live source of record, or it is a guess,
-and a guessed API is a defect rather than a shortcut.
-
-See [The cngx Way](the-cngx-way.html) for the library architecture these tools
-document, and [The Three Pillars](the-three-pillars.html) for the bar the review agents
-hold a change to.
+See [The cngx Way](the-cngx-way.html) and [The Three Pillars](the-three-pillars.html) for the architectural rules the review agents enforce.

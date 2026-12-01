@@ -4,32 +4,25 @@
 
 <aside class="cc-tldr">
 
-Five levels. Imports flow upward only. Sheriff and ESLint enforce it at lint time.
+Five levels. Imports flow upward only. Sheriff and ESLint enforce boundaries at lint time.
 
 </aside>
 
-cngx is organized into five levels (0 through 4). Each level has a specific dependency budget, a specific scope, and a specific reason to exist:
-
-- **Sheriff** (`sheriff.config.ts`) enforces per-library import allow-lists.
-- **ESLint** (`no-restricted-imports` in `eslint.config.js`) enforces external-package boundaries Sheriff cannot express.
-
-A cross-level violation fails CI lint.
-
----
+cngx is partitioned into five dependency levels (0 through 4). Sheriff (`sheriff.config.ts`) enforces per-library import allow-lists, and ESLint (`no-restricted-imports`) blocks prohibited external peers such as `@angular/material` below Level 4.
 
 ## The five levels
 
 |Level|Library|Scope & dependency budget|
 |-|-|-|
-|0|`@cngx/utils`|Framework-agnostic TypeScript helpers (trees, arrays, math, RxJS interop). Zero `@angular/*` imports; unit-testable on bare Node and safe for any SSR environment.|
+|0|`@cngx/utils`|Pure TypeScript helpers (trees, arrays, math, RxJS interop). Zero `@angular/*` imports; runs on bare Node and any SSR runtime.|
 |1|`@cngx/core`|Non-rendering Angular primitives: DI tokens, `CngxAsyncState` kernel, `createTransitionTracker`, `createSelectionController`, i18n, bidi, and preference axes. Zero CDK.|
-|2|`@cngx/common`|Single-responsibility atoms, molecules, and domain-neutral organisms (`a11y`, `interactive`, `popover`, `display`, `card`, `data`, `dialog`, `layout`, `chart`, `tabs`, `stepper`). CDK appears in only two spots (`a11y/focus-trap` and `data/data-source`). Never imports `@angular/material`.|
-|3|`@cngx/forms`, `@cngx/data-display`, `@cngx/interop`|Feature-domain organisms and external async bridges. `@cngx/forms` (`field`, `controls`, `validators`, `input`, 9 `select` composites, `filter-builder`) has zero CDK touchpoints. `@cngx/data-display/treetable` builds on `@angular/cdk/table` with Signal models. `@cngx/interop` projects TanStack Query (`query`) and NgRx SignalStore (`signals`) onto `CngxAsyncState` via optional peers. Material is forbidden across all three.|
-|4|`@cngx/ui`|Organism layer across 27 secondary entries. CDK is opt-in per entry (`overlay`, `sidenav`), and `@angular/material` is isolated strictly to the four bridges `mat-accordion`, `mat-paginator`, `mat-stepper`, and `mat-tabs`.|
+|2|`@cngx/common`|Atoms, molecules, and domain-neutral organisms (`a11y`, `interactive`, `popover`, `display`, `card`, `data`, `dialog`, `layout`, `chart`, `tabs`, `stepper`). CDK is restricted to `a11y/focus-trap` and `data/data-source`. Zero `@angular/material`.|
+|3|`@cngx/forms`, `@cngx/data-display`, `@cngx/interop`|Domain organisms and external store bridges. `@cngx/forms` has zero CDK dependencies. `@cngx/data-display/treetable` builds on `@angular/cdk/table`. `@cngx/interop` adapts TanStack Query (`query`) and NgRx SignalStore (`signals`) onto `CngxAsyncState` via optional peers. Zero `@angular/material`.|
+|4|`@cngx/ui`|Organism layer across 27 secondary entries. CDK is opt-in per entry (`overlay`, `sidenav`), and `@angular/material` is isolated to `mat-accordion`, `mat-paginator`, `mat-stepper`, and `mat-tabs`.|
 
 ### Dependency direction
 
-Imports flow strictly upward: Level N may import Levels 0 through N-1, never N+1 or higher.
+Level N imports only from Levels 0 through N-1:
 
 <div>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 640" width="100%">
@@ -106,18 +99,16 @@ Imports flow strictly upward: Level N may import Levels 0 through N-1, never N+1
 </svg>
 </div>
 
----
+## Placement & insulation
 
-## Placement & insulation rules
+Libraries are scoped by artifact role, not by which peer they touch:
 
-A library is defined by **what it hosts**, not by which toolkit it happens to touch:
+- **Atoms and molecules live in `@cngx/common`**, never `@cngx/ui`. `@cngx/ui` hosts organisms.
+- **Domain organisms live in their domain package.** Tabular/tree organisms belong in `@cngx/data-display`; form controls belong in `@cngx/forms`.
+- **Material is quarantined at Level 4.** Because `@angular/material` is banned below Level 4, `mat-accordion`, `mat-paginator`, `mat-stepper`, and `mat-tabs` reuse the headless Level-2 presenter of their pure-cngx twin without leaking Material imports downward. See [Instrumentation Pattern](instrumentation-pattern.html).
 
-- **Atoms and molecules belong in `@cngx/common`**, never `@cngx/ui`. An entry lives in `@cngx/ui` because it is an organism, not because it uses CDK or Material.
-- **Domain organisms live in their domain lib.** A tabular/tree organism without a Material dependency belongs in `@cngx/data-display`, not `@cngx/ui`; a forms organism belongs in `@cngx/forms`.
-- **Material drift is quarantined.** Because `@angular/material` is banned below Level 4, every Material bridge (`mat-accordion`, `mat-paginator`, `mat-stepper`, `mat-tabs`) reuses the headless Level-2 presenter brain of its pure-cngx twin without risking Material imports leaking into `@cngx/common`. See [Instrumentation Pattern](instrumentation-pattern.html).
-
-Within a library, units compose from **Atom** (single-behaviour directive) -> **Molecule** (coordinated atoms) -> **Organism** (self-contained feature with template and skin). Only organisms are decompose-eligible; see [Atomic Decompose](atomic-decompose.html).
+Within each library, units compose from atom (single-behaviour directive) to molecule (coordinated atoms) to organism (feature with template and skin). Only organisms are decompose-eligible; see [Atomic Decompose](atomic-decompose.html).
 
 ## Secondary entry points
 
-Every library ships via `ng-packagr` with `sideEffects: false`. Each feature folder is its own secondary entry point with an explicit `public-api.ts` contract (`@cngx/common/interactive`, `@cngx/forms/select`, `@cngx/ui/sidenav`), so unused features tree-shake completely out of application bundles.
+Every library builds via `ng-packagr` with `sideEffects: false`. Each feature folder publishes as an isolated secondary entry point (`@cngx/common/interactive`, `@cngx/forms/select`, `@cngx/ui/sidenav`), so unused entries tree-shake out of application bundles.

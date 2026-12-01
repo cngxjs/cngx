@@ -29,8 +29,6 @@ point) belongs to `@cngx/doctor` instead; see [Relation to `@cngx/doctor`](#rela
 |`menu-trigger-needs-popover-anchor`|wiring|error|error|
 |`untracked-in-effect`|opt-in|off|warn|
 
----
-
 ## Install
 
 ```bash
@@ -101,8 +99,6 @@ export default [
 The same shape overrides a severity from `recommended`: add a block after the spread
 that sets the rule to the level you want.
 
----
-
 ## Signal hygiene
 
 These two rules hold the line between signal state and everything else. Both enforce
@@ -171,8 +167,6 @@ class Bus {
 
 Only direct `BehaviorSubject` and `Subject` constructions in a field initializer count.
 No options.
-
----
 
 ## Wiring
 
@@ -273,8 +267,6 @@ Detection stops at same-element co-presence. Proving which popover a trigger ope
 need cross-element reference resolution and would produce false positives, and every
 menu trigger that opens a popover needs the anchor anyway. No options.
 
----
-
 ## Opt-in
 
 ### `untracked-in-effect`
@@ -335,8 +327,6 @@ Treat a warning as a prompt to look, not a verdict. If the call is a service cal
 it. If it is a signal read the rule could not recognise, the marker documents that you
 checked. No options.
 
----
-
 ## The metadata seam
 
 Every rule's id, category, AST surface (`ts` or `template`), message catalogue, fix
@@ -351,8 +341,6 @@ The module imports nothing, so tooling can explain a lint finding without loadin
 ESLint runtime. The rules take their messages from it, and both configs take their
 severities from it, which is why a lint report, the configs, and any tool reading the
 seam always agree.
-
----
 
 ## Relation to `@cngx/doctor`
 

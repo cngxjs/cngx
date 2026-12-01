@@ -4,37 +4,21 @@
 
 <aside class="cc-tldr">
 
-A cngx form is three things kept apart: a **shell** (`<cngx-form-field>`) that paints the label, hint, errors, and all the ARIA wiring; a **control** you put inside it (a native `<input cngxInput>`, a select, a checkbox); and a **value binding** that connects that control to your data. You pick the value binding once - Signal Forms, Reactive Forms, or a plain `[(value)]` - and every cngx control fits without rewriting it. Accessibility is not something you add afterwards; it is what the shell does.
+`<cngx-form-field>` owns ARIA, labels, hints, and error projection. Controls (`cngxInput`, selects, toggles) own the interactive element and `model<T>()`. Binding directives (`[formField]`, `[formControl]`, `[(value)]`) own data flow.
 
 </aside>
 
-This page is the consumer's guide: what the pieces are, how they fit, and why they are shaped this way. For the DI-token contracts underneath, see [Forms Integration](forms-&-inputs/forms-integration.html).
+`@cngx/forms` splits presentation/ARIA, control behaviour, and form-system binding into three non-overlapping layers. For the underlying DI-token contracts and bridge architecture, see [Forms Integration](forms-&-inputs/forms-integration.html).
 
----
-
-## The one idea to hold onto
-
-Most form libraries fuse three jobs into one component: the visual frame, the input, and the data binding all live in the same widget. That fusion is why swapping form systems, or theming a field, or making it accessible, tends to mean fighting the widget.
-
-cngx splits those three jobs and never lets them overlap:
-
-|Job|Who does it|What it owns|
+|Layer|Owner|Responsibilities|
 |-|-|-|
-|**Presentation + a11y**|`<cngx-form-field>` and its slots|label, hint, error list, `id`, `aria-invalid`, `aria-required`, `aria-describedby`, focus/blur plumbing|
-|**The control**|whatever you place inside (`cngxInput`, a select, a checkbox)|the actual editable element and its value signal|
-|**The value binding**|one directive on the control|moving data between the control and your model|
+|Presentation + ARIA|`<cngx-form-field>` and slots|Label association, hints, error projection, `id`, `aria-invalid`, `aria-required`, `aria-describedby`, focus/blur state.|
+|Control|`cngxInput`, selects, checkboxes, custom organisms|Interactive DOM element and value `model<T>()`.|
+|Value binding|`[formField]`, `[formControl]`, or `[(value)]`|Synchronizing control state with Signal Forms, Reactive Forms, or a standalone signal.|
 
-<aside class="cc-note">
+## Field anatomy
 
-**Why this matters to you.** Because the shell owns accessibility, every field you build is screen-reader-correct by default - the label is associated, errors are announced, the required state is exposed. You do not wire `aria-describedby` by hand and you cannot forget to. And because the value binding is a separate directive, the *same* cngx control works whether your app is on Signal Forms, Reactive Forms, or no form at all. You learn the controls once.
-
-</aside>
-
----
-
-## Anatomy of a field
-
-Everything visible and audible around a control is a **slot** you drop into `<cngx-form-field>`. You include only the slots you want; the shell positions them and wires the ARIA.
+Drop only the slots a field needs inside `<cngx-form-field>`; the shell coordinates IDs and `aria-describedby` targets automatically:
 
 ```html
 <cngx-form-field [field]="form.email">
@@ -45,41 +29,37 @@ Everything visible and audible around a control is a **slot** you drop into `<cn
 </cngx-form-field>
 ```
 
-|Slot|Selector|What it is|
+|Slot|Selector|Purpose|
 |-|-|-|
-|Shell|`<cngx-form-field>`|the wrapper; `[field]` hands it the field state|
-|Label|`[cngxLabel]`|the field label, associated with the control automatically|
-|Required marker|`<cngx-required />`|the visual "required" mark, driven by the field's validators|
-|Control|`cngxInput` (and friends)|the editable element itself|
-|Hint|`[cngxHint]`|helper text under the field|
-|Error list|`<cngx-field-errors />`|renders the active validation messages, auto-wired|
-|Single error|`[cngxError]`|one manual error message, when you want to control it yourself|
-
-Two error slots exist on purpose. `<cngx-field-errors />` is the default: it reads the field's validators and renders whatever is currently failing, with the messages resolved from config. `[cngxError]` is the escape hatch for when you want to render one specific message in one specific place yourself. Most forms only ever need `<cngx-field-errors />`.
+|Shell|`<cngx-form-field>`|Host wrapper; `[field]` supplies validity, touched, and required state.|
+|Label|`[cngxLabel]`|Associated `<label>` element.|
+|Required marker|`<cngx-required />`|Required indicator derived from field validators.|
+|Control|`cngxInput` (or composite)|Focusable form control providing `CNGX_FORM_FIELD_CONTROL`.|
+|Hint|`[cngxHint]`|Persistent helper description.|
+|Error list|`<cngx-field-errors />`|Renders active validator messages resolved from config.|
+|Single error|`[cngxError]`|Manual error slot for custom single-message layout.|
 
 ### Skins
 
-The shell adds no box, so the look belongs to the control. There are three skins: `outline` (the default, a hairline border), `fill` (a tinted surface with a bottom underline that turns into a 2px focus line) and `bare` (no surface and no border at rest, a focus ring drawn inside the box, for a control that sits inside something else that already draws the edge, such as a table cell or a toolbar). Set `[skin]` on `<cngx-form-field>` and every control inside picks it up. Set `[cngxFieldSkin]` on a single control to override it, or `provideFormField(withFieldSkin('fill'))` to change the app-wide default. Neither `fill` nor `bare` adds any DOM. All three share one box model, so a field keeps its height when the skin changes. With affixes, `cngxFieldBox` becomes the box and owns its direct children: a control directly inside it drops its own surface, and the box shows the state of its main control. A composite such as `CngxPhoneInput` is already a box and sits directly in `<cngx-form-field>`, never inside `cngxFieldBox`.
+`<cngx-form-field>` draws no outer chrome; visual framing belongs to the control across three box-model-identical skins:
 
-A `bare` input in a table filter row usually has no field and no visible label of its own. Point `aria-labelledby` at the column header so the header text is the accessible name. Use `aria-label` only when there is no visible header. Four colour tokens theme the fill look: `--cngx-field-fill-bg`, `--cngx-field-fill-bg-hover`, `--cngx-field-underline-color` and `--cngx-field-underline-focus-color`; the field README lists the rest. One anatomy demo per skin shows every control and composition: `/forms/field/skin/outline-anatomy`, `/forms/field/skin/fill-anatomy` and `/forms/field/skin/bare-anatomy`. cngx does not ship a floating label. The label stays static above the control, or, placed as a direct child of `cngxFieldBox`, on its own line inside the box; pick one placement per form.
+- `outline` (default) - hairline border.
+- `fill` - tinted background (`--cngx-field-fill-bg`, `--cngx-field-fill-bg-hover`) with a bottom underline (`--cngx-field-underline-color`, `--cngx-field-underline-focus-color`) expanding to `2px` on focus.
+- `bare` - borderless at rest with an inset focus ring, built for table cells and toolbars that already draw an outer frame.
 
----
+Set `[skin]` on `<cngx-form-field>`, override per control with `[cngxFieldSkin]`, or set the app-wide default via `provideFormField(withFieldSkin('fill'))`. When using prefix/suffix affixes, wrap the control and affixes in `cngxFieldBox` (composites like `CngxPhoneInput` already own their box and sit directly inside `<cngx-form-field>`). cngx does not ship floating labels; place `[cngxLabel]` statically above the control or on its own line inside `cngxFieldBox`. For a `bare` filter input inside a table header without `<cngx-form-field>`, point `aria-labelledby` at the column header (`aria-label` only when no visible header exists).
 
 ## Choosing how the value binds
 
-This is the only real decision, and it is a one-way door: pick the form system your app already uses, and the rest follows.
-
-|Your situation|Binding|What you write|
+|Context|Binding|Template wiring|
 |-|-|-|
-|New feature, signal-native|**Signal Forms** (the default)|`[field]` on the shell, `[formField]` on the input|
-|Reactive Forms already in place|**RF bridge**|`adaptFormControl(...)` once, then `[formControl]` on the input|
-|A single control, no form|**Plain two-way**|`[(value)]` on the control|
+|Signal Forms (default)|`Field<T>`|`[field]` on `<cngx-form-field>`, `[formField]` on native inputs.|
+|Reactive Forms|`adaptFormControl(...)`|`[field]="adapted()"` on `<cngx-form-field>`, `[formControl]` on native inputs.|
+|Standalone control|Two-way `model`|`[(value)]` or `[(values)]` directly on the control.|
 
-### Signal Forms (the default)
+### Signal Forms
 
-You hold your data in a signal, describe its rules with a schema, and bind the leaf to both the shell and the control:
-
-```ts
+```typescript
 readonly model = signal({ email: '' });
 readonly form = form(this.model, schema(root => {
   required(root.email, { message: 'Required.' });
@@ -95,13 +75,13 @@ readonly form = form(this.model, schema(root => {
 </cngx-form-field>
 ```
 
-`[field]` feeds the shell the validity, touched, and required state it needs to paint itself. `[formField]` moves the value. They read the same field but do different jobs - that separation is the whole design.
+`[field]` feeds validation and required state to the shell; `[formField]` binds the native input value.
 
-### Reactive Forms (still fully supported)
+### Reactive Forms
 
-Existing `FormControl` code keeps working. One adapter call turns an `AbstractControl` into the shape the shell expects:
+`adaptFormControl` projects an `AbstractControl` onto the `Field<T>` contract without replacing `FormControl` as the source of truth:
 
-```ts
+```typescript
 readonly emailControl = new FormControl('', [Validators.required, Validators.email]);
 readonly emailField = signal(adaptFormControl(this.emailControl, 'email', inject(DestroyRef)));
 ```
@@ -114,39 +94,31 @@ readonly emailField = signal(adaptFormControl(this.emailControl, 'email', inject
 </cngx-form-field>
 ```
 
-The `FormControl` stays the source of truth; the adapter only mirrors its state into the shell.
+Use `cngxTypedControl` to read typed child controls out of a `FormGroup` without unsafe casts.
 
-To read a control back out of a `FormGroup` with its type intact instead of casting it, reach for `cngxTypedControl`.
-
-### A control on its own
-
-Every cngx control with a value exposes a two-way binding - `value` on the single-value controls, `values` on the multi-value ones (`cngx-multi-select`, `cngx-combobox`). Used outside a form, that is all you need:
+### Standalone `model` binding
 
 ```html
 <cngx-multi-select [(values)]="selectedTags" [options]="allTags" />
 ```
 
----
+## Input directives & controls
 
-## The inputs
+`cngxInput` registers a native `<input>`, `<textarea>`, or `<select>` with `<cngx-form-field>`. Single-purpose enhancer directives stack on the same element:
 
-`cngxInput` marks a native `<input>`, `<textarea>`, or `<select>` as the field's control. That alone gives you the full accessible field. Everything else is an **enhancer directive** you add to the same element when you want more behaviour - each one is a single, focused responsibility you opt into.
-
-|Directive|Selector|Adds|
+|Artifact|Selector|Behaviour|
 |-|-|-|
-|Base control|`cngxInput`|marks the element as the field's control; the foundation for the rest|
-|Password toggle|`cngxPasswordToggle`|a show/hide button on a password field|
-|Character count|`<cngx-char-count />`|a live "n / max" counter|
-|Mask|`cngxInputMask`|fixed-shape input (phone, IBAN, dates) with placeholder guides|
-|Format / parse|`cngxInputFormat`|translate between a typed value and a display string|
-|Numeric|`cngxNumericInput`|locale-aware number formatting|
-|Autosize|`cngxAutosize`|a `<textarea>` that grows with its content|
-|Clear|`cngxInputClear`|a clear-the-field button|
-|Copy|`cngxCopyValue`|a copy-to-clipboard button|
-|OTP|`cngxOtpInput` / `cngxOtpSlot`|a one-time-code entry with per-digit boxes|
-|File drop|`cngxFileDrop`|a drag-and-drop file zone|
-
-These compose. A masked, clearable phone field is two directives on the input and a clear button next to it - no special "phone field" component is needed for the simple case:
+|Base control|`cngxInput`|Registers `CNGX_FORM_FIELD_CONTROL` and syncs ARIA attributes.|
+|Password toggle|`cngxPasswordToggle`|Show/hide visibility toggle for password inputs.|
+|Character count|`<cngx-char-count />`|Live `n / max` length readout.|
+|Mask|`cngxInputMask`|Pattern mask (`phone`, `iban`, `date`, `zip`, custom) with placeholder guides.|
+|Format / parse|`cngxInputFormat`|Bidirectional `CNGX_VALUE_TRANSFORMER` between model value and display text.|
+|Numeric|`cngxNumericInput`|Locale-aware numeric parsing and formatting.|
+|Autosize|`cngxAutosize`|Content-driven `<textarea>` height.|
+|Clear|`cngxInputClear`|Clears target input and restores focus.|
+|Copy|`cngxCopyValue`|Copies current control value to clipboard.|
+|OTP|`cngxOtpInput` / `cngxOtpSlot`|Multi-slot one-time passcode entry.|
+|File drop|`cngxFileDrop`|Drag-and-drop file selection zone.|
 
 ```html
 <span cngxFieldBox>
@@ -155,25 +127,23 @@ These compose. A masked, clearable phone field is two directives on the input an
 </span>
 ```
 
-Mask patterns, numeric defaults, and similar knobs are set app-wide through `provideInputConfig(withPhonePatterns(...), withNumericDefaults(...), ...)` rather than repeated on every field.
+Configure global defaults via `provideInputConfig(withPhonePatterns(...), withNumericDefaults(...))`.
 
-### Mask presets: phone is built in, the rest are lazy
+### Lazy vs. eager mask presets
 
-`cngxInputMask` ships built-in tables for `phone`, `date`, `iban`, and `zip` covering many regions (ISO 3166-1 / BCP-47 keyed). The phone table ships with `@cngx/forms/input`, so a phone mask and `<cngx-phone-input>` render their region pattern on the first frame. The `date`, `iban`, and `zip` tables are **code-split and loaded on demand** - a phone-only app never downloads the IBAN table. Until one of those arrives, a generic fallback mask shows for a moment. For an **offline / PWA** app that must have every pattern cached before going offline, load them eagerly at startup:
+`cngxInputMask` bundles `phone` patterns directly in `@cngx/forms/input` for first-frame rendering. `date`, `iban`, and `zip` region tables (ISO 3166-1 / BCP 47) are code-split and fetched on demand. Offline PWAs can preload them at bootstrap:
 
-```ts
+```typescript
 bootstrapApplication(App, {
   providers: [provideEagerMaskPresets()],          // all tables
   // or provideEagerMaskPresets('date', 'iban')    // only these
 });
 ```
 
-### Composed controls: rating and intl phone
+### Composed input organisms
 
-Two `@cngx/forms/input` controls are organisms rather than enhancer directives - they compose smaller pieces into one field control and drop into `cngx-form-field` like any other:
-
-- **`<cngx-rating>`** - a star/heart value control. Arrow-key navigable (it reuses the roving-tabindex keyboard engine), `[(value)]` is a number, and the star glyph is a slot (`*cngxRatingItem`) so you bring your own icon.
-- **`<cngx-phone-input>`** - an international phone field that pairs a country picker with the region-aware mask. Picking a country re-targets the mask and pre-fills the dial code; override the list with `[countries]`, or set an app-wide default region with `provideInputConfig(withPhoneDefaultRegion('AT'))`.
+- `<cngx-rating>` - Roving-tabindex numeric rating control (`[(value)]`) with a replaceable `*cngxRatingItem` icon slot.
+- `<cngx-phone-input>` - Country selector paired with a region-aware `cngxInputMask` (`[countries]`, `provideInputConfig(withPhoneDefaultRegion('AT'))`).
 
 ```html
 <cngx-form-field [field]="form.score">
@@ -187,32 +157,28 @@ Two `@cngx/forms/input` controls are organisms rather than enhancer directives -
 </cngx-form-field>
 ```
 
----
+## Selects, interactive atoms, and foreign controls
 
-## Beyond text: selects, choices, and chips
+### Select family (`@cngx/forms/select`)
 
-Not every control is a native input. cngx ships two families that plug into the same shell and the same bindings.
+Nine dedicated controls replace flag-driven dropdowns (see [Choosing a Trigger](forms-&-inputs/choosing-a-trigger.html) when deciding between a select and a menu or toggle):
 
-### The select family
-
-Nine controls, one per job, instead of one component with a pile of flags. Pick by what the user is doing:
-
-|Control|For|
+|Control|Intent|
 |-|-|
-|`CngxSelect`|pick one option|
-|`CngxMultiSelect`|pick several (chip strip)|
-|`CngxCombobox`|filter-as-you-type, tag-style input|
-|`CngxTypeahead`|async autocomplete to a single value|
-|`CngxTreeSelect`|pick from a hierarchy|
-|`CngxReorderableMultiSelect`|pick several and order them|
-|`CngxActionSelect` / `CngxActionMultiSelect`|a selection that triggers an action|
-|`CngxSelectShell`|build your own from `<cngx-option>` / `<cngx-optgroup>`|
+|`CngxSelect`|Single value selection.|
+|`CngxMultiSelect`|Multi-value selection with chip strip.|
+|`CngxCombobox`|Filterable tag/multi-value combobox.|
+|`CngxTypeahead`|Async single-value autocomplete.|
+|`CngxTreeSelect`|Hierarchical tree selection.|
+|`CngxReorderableMultiSelect`|Ordered multi-value selection.|
+|`CngxActionSelect` / `CngxActionMultiSelect`|Selection paired with an async commit action.|
+|`CngxSelectShell`|Custom composition from `<cngx-option>` and `<cngx-optgroup>`.|
 
-They all expose `value = model<T>()`, but they are not `<input>` elements and take no value binding of their own. Under Signal Forms, put the field on the shell (`<cngx-form-field [field]="form.color">`). Under Reactive Forms, do the same with an adapted field. Do not put `[formControl]` on a select. Standalone, use `[(value)]`.
+Selects bind to forms through `<cngx-form-field [field]="...">` (Signal Forms or `adaptFormControl`). Never place `[formControl]` directly on a cngx select; outside a form, bind `[(value)]` or `[(values)]`.
 
-### Checkboxes, radios, toggles, chips
+### Interactive atoms (`@cngx/common/interactive`)
 
-These atoms live in `@cngx/common/interactive` (`CngxCheckbox`, `CngxRadioGroup`, `CngxToggle`, `CngxChipGroup`, and so on). Under Reactive Forms they bind through `formControlName` with **no extra directive** - a shared bridge attaches itself by selector the moment you add `formControlName`:
+`CngxCheckbox`, `CngxRadioGroup`, `CngxToggle`, and `CngxChipGroup` stay CVA-free internally. Under Reactive Forms, an automatic selector-matched `CngxFormBridge` attaches when `formControlName` or `[formControl]` is present:
 
 ```html
 <form [formGroup]="form">
@@ -221,11 +187,9 @@ These atoms live in `@cngx/common/interactive` (`CngxCheckbox`, `CngxRadioGroup`
 </form>
 ```
 
-You never reference the bridge; it is the single place in cngx that speaks the old `ControlValueAccessor` protocol, so the atoms themselves stay clean.
-
 ### Bringing your own control
 
-Have a Material control, a native element, or a third-party widget that already implements `ControlValueAccessor`? `cngxBindField` wraps it in the shell. It carries the label and ARIA onto your element while `[formControl]` drives the value:
+Wrap Angular Material or third-party `ControlValueAccessor` controls with `cngxBindField` so `<cngx-form-field>` projects `id` and `aria-*` onto the host while `[formControl]` drives the value:
 
 ```html
 <cngx-form-field [field]="colorField()">
@@ -237,25 +201,16 @@ Have a Material control, a native element, or a third-party widget that already 
 </cngx-form-field>
 ```
 
----
+## Validation & error surfaces
 
-## Validation and telling the user about it
+- `<cngx-field-errors />` - Renders active validator messages configured via `provideFormField(withErrorMessages({ required: () => 'This field is required.' }))`.
+- `withConstraintHints(...)` - Derives pre-input hints directly from active validators (`minLength`, `pattern`).
+- `<cngx-required />` - Projects required indicator from validator metadata.
+- `<cngx-form-errors />` - Form-level accessible error summary linking every invalid control.
+- `focusFirstError(...)` - Moves focus to the first invalid control on submit.
 
-A failing field is useless if the user cannot tell. cngx treats the message, not just the rule, as part of the field:
+## Related guides
 
-- **`<cngx-field-errors />`** renders whatever is currently invalid, reading messages from configuration so they stay consistent and translatable. Configure them with `provideFormField(withErrorMessages({ required: () => 'This field is required.' }))`.
-- **`withConstraintHints(...)`** can turn a validator (min length, pattern) into an automatic hint, so the rule is visible *before* the user trips it, not only after.
-- **`<cngx-required />`** marks required fields from their validators, so the mark cannot drift out of sync with the rule.
-- **`<cngx-form-errors />`** renders a form-level summary - one accessible list of every failing field, the pattern screen-reader users rely on to navigate a long form.
-- **`focusFirstError(...)`** moves focus to the first invalid control on submit.
-
-All of it is driven by the field's actual validity. You define the rule once; the messaging derives from it. Nothing is announced by hand, and nothing can silently fail to be announced.
-
----
-
-## Where to go next
-
-- [Forms Integration](forms-&-inputs/forms-integration.html) - the DI-token contracts, the adapter internals, and the full decision matrix.
-- [Choosing a Trigger](forms-&-inputs/choosing-a-trigger.html) - when to pick a select versus a menu button, split button, disclosure, or toggle group.
-- [The Three Pillars](the-three-pillars.html) - the derivation, communication, and composition rules behind this split.
-- [The cngx Way](the-cngx-way.html) - how these ideas show up across the whole library, not just forms.
+- [Forms Integration](forms-&-inputs/forms-integration.html) - DI-token contracts and bridge architecture.
+- [Choosing a Trigger](forms-&-inputs/choosing-a-trigger.html) - Select vs. menu button, split button, disclosure, and toggle group.
+- [The Three Pillars](the-three-pillars.html) - Derivation, ARIA projection, and composition rules.

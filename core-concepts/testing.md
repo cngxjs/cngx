@@ -12,15 +12,13 @@ cngx components wait on purpose. Loading surfaces debounce their indicator and h
 
 Import it from spec files and test setup only. Nothing in it belongs in an application bundle.
 
-| Need | Helper |
+|Need|Helper|
 |-|-|
-| Deterministic `TestBed` environment | `provideCngxTesting()` |
-| Drive a component's `[state]` input | `createAsyncStateMock<T>()` |
-| Assert the status sequence | `injectTransitionLog(source)` |
-| Assert what a screen reader hears | `createAnnouncementCapture()` |
-| Readable Vitest assertions on it | `cngxAnnouncementMatchers` from `@cngx/core/testing/vitest` |
-
----
+|Deterministic `TestBed` environment|`provideCngxTesting()`|
+|Drive a component's `[state]` input|`createAsyncStateMock<T>()`|
+|Assert the status sequence|`injectTransitionLog(source)`|
+|Assert what a screen reader hears|`createAnnouncementCapture()`|
+|Readable Vitest assertions on it|`cngxAnnouncementMatchers` from `@cngx/core/testing/vitest`|
 
 ## provideCngxTesting()
 
@@ -46,8 +44,6 @@ providers: [
 ```
 
 Keep `withDocumentLanguage('off')` in a pack override. Without it, `provideCngxI18n` writes the pack's language and direction to `<html>` again.
-
----
 
 ## Driving `[state]`: createAsyncStateMock()
 
@@ -83,8 +79,6 @@ expect(fixture.nativeElement.textContent).toContain('2 results');
 
 `set({ status, firstLoad, empty, data, error, progress, lastUpdated })` drives it. Every derived flag (`isLoading`, `isBusy`, `isPending`, ...) comes from the same kernel the real producers use, so the mock cannot drift from them. Emptiness is the `empty` flag you set, not derived from `data`. Pass the component's data type (`createAsyncStateMock<string[]>()`) so the mock binds under strict templates.
 
----
-
 ## The status sequence: injectTransitionLog()
 
 An end-state assertion cannot tell a component that went `idle -> loading -> success` from one that jumped to `success`. The log records the distinct values a signal settled on:
@@ -104,8 +98,6 @@ expect(log.values()).toEqual(['idle', 'loading', 'success']);
 
 Values are observed per effect flush, not per write. Signals coalesce synchronous changes: `loading` then `success` set in one task without a flush between them records only `success`. Flush (`TestBed.tick()`, or `fixture.detectChanges()` for a component) after each step you want to see. Outside an injection context, pass `{ injector }`. `stop()` ends recording before the injector is destroyed.
 
----
-
 ## Loading timings
 
 There is no helper that advances the clock. Read the timings through DI and advance your runner's clock by their sum plus one millisecond:
@@ -121,8 +113,6 @@ fixture.detectChanges(); // indicator gone
 ```
 
 The min-dwell timer is only scheduled once the indicator shows, so one advance has to cover both. The extra millisecond matters when both are `0`, as under `provideCngxTesting()`: a zero-delay timer scheduled while the clock advances runs only once the clock moves past it. With real timers, let two macrotasks pass. Timings bound on one component (`[showDelay]`, `[minDwell]`) are not in the config read; use the values you bound.
-
----
 
 ## What a screen reader hears: createAnnouncementCapture()
 
@@ -146,14 +136,14 @@ Timing: `CngxLiveAnnouncer` writes 16 ms after `announce()`, and the capture see
 
 What counts as heard is decided in one place, `resolveHeardAnnouncements` in `@cngx/core/utils`. `resolveUnheardReason(entry)` names why an entry is left out.
 
-| Recorded write | Heard | Reason when not |
+|Recorded write|Heard|Reason when not|
 |-|-|-|
-| Text change in a live region | yes | |
-| Text a region exposes when `aria-busy` clears | yes | |
-| `role="alert"` region inserted with its text, or made live while holding it | yes | |
-| Inside `hidden`, `aria-hidden="true"` or `inert`, or outside an open `aria-modal="true"` element | no | `'suppressed'` |
-| Written while the region or an ancestor is `aria-busy="true"` | no | `'busy'` |
-| `status`, `log` or bare `aria-live` region inserted with its text, or made live while holding it | no | `'unreliable-insertion'` |
+|Text change in a live region|yes||
+|Text a region exposes when `aria-busy` clears|yes||
+|`role="alert"` region inserted with its text, or made live while holding it|yes||
+|Inside `hidden`, `aria-hidden="true"` or `inert`, or outside an open `aria-modal="true"` element|no|`'suppressed'`|
+|Written while the region or an ancestor is `aria-busy="true"`|no|`'busy'`|
+|`status`, `log` or bare `aria-live` region inserted with its text, or made live while holding it|no|`'unreliable-insertion'`|
 
 The reasons are checked in table order: an entry that fails several reports the first.
 
@@ -162,8 +152,6 @@ A text change made under `aria-busy` is not lost: the text the region exposes on
 The last row is deliberate. Screen readers announce a `status` region that appears already holding its text inconsistently; a persistent, empty region that is filled later is announced reliably. A success toast renders as such a `status` region, so it shows up in `entries()` but not in `heard()`. An error toast is a `role="alert"` region and is heard.
 
 What the rule cannot see: layout-based hiding (`display: none`, `visibility: hidden`), a native `<dialog>` opened with `showModal()` but without `aria-modal`, regions inside shadow roots, and which of two stacked modals is on top. jsdom has no layout and no top layer, so these are left to a real browser.
-
----
 
 ## Vitest matchers
 
@@ -199,23 +187,19 @@ A value that is not a capture, an expectation that is neither a string nor a Reg
 
 `vitest` is an optional peer dependency of `@cngx/core`, used for types only: the entry loads nothing from it at runtime, and a project that never imports the entry never resolves it.
 
----
-
 ## Vitest and Jasmine side by side
 
 The helpers use no runner globals, so they work the same under Vitest, Jasmine / Karma and Jest. Only the clock and the assertion change:
 
-| Step | Vitest | Jasmine |
+|Step|Vitest|Jasmine|
 |-|-|-|
-| Advance a fake clock | `vi.advanceTimersByTime(16)` | `jasmine.clock().tick(16)` |
-| Assert a heard text | `expect(capture).toHaveHeard('Saved')` | `expect(capture.heard()).toContain('Saved')` |
-| Assert the heard sequence | `expect(capture).toHaveHeardInOrder(['Loading', 'Saved'])` (other texts may come between) | `expect(capture.heard()).toEqual(['Loading', 'Saved'])` (the whole list) |
-| Assert the status sequence | `expect(log.values()).toEqual(['idle', 'loading', 'success'])` | same |
-| Stop in teardown | `afterEach(() => capture.stop())` | same |
+|Advance a fake clock|`vi.advanceTimersByTime(16)`|`jasmine.clock().tick(16)`|
+|Assert a heard text|`expect(capture).toHaveHeard('Saved')`|`expect(capture.heard()).toContain('Saved')`|
+|Assert the heard sequence|`expect(capture).toHaveHeardInOrder(['Loading', 'Saved'])` (other texts may come between)|`expect(capture.heard()).toEqual(['Loading', 'Saved'])` (the whole list)|
+|Assert the status sequence|`expect(log.values()).toEqual(['idle', 'loading', 'success'])`|same|
+|Stop in teardown|`afterEach(() => capture.stop())`|same|
 
 Jasmine has no equivalent of the matchers. Assert on `heard()`, and call `resolveUnheardReason(entry)` on `entries()` when a text you expected is missing.
-
----
 
 ## Browser-mode suites
 

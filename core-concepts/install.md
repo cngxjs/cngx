@@ -49,8 +49,6 @@ first (see [Manual install](#manual-install)): the CLI installs any other
 `ERESOLVE` before any cngx code runs. `@angular/material` is
 never installed for you; the bridge only themes an app that already has it.
 
----
-
 ## What a run does
 
 1. **Detect.** The schematic reads the workspace: the Angular version, the
@@ -132,8 +130,6 @@ never installed for you; the bridge only themes an app that already has it.
 7. **Install.** One package install at the end, for every dependency the
    plan added.
 
----
-
 ## Presets
 
 |Preset|What it sets up|
@@ -145,8 +141,6 @@ never installed for you; the bridge only themes an app that already has it.
 ```bash
 ng add @cngx/core --preset=minimal
 ```
-
----
 
 ## Questions
 
@@ -180,8 +174,6 @@ attached, and after the preflight checklist has printed:
   sets them up. Picking
   an editor here brings its removed server back, like `--ai-tools`. See
   [AI tooling](#ai-tooling).
-
----
 
 ## Flags
 
@@ -226,8 +218,6 @@ app. A run without a terminal never asks, so `--no-prompts` matters mostly
 under a pseudo-terminal. The CLI's `--interactive=false` and `--defaults`
 turn the questions off the same way.
 
----
-
 ## What it writes
 
 |Target|When|What|
@@ -254,8 +244,6 @@ turn the questions off the same way.
 Every generated source, style and Markdown file carries a provenance stamp
 naming the step and the cngx release that wrote it. A file that already
 exists and was not written by cngx is never overwritten; the step plans a note and leaves it to you.
-
----
 
 ## The starter page
 
@@ -289,8 +277,6 @@ stays replaced, and `ng update` never writes or restores one. When the
 starter is written, the outlets come with it; the stock `app.spec.ts` still
 gets the feedback providers. Every other case is in
 [Starter left out](#starter-left-out).
-
----
 
 ## Outlets left to you
 
@@ -355,8 +341,6 @@ build compile `App` with it.
 Fix what the reason names and run `ng add @cngx/core --feedback` again, or
 paste the snippet yourself.
 
----
-
 ## Starter left out
 
 The starter is written only over the untouched `ng new` scaffold. Where it
@@ -376,8 +360,6 @@ these reasons, with the file for `<file>`:
 
 A starter an earlier install wrote and you replaced since is skipped
 without a note.
-
----
 
 ## Tailwind
 
@@ -427,8 +409,6 @@ Without the schematic, create the file and the import by hand as shown
 above. Keep the import first in the first global stylesheet: after `@use`
 and `@forward`, before any other `@import`.
 
----
-
 ## Previewing with `--dry-run`
 
 ```bash
@@ -444,8 +424,6 @@ with the generator directly:
 ng g @cngx/core:ng-add --dry-run
 ```
 
----
-
 ## Package managers without peer auto-install, and `@cngx/utils`
 
 npm installs peer dependencies, so `ng add @cngx/ui` finds `@cngx/core` in
@@ -460,8 +438,6 @@ replaced the same way: the package pins core to its own release, installs,
 and runs the new core's `ng add`, all in one `ng add`. A newer core is never
 downgraded: the run says so and follows the installed core, which pins every
 selected package to its own release.
-
----
 
 ## Running it again
 
@@ -497,8 +473,6 @@ an installed app installs one package at the new release while the rest of
 the group stays on the old one, and npm refuses the mismatched
 cross-package peers with `ERESOLVE`.
 
----
-
 ## The install manifest
 
 `.cngx/install.json` holds one record per project, under `projects`, keyed
@@ -531,8 +505,6 @@ the file over with a record of the current project only, and says so in the
 plan (`Start a new install record`), naming the reason: not UTF-8 text, not
 valid JSON, or not an install record this release reads. `ng update` names
 it with the same reason and leaves it alone.
-
----
 
 ## AI tooling
 
@@ -569,8 +541,6 @@ ng add @cngx/core --ai-tools claude,vscode
 
 [Agent Tooling](agent-tooling.html) describes what the server answers.
 
----
-
 ## Manual install
 
 Without the schematic, install the CDK (and Material, if you use a `mat-*`
@@ -594,8 +564,6 @@ Then add the root providers you need to `app.config.ts`, for example
 `provideA11yPreferences(withPersistence())` from `@cngx/core` and
 `provideFeedback(withToasts())` from `@cngx/ui/feedback`. Add
 `@angular/material` only if you import one of the `mat-*` entries.
-
----
 
 ## After the install
 

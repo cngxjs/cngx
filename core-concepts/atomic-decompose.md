@@ -4,40 +4,22 @@
 
 <aside class="cc-tldr">
 
-An organism is a brain plus a skin. The brain stays in the library; the skin ejects to the consumer.
+An organism splits into a headless brain and a replaceable skin. The brain stays linked to the library; the skin can eject into your repo.
 
 </aside>
 
-The first question a serious team asks before adopting a component library is the exit question:
+Every cngx organism is authored across two explicit seams:
 
-> "If we ship our design system on top of this, can we take the visuals back later without rewriting our consumer code?"
+- **Brain:** Keyboard handling, selection, ARIA derivations, focus restore, and async commit state stay linked from `@cngx/*` and continue receiving library updates.
+- **Skin:** Template markup and structural CSS eject into the consumer repository when tokens and template slots are no longer enough.
 
-cngx is built so the answer is **yes**.
-
-Every organism is authored as two seams the consumer can separate:
-
-- A **brain** (behaviour, state, ARIA, focus, async lifecycle) that stays linked from the library and keeps receiving updates.
-- A **skin** (template, structural CSS, themable tokens) that the consumer can eject into their own source tree and own outright.
-
-The exit is mechanical, not a rewrite.
-
-This page is about the contract that makes that split work.
-
-The [Instrumentation Pattern](instrumentation-pattern.html) doc covers the same idea applied to Angular Material; here we describe the cngx-internal authoring rules every organism follows so the decompose split lands cleanly.
-
----
+[Instrumentation Pattern](instrumentation-pattern.html) applies the same split to Angular Material; this guide covers the authoring contracts that keep cngx organisms ejectable.
 
 ## The contract token
 
-The split is held together by `InjectionToken<TContract>` declarations.
+`InjectionToken<TContract>` declarations decouple the skin from concrete component classes. Sibling directives, child slots, and ejected skins inject the token rather than the class.
 
-- The interface is the public seam.
-- The class that satisfies the interface is private to the lib.
-- Consumers, sibling components, and the ejected skin all talk to the token, never to the class.
-
-### Canonical example
-
-The canonical example is the form-field control contract in `projects/core/tokens/form-field-control.token.ts:22-53`:
+In `@cngx/core/tokens` (`projects/core/tokens/form-field-control.token.ts`):
 
 ```typescript
 export interface CngxFormFieldControl {
@@ -54,30 +36,11 @@ export const CNGX_FORM_FIELD_CONTROL = new InjectionToken<CngxFormFieldControl>(
 );
 ```
 
-Five signals plus an optional `focus()` method. That is the entire surface the host needs to render ARIA, run focus management, and react to state.
+Any class providing those five signals (plus optional `focus()`) participates in `<cngx-form-field>` ARIA and focus wiring: `CngxSelect`, `CngxMultiSelect`, `CngxButtonToggleGroup`, or a consumer-owned organism after decompose. Hosting the token in `@cngx/core/tokens` (Level 1) rather than `@cngx/forms/field` (Level 3) lets Level-2 controls in `@cngx/common/*` implement the contract without upward imports.
 
-Anything that fulfils this shape is a valid control:
+## Atomic levels
 
-- `CngxSelect`
-- `CngxMultiSelect`
-- `CngxButtonToggleGroup`
-- A custom organism the consumer writes after decompose
-
-They all participate in the same form-field machinery without sharing a class.
-
-### Where the token lives
-
-The token lives in `@cngx/core/tokens` (Level 1), not in `@cngx/forms/field` (Level 3). This is deliberate.
-
-Level-2 atoms in `@cngx/common/*` can provide the token and integrate with form-fields without importing Level-3 code. The contract is a Level-1 interface; only the implementations are higher up.
-
----
-
-## Three decompose levels
-
-Decompose targets are scoped by atomic level. The operational consequence is short: only organisms can be ejected. See [The cngx Way](the-cngx-way.html) for the full atomic taxonomy.
-
-### The taxonomy
+Only organisms can be decomposed. See [The cngx Way](the-cngx-way.html) for the taxonomy.
 
 |Level|Example|Decompose?|
 |-|-|-|
@@ -85,25 +48,11 @@ Decompose targets are scoped by atomic level. The operational consequence is sho
 |Molecule|`CngxListboxTrigger`, `CngxPopoverTrigger`, `CngxOption`|No (terminal unit)|
 |Organism|`CngxSelect`, `CngxTreeSelect`, `CngxFormField`, `CngxStepper`|Yes|
 
-### Why atoms and molecules are terminal
+Atoms and molecules expose behaviour (or a small self-contained unit skin such as `CngxButton` or `CngxMenuButton` themed via CSS tokens). To change how an atom renders inside a composite, compose it into a different organism template rather than ejecting the atom. Host directives, contract tokens, and controller factories always stay in the library.
 
-Atoms and molecules have nothing to eject. They are headless directives or single-responsibility units; their entire surface is behaviour.
+## What ejects vs what stays linked
 
-If you want to swap how an atom looks, you do not eject it. You compose a different organism that uses the same atom under a different template.
-
-Atoms and molecules can carry a template and a stylesheet too (`CngxButton` is an atom component, `CngxMenuButton` a molecule), but that skin belongs to the unit: you restyle it through its tokens, you do not eject it. Only an organism's template and stylesheet are what decompose ejects.
-
-The brain underneath stays in the library:
-
-- The host directives
-- The contract tokens
-- The controller factories
-
----
-
-## The brain stays, the skin ejects
-
-`CngxSelect` in `projects/forms/select/single-select/select.component.ts:151-176` is the reference implementation. Look at what the `@Component` block carries:
+`CngxSelect` (`projects/forms/select/single-select/select.component.ts`) illustrates the split:
 
 ```typescript
 @Component({
@@ -121,32 +70,23 @@ The brain underneath stays in the library:
 export class CngxSelect<T = unknown> implements CngxFormFieldControl { ... }
 ```
 
-### What ejects vs what stays linked
+**Ejected into consumer source:**
 
-When a consumer runs decompose on `CngxSelect`, the seam runs through that `@Component` block:
+- Component template (`<div role="combobox">` shell, trigger markup, panel outlet).
+- `select.component.css` structural styles.
+- Minimal `@Component` shell class implementing `CngxFormFieldControl`.
 
-**What ejects into the consumer's source:**
+**Kept in `@cngx/*`:**
 
-- The template (the `<div role="combobox">` shell, the trigger markup, the panel outlet)
-- `select.component.css` (the structural layout)
-- The minimal `@Component` metadata around the ejected class
+- Behaviour directives in `imports` (`CngxClickOutside`, `CngxListbox`, `CngxListboxTrigger`, `CngxPopover`, `CngxPopoverTrigger`, `CngxSelectPanel`).
+- Contract tokens in `providers` (`CNGX_FORM_FIELD_CONTROL`, `CNGX_STATEFUL`, `CNGX_SELECT_PANEL_HOST`, `CNGX_SELECT_PANEL_VIEW_HOST`).
+- `createSelectCore<T, TCommit>`, `createSelectionController<T>`, `createCommitController`, and the 18 override factory tokens (`CNGX_*_FACTORY`).
 
-**What stays linked from the library:**
+Library upgrades that fix keyboard navigation, active-descendant focus, or combobox ARIA land in the decomposed component without re-ejecting.
 
-- The behaviour atoms in `imports`: `CngxClickOutside`, `CngxListbox`, `CngxListboxTrigger`, `CngxPopover`, `CngxPopoverTrigger`, `CngxSelectPanel`
-- Every contract token in `providers` (`CNGX_FORM_FIELD_CONTROL`, `CNGX_STATEFUL`, `CNGX_SELECT_PANEL_HOST`, `CNGX_SELECT_PANEL_VIEW_HOST`)
-- The shared `createSelectCore<T, TCommit>` factory and the 18 override factories the select family declares
-- The form-field integration (every host that consumes `CNGX_FORM_FIELD_CONTROL`)
+### Empty-shell organisms
 
-The ejected class still implements `CngxFormFieldControl`. It still provides the same four tokens. It still imports the same six host directives.
-
-The consumer owns the visuals; the library owns the brain.
-
-### The empty-shell variant
-
-A second pattern shows up in `CngxFormField` itself.
-
-The component class in `projects/forms/field/form-field.component.ts:48-56` is empty:
+`CngxFormField` (`projects/forms/field/form-field.component.ts`) carries an empty class body:
 
 ```typescript
 @Component({
@@ -160,36 +100,15 @@ The component class in `projects/forms/field/form-field.component.ts:48-56` is e
 export class CngxFormField {}
 ```
 
-The brain is `CngxFormFieldPresenter` (a Level-2 host directive in `projects/forms/field/form-field-presenter.ts:48-64`). The skin is `<ng-content />` plus a few CSS class hooks.
+`CngxFormFieldPresenter` owns `inputId`, `describedById`, `ariaInvalid`, and error-reveal gating via `hostDirectives`. Replacing the shell markup leaves every ARIA derivation intact.
 
-After decompose the consumer can replace the template with whatever wrapper markup their design system wants. The presenter still owns `inputId`, `describedById`, `ariaInvalid`, error reveal, and every other ARIA derivation.
+## Template slot registry
 
----
+When only one visual fragment needs changing (caret, empty state, option check, placeholder), project a typed slot directive instead of ejecting the full shell. `@cngx/forms/select` exposes 17 slot directives resolved through `CNGX_TEMPLATE_REGISTRY_FACTORY`:
 
-## The slot registry
-
-Not every consumer wants to eject.
-
-Most of the time the visuals are 90% correct and they only need to swap one piece:
-
-- The caret
-- The empty state
-- The option label
-- The trigger placeholder
-
-The select family handles this with seventeen named template slots and a registry that resolves them.
-
-### Slot directives
-
-The slot directives live in `projects/forms/select/shared/template-slots.ts`. Three real examples:
-
-- `*cngxSelectCheck` (`template-slots.ts:269`) - overrides the selection indicator inside each option.
-- `*cngxSelectCaret` (`template-slots.ts:315`) - overrides the trigger caret glyph.
-- `*cngxSelectEmpty` (`template-slots.ts:453`) - overrides the "no options" panel.
-
-### Registry resolution
-
-The component resolves them through `CNGX_TEMPLATE_REGISTRY_FACTORY` (`projects/forms/select/single-select/select.component.ts:422`):
+- `*cngxSelectCheck` - selection indicator inside each option.
+- `*cngxSelectCaret` - trigger caret glyph.
+- `*cngxSelectEmpty` - empty-options panel view.
 
 ```typescript
 protected readonly tpl = inject(CNGX_TEMPLATE_REGISTRY_FACTORY)<T>({
@@ -203,35 +122,21 @@ protected readonly tpl = inject(CNGX_TEMPLATE_REGISTRY_FACTORY)<T>({
 });
 ```
 
-### Consumer-side authoring
-
-Authoring a slot consumer-side is a one-liner:
-
 ```html
 <cngx-select [(value)]="country" [options]="countries">
   <ng-template cngxSelectEmpty>No countries match your filter.</ng-template>
 </cngx-select>
 ```
 
-This is the middle path between theming and full decompose. The brain runs unchanged, the structural skin stays, and the consumer overrides a single visual fragment.
-
 <aside class="cc-tip">
 
-**Tip.** Defaults can be supplied application-wide via `CNGX_SELECT_CONFIG.templates`, so a team's house style ships once instead of being repeated per usage.
+**Tip.** Set application-wide slot defaults via `CNGX_SELECT_CONFIG.templates` (`provideSelectConfig`) instead of repeating `<ng-template>` blocks per call site.
 
 </aside>
 
----
+## Bridge-input contract
 
-## The Bridge-input rule
-
-When you write a directive that injects a host contract (like `CNGX_STATEFUL`) as an optional fallback, the directive must accept its driver input as **optional**, not required.
-
-The reason is decompose-symmetric. The same directive must run with the input bound *or* with the input absent (fallback via DI), and `input.required()` would fail at instantiation in the second mode.
-
-### The optional-string-transform shape
-
-Use the optional-string-transform shape:
+Directives that fall back to an optional host token (`CNGX_STATEFUL`) must declare their primary input optional rather than `input.required()`, using an empty-string transform so bare HTML attributes (`<div cngxToastOn>`) trigger the DI fallback:
 
 ```typescript
 readonly state = input<CngxAsyncState<unknown> | undefined, CngxAsyncState<unknown> | '' | undefined>(
@@ -240,71 +145,10 @@ readonly state = input<CngxAsyncState<unknown> | undefined, CngxAsyncState<unkno
 );
 ```
 
-### Real-world callers
+`[cngxToastOn]`, `[cngxBannerOn]`, and `[cngxAlertOn]` accept an explicit `[state]` binding or resolve `CNGX_STATEFUL` from `CngxSelect`, `CngxStepper`, or `CngxMatStepperBridge`. Both wiring modes survive decompose. Pure data inputs without a DI fallback can use `input.required()`.
 
-Real example: `[cngxToastOn]`, `[cngxBannerOn]`, and `[cngxAlertOn]` follow this rule.
+## Escalation path
 
-They accept an explicit `[state]` binding when the consumer wants to point them at a specific signal. They fall back to `CNGX_STATEFUL` injection when they sit inside an organism that provides it (`CngxSelect`, `CngxStepper`, `CngxMatStepperBridge`).
-
-Both shapes survive decompose.
-
-<aside class="cc-note">
-
-**Note.** Pure data inputs (no DI fallback) are unaffected and can stay required.
-
-</aside>
-
----
-
-## When to decompose
-
-Three knobs, in increasing order of disruption:
-
-### The three knobs
-
-1. **Theme tokens.** Need different colours, spacings, font sizes?
-
-    Override the `--cngx-*` CSS custom properties on a parent selector. The library publishes fallback defaults; consumer values win. No code changes.
-
-2. **Slot template.** Need a different caret glyph, empty state, or option row layout?
-
-    Project a `*cngxSelect...` slot template. The structural shell and the brain are untouched.
-
-3. **Decompose.** Need a fundamentally different visual identity - different DOM structure, a different shell component, a layout the slot registry cannot express?
-
-    Eject the skin. The brain stays linked from the library.
-
-### The escalation signal
-
-If you find yourself reaching for decompose to change a colour, stop. Use a theme token.
-
-If you find yourself nesting four slots to fight the default shell, that is the signal that decompose is the right move.
-
----
-
-## What you keep when you decompose
-
-The exit budget is the point.
-
-When the consumer ejects `CngxSelect`'s skin, they inherit a flat HTML file plus a CSS file.
-
-They do **not** inherit:
-
-### What stays in the library
-
-- Keyboard navigation (lives in `CngxListbox` + `CngxListboxTrigger`, still composed via `imports`)
-- Active-descendant focus management (lives in `CngxActiveDescendant`)
-- ARIA wiring for the combobox role (lives in the host bindings backed by `triggerAria()` computed signals)
-- Selection semantics (lives in `createSelectionController<T>`, injected via `CNGX_SELECTION_CONTROLLER_FACTORY`)
-- The async-commit lifecycle (lives in `createCommitController` and the `CngxAsyncState<T>` view)
-- The form-field integration (lives behind `CNGX_FORM_FIELD_CONTROL`)
-- The slot directives (still re-projectable from the new shell)
-- The override tokens that let the consumer further customise selection, commit, panel hosting, announcement, focus, and template registration
-
-### The trade
-
-Those guarantees travel with the brain.
-
-Every library update that fixes a keyboard regression, tightens a focus restore, or adjusts an ARIA attribute reaches the decomposed consumer without a re-eject.
-
-That is the trade. The consumer gets total visual freedom and the maintenance contract on the parts they did not touch.
+1. **CSS custom properties (`--cngx-*`).** Override colours, spacing, radii, and typography in CSS. Zero TypeScript or template changes.
+2. **Template slots (`*cngxSelect...`).** Swap an icon, empty state, or option row while keeping the structural shell.
+3. **Decompose.** Eject the organism's HTML and CSS when your design system requires a different DOM structure. Use tokens for colours; reach for decompose only when you are fighting the shell DOM.

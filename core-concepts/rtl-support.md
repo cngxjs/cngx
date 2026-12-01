@@ -10,8 +10,6 @@ Set `dir="rtl"` on the host. Layout, horizontal keyboard semantics, popover and 
 
 cngx reads the writing direction the DOM already owns and mirrors every direction-sensitive surface from it. Right-to-left is not a mode you switch a component into; it is a document attribute the library observes. A consumer opts in in exactly one place and the rest follows.
 
----
-
 ## The single opt-in
 
 Set `dir` on the document, or on any host that scopes a subtree:
@@ -21,8 +19,6 @@ Set `dir` on the document, or on any host that scopes a subtree:
 ```
 
 That is the whole opt-in. Under Angular i18n the framework already sets `<html dir>` from the active locale, so a localized RTL build needs no extra cngx wiring. Everything below reacts to that attribute, and no component takes an `[rtl]` input. The one place cngx writes it is `provideCngxI18n` (`@cngx/core/i18n`): by default it sets `<html lang>` and `<html dir>` from the active language pack (the pack's `dir`, else derived from its `locale`). Pass `withDocumentLanguage('off')` to leave both attributes to the app; see [Localisation](../localisation.html).
-
----
 
 ## The direction primitive
 
@@ -76,8 +72,6 @@ Reflects its value onto the host `[attr.dir]`, scoping CSS logical properties an
 
 `CngxDir` changes what the browser lays out, not what `injectDirection()` reports; the reader stays document-root scoped. A subtree whose keyboard-navigation logic must also honour the forced direction pairs `CngxDir` with `provideDirectionAt(...)` in its `viewProviders`.
 
----
-
 ## What mirrors automatically
 
 Once `dir="rtl"` is set, these behaviours flip without any per-component configuration:
@@ -88,8 +82,6 @@ Once `dir="rtl"` is set, these behaviours flip without any per-component configu
 - **Directional glyphs.** Glyphs that encode a direction (disclosure carets, tree twisties, chevrons, drag affordances) mirror so they still point the reading way.
 - **Numeric islands.** Numbers, code, and other left-to-right runs render as isolated bidi islands, so a digit sequence keeps its LTR order inside RTL prose instead of reordering.
 
----
-
 ## Scoped overrides
 
 Two escape hatches cover the cases where a subtree must differ from the document:
@@ -98,8 +90,6 @@ Two escape hatches cover the cases where a subtree must differ from the document
 - **CSS and bidi-only island.** `CngxDir` (`[cngxDir]`) flips layout and native bidi for a subtree without changing the reported direction. Use it for a purely visual island where no direction-dependent TS logic runs.
 
 Pair them when a subtree needs both: `cngxDir` for the CSS and bidi flip, `provideDirectionAt(...)` in `viewProviders` so the navigation logic agrees.
-
----
 
 ## RTL keyboard and anchor coverage
 
@@ -117,6 +107,4 @@ Every keyboard family and every anchor family that reacts to direction ships an 
 |Sidenav and sibling organisms|CSS-logical layout|Per-organism geometry specs (for example `sidenav.geometry.spec.ts`)|
 |Slider, range slider, toggle|Pointer mapping, thumb and label centring, range band, toggle travel|`slider-rtl.geometry.spec.ts`, `toggle.geometry.spec.ts`|
 
-Anchor geometry is asserted in Chromium only: the examples app wires no floating-ui fallback, and CSS Anchor Positioning is Chromium-only today, so the geometry path is Chromium-only by construction.
-
-The sweep found one uncovered family: the standalone hierarchical-nav tree runs the same keyboard strategy as tree-select but on its own `role="tree"` route, which no existing spec touched. That gap is closed here by `rtl-hierarchical-nav.spec.ts`. The breadcrumb strip was checked and needs no RTL keyboard spec: it navigates with Tab between links and runs no direction-dependent arrow logic. No family is left unmapped.
+Anchor geometry is asserted in Chromium only: the examples app wires no floating-ui fallback, and CSS Anchor Positioning is Chromium-only today. Breadcrumb strips navigate via Tab between links and run no direction-dependent arrow-key logic.

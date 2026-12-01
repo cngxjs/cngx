@@ -10,8 +10,6 @@
 
 This page maps each intent to its pattern and its cngx piece, then lists the questions that decide between them. Every row links to a running example.
 
----
-
 ## The nine patterns
 
 |Intent|Pattern|What assistive technology hears|cngx piece|Example|
@@ -26,8 +24,6 @@ This page maps each intent to its pattern and its cngx piece, then lists the que
 |Show or hide content that floats over the page|Popover disclosure|button, collapsed / expanded, no popup type|`cngxButton` with `cngxPopoverTrigger` and `haspopup="none"`|[Link list](https://cngxjs.github.io/cngx/examples/#/common/popover/disclosure/link-list)|
 |Switch between a few always-visible options|Toggle group|radio group of radio buttons (single) or toolbar of pressed buttons (multi)|`<cngx-button-toggle-group>`, `<cngx-button-multi-toggle-group>`|[View switcher](https://cngxjs.github.io/cngx/examples/#/common/interactive/button-toggle/group/basic-view-switcher)|
 
----
-
 ## The questions
 
 Ask them in this order. The first "yes" is your pattern.
@@ -39,8 +35,6 @@ Ask them in this order. The first "yes" is your pattern.
    - It should push the layout down (FAQ answers, a "show details" block, a navigation group in a side bar): the **inline disclosure** (`cngxDisclosure`).
    - It should float over the page and leave the layout alone: the **popover disclosure**.
 5. **Only one command?** An **action button**, or an **icon button** when space is tight and the glyph is well known.
-
----
 
 ## Split button or menu button
 
@@ -64,8 +58,6 @@ An icon button, an icon menu button and a close button have no visible text, so 
 - A nameless icon button, icon menu button or close button warns [`CNGX1071`](../error-codes/cngx1071.html) in development. Inside a split button the caret takes its default name from the menu-button copy, so it needs no label of its own.
 - Reuse the same name for the same action across the app. A screen-reader user who learned "More actions" in one table expects it in the next.
 
----
-
 ## Anti-patterns
 
 |Don't|Why|Do instead|
@@ -76,8 +68,6 @@ An icon button, an icon menu button and a close button have no visible text, so 
 |A disclosure with `aria-haspopup="menu"`|Screen readers announce a menu that is not there|`haspopup="none"` on the popover trigger, as in the link-list example|
 |An icon button without a name|Assistive technology announces "button" and nothing else|`aria-label` that names the action|
 |A split button with unrelated actions behind the caret|The caret reads as "more of the same"; unrelated entries get missed|A separate menu button|
-
----
 
 ## Further reading
 

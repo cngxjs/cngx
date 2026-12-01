@@ -16,8 +16,6 @@ Every package declares them as one `ng update` package group, named after
 ng update @cngx/core
 ```
 
----
-
 ## The package group
 
 Every `@cngx/*` package lists `@cngx/utils`, `@cngx/core`, `@cngx/common`,
@@ -27,8 +25,6 @@ Every `@cngx/*` package lists `@cngx/utils`, `@cngx/core`, `@cngx/common`,
 member the app depends on goes to the new release in one step, and the
 cross-package peers stay in agreement. The migrations live in `@cngx/core`
 and run whichever member you name.
-
----
 
 ## Migrations
 
@@ -61,8 +57,6 @@ between: those ship only with their own release. Each entry prints its own
 plan and summary headed by its release. The first one moves the manifest to
 the target release; the ones after it find it in place, and their headline
 says that this migration found nothing to change.
-
----
 
 ## Install re-runs from the manifest
 
@@ -111,30 +105,8 @@ selects no entry: the CLI only runs entries above the installed release.
 Upgrade an installed app with `ng update @cngx/core`, never with
 `ng add @cngx/<package>@<newer>`. `ng add` installs one package at the new
 release while the rest of the group stays on the old one, and npm refuses
-the mismatched cross-package peers with `ERESOLVE`.
-
----
-
-## Breaking changes and contributors
-
-The `ng update` path holds only if every breaking change brings its
-migration. The cngx repository enforces that on pull requests:
-
-- A pull request whose Conventional Commit title marks a breaking change
-  with `!` (for example `feat(forms/select)!: rename the trigger slot`) must
-  add a new key to `projects/core/schematics/migrations/migrations.json`.
-- A key is one migration: `migration-v<version>` for the first breaking
-  change of a release, `migration-v<version>-<slug>` for each further one, so
-  every breaking pull request brings its own key. `<version>` is the entry's
-  `version`; `<slug>` is lowercase letters, digits and hyphens.
-- The check reads only the `!` in the title. A breaking change without it is
-  not caught, so mark every one.
-- A change that cannot be migrated says so with a line
-  `Migration: not migratable` in the pull request body, and the release notes
-  describe the manual step.
-
-A separate check makes sure each new key points at a real migration: an
-exported factory, a spec with a case that runs it, and a before/after fixture
-pair whose `after` differs from `before` (a `.gitkeep` alone does not
-count). How to write one is described in
-`projects/core/schematics/README.md`.
+the mismatched cross-package peers with `ERESOLVE`. Every breaking change in
+cngx is gated in CI to ship a corresponding migration in
+`projects/core/schematics/migrations/migrations.json` (or explicitly document
+the manual step in the release notes when a change is not mechanically
+migratable).
