@@ -7,17 +7,6 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 // This file proves the visible result on real anchor geometry: a side-placed
 // panel that opens inline-forward under ltr opens inline-start (left) under
 // html[dir="rtl"]. Runtime-flip pattern mirrors e2e/css-contract-rtl.spec.ts.
-//
-// Chromium-only: the panels position through CSS Anchor Positioning
-// (`position-area`), and the examples app registers no `provideFloatingFallback`.
-// Anchor positioning is a Chromium capability today (the popover source records
-// the Chrome-140 support baseline); firefox/webkit render these panels
-// unanchored, so anchor geometry is not assertable there. The direction-mirror
-// itself is TS and covered in every unit environment.
-test.skip(
-  ({ browserName }) => browserName !== 'chromium',
-  'CSS Anchor Positioning is Chromium-only; the direction-mirror logic is covered by the unit specs across every environment',
-);
 
 const R = {
   menuSubmenu: '/#/common/interactive/menu/submenu/two-level-submenu',
@@ -41,14 +30,6 @@ async function centerX(loc: Locator): Promise<number> {
     throw new Error('element has no bounding box (not rendered)');
   }
   return box.x + box.width / 2;
-}
-
-async function leftEdge(loc: Locator): Promise<number> {
-  const box = await loc.boundingBox();
-  if (!box) {
-    throw new Error('element has no bounding box (not rendered)');
-  }
-  return box.x;
 }
 
 test.describe('RTL anchor positioning: side-placed panels mirror to the inline-start side', () => {

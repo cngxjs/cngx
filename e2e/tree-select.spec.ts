@@ -106,7 +106,7 @@ test.describe('CngxTreeSelect demo', () => {
   test('keyboard: ArrowRight expands collapsed parent; ArrowLeft collapses it', async ({ page }) => {
     await page.goto(R.basic);
     // Open via click so DOM focus lands on the tree with the first root active.
-    const section = await openBasicTrigger(page);
+    await openBasicTrigger(page);
     const tree = panelTree(page).first();
     const frontend = tree.locator('[role="treeitem"]').filter({ hasText: 'Frontend' });
 
@@ -283,7 +283,6 @@ test.describe('CngxTreeSelect demo', () => {
 
 test.describe('CngxTreeSelect on a phone (touch floor)', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
-  test.skip(({ browserName }) => browserName === 'firefox', 'Firefox has no isMobile emulation');
 
   async function openSheet(page: Page): Promise<Locator> {
     await page.goto(R.cascade);

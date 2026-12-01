@@ -19,9 +19,9 @@ import { expect, test, type Locator } from '@playwright/test';
 //     opaque system colour on its own. Asserted so the suite documents that
 //     transparent/coloured borders are deliberately left alone.
 //
-// Chromium-only: forced-colors system-colour resolution under emulation is
-// reliable there (the plan's empirical basis); Firefox/WebKit emulation does
-// not resolve the keyword palette the same way.
+// Skipped on WebKit: under emulation it matches `(forced-colors: active)` but
+// forces no colours (a transparent border stays `rgba(0, 0, 0, 0)`, author
+// colours survive; measured 2026-11-30). Chromium and Firefox force the palette.
 //
 // The forcing is applied per page via `emulateMedia({ forcedColors: 'active' })`
 // after navigation, NOT the context-level `use({ forcedColors })` option: in
@@ -32,8 +32,8 @@ import { expect, test, type Locator } from '@playwright/test';
 
 test.describe('forced-colors (WHCM) affordance survival', () => {
   test.skip(
-    ({ browserName }) => browserName !== 'chromium',
-    'forced-colors system-colour resolution is asserted in Chromium only',
+    ({ browserName }) => browserName === 'webkit',
+    'emulated WebKit matches (forced-colors: active) but forces no colours (measured 2026-11-30)',
   );
 
   // Force WHCM BEFORE navigating so the page renders under the forced palette

@@ -1,13 +1,13 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // Every pin sets focus with focus() or a click, not Tab, so it runs on every
-// engine. Only the pins whose subject is Tab itself or platform focus
-// containment skip WebKit: macOS WebKit skips buttons on Tab unless Full
-// Keyboard Access is on and drops focus to body (see
-// e2e/select-a11y-focus.spec.ts). The aria-activedescendant divergence seen
-// there follows from that focus drop; it is no separate platform policy.
+// engine. Only the pins whose subject is Tab itself skip WebKit: macOS WebKit
+// skips buttons on Tab unless Full Keyboard Access is on, so Tab leaves the
+// host (measured 2026-11-30: on actionMulti focus lands on a `summary` outside
+// the host, Chromium and Firefox stay in the host input; see also
+// e2e/select-a11y-focus.spec.ts).
 const WEBKIT_TAB_POLICY =
-  'macOS WebKit skips buttons on Tab and drops focus to body; the logic is covered by the unit specs across every environment';
+  'macOS WebKit moves Tab focus out of the host (measured 2026-11-30), so aria-expanded=false would pass without reaching the in-host control';
 
 // Routes for the 2026-11-03 independent-review keyboard, sheet and Tab
 // findings (I1, I2, I4, I6, I10).
@@ -130,8 +130,7 @@ test.describe('I2: a sheet keeps focus inside across a presentation round trip',
   // touch phone context; a desktop context never shows the sheet.
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
   for (const [variant, opener] of Object.entries(I2_OPENERS)) {
-    test(`${variant}: focus stays in the sheet across a resize`, async ({ page, browserName }) => {
-      test.skip(browserName === 'webkit', WEBKIT_TAB_POLICY);
+    test(`${variant}: focus stays in the sheet across a resize`, async ({ page }) => {
       await page.goto(ROUTES.allVariants);
       await page.locator(opener).first().click();
       // Only a panel shown as a sheet counts: the panel keeps its

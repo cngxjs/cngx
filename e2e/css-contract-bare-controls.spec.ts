@@ -10,11 +10,6 @@ import { expect, test, type Page } from '@playwright/test';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-test.skip(
-  ({ browserName }) => browserName === 'firefox',
-  'isMobile context is unsupported in Firefox',
-);
-
 const NATIVE_TYPES = ['checkbox', 'radio', 'submit'] as const;
 
 interface ControlBox {

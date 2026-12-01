@@ -23,16 +23,6 @@ import {
  * assigned where its read site never receives it.
  */
 
-// Firefox mis-scopes `:scope[attr]` rules across sibling @scope roots: with
-// two roots, an earlier root's attribute rule paints a later sibling root.
-// Verified with a minimal two-div repro (2026-09, Playwright 1.59 Firefox);
-// Chromium and WebKit resolve it correctly. The component CSS under test is
-// @scope-based throughout, so the whole tier skips Firefox.
-test.skip(
-  ({ browserName }) => browserName === 'firefox',
-  'Firefox @scope sibling-root bug - see the header comment',
-);
-
 test.describe('material-bridge rendered values: timeline', () => {
   const TIMELINE_CSS = [
     'projects/common/timeline/timeline-tokens.css',
@@ -594,11 +584,12 @@ html { @include cngx-system.theme($theme); }
   });
 
   test('both parts read GrayText under forced colors', async ({ page, browserName }) => {
-    // The disabled number input has no author GrayText rule; Chromium's
-    // forced-colors repaint supplies it, emulated WebKit repaints nothing.
+    // The disabled number input has no author GrayText rule; the UA
+    // forced-colors repaint supplies it in Chromium and Firefox, emulated
+    // WebKit repaints nothing and keeps the author colour.
     test.skip(
-      browserName !== 'chromium',
-      'forced-colors system-colour resolution is asserted in Chromium only',
+      browserName === 'webkit',
+      'emulated WebKit forces no system colours (measured 2026-11-30)',
     );
     await page.emulateMedia({ forcedColors: 'active' });
     const gray = await probeColour(page, 'GrayText');

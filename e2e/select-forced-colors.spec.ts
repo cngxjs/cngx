@@ -15,14 +15,14 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 // shared/internal/reorder-list/reorder-list-forced-colors.geometry.spec.ts.
 // All cases here are green after Phase 2.
 //
-// Chromium-only: forced-colors system-colour resolution under emulation is
-// reliable there; Firefox/WebKit emulation does not resolve the keyword
-// palette the same way.
+// Skipped on WebKit: under emulation it matches `(forced-colors: active)` but
+// forces no colours (measured 2026-11-30), so the UA repaint these rows rely
+// on is unverifiable there. Chromium and Firefox force the palette.
 
 test.describe('select forced-colors (WHCM) row paint', () => {
   test.skip(
-    ({ browserName }) => browserName !== 'chromium',
-    'forced-colors system-colour resolution is asserted in Chromium only',
+    ({ browserName }) => browserName === 'webkit',
+    'emulated WebKit matches (forced-colors: active) but forces no colours (measured 2026-11-30)',
   );
 
   const openForced = async (page: Page, url: string): Promise<void> => {

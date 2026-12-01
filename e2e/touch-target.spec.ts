@@ -263,6 +263,17 @@ async function open(
   await page.evaluate(applyCompact);
   if (opener) {
     await page.locator(opener).first().click();
+    // The panel opens at scale(0.98) and gains --open only in the next frame,
+    // so wait for the class first, then for its transform transition to end:
+    // a read mid-transition measures the target scaled below the floor.
+    await expect(page.locator('.cngx-popover--open').first()).toBeVisible();
+    await page.evaluate(async () => {
+      const finite = (): Animation[] =>
+        document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity);
+      for (let pending = finite(); pending.length > 0; pending = finite()) {
+        await Promise.all(pending.map((a) => a.finished.catch(() => undefined)));
+      }
+    });
   }
   return { page, close: () => context.close() };
 }
@@ -270,19 +281,17 @@ async function open(
 async function constrainedSize(page: Page, selector: string, axis: 'block' | 'inline') {
   const target = page.locator(selector).first();
   await expect(target).toBeVisible();
-  const box = await target.boundingBox();
-  expect(box, `no bounding box for ${selector}`).not.toBeNull();
-  return axis === 'block' ? box!.height : box!.width;
+  const box = await target.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { width: r.width, height: r.height };
+  });
+  return axis === 'block' ? box.height : box.width;
 }
 
 for (const atom of ATOMS) {
   test(`touch-target: ${atom.name} clamps to the ${FLOOR}px floor under a coarse pointer`, async ({
     browser,
-    browserName,
   }) => {
-    // Playwright cannot open an `isMobile` (coarse-pointer) context in Firefox,
-    // so the coarse half runs on Chromium + WebKit; the fine half covers Firefox.
-    test.skip(browserName === 'firefox', 'isMobile context is unsupported in Firefox');
     const { page, close } = await open(browser, atom.route, 'coarse', atom.coarse, atom.opener);
     try {
       const size = await constrainedSize(page, atom.selector, atom.axis);
