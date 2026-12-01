@@ -493,8 +493,11 @@ test.describe('forced-colors (WHCM) affordance survival', () => {
     const trigger = page.locator('.cngx-ex-artifact .cngx-select__trigger').first();
     await expect(trigger).toBeVisible();
     await trigger.click();
+    // The route pre-seeds "red", so "Red" is highlighted on open. Wait for it so
+    // the keystroke lands on rendered rows, then pin the row it moves to.
+    await expect(page.locator('.cngx-option--highlighted', { hasText: 'Red' })).toBeVisible();
     await page.keyboard.press('ArrowDown');
-    const active = page.locator('.cngx-option--highlighted').first();
+    const active = page.locator('.cngx-option--highlighted', { hasText: 'Green' });
     await expect(active).toBeVisible();
     const s = await readAffordance(active);
     expect(s.backgroundColor).toBe(s.highlight);
