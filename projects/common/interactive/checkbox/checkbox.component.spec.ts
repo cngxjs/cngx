@@ -52,6 +52,22 @@ function key(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
   return new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
 }
 
+@Component({
+  template: `<cngx-checkbox
+    [(value)]="v"
+    [disabled]="off()"
+    [disabledReason]="reason()"
+    (click)="clicks.set(clicks() + 1)"
+  >L</cngx-checkbox>`,
+  imports: [CngxCheckbox],
+})
+class ReasonHost {
+  v = signal(false);
+  off = signal(true);
+  reason = signal('');
+  clicks = signal(0);
+}
+
 const contractDisabled = signal(false);
 
 @Component({
@@ -355,6 +371,48 @@ describe('CngxCheckbox', () => {
       host.off.set(true);
       fixture.detectChanges();
       expect(el.getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('disabled without a reason leaves the tab order and refuses a consumer (click)', () => {
+      const fixture = TestBed.createComponent(ReasonHost);
+      fixture.detectChanges();
+      const el = fixture.debugElement.query(By.directive(CngxCheckbox)).nativeElement as HTMLElement;
+      expect(el.getAttribute('tabindex')).toBe('-1');
+      el.click();
+      fixture.detectChanges();
+      expect(fixture.componentInstance.clicks()).toBe(0);
+      expect(fixture.componentInstance.v()).toBe(false);
+    });
+
+    it('disabled with a reason stays a tab stop, announces the reason and refuses activation', () => {
+      const fixture = TestBed.createComponent(ReasonHost);
+      fixture.componentInstance.reason.set('Locked by your role');
+      fixture.detectChanges();
+      document.body.appendChild(fixture.nativeElement);
+      try {
+        const el = fixture.debugElement.query(By.directive(CngxCheckbox))
+          .nativeElement as HTMLElement;
+        expect(el.getAttribute('tabindex')).toBe('0');
+        expect(el.getAttribute('aria-disabled')).toBe('true');
+        el.focus();
+        expect(document.activeElement).toBe(el);
+        const id = el.getAttribute('aria-describedby');
+        expect(id).toBeTruthy();
+        expect(el.querySelector(`#${id}`)?.textContent).toContain('Locked by your role');
+
+        el.click();
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', cancelable: true }));
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+        fixture.detectChanges();
+        expect(fixture.componentInstance.clicks()).toBe(0);
+        expect(fixture.componentInstance.v()).toBe(false);
+
+        fixture.componentInstance.reason.set('');
+        fixture.detectChanges();
+        expect(el.getAttribute('tabindex')).toBe('-1');
+      } finally {
+        fixture.nativeElement.remove();
+      }
     });
 
     it('projected into a CngxRovingTabindex parent, the host yields tabindex ownership', () => {

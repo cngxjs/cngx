@@ -21,6 +21,17 @@ test.describe('common/interactive/checkbox', () => {
     await expect(checkbox).toHaveAttribute('aria-disabled', 'true');
   });
 
+  test('disabled without a reason: leaves the tab order and a click changes nothing', async ({
+    page,
+  }) => {
+    await gotoDemo(page, 'common/interactive/checkbox/base/disabled');
+    const checkbox = page.locator('cngx-checkbox').first();
+    await expect(checkbox).toHaveAttribute('tabindex', '-1');
+    const checked = await checkbox.getAttribute('aria-checked');
+    await checkbox.click({ force: true });
+    await expect(checkbox).toHaveAttribute('aria-checked', checked!);
+  });
+
   test('custom-check-dash-glyphs: glyph overrides render in the indicator', async ({ page }) => {
     await gotoDemo(page, 'common/interactive/checkbox/base/custom-check-dash-glyphs');
     await expect(page.locator('cngx-checkbox')).not.toHaveCount(0);

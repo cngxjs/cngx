@@ -53,7 +53,7 @@ Both forms emit `role="switch"`. On a native `<button cngxToggle>` the browser t
 ## Accessibility
 
 - Host carries `role="switch"`, `aria-checked` is `"true"` / `"false"` (never absent, never `"mixed"`).
-- `aria-disabled` and `tabindex="-1"` paint together when disabled; the host stays in the AT tree but is not in the tab sequence.
+- Disabled renders as `aria-disabled` and an activation guard that swallows the click. With a `disabledReason` the switch stays a tab stop so the reason is reachable by keyboard; without one it drops to `tabindex="-1"` and leaves the tab sequence, staying in the AT tree.
 - Click, Space, and Enter all flip `value`. On a non-button host Space and Enter cancel the key's default, also while disabled, so the page does not scroll and forms do not submit; holding the key does not flip again, and a key from a focused element inside the label is left to that element. On a `<button>` host the native click is the only activation.
 - `disabledReason` is rendered into a permanently-present SR-only span. The host's `aria-describedby` only points at it when the reason is non-empty, so AT never announces an empty description (Pillar 2).
 - `aria-invalid` and `aria-errormessage` are wired to the field-host / aggregator cascade: inside `<cngx-form-field>` the presenter governs visibility, outside form-field but inside `<cngxErrorAggregator>` the aggregator wins, outside both the atom paints no error skin.

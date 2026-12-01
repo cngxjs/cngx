@@ -33,6 +33,22 @@ class LinkLabelHost {
   bound = signal(false);
 }
 
+@Component({
+  template: `<cngx-toggle
+    [(value)]="bound"
+    [disabled]="off()"
+    [disabledReason]="reason()"
+    (click)="clicks.set(clicks() + 1)"
+  >Lbl</cngx-toggle>`,
+  imports: [CngxToggle],
+})
+class ReasonHost {
+  bound = signal(false);
+  off = signal(true);
+  reason = signal('');
+  clicks = signal(0);
+}
+
 function key(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
   return new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
 }
@@ -140,6 +156,47 @@ describe('CngxToggle', () => {
     el.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
     fixture.detectChanges();
     expect(host.bound()).toBe(false);
+  });
+
+  it('disabled without a reason leaves the tab order and refuses a consumer (click)', () => {
+    const fixture = TestBed.createComponent(ReasonHost);
+    fixture.detectChanges();
+    const el = fixture.debugElement.query(By.directive(CngxToggle)).nativeElement as HTMLElement;
+    expect(el.getAttribute('tabindex')).toBe('-1');
+    el.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.clicks()).toBe(0);
+    expect(fixture.componentInstance.bound()).toBe(false);
+  });
+
+  it('disabled with a reason stays a tab stop, announces the reason and refuses activation', () => {
+    const fixture = TestBed.createComponent(ReasonHost);
+    fixture.componentInstance.reason.set('Locked by your OS preference');
+    fixture.detectChanges();
+    document.body.appendChild(fixture.nativeElement);
+    try {
+      const el = fixture.debugElement.query(By.directive(CngxToggle)).nativeElement as HTMLElement;
+      expect(el.getAttribute('tabindex')).toBe('0');
+      expect(el.getAttribute('aria-disabled')).toBe('true');
+      el.focus();
+      expect(document.activeElement).toBe(el);
+      const id = el.getAttribute('aria-describedby');
+      expect(id).toBeTruthy();
+      expect(el.querySelector(`#${id}`)?.textContent).toContain('Locked by your OS preference');
+
+      el.click();
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', cancelable: true }));
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.clicks()).toBe(0);
+      expect(fixture.componentInstance.bound()).toBe(false);
+
+      fixture.componentInstance.reason.set('');
+      fixture.detectChanges();
+      expect(el.getAttribute('tabindex')).toBe('-1');
+    } finally {
+      fixture.nativeElement.remove();
+    }
   });
 
   it('gates aria-describedby on disabled AND a reason, not the reason alone', () => {

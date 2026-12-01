@@ -42,6 +42,21 @@ class MixedHostsHost {
   v = signal<string | undefined>(undefined);
 }
 
+@Component({
+  template: `
+    <cngx-radio-group [(value)]="v" [disabled]="groupOff()">
+      <cngx-radio value="a" (click)="clicks.a = clicks.a + 1">A</cngx-radio>
+      <cngx-radio value="b" [disabled]="true" (click)="clicks.b = clicks.b + 1">B</cngx-radio>
+    </cngx-radio-group>
+  `,
+  imports: [CngxRadioGroup, CngxRadio],
+})
+class ClickListenerHost {
+  v = signal<string | undefined>(undefined);
+  groupOff = signal(false);
+  clicks = { a: 0, b: 0 };
+}
+
 function key(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
   return new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
 }
@@ -155,6 +170,31 @@ describe('CngxRadioGroup + CngxRadio', () => {
       expect(space.defaultPrevented).toBe(true);
       expect(host.v()).toBeUndefined();
     });
+  });
+
+  it('a consumer (click) runs on an enabled leaf, never on a per-radio or group-disabled one', () => {
+    const fixture = TestBed.createComponent(ClickListenerHost);
+    fixture.detectChanges();
+    const [a, b] = fixture.debugElement
+      .queryAll(By.directive(CngxRadio))
+      .map((de) => de.nativeElement as HTMLElement);
+    const host = fixture.componentInstance;
+
+    b.click();
+    fixture.detectChanges();
+    expect(host.clicks.b).toBe(0);
+    expect(host.v()).toBeUndefined();
+
+    a.click();
+    fixture.detectChanges();
+    expect(host.clicks.a).toBe(1);
+    expect(host.v()).toBe('a');
+
+    host.groupOff.set(true);
+    fixture.detectChanges();
+    a.click();
+    fixture.detectChanges();
+    expect(host.clicks.a).toBe(1);
   });
 
   it('group.disabled cascades to radioDisabled and blocks selection', () => {

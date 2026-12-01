@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { CngxRovingItem } from '@cngx/common/a11y';
 import { CngxRadioIndicator, type CngxRadioSkin } from '@cngx/common/display';
-import { nextUid } from '@cngx/core/utils';
+import { injectActivationGuard, nextUid } from '@cngx/core/utils';
 
 import { createActivationKeyHandler } from '../keyboard/activation-key';
 import { CNGX_RADIO_GROUP, type CngxRadioGroupContract } from './radio-group.token';
@@ -174,6 +174,10 @@ export class CngxRadio<T = unknown> {
   protected readonly describedById = computed(() =>
     this.radioDisabled() && this.disabledReason() ? this.describedId : null,
   );
+
+  constructor() {
+    injectActivationGuard(() => this.radioDisabled());
+  }
 
   // A group-disabled radio is focusable, so it still consumes the roving flag; the group
   // refuses the selection. Returning early here would leave the flag set for the next,

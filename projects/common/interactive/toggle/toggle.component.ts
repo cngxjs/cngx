@@ -14,7 +14,7 @@ import {
   type TemplateRef,
 } from '@angular/core';
 import { CNGX_FORM_FIELD_CONTROL, type CngxFormFieldControl } from '@cngx/core/tokens';
-import { nextUid } from '@cngx/core/utils';
+import { injectActivationGuard, nextUid } from '@cngx/core/utils';
 
 import { CNGX_CONTROL_VALUE, type CngxControlValue } from '../control-value/control-value.token';
 import { injectInteractiveGroupHost } from '../group-host/group-host';
@@ -97,7 +97,7 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
     '[attr.aria-labelledby]': 'ariaLabelledBy()',
     '[attr.aria-describedby]': 'ariaDescribedBy()',
     '[attr.aria-required]': 'groupHost.fieldRequired() ? "true" : null',
-    '[attr.tabindex]': 'effectiveDisabled() ? -1 : 0',
+    '[attr.tabindex]': 'leavesTabOrder() ? -1 : 0',
     '[class.cngx-toggle--checked]': 'value()',
     '[class.cngx-toggle--disabled]': 'effectiveDisabled()',
     '[class.cngx-toggle--label-before]': 'labelPosition() === "before"',
@@ -141,9 +141,11 @@ export class CngxToggle implements CngxControlValue<boolean>, CngxFormFieldContr
    */
   readonly value = model<boolean>(false);
   /**
-   * Disables the switch: click, Space and Enter are ignored, and the host sets
-   * `aria-disabled="true"` and `tabindex="-1"`. Two-way bindable so a forms bridge can
-   * write it. Default `false`.
+   * Disables the switch: the host sets `aria-disabled="true"`, an activation guard
+   * swallows the click, and Space and Enter change nothing. With a `disabledReason`
+   * the switch stays focusable and the reason is announced on focus; without one it
+   * sets `tabindex="-1"`. Two-way bindable so a forms bridge can write it. Default
+   * `false`.
    */
   readonly disabled = model<boolean>(false);
   /**
@@ -203,6 +205,7 @@ export class CngxToggle implements CngxControlValue<boolean>, CngxFormFieldContr
   protected readonly hasProjectedLabel = this.hasProjectedLabelState.asReadonly();
 
   constructor() {
+    injectActivationGuard(() => this.effectiveDisabled());
     // One-shot post-render read of the projected content (static-label
     // case, the switch-label norm). afterNextRender runs after `<ng-content>`
     // resolves and is outside the reactive graph; on SSR it no-ops and
@@ -225,6 +228,11 @@ export class CngxToggle implements CngxControlValue<boolean>, CngxFormFieldContr
   /** The consumer `disabled` OR the disabled state of the field this toggle is the control of. */
   protected readonly effectiveDisabled = computed(
     () => this.disabled() || this.groupHost.fieldDisabled(),
+  );
+
+  /** Disabled without a `disabledReason`: nothing to announce on focus, so the host leaves the tab order. */
+  protected readonly leavesTabOrder = computed(
+    () => this.effectiveDisabled() && !this.disabledReason(),
   );
 
   /** Disabled, or the control of a readonly field: the value stays, focus stays reachable. */
