@@ -78,7 +78,7 @@ ng add @cngx/core --preset=recommended --no-prompts --yes --skip-confirmation
 ## Supported Angular versions
 
 - **Angular & CDK:** `>=21.1.0 <23.0.0` (`21.1` floor required for Signal Forms `[formField]` and `focusBoundControl()`). Preflight refuses `<21.1` and warns on `>=23`.
-- **Optional `@ngrx/signals`:** `^21.0.0 || ^22.0.0`.
+- **Optional NgRx peer:** `@ngrx/signals` `^21.0.0 || ^22.0.0`.
 - **Node:** `^20.19 || ^22.12 || >=24` (Angular 21) or `^22.22.3 || ^24.15 || >=26` (Angular 22).
 
 ## AI tooling

@@ -118,7 +118,7 @@ function createVisibilityGate(
 
 ### Gated surfaces
 
-- **Held by the gate (`data-busy`):** `cngx-skeleton`, `cngx-loading-indicator`, `cngx-loading-overlay`, `cngx-async-container` skeleton/refresh bar, `injectRecycler` skeleton, `.cngx-async--pending`, button spinners, and popover confirm `cngxPending` slots.
+- **Held by the gate:** `data-busy`, `cngx-skeleton`, `cngx-loading-indicator`, `cngx-loading-overlay`, `cngx-async-container` skeleton/refresh bar, `injectRecycler` skeleton, `.cngx-async--pending`, button spinners, and popover confirm `cngxPending` slots.
 - **Immediate on click:** `data-pending` (`'true' | null`), `aria-busy`, `aria-disabled`, and the double-submit click guard (held until `minDwell` releases without setting native `disabled`, preserving focus).
 - **Immediate on settle:** Status transitions and live-region announcements fire at settle; visual `feedbackDuration` counts from when `minDwell` releases. In tests, advance fake timers by `showDelay + minDwell + 1` (see [Loading timings](testing.html#loading-timings)).
 - **Adaptive spinner vs. skeleton:** `createLatencyProbe` (`@cngx/core/utils`) and `injectLatencyProbe()` (`@cngx/common/data`) sample the previous busy duration against `spinnerVsSkeletonCutoff` (`800` ms).

@@ -10,8 +10,8 @@
 
 External stores and raw HTTP traffic plug into [Async State Machine](../async-state-machine.html) through two mechanisms:
 
-- **Store adapters (`@cngx/interop`):** Map TanStack Query (`fromQuery`) and `@ngrx/signals` (`withCngxAsyncState`) onto `buildAsyncStateView` and `createManualState` without introducing a second state machine.
-- **Shell aggregation (`CngxAsyncRegistry`):** Opt-in, computed-only registry exposing app-wide busy state without violating Pillar 1.
+- **Store adapters:** `@cngx/interop` maps TanStack Query (`fromQuery`) and `@ngrx/signals` (`withCngxAsyncState`) onto `buildAsyncStateView` and `createManualState` without introducing a second state machine.
+- **Shell aggregation:** `CngxAsyncRegistry` is an opt-in, computed-only registry exposing app-wide busy state without violating Pillar 1.
 
 ## `@cngx/interop`
 

@@ -44,8 +44,8 @@ cngx-thing {
 ```
 
 - **Exemptions:** Inline atoms (chips, badges, status dots) and `width: max-content` skins (`cngx-paginator` `bar` skin) never set `container-type: inline-size` because size containment collapses intrinsic shrink-wrap width.
-- **Descendant reads parent container (`[cngxContainer]` + `CNGX_CONTAINER_SIZE`):** Because `@container` matches an *ancestor* of the styled element, write the custom property on the child and read `container.property('--cngx-thing-wide', this.host)`.
-- **Host reads its own width (`injectContainerSize` + `::after`):** Pseudo-elements resolve `@container` against their originating element:
+- **Descendant reads parent:** Use `[cngxContainer]` + `CNGX_CONTAINER_SIZE`. Because `@container` matches an *ancestor* of the styled element, write the custom property on the child and read `container.property('--cngx-thing-wide', this.host)`.
+- **Host reads itself:** Use `injectContainerSize` + `::after`. Pseudo-elements resolve `@container` against their originating element:
 
 ```css
 .cngx-thing::after { --cngx-thing-narrow: 0; }

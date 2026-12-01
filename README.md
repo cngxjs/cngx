@@ -48,7 +48,7 @@ Default zero-JS theme (cascade layers, OKLCH system tokens, `light-dark()` dark 
 ## Why cngx
 
 - **Derive, never sync.** Every derived value, view branch, and ARIA attribute is a `computed()` or `linkedSignal()`. Zero `BehaviorSubject`s for local state, zero decorators, zero `any`. See [The Three Pillars](./core-concepts/three-pillars.md).
-- **UX state, not `loading: boolean`.** `CngxAsyncState<T>` models `idle | loading | pending | refreshing | success | error` across 22+ components so refreshes keep stale data on screen and mutations never flash skeletons. Plugs into `httpResource`, NgRx SignalStore, and TanStack Query. See [Async State Machine](./core-concepts/async-state-machine.md).
+- **Six-phase UX state.** `CngxAsyncState<T>` replaces ad-hoc `loading: boolean` flags with `idle | loading | pending | refreshing | success | error` across 22+ components so refreshes keep stale data on screen and mutations never flash skeletons. Plugs into `httpResource`, NgRx SignalStore, and TanStack Query. See [Async State Machine](./core-concepts/async-state-machine.md).
 - **A11y & i18n in the reactive graph.** `aria-busy`, `aria-invalid`, `aria-describedby` (including *why* a control is disabled), and permanent live regions project from the same signals that render the UI. Runtime language packs (`en`, `de`, RTL) switch copy, plurals, `lang`, and `dir` in one pass. See [Localisation](./core-concepts/i18n.md).
 - **Responsive by default.** Breakpoints live once in CSS (`@container`); TypeScript reads resolved custom properties, never viewport math. See [Responsive by Default](./core-concepts/responsive-by-default.md).
 - **Escape the library trap.** Theme via `--cngx-*` tokens in `@layer cngx.theme`, replace fragments with typed template slots, or mount your own HTML/CSS shell on top of the headless brain (`hostDirectives` + contract tokens) while keyboard, focus, and ARIA stay linked (automated skin-eject schematic planned). See [Theming & Preferences](./core-concepts/theming.md) and [Atomic Decompose](./core-concepts/atomic-decompose.md).
@@ -65,7 +65,7 @@ cngx does not fight Angular Material - it instruments it in place. Attach a head
 ```
 
 - **Zero template rewrite.** `[cngxMatStepper]`, `[cngxMatTabs]`, `[cngxMatAccordion]`, and `[cngxMatPaginator]` add async commit gating, `CNGX_STATEFUL` toast/banner bridges, and reactive ARIA to native `<mat-*>` tags. See [Instrumentation Pattern](./core-concepts/instrumentation-pattern.md).
-- **Reactive Forms & CDK tables keep working.** Wrap existing controls with `adaptFormControl(...)` and wire `MatTable` via `injectSmartDataSource(...)`. See [Forms Integration](./core-concepts/forms-integration.md).
+- **Reactive Forms & CDK compatible.** Wrap existing controls with `adaptFormControl(...)` and wire `MatTable` via `injectSmartDataSource(...)`. See [Forms Integration](./core-concepts/forms-integration.md).
 - **One theme for both.** `@include cngx-material.theme($theme)` maps 55 component bridges onto Material M3 `--mat-sys-*` tokens.
 
 ## Packages

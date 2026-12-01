@@ -22,8 +22,8 @@ Wrapping Angular Material components inside custom `<my-mat-*>` shells breaks Ma
 
 Bridges rely on two distinct DI token families:
 
-- **Contract tokens (`CNGX_*_HOST`, `CNGX_FORM_FIELD_CONTROL`, `CNGX_STATEFUL`):** Provided on a presenter or organism via `useExisting` so children and bridges inject an interface rather than a concrete class (see [Atomic Decompose](atomic-decompose.html#contract-tokens)). Bridges inject contract tokens; they do not override them.
-- **Factory-override tokens (`CNGX_*_FACTORY`):** Provided at bootstrap or component scope to swap default controllers without subclassing (`CNGX_SELECTION_CONTROLLER_FACTORY`, `CNGX_SELECT_COMMIT_CONTROLLER_FACTORY`, `CNGX_MAT_STEP_HANDLE_FACTORY`, `CNGX_MAT_TAB_HANDLE_FACTORY`).
+- **Contract tokens:** `CNGX_*_HOST`, `CNGX_FORM_FIELD_CONTROL`, and `CNGX_STATEFUL` are provided on a presenter or organism via `useExisting` so children and bridges inject an interface rather than a concrete class (see [Atomic Decompose](atomic-decompose.html#contract-tokens)). Bridges inject contract tokens; they do not override them.
+- **Factory-override tokens:** `CNGX_*_FACTORY` tokens are provided at bootstrap or component scope to swap default controllers without subclassing (`CNGX_SELECTION_CONTROLLER_FACTORY`, `CNGX_SELECT_COMMIT_CONTROLLER_FACTORY`, `CNGX_MAT_STEP_HANDLE_FACTORY`, `CNGX_MAT_TAB_HANDLE_FACTORY`).
 
 ## Reference implementation: `[cngxMatStepper]`
 
@@ -139,9 +139,9 @@ Four bridges ship in `@cngx/ui`:
 
 ## Authoring rules for bridges
 
-1. **Self-inject the host, token-inject the presenter.** Use `inject(MatTarget, { self: true })` for the Material host and `inject(CNGX_*_HOST)` for the presenter.
-2. **Zero Material imports in `@cngx/common`.** All Material property mapping stays in Level-4 `@cngx/ui/mat-*`.
-3. **Wrap Material writes in `untracked()`.** Angular Material v21+ reads signals internally; writing Material properties inside an `effect()` without `untracked()` creates an infinite loop.
+1. **Self-inject host, token-inject brain.** Use `inject(MatTarget, { self: true })` for the Material host and `inject(CNGX_*_HOST)` for the presenter.
+2. **Zero Material in common.** All `@angular/material` property mapping stays in Level-4 `@cngx/ui/mat-*`.
+3. **Untracked Material writes.** Angular Material v21+ reads signals internally; writing Material properties inside an `effect()` without `untracked()` creates an infinite loop.
 4. **Guard both sync directions for equality.** Suppress redundant presenter -> Material writes and Material -> presenter forwards so emissions settle in one turn.
 5. **Forward identical APIs.** Re-expose presenter `inputs` and `outputs` via `hostDirectives` so `<cngx-stepper>`, `<cngx-mat-stepper>`, and `[cngxMatStepper]` share one binding contract.
 6. **Keep pessimistic gating in the presenter.** Never block Material writes with a bridge-local pending flag (which breaks optimistic mode); let the presenter hold `activeStepIndex` and reconcile eager Material mutations back to it.

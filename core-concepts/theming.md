@@ -121,7 +121,7 @@ bootstrapApplication(AppComponent, {
 |Contrast|`withContrast` / `injectContrast()`|`'auto'`, `'normal'`, `'more'`|`data-contrast`|`[cngxContrast]` (`'normal'` \| `'more'`)|
 |Touch targets|`withTouchTargets` / `injectTouchTargets()`|`'auto'`, `'on'`, `'off'`|`data-touch`|`[cngxTouchTarget]` (`'on'` \| `'off'`)|
 
-- **OS-driven `auto` defaults:** `motion`, `contrast`, and `touchTargets` default to `'auto'`, tracking `prefers-reduced-motion`, `prefers-contrast`, and `(any-pointer: coarse)` until the user selects an explicit override.
+- **OS-driven defaults:** `motion`, `contrast`, and `touchTargets` default to `'auto'`, tracking `prefers-reduced-motion`, `prefers-contrast`, and `(any-pointer: coarse)` until the user selects an explicit override.
 - **Persistence:** `withPersistence(storageKey?)` reads and writes explicit user choices through `CNGX_A11Y_STORAGE` (`localStorage` in browsers, `null` on the server or when site storage is blocked). Untouched `auto` defaults are never written to storage.
 - **Root-injector contract:** Install `provideA11yPreferences` (or individual `provideDensity` / `provideMotion` installers) in the root `ApplicationConfig`. Installing an axis in a child injector warns [`CNGX0007`](error-codes/cngx0007.html); writing to an axis signal without its installer warns [`CNGX0008`](error-codes/cngx0008.html).
 - **Ready-made UI:** `<cngx-a11y-panel />` (`@cngx/ui/a11y`) renders an accessible preference switcher wired directly to all installed axes.

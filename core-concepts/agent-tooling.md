@@ -8,10 +8,10 @@ cngx ships an offline MCP server (`@cngx/mcp`), CLI (`@cngx/cli`), Claude Code p
 
 </aside>
 
-- **MCP server & CLI (`@cngx/mcp`, `@cngx/cli`):** Serve the bundled `documentation.json` API snapshot and cross-release diffs offline.
-- **Skills (`@cngx/plugin`):** Teach composition idioms while delegating concrete symbol lookups to the MCP server.
-- **Agents (`@cngx/plugin`):** Enforce tool allow-lists mechanically (read-only reviewers plus one gated upgrade executor).
-- **Static checks (`@cngx/eslint-plugin`, `@cngx/doctor`):** Deterministic AST and project-wiring diagnostics cited by agents.
+- **MCP server & CLI:** `@cngx/mcp` and `@cngx/cli` serve the bundled `documentation.json` API snapshot and cross-release diffs offline.
+- **Skills:** `@cngx/plugin` teaches composition idioms while delegating concrete symbol lookups to the MCP server.
+- **Agents:** `@cngx/plugin` enforces tool allow-lists mechanically (read-only reviewers plus one gated upgrade executor).
+- **Static checks:** `@cngx/eslint-plugin` and `@cngx/doctor` emit deterministic AST and project-wiring diagnostics cited by agents.
 
 ## The MCP server & CLI
 
@@ -85,7 +85,7 @@ Unclassified agents are restricted by guard to read-only tools (`Read`, `Grep`, 
 
 Agents defer static checks to two deterministic tools:
 
-- **`@cngx/eslint-plugin`:** Per-file AST and template rules (`no-effect-in-ngoninit`, `untracked-in-effect`, `model-for-two-way`, `menu-trigger-needs-popover-anchor`). See [Lint Rules](agent-tooling/lint-rules.html).
-- **`@cngx/doctor`:** Cross-file project checks (`toaster-without-withtoasts`, `track-b-css-not-imported`, `floating-fallback-missing`), also wired as an automatic edit-time guard hook.
+- **ESLint plugin:** `@cngx/eslint-plugin` runs per-file AST and template rules (`no-effect-in-ngoninit`, `untracked-in-effect`, `model-for-two-way`, `menu-trigger-needs-popover-anchor`). See [Lint Rules](agent-tooling/lint-rules.html).
+- **Project doctor:** `@cngx/doctor` runs cross-file project checks (`toaster-without-withtoasts`, `track-b-css-not-imported`, `floating-fallback-missing`), also wired as an automatic edit-time guard hook.
 
 See [The cngx Way](the-cngx-way.html) and [The Three Pillars](the-three-pillars.html).

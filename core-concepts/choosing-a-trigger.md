@@ -35,7 +35,7 @@ Stop at the first "yes":
 ## Key rules
 
 - **Split button vs. menu button:** Use `cngxSplitButton` only when ~80% of clicks target one default verb ("Save" + "Save as draft"). While the primary action is pending, the caret blocks and any open menu closes automatically.
-- **Icon-only triggers require `aria-label`:** Name the action ("Delete row"), never the glyph ("Trash"). Tooltips (`cngxTooltip`) provide descriptions, not accessible names. Missing labels warn [`CNGX1071`](../error-codes/cngx1071.html) in dev mode (`cngxSplitButton` supplies a default "More options" label on its caret).
+- **Accessible icon names:** Icon-only triggers require `aria-label` naming the action ("Delete row"), never the glyph ("Trash"). Tooltips (`cngxTooltip`) provide descriptions, not accessible names. Missing labels warn [`CNGX1071`](../error-codes/cngx1071.html) in dev mode (`cngxSplitButton` supplies a default "More options" label on its caret).
 
 ## Anti-patterns
 

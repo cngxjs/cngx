@@ -20,6 +20,6 @@ Each release between your installed version and the target runs in version order
 
 1. **Symbol & template renames:** Rewrites renamed classes, selectors, inputs, outputs, `exportAs` handles, DI tokens, and import paths across TypeScript and HTML templates (ambiguous call sites are reported as notes rather than guessed).
 2. **AST codemods:** Applies structural transforms (moved arguments, split providers) backed by tested before/after fixtures in `projects/core/schematics/migrations/migrations.json`.
-3. **Manifest re-checks (`.cngx/install.json`):** Re-verifies theme wiring, regenerates `.cngx/README.md`, and bumps unmodified `@cngx/mcp` version pins in `.mcp.json`, `.cursor/mcp.json`, and `.vscode/mcp.json` (hand-edited MCP entries, deleted files, and removed root providers are never overwritten; run `npx @cngx/doctor` to audit providers).
+3. **Manifest re-checks:** When `.cngx/install.json` exists, re-verifies theme wiring, regenerates `.cngx/README.md`, and bumps unmodified `@cngx/mcp` version pins in `.mcp.json`, `.cursor/mcp.json`, and `.vscode/mcp.json` (hand-edited MCP entries, deleted files, and removed root providers are never overwritten; run `npx @cngx/doctor` to audit providers).
 
 Apps installed manually without `.cngx/install.json` still receive all renames and codemods; run `ng add @cngx/core --project <name>` once if you want future updates to track manifest steps.

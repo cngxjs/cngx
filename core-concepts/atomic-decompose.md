@@ -23,9 +23,9 @@ Copy-paste component kits hand you visual ownership at the cost of copying keybo
 
 ## Customization ladder
 
-1. **CSS custom properties (`--cngx-*`).** Override colours, spacing, radii, and typography in `@layer cngx.theme` (see [Theming & Preferences](theming-&-preferences.html)). Zero TypeScript or template changes.
-2. **Template slots (`*cngxSelect...`, `cngxFailed`, ...).** Project an `<ng-template>` to replace a caret, empty view, or option row while keeping the shipped shell.
-3. **Atomic Decompose (custom shell).** Replace the organism's `@Component` template and stylesheet in your repository while keeping the shipped brain directives linked via `hostDirectives`.
+1. **CSS custom properties.** Override `--cngx-*` colours, spacing, radii, and typography in `@layer cngx.theme` (see [Theming & Preferences](theming-&-preferences.html)). Zero TypeScript or template changes.
+2. **Template slots.** Project `*cngxSelect...` or `cngxFailed` `<ng-template>` blocks to replace a caret, empty view, or option row while keeping the shipped shell.
+3. **Atomic Decompose.** Replace the organism's `@Component` template and stylesheet in your repository while keeping the shipped brain directives linked via `hostDirectives`.
 
 ## Contract tokens
 
