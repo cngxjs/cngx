@@ -187,7 +187,7 @@ export function resolveSliderValue(raw: unknown, min: number, max: number, step:
 
 /**
  * Pure factory for a slider's value derivation - the brain shared by
- * {@link CngxSlider} and each {@link CngxSliderThumb} of a range slider. It
+ * {@link CngxSliderTrack} and each {@link CngxSliderThumb} of a range slider. It
  * owns no DI and no DOM: hand it the source signals, get back the clamped
  * value, the track fraction, the `aria-valuetext` string, and the four
  * mutation helpers the keyboard / pointer handlers call. Snapping and

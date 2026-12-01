@@ -20,7 +20,7 @@ import type { CngxRadioSkin } from './config/radio.config';
  *
  * **Why this exists.**
  * The library's `@cngx/forms/select` panel currently composes
- * {@link import('../checkbox-indicator/checkbox-indicator.component').CngxCheckboxIndicator}
+ * {@link CngxCheckboxIndicator}
  * for both single-select (`'checkmark'`) and multi-select (`'checkbox'`)
  * indicators. The form-primitives spec (Brain vs. Skin) introduces a
  * radio variant - `selectionIndicatorVariant: 'radio'` for single-select

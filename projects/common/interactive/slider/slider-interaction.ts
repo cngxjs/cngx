@@ -89,7 +89,7 @@ export interface CngxSliderInteraction {
 
 /**
  * Pure factory for a slider's keyboard + pointer-drag behaviour - the shared
- * interaction brain for both {@link CngxSlider} (single) and each
+ * interaction brain for both {@link CngxSliderTrack} (single) and each
  * {@link CngxSliderThumb} (range). Arrow / Page / Home / End map onto the core's
  * step helpers; pointer-down captures the pointer and drags via the supplied
  * `fractionFromPointer`. Keeping this in one factory means the track and the
