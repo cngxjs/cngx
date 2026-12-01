@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   ViewEncapsulation,
   computed,
   inject,
@@ -12,6 +13,7 @@ import { CngxRovingItem } from '@cngx/common/a11y';
 import { CngxRadioIndicator, type CngxRadioSkin } from '@cngx/common/display';
 import { nextUid } from '@cngx/core/utils';
 
+import { createActivationKeyHandler } from '../keyboard/activation-key';
 import { CNGX_RADIO_GROUP, type CngxRadioGroupContract } from './radio-group.token';
 
 /**
@@ -40,7 +42,11 @@ import { CNGX_RADIO_GROUP, type CngxRadioGroupContract } from './radio-group.tok
  * on arrow nav via `consumePendingArrowSelect`); Tab and
  * programmatic focus do not select on focus alone (W3C APG
  * variant - the parent group's keyboard contract makes this
- * explicit).
+ * explicit). Space and Enter run through
+ * `createActivationKeyHandler`: on a non-button leaf they cancel
+ * the key's default (also while disabled) and select once per
+ * press; on a native `<button cngxRadio>` leaf the click the
+ * browser synthesizes is the only activation.
  *
  * The `[attr.name]` host binding is **cosmetic** (parity with
  * native `<input type="radio" name="…">` markup expectations);
@@ -85,8 +91,8 @@ import { CNGX_RADIO_GROUP, type CngxRadioGroupContract } from './radio-group.tok
     '[class.cngx-radio--disabled]': 'radioDisabled()',
     '(focus)': 'handleFocus()',
     '(click)': 'handleSelect()',
-    '(keydown.space)': 'handleKeydown($event)',
-    '(keydown.enter)': 'handleKeydown($event)',
+    '(keydown.space)': 'handleActivationKey($event)',
+    '(keydown.enter)': 'handleActivationKey($event)',
   },
   template: `
     <cngx-radio-indicator
@@ -183,14 +189,8 @@ export class CngxRadio<T = unknown> {
     this.group.value.set(this.value());
   }
 
-  protected handleKeydown(event: Event): void {
-    if (this.radioDisabled()) {
-      return;
-    }
-    event.preventDefault();
-    if (this.interactionLocked()) {
-      return;
-    }
-    this.group.value.set(this.value());
-  }
+  protected readonly handleActivationKey = createActivationKeyHandler(
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    () => this.handleSelect(),
+  );
 }

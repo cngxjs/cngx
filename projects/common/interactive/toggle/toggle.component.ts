@@ -2,10 +2,11 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  type ElementRef,
+  ElementRef,
   ViewEncapsulation,
   afterNextRender,
   computed,
+  inject,
   input,
   model,
   signal,
@@ -17,6 +18,7 @@ import { nextUid } from '@cngx/core/utils';
 
 import { CNGX_CONTROL_VALUE, type CngxControlValue } from '../control-value/control-value.token';
 import { injectInteractiveGroupHost } from '../group-host/group-host';
+import { createActivationKeyHandler } from '../keyboard/activation-key';
 
 /**
  * Single-value boolean switch with W3C `role="switch"` semantics. Click,
@@ -41,9 +43,11 @@ import { injectInteractiveGroupHost } from '../group-host/group-host';
  * traverses a directly-referenced hidden node, so the span's visibility must
  * track the same condition as the reference.
  *
- * Typical usage prefers the `<div>`/`<cngx-toggle>` element form because
- * `role="switch"` on a native `<button>` would conflict with the
- * browser's own Space → click synthesis and produce double-toggles.
+ * Space and Enter flip a non-button host and cancel the key's default
+ * (also while disabled, so Space does not scroll); holding the key flips
+ * once, and a key from a focused element inside the label is left to it.
+ * On a native `<button cngxToggle>` host the click the browser synthesizes
+ * for Space and Enter is the only activation.
  *
  * ```html
  * <cngx-toggle [(value)]="emailNotifications">
@@ -98,8 +102,8 @@ import { injectInteractiveGroupHost } from '../group-host/group-host';
     '[class.cngx-toggle--disabled]': 'effectiveDisabled()',
     '[class.cngx-toggle--label-before]': 'labelPosition() === "before"',
     '(click)': 'handleClick()',
-    '(keydown.space)': 'handleKeydown($event)',
-    '(keydown.enter)': 'handleKeydown($event)',
+    '(keydown.space)': 'handleActivationKey($event)',
+    '(keydown.enter)': 'handleActivationKey($event)',
     '(focusin)': 'handleFocusIn()',
     '(focusout)': 'handleFocusOut()',
   },
@@ -270,16 +274,10 @@ export class CngxToggle implements CngxControlValue<boolean>, CngxFormFieldContr
     this.value.update((v) => !v);
   }
 
-  protected handleKeydown(event: Event): void {
-    if (this.effectiveDisabled()) {
-      return;
-    }
-    event.preventDefault();
-    if (this.interactionLocked()) {
-      return;
-    }
-    this.value.update((v) => !v);
-  }
+  protected readonly handleActivationKey = createActivationKeyHandler(
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    () => this.handleClick(),
+  );
 
   protected handleFocusIn(): void {
     this.groupHost.handleFocusIn();

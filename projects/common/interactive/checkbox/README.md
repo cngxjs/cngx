@@ -48,7 +48,7 @@ Tristate select-all driver (one click advances `mixed` to `true`, never back to 
 
 ## Accessibility
 
-Host carries `role="checkbox"` and `tabindex="0"` (or `-1` when disabled). `aria-checked` is a `computed()`: `indeterminate ? 'mixed' : value ? 'true' : 'false'`. Click, Space, and Enter all advance state; `keydown.space` and `keydown.enter` call `preventDefault()` so the page does not scroll or submit.
+Host carries `role="checkbox"` and `tabindex="0"` (or `-1` when disabled). `aria-checked` is a `computed()`: `indeterminate ? 'mixed' : value ? 'true' : 'false'`. Click, Space, and Enter all advance state. On a non-button host Space and Enter cancel the key's default, also while disabled, so the page does not scroll or submit; holding the key does not advance again, and a key from a focused element inside the label is left to that element. On a `<button cngxCheckbox>` host the native click is the only activation.
 
 `aria-disabled`, `aria-invalid`, `aria-errormessage`, and `aria-describedby` are reactive attributes that toggle on/off as their predicates resolve. The `disabledReason` span is always in the DOM and flips `aria-hidden` based on whether a reason is present, so the description-id never dangles.
 

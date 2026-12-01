@@ -29,6 +29,23 @@ class Host {
   cOff = signal(false);
 }
 
+@Component({
+  template: `
+    <cngx-radio-group [(value)]="v">
+      <button type="button" cngxRadio value="a">A</button>
+      <cngx-radio value="b">B, see <a href="#notes">notes</a></cngx-radio>
+    </cngx-radio-group>
+  `,
+  imports: [CngxRadioGroup, CngxRadio],
+})
+class MixedHostsHost {
+  v = signal<string | undefined>(undefined);
+}
+
+function key(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+  return new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+}
+
 function setup() {
   const fixture = TestBed.createComponent(Host);
   fixture.detectChanges();
@@ -88,6 +105,56 @@ describe('CngxRadioGroup + CngxRadio', () => {
     );
     fixture.detectChanges();
     expect(host.v()).toBe('b');
+  });
+
+  describe('activation keys', () => {
+    it('on a <button> leaf leaves Space and Enter to the native click: one click, one select', () => {
+      const fixture = TestBed.createComponent(MixedHostsHost);
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+      const space = key(' ');
+      const enter = key('Enter');
+      button.dispatchEvent(space);
+      button.dispatchEvent(enter);
+      fixture.detectChanges();
+      expect(fixture.componentInstance.v()).toBeUndefined();
+      expect(space.defaultPrevented).toBe(false);
+      expect(enter.defaultPrevented).toBe(false);
+      button.click();
+      fixture.detectChanges();
+      expect(fixture.componentInstance.v()).toBe('a');
+    });
+
+    it('an auto-repeat keydown cancels the default but does not select', () => {
+      const { fixture, host, radios } = setup();
+      const repeat = key(' ', { repeat: true });
+      radios[0].el.dispatchEvent(repeat);
+      fixture.detectChanges();
+      expect(host.v()).toBeUndefined();
+      expect(repeat.defaultPrevented).toBe(true);
+    });
+
+    it('leaves a key from a focused descendant in the label to that descendant', () => {
+      const fixture = TestBed.createComponent(MixedHostsHost);
+      fixture.detectChanges();
+      const link = fixture.nativeElement.querySelector('a') as HTMLAnchorElement;
+      const enter = key('Enter');
+      link.dispatchEvent(enter);
+      fixture.detectChanges();
+      expect(fixture.componentInstance.v()).toBeUndefined();
+      expect(enter.defaultPrevented).toBe(false);
+    });
+
+    it('cancels Space on a disabled leaf so the page does not scroll, value unchanged', () => {
+      const { fixture, host, radios } = setup();
+      host.cOff.set(true);
+      fixture.detectChanges();
+      const space = key(' ');
+      radios[2].el.dispatchEvent(space);
+      fixture.detectChanges();
+      expect(space.defaultPrevented).toBe(true);
+      expect(host.v()).toBeUndefined();
+    });
   });
 
   it('group.disabled cascades to radioDisabled and blocks selection', () => {

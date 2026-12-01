@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   ViewEncapsulation,
   computed,
   inject,
@@ -16,6 +17,7 @@ import { nextUid } from '@cngx/core/utils';
 import { CNGX_CHECKBOX_GROUP } from '../checkbox-group/checkbox-group.token';
 import { CNGX_CONTROL_VALUE, type CngxControlValue } from '../control-value/control-value.token';
 import { injectInteractiveGroupHost } from '../group-host/group-host';
+import { createActivationKeyHandler } from '../keyboard/activation-key';
 
 /**
  * Single-value boolean checkbox with indeterminate support and W3C
@@ -24,6 +26,13 @@ import { injectInteractiveGroupHost } from '../group-host/group-host';
  * `indeterminate=false` in a single step (per WAI-ARIA tristate
  * semantics - there is no path that lands the checkbox back in
  * `'mixed'` from a user click).
+ *
+ * Space and Enter run through `createActivationKeyHandler`: on a
+ * non-button host they cancel the key's default (also while disabled,
+ * so Space does not scroll) and advance once per press, a key from a
+ * focused element inside the label is left to it, and on a native
+ * `<button cngxCheckbox>` host the click the browser synthesizes is the
+ * only activation.
  *
  * `value` and `indeterminate` are both `ModelSignal<boolean>` so
  * consumers can two-way-bind both: `[(value)]` for the canonical
@@ -101,8 +110,8 @@ import { injectInteractiveGroupHost } from '../group-host/group-host';
     '[class.cngx-checkbox--indeterminate]': 'indeterminate()',
     '[class.cngx-checkbox--disabled]': 'effectiveDisabled()',
     '(click)': 'handleClick()',
-    '(keydown.space)': 'handleKeydown($event)',
-    '(keydown.enter)': 'handleKeydown($event)',
+    '(keydown.space)': 'handleActivationKey($event)',
+    '(keydown.enter)': 'handleActivationKey($event)',
     '(focusin)': 'handleFocusIn()',
     '(focusout)': 'handleFocusOut()',
   },
@@ -283,13 +292,10 @@ export class CngxCheckbox implements CngxControlValue<boolean>, CngxFormFieldCon
     this.advance();
   }
 
-  protected handleKeydown(event: Event): void {
-    if (this.effectiveDisabled()) {
-      return;
-    }
-    event.preventDefault();
-    this.advance();
-  }
+  protected readonly handleActivationKey = createActivationKeyHandler(
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    () => this.advance(),
+  );
 
   protected handleFocusIn(): void {
     this.groupHost.handleFocusIn();

@@ -112,7 +112,7 @@ export interface CngxRadioGroupContract<T = unknown> {
 | Orientation | `[orientation]` is emitted as `aria-orientation` and drives the layout only; the host `CngxRovingTabindex` axis is fixed to `'both'`, so all four arrow keys navigate in either layout. |
 | Focus traversal | `Tab` enters the group; `CngxRovingTabindex` puts `tabindex="0"` on the active radio and `-1` on the rest. |
 | Arrow keys | `ArrowDown` / `ArrowRight` advance focus, `ArrowUp` / `ArrowLeft` retreat, `Home` / `End` jump to first / last. Movement also selects (W3C auto-select variant). |
-| Space / Enter | Select the focused leaf. Idempotent on the active one. |
+| Space / Enter | Select the focused leaf. Idempotent on the active one. On a non-button leaf the key's default is cancelled, also while disabled, and holding the key does not select again; on a `<button cngxRadio>` leaf the native click is the only activation. |
 | Per-leaf disabled | Forwarded to `CngxRovingItem` so disabled leaves are skipped by arrow navigation. |
 | Group disabled | Cascades through `radioDisabled = computed(() => group.isDisabled() \|\| disabled())`. Blocks click, Space, Enter, and auto-select; focus may still transit visually so consumers can read the options. |
 | Labelling | `[label]` -> `aria-label` on the group. Each leaf projects its label via `<ng-content>`; click anywhere on the leaf selects it. |
