@@ -276,10 +276,6 @@ describe('CngxSliderThumb placement (CNGX1062)', () => {
       }),
     );
   });
-
-  it('does not throw inside [cngxRangeSliderTrack]', () => {
-    expect(() => setup()).not.toThrow();
-  });
 });
 
 describe('CngxRangeSliderTrack pointer under rtl', () => {

@@ -200,6 +200,42 @@ describe('CngxRangeSlider component', () => {
     expect(el.style.getPropertyValue('--cngx-slider-start-fraction')).toBe('0.2');
     expect(el.style.getPropertyValue('--cngx-slider-end-fraction')).toBe('0.8');
   });
+
+  it('renders thumbGlyph once in each thumb and drops it from both when cleared', () => {
+    @Component({
+      template: `
+        <ng-template #glyph><span data-test="glyph">x</span></ng-template>
+        <cngx-range-slider
+          aria-label="Price"
+          [(value)]="v"
+          [min]="0"
+          [max]="1000"
+          [thumbGlyph]="withGlyph() ? glyph : null"
+        />
+      `,
+      imports: [CngxRangeSlider],
+    })
+    class GlyphHost {
+      v = signal<[number, number]>([200, 800]);
+      withGlyph = signal(true);
+    }
+
+    const fixture = TestBed.createComponent(GlyphHost);
+    fixture.detectChanges();
+    const el = fixture.debugElement.query(By.directive(CngxRangeSlider))
+      .nativeElement as HTMLElement;
+    const thumbs = Array.from(el.querySelectorAll('[cngxSliderThumb]'));
+    expect(thumbs.length).toBe(2);
+    for (const thumb of thumbs) {
+      const glyphs = thumb.querySelectorAll('[data-test="glyph"]');
+      expect(glyphs.length).toBe(1);
+      expect(glyphs[0].textContent).toBe('x');
+    }
+
+    fixture.componentInstance.withGlyph.set(false);
+    fixture.detectChanges();
+    expect(el.querySelectorAll('[data-test="glyph"]').length).toBe(0);
+  });
 });
 
 describe('CngxRangeSlider thumb labels', () => {
