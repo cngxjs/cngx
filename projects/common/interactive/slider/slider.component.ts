@@ -21,7 +21,7 @@ const NUMBER_FORMAT: Intl.NumberFormatOptions = {};
  * it renders the track, fill, and thumb for you and wires the full APG keyboard
  * and pointer-drag through its {@link CngxSliderTrack} brain (applied as a host
  * directive). The value is a `model<number>()`, so it binds two-way in Angular
- * Signal Forms via `[control]`; the `cngx-form-field` integration lives in
+ * Signal Forms via `[formField]`; the `cngx-form-field` integration lives in
  * `@cngx/forms` ({@link CngxSliderFieldBridge}).
  *
  * Value display: `showValue` floats the formatted value permanently above the
