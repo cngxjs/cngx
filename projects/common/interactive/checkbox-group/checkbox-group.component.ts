@@ -71,11 +71,14 @@ import { CNGX_CHECKBOX_GROUP } from './checkbox-group.token';
  *   label="Notifications"
  *   [allValues]="options"
  *   [(selectedValues)]="picked"
+ *   #g="cngxCheckboxGroup"
  * >
- *   <cngx-checkbox
- *     *ngFor="let opt of options"
- *     [value]="opt"
- *   >{{ opt }}</cngx-checkbox>
+ *   @for (opt of options; track opt) {
+ *     <cngx-checkbox
+ *       [value]="g.selectedValues().includes(opt)"
+ *       (valueChange)="$event ? g.select(opt) : g.deselect(opt)"
+ *     >{{ opt }}</cngx-checkbox>
+ *   }
  * </cngx-checkbox-group>
  * ```
  *
