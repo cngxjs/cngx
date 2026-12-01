@@ -4,66 +4,36 @@
 
 <aside class="cc-tldr">
 
-`@cngx/core/testing` makes specs that render cngx deterministic and lets them assert three things: what a component shows at a given status, which statuses it went through, and what a screen reader is expected to hear. Every helper is runner-agnostic. `@cngx/core/testing/vitest` adds two optional Vitest matchers on top.
+`@cngx/core/testing` makes cngx component specs deterministic and runner-agnostic: zero loading delays, pinned `en` / `ltr` locale without mutating `<html>`, direct `CngxAsyncState` mocks, signal transition logs, and screen-reader live-region capture (`@cngx/core/testing/vitest` adds Vitest matchers).
 
 </aside>
 
-cngx components wait on purpose. Loading surfaces debounce their indicator and hold it for a minimum dwell, `CngxLiveAnnouncer` writes 16 ms after `announce()`, and the active locale and direction come from the document. Each of these is right in an app and a source of flaky specs. The testing entry pins what can be pinned and documents the rest as a recipe, because moving a fake clock belongs to your runner, not to cngx.
+Import `@cngx/core/testing` in spec files and test setup only.
 
-Import it from spec files and test setup only. Nothing in it belongs in an application bundle.
-
-|Need|Helper|
+|Goal|Helper|
 |-|-|
-|Deterministic `TestBed` environment|`provideCngxTesting()`|
-|Drive a component's `[state]` input|`createAsyncStateMock<T>()`|
-|Assert the status sequence|`injectTransitionLog(source)`|
-|Assert what a screen reader hears|`createAnnouncementCapture()`|
-|Readable Vitest assertions on it|`cngxAnnouncementMatchers` from `@cngx/core/testing/vitest`|
+|Pin delays (`0`), locale (`en`), and direction (`ltr`)|`provideCngxTesting()`|
+|Drive a component `[state]` input directly|`createAsyncStateMock<T>()`|
+|Assert distinct signal transitions|`injectTransitionLog(source)`|
+|Capture spoken live-region announcements|`createAnnouncementCapture()`|
+|Vitest matchers (`toHaveHeard`, `toHaveHeardInOrder`)|`cngxAnnouncementMatchers` (`@cngx/core/testing/vitest`)|
 
-## provideCngxTesting()
+## `provideCngxTesting()`
 
-One provider, no options. It sets the show delay and min dwell of loading surfaces to `0`, installs the English pack with locale `en`, pins direction to `ltr`, and writes nothing to `<html>`, so nothing leaks into later specs that share the document.
+List `provideCngxTesting()` first in `TestBed` providers; any token listed after it overrides that single piece (keep `withDocumentLanguage('off')` when testing custom packs so `<html>` stays clean across specs):
 
-```ts
+```typescript
 TestBed.configureTestingModule({
-  providers: [provideCngxTesting()],
+  providers: [
+    provideCngxTesting(),
+    provideCngxI18n(withPack(de), withDocumentLanguage('off')),
+  ],
 });
 ```
 
-List it first. A provider for the same token listed after it wins, which is how one spec overrides one piece:
+## Driving `[state]`: `createAsyncStateMock()`
 
-```ts
-// real loading timing
-providers: [provideCngxTesting(), provideLoadingConfig(withShowDelay(200))]
-
-// German copy
-providers: [
-  provideCngxTesting(),
-  provideCngxI18n(withPack(de), withDocumentLanguage('off')),
-]
-```
-
-Keep `withDocumentLanguage('off')` in a pack override. Without it, `provideCngxI18n` writes the pack's language and direction to `<html>` again.
-
-## Driving `[state]`: createAsyncStateMock()
-
-Components that accept `[state]` read the `CngxAsyncState<T>` interface, never a producer. The mock is a `CngxAsyncState<T>` whose signals a spec sets directly, including combinations a real producer would not reach in one step.
-
-```ts
-@Component({
-  selector: 'app-results',
-  template: `
-    @if (state().isLoading()) {
-      <p>Loading</p>
-    } @else {
-      <p>{{ state().data()?.length }} results</p>
-    }
-  `,
-})
-class Results {
-  readonly state = input.required<CngxAsyncState<string[]>>();
-}
-
+```typescript
 const state = createAsyncStateMock<string[]>();
 const fixture = TestBed.createComponent(Results);
 fixture.componentRef.setInput('state', state);
@@ -77,16 +47,16 @@ fixture.detectChanges();
 expect(fixture.nativeElement.textContent).toContain('2 results');
 ```
 
-`set({ status, firstLoad, empty, data, error, progress, lastUpdated })` drives it. Every derived flag (`isLoading`, `isBusy`, `isPending`, ...) comes from the same kernel the real producers use, so the mock cannot drift from them. Emptiness is the `empty` flag you set, not derived from `data`. Pass the component's data type (`createAsyncStateMock<string[]>()`) so the mock binds under strict templates.
+`state.set({ status, firstLoad, empty, data, error, progress, lastUpdated })` computes derived flags (`isLoading`, `isBusy`, `isPending`) through the production `buildAsyncStateView` kernel.
 
-## The status sequence: injectTransitionLog()
+## Transition sequences: `injectTransitionLog()`
 
-An end-state assertion cannot tell a component that went `idle -> loading -> success` from one that jumped to `success`. The log records the distinct values a signal settled on:
+Records settled values per effect flush (flush with `TestBed.tick()` or `fixture.detectChanges()` between steps so synchronous writes do not coalesce):
 
-```ts
+```typescript
 const state = createAsyncStateMock();
 const log = TestBed.runInInjectionContext(() => injectTransitionLog(state.status));
-TestBed.tick(); // records the starting 'idle'
+TestBed.tick();
 
 state.set({ status: 'loading' });
 TestBed.tick();
@@ -96,113 +66,53 @@ TestBed.tick();
 expect(log.values()).toEqual(['idle', 'loading', 'success']);
 ```
 
-Values are observed per effect flush, not per write. Signals coalesce synchronous changes: `loading` then `success` set in one task without a flush between them records only `success`. Flush (`TestBed.tick()`, or `fixture.detectChanges()` for a component) after each step you want to see. Outside an injection context, pass `{ injector }`. `stop()` ends recording before the injector is destroyed.
-
 ## Loading timings
 
-There is no helper that advances the clock. Read the timings through DI and advance your runner's clock by their sum plus one millisecond:
+`minDwell` starts only after `showDelay` fires. Advance fake timers by `showDelay + minDwell + 1` (the `+ 1` flushes zero-delay timers scheduled during `provideCngxTesting()`):
 
-```ts
+```typescript
 const { showDelay, minDwell } = TestBed.runInInjectionContext(injectLoadingConfig);
 
 state.set({ status: 'loading' });
-vi.advanceTimersByTime(showDelay + minDwell + 1); // indicator shown, min dwell over
+vi.advanceTimersByTime(showDelay + minDwell + 1);
 
 state.set({ status: 'success' });
-fixture.detectChanges(); // indicator gone
+fixture.detectChanges();
 ```
 
-The min-dwell timer is only scheduled once the indicator shows, so one advance has to cover both. The extra millisecond matters when both are `0`, as under `provideCngxTesting()`: a zero-delay timer scheduled while the clock advances runs only once the clock moves past it. With real timers, let two macrotasks pass. Timings bound on one component (`[showDelay]`, `[minDwell]`) are not in the config read; use the values you bound.
+## Live-region capture & Vitest matchers
 
-## What a screen reader hears: createAnnouncementCapture()
+`CngxLiveAnnouncer` writes `16 ms` after `announce()`, and `MutationObserver` flushes one microtask later. Start capture after mounting and call `capture.stop()` in `afterEach`:
 
-The capture observes every live region in the DOM while a spec runs. `heard()` is the assertion target; `entries()` holds every recorded write, heard or not.
-
-```ts
+```typescript
+// vitest setup: expect.extend(cngxAnnouncementMatchers);
 const capture = createAnnouncementCapture();
 TestBed.inject(CngxLiveAnnouncer).announce('Saved');
 vi.advanceTimersByTime(16);
 await Promise.resolve();
 
-expect(capture.heard()).toEqual(['Saved']);
+expect(capture).toHaveHeard('Saved');
+expect(capture).toHaveHeardInOrder(['Saved']);
 capture.stop();
 ```
 
-Start it after mounting and before acting: text already in a region when it starts is not recorded. Stop it in `afterEach`, or the observer keeps running into later specs.
+`capture.heard()` filters `capture.entries()` through `resolveHeardAnnouncements` (`resolveUnheardReason(entry)` explains filtered entries):
 
-Timing: `CngxLiveAnnouncer` writes 16 ms after `announce()`, and the capture sees a write one microtask later. Advance the clock first, then await. With real timers, await a timeout longer than 16 ms. A write straight into a region, such as a template binding after change detection, needs only the microtask.
-
-### The heard rule
-
-What counts as heard is decided in one place, `resolveHeardAnnouncements` in `@cngx/core/utils`. `resolveUnheardReason(entry)` names why an entry is left out.
-
-|Recorded write|Heard|Reason when not|
+|Recorded DOM write|Heard?|Unheard reason|
 |-|-|-|
-|Text change in a live region|yes||
-|Text a region exposes when `aria-busy` clears|yes||
-|`role="alert"` region inserted with its text, or made live while holding it|yes||
-|Inside `hidden`, `aria-hidden="true"` or `inert`, or outside an open `aria-modal="true"` element|no|`'suppressed'`|
-|Written while the region or an ancestor is `aria-busy="true"`|no|`'busy'`|
-|`status`, `log` or bare `aria-live` region inserted with its text, or made live while holding it|no|`'unreliable-insertion'`|
+|Text mutation in an existing live region|yes|-|
+|Text exposed when `aria-busy` clears|yes|-|
+|`role="alert"` inserted already holding text|yes|-|
+|Inside `hidden`, `aria-hidden="true"`, `inert`, or outside open `aria-modal="true"`|no|`'suppressed'`|
+|Written while region or ancestor has `aria-busy="true"`|no|`'busy'`|
+|`status` / `log` / `aria-live` inserted already holding text (e.g. success toast)|no|`'unreliable-insertion'`|
 
-The reasons are checked in table order: an entry that fails several reports the first.
+### Vitest vs. Jasmine
 
-A text change made under `aria-busy` is not lost: the text the region exposes once busy clears is recorded as its own entry and heard. A `status` region that appears under `aria-busy` is not replayed when busy clears; it stays unheard.
-
-The last row is deliberate. Screen readers announce a `status` region that appears already holding its text inconsistently; a persistent, empty region that is filled later is announced reliably. A success toast renders as such a `status` region, so it shows up in `entries()` but not in `heard()`. An error toast is a `role="alert"` region and is heard.
-
-What the rule cannot see: layout-based hiding (`display: none`, `visibility: hidden`), a native `<dialog>` opened with `showModal()` but without `aria-modal`, regions inside shadow roots, and which of two stacked modals is on top. jsdom has no layout and no top layer, so these are left to a real browser.
-
-## Vitest matchers
-
-`@cngx/core/testing/vitest` exports `cngxAnnouncementMatchers`. Importing the entry registers nothing; register the matchers once in your Vitest setup file:
-
-```ts
-// vitest setup file
-import { expect } from 'vitest';
-import { cngxAnnouncementMatchers } from '@cngx/core/testing/vitest';
-
-expect.extend(cngxAnnouncementMatchers);
-```
-
-The same import brings the matchers' type augmentation into your TypeScript program, so specs compiled together with the setup file type-check the calls:
-
-```ts
-expect(capture).toHaveHeard('Saved');
-expect(capture).toHaveHeardInOrder(['Loading', /^\d+ results$/]);
-expect(capture).not.toHaveHeard('Upload failed');
-```
-
-`toHaveHeard` compares a string exactly and tests a RegExp. `toHaveHeardInOrder` passes when the heard texts contain the expected ones in this order, with other texts allowed between them.
-
-A failure lists what was heard and, for every recorded entry that matches but was not heard, why:
-
-```text
-expected the capture to have heard "Saved"
-heard: "Save failed"
-"Saved" was recorded but not heard: role="status" region inserted with its content; only role="alert" is announced reliably when it appears
-```
-
-A value that is not a capture, an expectation that is neither a string nor a RegExp, and an empty `toHaveHeardInOrder` list throw a `TypeError`, also under `.not`.
-
-`vitest` is an optional peer dependency of `@cngx/core`, used for types only: the entry loads nothing from it at runtime, and a project that never imports the entry never resolves it.
-
-## Vitest and Jasmine side by side
-
-The helpers use no runner globals, so they work the same under Vitest, Jasmine / Karma and Jest. Only the clock and the assertion change:
-
-|Step|Vitest|Jasmine|
+|Operation|Vitest|Jasmine|
 |-|-|-|
-|Advance a fake clock|`vi.advanceTimersByTime(16)`|`jasmine.clock().tick(16)`|
-|Assert a heard text|`expect(capture).toHaveHeard('Saved')`|`expect(capture.heard()).toContain('Saved')`|
-|Assert the heard sequence|`expect(capture).toHaveHeardInOrder(['Loading', 'Saved'])` (other texts may come between)|`expect(capture.heard()).toEqual(['Loading', 'Saved'])` (the whole list)|
-|Assert the status sequence|`expect(log.values()).toEqual(['idle', 'loading', 'success'])`|same|
-|Stop in teardown|`afterEach(() => capture.stop())`|same|
+|Advance clock|`vi.advanceTimersByTime(16)`|`jasmine.clock().tick(16)`|
+|Assert heard|`expect(capture).toHaveHeard('Saved')`|`expect(capture.heard()).toContain('Saved')`|
+|Teardown|`afterEach(() => capture.stop())`|`afterEach(() => capture.stop())`|
 
-Jasmine has no equivalent of the matchers. Assert on `heard()`, and call `resolveUnheardReason(entry)` on `entries()` when a text you expected is missing.
-
-## Browser-mode suites
-
-`provideCngxTesting()` does not pin motion: the JS motion readers go through `injectEffectiveMotion()`, which follows the OS query for `auto`, and jsdom has no `matchMedia`, so they already resolve to full motion. A suite that wants reduced motion adds `provideMotion('reduced')` itself. That sets `<html data-motion>` and removes it again when the test module is torn down.
-
-`onTransitionDone` keeps its fallback timer either way: the computed transition time plus 50 ms, which is 50 ms under jsdom.
+To test reduced motion in jsdom, add `provideMotion('reduced')` explicitly (`onTransitionDone` falls back to `50 ms` under jsdom).

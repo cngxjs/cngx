@@ -14,11 +14,11 @@ cngx is partitioned into five dependency levels (0 through 4). Sheriff (`sheriff
 
 |Level|Library|Scope & dependency budget|
 |-|-|-|
-|0|`@cngx/utils`|Pure TypeScript helpers (trees, arrays, math, RxJS interop). Zero `@angular/*` imports; runs on bare Node and any SSR runtime.|
-|1|`@cngx/core`|Non-rendering Angular primitives: DI tokens, `CngxAsyncState` kernel, `createTransitionTracker`, `createSelectionController`, i18n, bidi, and preference axes. Zero CDK.|
-|2|`@cngx/common`|Atoms, molecules, and domain-neutral organisms (`a11y`, `interactive`, `popover`, `display`, `card`, `data`, `dialog`, `layout`, `chart`, `tabs`, `stepper`). CDK is restricted to `a11y/focus-trap` and `data/data-source`. Zero `@angular/material`.|
-|3|`@cngx/forms`, `@cngx/data-display`, `@cngx/interop`|Domain organisms and external store bridges. `@cngx/forms` has zero CDK dependencies. `@cngx/data-display/treetable` builds on `@angular/cdk/table`. `@cngx/interop` adapts TanStack Query (`query`) and NgRx SignalStore (`signals`) onto `CngxAsyncState` via optional peers. Zero `@angular/material`.|
-|4|`@cngx/ui`|Organism layer across 27 secondary entries. CDK is opt-in per entry (`overlay`, `sidenav`), and `@angular/material` is isolated to `mat-accordion`, `mat-paginator`, `mat-stepper`, and `mat-tabs`.|
+|0|`@cngx/utils`|Pure TypeScript helpers (trees, arrays, math, RxJS interop). Zero `@angular/*` imports; SSR-safe.|
+|1|`@cngx/core`|Non-rendering Angular primitives: DI tokens, `CngxAsyncState` kernel, selection/transition helpers, i18n, bidi, preferences. Zero CDK.|
+|2|`@cngx/common`|Atoms, molecules, and domain-neutral organisms. CDK limited to `focus-trap` and `data-source`; zero `@angular/material`.|
+|3|`@cngx/forms`, `@cngx/data-display`, `@cngx/interop`|Domain organisms (`forms` has zero CDK; `treetable` uses `cdk/table`) and optional TanStack/NgRx bridges (`interop`). Zero `@angular/material`.|
+|4|`@cngx/ui`|27 organism entries. CDK opt-in (`overlay`, `sidenav`); `@angular/material` isolated strictly to `mat-accordion`, `mat-paginator`, `mat-stepper`, `mat-tabs`.|
 
 ### Dependency direction
 

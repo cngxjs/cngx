@@ -4,109 +4,22 @@
 
 <aside class="cc-tldr">
 
-Run `ng update @cngx/core`. Every `@cngx/*` package moves to the same release, and the migrations the target release ships run: each hand-written migration between the installed and the target release, plus the entry keyed to the target itself. Every release after 0.1.0-rc.8 carries that entry, so the install steps recorded in `.cngx/install.json` are re-checked on every update. The plan prints before anything changes and a summary follows, as with `ng add`.
+Run `ng update @cngx/core`. All eight `@cngx/*` packages release in lockstep and update as one `ng update` package group, running breaking-change codemods and re-verifying `.cngx/install.json` steps automatically.
 
 </aside>
-
-The `@cngx/*` packages release in lockstep: one version number for all eight.
-Every package declares them as one `ng update` package group, named after
-`@cngx/core`, which carries the migrations, so one command updates the set.
 
 ```bash
 ng update @cngx/core
 ```
 
-## The package group
+Every `@cngx/*` package (`utils`, `core`, `common`, `interop`, `forms`, `data-display`, `ui`, `themes`) belongs to the `@cngx/core` package group, so updating any member moves all installed `@cngx/*` packages to the target release together. Never upgrade an existing app via `ng add @cngx/<pkg>@<newer>` (mismatching single-package peers triggers npm `ERESOLVE`).
 
-Every `@cngx/*` package lists `@cngx/utils`, `@cngx/core`, `@cngx/common`,
-`@cngx/interop`, `@cngx/forms`, `@cngx/data-display`, `@cngx/ui` and
-`@cngx/themes` as its package group, and `@cngx/core` names the group. So
-`ng update @cngx/forms` moves the same set as `ng update @cngx/core`: every
-member the app depends on goes to the new release in one step, and the
-cross-package peers stay in agreement. The migrations live in `@cngx/core`
-and run whichever member you name.
+## What `ng update` runs
 
-## Migrations
+Each release between your installed version and the target runs in version order, printing its planned edits before applying them:
 
-`ng update` reads the migrations from the release it installs. They are the
-hand-written migrations of every release with breaking changes, plus one
-entry keyed to the target release itself: its own migration when it brings
-one, otherwise a `refresh` entry that is added to the published package at
-release time, renames nothing and only does the install re-runs. Every
-release after 0.1.0-rc.8 carries that entry. The CLI runs the entries whose
-version lies above the installed release and up to the target, compared
-without the target's prerelease tag, in version order. A migration does
-three things:
+1. **Symbol & template renames:** Rewrites renamed classes, selectors, inputs, outputs, `exportAs` handles, DI tokens, and import paths across TypeScript and HTML templates (ambiguous call sites are reported as notes rather than guessed).
+2. **AST codemods:** Applies structural transforms (moved arguments, split providers) backed by tested before/after fixtures in `projects/core/schematics/migrations/migrations.json`.
+3. **Manifest re-checks (`.cngx/install.json`):** Re-verifies theme wiring, regenerates `.cngx/README.md`, and bumps unmodified `@cngx/mcp` version pins in `.mcp.json`, `.cursor/mcp.json`, and `.vscode/mcp.json` (hand-edited MCP entries, deleted files, and removed root providers are never overwritten; run `npx @cngx/doctor` to audit providers).
 
-- **Renames.** Classes, selectors, inputs, outputs, `exportAs` names, DI
-  tokens and import paths that a release renamed are rewritten in your
-  TypeScript and templates. A spot the rename cannot reach safely is named in
-  the summary instead of guessed.
-- **Codemods.** A change a rename table cannot express (a moved argument, a
-  split provider) is a code transform that plans its own edits.
-- **Install re-runs.** See below.
-
-Every change is listed before it is applied, the same way `ng add` lists its
-plan. The summary after it says how many changes the migration applied, how
-many steps were already in place, and the
-next steps; the plan list above it already named every change and note.
-
-An update across several releases runs every hand-written migration in that
-range and the target's entry. It runs no `refresh` entry of a release in
-between: those ship only with their own release. Each entry prints its own
-plan and summary headed by its release. The first one moves the manifest to
-the target release; the ones after it find it in place, and their headline
-says that this migration found nothing to change.
-
-## Install re-runs from the manifest
-
-When `.cngx/install.json` exists, every migration, a `refresh` included,
-goes through every project it records, reads the answers of that record
-(the preset, the theme, the language, the editors) and re-checks the steps
-that depend on the release:
-
-- The theme steps are checked once the cngx version moved, and reported.
-- `.cngx/README.md`, which names the `@cngx/mcp` version, is regenerated once
-  that version moved, once for the workspace, by the first record whose
-  answers this release can read.
-- Each record notes the new release.
-
-A recorded project that is no longer in `angular.json` is named and its
-record left as it is. A record whose answers this release cannot read is
-named with its project and kept; `ng add @cngx/core --project <name>`
-refreshes it. A manifest cngx cannot read is named too, with the reason
-(not UTF-8 text, not valid JSON, or not an install record this release
-reads), and left alone;
-`ng add @cngx/core --project <name>` keeps it as a copy and starts a new
-record.
-
-A re-run never brings back a file you deleted; it names it. A README cngx did
-not write stays as it is. An answer recorded by an older release that the
-current one no longer understands makes the run skip the re-checks and say
-so; run `ng add` again to record the current answers.
-
-Without a manifest (an app installed by hand, or by a release before
-`ng add`), the migrations still apply their renames and codemods; there is
-just nothing to re-check. The run names the missing record once:
-`ng add @cngx/core --project <name>` records the install, so later updates
-re-check it.
-
-The providers `ng add` wrote are not re-checked. One you removed stays
-removed, without a note; `npx @cngx/doctor` checks the wiring.
-
-The `@cngx/mcp` pin in `.mcp.json`, `.cursor/mcp.json` and `.vscode/mcp.json`
-is moved automatically when the entry matches what cngx wrote for the previous
-release and the manifest records the `ai-tools:<editor>` step (it never
-downgrades). A hand-edited entry is left alone and named in a note.
-
-Running `ng update @cngx/core` again on the release the app already runs
-selects no entry: the CLI only runs entries above the installed release.
-
-Upgrade an installed app with `ng update @cngx/core`, never with
-`ng add @cngx/<package>@<newer>`. `ng add` installs one package at the new
-release while the rest of the group stays on the old one, and npm refuses
-the mismatched cross-package peers with `ERESOLVE`. Every breaking change in
-cngx is gated in CI to ship a corresponding migration in
-`projects/core/schematics/migrations/migrations.json` (or explicitly document
-the manual step in the release notes when a change is not mechanically
-migratable).
+Apps installed manually without `.cngx/install.json` still receive all renames and codemods; run `ng add @cngx/core --project <name>` once if you want future updates to track manifest steps.

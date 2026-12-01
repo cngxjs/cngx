@@ -4,117 +4,45 @@
 
 <aside class="cc-tldr">
 
-`@cngx/eslint-plugin` turns the cngx signal idioms and wiring contracts into six ESLint rules for consumer apps. Static, per-file, no LLM. Spread `configs.recommended` into your flat config and the five hard rules run at `error`; `configs.all` adds the advisory `untracked-in-effect` at `warn`.
+`@cngx/eslint-plugin` enforces cngx Signal idioms and template wiring statically per file (ESLint >= 9 flat config, no type-checker or LLM). Spread `configs.recommended` for the five hard `error` rules; `configs.all` adds `untracked-in-effect` at `warn`.
 
 </aside>
 
-Most cngx conventions are easy to state and easy to break: an `effect()` written in
-`ngOnInit`, local state kept in a `BehaviorSubject`, a menu trigger without its popover
-anchor. Each mistake compiles. Some throw at runtime, some fail silently, some only
-show up as a panel stuck in the top-left corner. The plugin catches the ones a single
-file can prove, at lint time, with the same verdict every run.
-
-It is plain static analysis. Every rule reads one file's AST and nothing else: no type
-checker, no project graph, no runtime dependency on any `@cngx/*` package, no model in
-the loop. That boundary decides what belongs here. A check that needs to see the whole
-project (a provider registered somewhere else, a stylesheet imported by some entry
-point) belongs to `@cngx/doctor` instead; see [Relation to `@cngx/doctor`](#relation-to-cngxdoctor).
+Per-file AST rules live in `@cngx/eslint-plugin`; whole-project wiring checks live in `@cngx/doctor` (see [Relation to `@cngx/doctor`](#relation-to-cngxdoctor)).
 
 |Rule|Category|`recommended`|`all`|
 |-|-|-|-|
-|`no-effect-in-ngoninit`|signal hygiene|error|error|
-|`no-behaviorsubject-local-state`|signal hygiene|error|error|
-|`model-for-two-way`|wiring|error|error|
-|`no-required-on-bridge-input`|wiring|error|error|
-|`menu-trigger-needs-popover-anchor`|wiring|error|error|
-|`untracked-in-effect`|opt-in|off|warn|
+|`no-effect-in-ngoninit`|signal hygiene|`error`|`error`|
+|`no-behaviorsubject-local-state`|signal hygiene|`error`|`error`|
+|`model-for-two-way`|wiring|`error`|`error`|
+|`no-required-on-bridge-input`|wiring|`error`|`error`|
+|`menu-trigger-needs-popover-anchor`|wiring|`error`|`error`|
+|`untracked-in-effect`|opt-in|`off`|`warn`|
 
-## Install
+## Setup
 
 ```bash
 npm i -D @cngx/eslint-plugin
 ```
 
-The plugin needs ESLint 9 or later and a flat config. It declares two peer
-dependencies: `eslint` (`>=9`) and `@angular-eslint/template-parser` (`>=19`), which the
-template rule uses. Every Angular project that lints templates already has the parser.
-The TypeScript rules run under whatever TypeScript parser your config already sets up
-(`typescript-eslint`, `@typescript-eslint/parser`, or `angular-eslint`).
+Peers: `eslint >= 9` and `@angular-eslint/template-parser >= 19`. `ng add @cngx/core` wires this automatically when a flat config is present (see [Install](../install.html)).
 
-`ng add` wires all of this for you when the app has a flat config: it adds the
-devDependency and spreads `configs.recommended` into the exported array. See
-[Install](../install.html) for the cases it cannot wire and the note it leaves instead.
-
-### Flat config
-
-CommonJS:
-
-```js
-// eslint.config.js
-const cngx = require('@cngx/eslint-plugin');
-
-module.exports = [...cngx.configs.recommended];
-```
-
-ESM:
-
-```js
-// eslint.config.mjs
+```javascript
+// eslint.config.mjs (ESM) or require('@cngx/eslint-plugin') in CJS
 import cngx from '@cngx/eslint-plugin';
 
 export default [...cngx.configs.recommended];
 ```
 
-The package resolves to the plugin object under both `require` and an ESM default
-import, so the two forms are interchangeable.
+Each preset spreads two config blocks: `cngx/rules` (TypeScript AST rules) and `cngx/templates` (`**/*.html` via `@angular-eslint/template-parser`). Rule metadata and severities are also exported standalone from `@cngx/eslint-plugin/metadata` (`RULE_METADATA`).
 
-### `recommended` and `all`
-
-Both configs are arrays of two blocks, so spread them rather than nesting them:
-
-- `cngx/rules` registers the plugin and turns on the TypeScript rules. It sets no
-  `files`, so the rules apply wherever your own TypeScript parser runs.
-- `cngx/templates` targets `**/*.html`, sets `@angular-eslint/template-parser` as the
-  parser, and turns on the template rule.
-
-`recommended` turns on every rule whose recommended severity is not `off`: the five
-hard rules at `error`. `all` is the same plus `untracked-in-effect`, lifted from `off`
-to `warn`. Severities are derived from one place, the rule metadata, so the two
-configs cannot drift from the table above.
-
-### A single rule
-
-To run one rule without a config, register the plugin under the `cngx` namespace and
-name the rule:
-
-```js
-export default [
-  {
-    plugins: { cngx: require('@cngx/eslint-plugin') },
-    rules: { 'cngx/no-effect-in-ngoninit': 'error' },
-  },
-];
-```
-
-The same shape overrides a severity from `recommended`: add a block after the spread
-that sets the rule to the level you want.
-
-## Signal hygiene
-
-These two rules hold the line between signal state and everything else. Both enforce
-[Pillar 1](../the-three-pillars.html#1-ableitung-statt-verwaltung-derivation-over-management), derivation over management: state lives in signals, and
-every derived value is computed from it rather than synced by hand.
+## Signal hygiene ([Pillar 1](../the-three-pillars.html#1-ableitung-statt-verwaltung-derivation-over-management))
 
 ### `no-effect-in-ngoninit`
 
-Flags an `effect()` call inside `ngOnInit`, in both the method form and the arrow-field
-form of the hook.
+Flags `effect()` inside `ngOnInit` (method or arrow field), where the injection context has already closed (`NG0203` at runtime). Declare effects in the constructor or as field initializers.
 
-`effect()` resolves its `Injector` from the injection context. The constructor and field
-initializers run inside one; `ngOnInit` runs after it has closed, so the call throws
-`NG0203` at runtime. The rule turns that runtime error into a lint error.
-
-```ts
+```typescript
 // flagged
 @Component({ /* ... */ })
 class Panel {
@@ -132,21 +60,11 @@ class Panel {
 }
 ```
 
-A field initializer (`readonly sync = effect(() => ...)`) is equally valid. No options.
-
 ### `no-behaviorsubject-local-state`
 
-Flags a `new BehaviorSubject(...)` or `new Subject(...)` field initializer on a class
-decorated with `@Component` or `@Directive`.
+Flags `new BehaviorSubject(...)` and `new Subject(...)` field initializers on `@Component` and `@Directive` classes (`@Injectable` services holding genuine boundary streams are ignored).
 
-A Subject field is state you manage by hand: you push into it, subscribe to it, and
-keep everything that depends on it in sync yourself. A `signal()` puts the same value in
-the reactive graph, where `computed()` derives from it and templates read it without a
-subscription. RxJS stays at the boundary (HTTP, WebSockets, DOM streams), which is why
-services are out of scope: an `@Injectable` or an undecorated class keeping a genuine
-stream is not flagged.
-
-```ts
+```typescript
 // flagged
 @Component({ /* ... */ })
 class Panel {
@@ -165,25 +83,13 @@ class Bus {
 }
 ```
 
-Only direct `BehaviorSubject` and `Subject` constructions in a field initializer count.
-No options.
-
-## Wiring
-
-These rules guard contracts between cngx parts and between a component and its
-consumer. Each one catches a shape that compiles and looks reasonable, but breaks the
-contract the shape is supposed to express.
+## Wiring ([Pillar 3](../the-three-pillars.html#3-komposition-statt-konfiguration-composition-over-configuration))
 
 ### `model-for-two-way`
 
-Flags an `input()` or `input.required()` field `x` on a class that also declares an
-`output()` field named `xChange`.
+Flags `input()` + `output()` pairs (`x` and `xChange`) on the same class; use a single writable `model()` instead.
 
-The pair compiles and even supports the `[(x)]` banana-in-a-box syntax, but it spreads
-one value over two declarations and loses the single writable signal `model()` gives
-you. cngx makes every two-way bindable atom a `model()`.
-
-```ts
+```typescript
 // flagged
 class Pager {
   readonly page = input(0);
@@ -196,21 +102,11 @@ class Pager {
 }
 ```
 
-The rule pairs on the declared field names. Bindings renamed through `alias` are out of
-scope. No options.
-
 ### `no-required-on-bridge-input`
 
-Flags every `input.required()` field on a class whose field initializers inject a
-bridge fallback token, `CNGX_STATEFUL` by default.
+Flags `input.required()` on classes that inject a bridge fallback token (`CNGX_STATEFUL` by default; configurable via `{ tokens: ['CNGX_STATEFUL', 'MY_TOKEN'] }`). Bridge inputs must accept bare HTML attributes via an empty-string transform so the DI fallback can fire:
 
-A bridge directive reads its state from an input, and falls back to the injected token
-when no input is bound. `input.required()` breaks that path: the template now demands a
-binding the fallback exists to make unnecessary. Bridge inputs stay optional, with a
-transform that turns the empty string of a bare attribute into `undefined`. This is the
-bridge-input rule from [Pillar 3](../the-three-pillars.html#3-komposition-statt-konfiguration-composition-over-configuration).
-
-```ts
+```typescript
 // flagged
 class SortBridge {
   private readonly state = inject(CNGX_STATEFUL, { optional: true });
@@ -226,34 +122,9 @@ class SortBridge {
 }
 ```
 
-The trigger is the token name, not the `optional` flag. A class that injects some other
-optional token (a config token, an optional ancestor) is not a bridge, and its required
-data inputs are left alone. Inside a bridge class every `input.required()` is flagged:
-the rule cannot tell the bridge input from a data input statically, and a bridge atom's
-inputs are its bridge surface by design.
-
-If your app has its own fallback tokens, list them with the `tokens` option. The list
-replaces the default, so keep `CNGX_STATEFUL` in it:
-
-```js
-'cngx/no-required-on-bridge-input': ['error', { tokens: ['CNGX_STATEFUL', 'MY_BRIDGE_TOKEN'] }]
-```
-
-|Option|Type|Default|Meaning|
-|-|-|-|
-|`tokens`|`string[]`|`['CNGX_STATEFUL']`|Fallback token names that mark a class as a bridge.|
-
 ### `menu-trigger-needs-popover-anchor`
 
-Flags a template element that carries `cngxMenuTrigger`, as a plain attribute or a bound
-input, without `cngxPopoverTrigger` on the same element. This is the one template rule;
-it runs on `**/*.html` under the Angular template parser.
-
-`CngxMenuTrigger` wires the menu behavior only and sets no CSS anchor. A menu panel
-rendered into a popover positions against the anchor `cngxPopoverTrigger` establishes.
-Without it the panel opens unanchored, at the top-left of the viewport. Splitting the
-two is deliberate composition ([Pillar 3](../the-three-pillars.html#3-komposition-statt-konfiguration-composition-over-configuration)): each directive owns one
-responsibility, and the rule makes sure you compose both.
+Template rule (`**/*.html`): flags `cngxMenuTrigger` without `cngxPopoverTrigger` on the same element (without the popover anchor, the menu opens at `(0, 0)`).
 
 ```html
 <!-- flagged -->
@@ -263,24 +134,13 @@ responsibility, and the rule makes sure you compose both.
 <button cngxMenuTrigger cngxPopoverTrigger [menuPanel]="panel">Open</button>
 ```
 
-Detection stops at same-element co-presence. Proving which popover a trigger opens would
-need cross-element reference resolution and would produce false positives, and every
-menu trigger that opens a popover needs the anchor anyway. No options.
-
 ## Opt-in
 
 ### `untracked-in-effect`
 
-Flags a call rooted at `this` (`this.toaster.show(...)`, `this.store.load()`) inside an
-`effect()` callback that is not wrapped in `untracked()`.
+Flags `this`-rooted calls (`this.toaster.show(...)`) inside `effect()` that are not wrapped in `untracked()`, preventing internal service signal reads from subscribing the effect and looping.
 
-Service methods read signals internally: dedup flags, queues, their own state. Called
-from an effect without `untracked()`, every one of those reads becomes a dependency of
-the effect, so the effect re-fires on the callee's own state changes. That is the
-reactive loop that freezes a tab. Wrapping the call keeps the effect subscribed only to
-what it reads directly.
-
-```ts
+```typescript
 // flagged
 class Panel {
   constructor() {
@@ -302,54 +162,11 @@ class Panel {
 }
 ```
 
-#### Why it is advisory
+Because AST-only analysis cannot distinguish external Signal properties from service methods without a type-checker, the rule runs at `warn` in `configs.all`:
 
-From the AST alone, `this.status()` and `this.toaster.show()` look the same: a
-`this`-rooted call. One is a signal read the effect must track, the other a service call
-it must not. Without a type checker the rule cannot tell them apart, so it narrows
-rather than proves, and a rule that cannot prove its finding does not belong at `error`
-in `recommended`. It ships in `all` at `warn`.
-
-It narrows in three ways:
-
-- A zero-argument, single-level call (`this.x()`) is skipped when the class declares `x`
-  with a signal factory: `signal`, `computed`, `input`, `model`, `linkedSignal`,
-  `viewChild`, `viewChildren`, `contentChild`, `contentChildren`, or the `.required`
-  form of one of them. Signals passed in from elsewhere are not recognised and still
-  warn.
-- A class named `CngxAsyncContainer` is skipped. The exception matches by name and
-  exists for the cngx organism of that name.
-- A `cngx-allow-effect-writes` comment silences it: before the `effect()` call, before
-  the class, or anywhere inside the class body. A marker inside the class covers every
-  effect in that class.
-
-Treat a warning as a prompt to look, not a verdict. If the call is a service call, wrap
-it. If it is a signal read the rule could not recognise, the marker documents that you
-checked. No options.
-
-## The metadata seam
-
-Every rule's id, category, AST surface (`ts` or `template`), message catalogue, fix
-hint, and recommended severity live in one dependency-free module, published as its own
-entry point:
-
-```js
-const { RULE_METADATA } = require('@cngx/eslint-plugin/metadata');
-```
-
-The module imports nothing, so tooling can explain a lint finding without loading the
-ESLint runtime. The rules take their messages from it, and both configs take their
-severities from it, which is why a lint report, the configs, and any tool reading the
-seam always agree.
+- Zero-arg calls (`this.x()`) declared on the same class via `signal`, `computed`, `input`, `model`, `linkedSignal`, `viewChild(ren)`, or `contentChild(ren)` are skipped automatically.
+- Suppress intentional writes or externally passed Signal reads with a `// cngx-allow-effect-writes` comment before the `effect()` or class.
 
 ## Relation to `@cngx/doctor`
 
-The two tools split one job by scope. The plugin owns what a single file can decide.
-`@cngx/doctor` owns project wiring: checks such as a feedback surface used without its
-root opt-in, which need a whole-project view no per-file rule has. The doctor keeps its
-check metadata in the same record shape as `RULE_METADATA`, so a doctor finding and a
-lint finding read the same way.
-
-The agents and skills cite the id of a finding either tool owns and defer the verdict to
-it. See [The mechanical layer](../agent-tooling.html#the-mechanical-layer) in Agent Tooling
-for how the agents route to both.
+`@cngx/eslint-plugin` checks single-file AST invariants; `@cngx/doctor` checks cross-file project wiring (missing root providers, unimported `cngx.css`) using the same finding metadata shape. See [The mechanical layer](../agent-tooling.html#the-mechanical-layer).

@@ -4,207 +4,88 @@
 
 <aside class="cc-tldr">
 
-cngx ships an MCP server and a plugin of skills and agents so an LLM coding agent works cngx from a drift-free source of truth, not from memory.
+cngx ships an offline MCP server (`@cngx/mcp`), CLI (`@cngx/cli`), Claude Code plugin (`@cngx/plugin`), ESLint rules, and project scanner (`@cngx/doctor`) so coding agents query the installed API contract instead of guessing symbols.
 
 </aside>
 
-cngx ships three tooling layers for LLM coding agents working in consumer apps so agents query the installed API surface instead of guessing symbols:
+- **MCP server & CLI (`@cngx/mcp`, `@cngx/cli`):** Serve the bundled `documentation.json` API snapshot and cross-release diffs offline.
+- **Skills (`@cngx/plugin`):** Teach composition idioms while delegating concrete symbol lookups to the MCP server.
+- **Agents (`@cngx/plugin`):** Enforce tool allow-lists mechanically (read-only reviewers plus one gated upgrade executor).
+- **Static checks (`@cngx/eslint-plugin`, `@cngx/doctor`):** Deterministic AST and project-wiring diagnostics cited by agents.
 
-- **MCP server (`@cngx/mcp`):** Serves the bundled API snapshot and cross-release diffs.
-- **Skills (`@cngx/plugin`):** Teach composition idioms and route concrete API lookups to the MCP server.
-- **Agents (`@cngx/plugin`):** Run under explicit tool allow-lists (read-only review by default, one gated executor for version upgrades).
-
-Underneath all three, `@cngx/eslint-plugin` (per-file AST rules) and `@cngx/doctor` (project-wide wiring scan) produce deterministic diagnostics that agents cite directly.
-
-## The MCP server
-
-`@cngx/mcp` is a stdio [Model Context Protocol](https://modelcontextprotocol.io)
-server over a `documentation.json` snapshot of the cngx public API, bundled into
-the package at build time. It answers `get_api CngxSelect` with a few hundred bytes
-of typed API instead of a multi-megabyte docs dump, and it runs standalone with no
-cngx repository present:
+## The MCP server & CLI
 
 ```bash
 npx @cngx/mcp
 ```
 
-`ng add @cngx/core --ai-tools claude` (or `cursor`, `vscode`) registers the
-server in the editor's project config, adds a marked block to the agent
-instructions, and writes `.cngx/README.md` with the server's tools, how to check
-that it runs, and how to turn it off. The `full` preset does the same for every
-editor folder it finds. See [Install](install.html#ai-tooling).
-
-It is read-only over source, and every tool answers offline against the bundled
-snapshot by default. The server reaches the network only when a caller asks for
-another release: `migrate_usage` always spans two versions, and the shape and
-config queries fetch a different release's snapshot when handed an optional
-`version`. Every such fetch is fail-safe.
+`ng add @cngx/core --ai-tools claude,cursor,vscode` (or `--preset=full`) registers the server in editor configs and writes `.cngx/README.md` (see [Install](install.html#ai-tooling)). `@cngx/cli` exposes the exact same query core for shells and CI (`npx @cngx/cli api CngxSelect`, `migrate 0.2.0 --to 0.3.0`, `explain CNGX0001`), verified drift-free by `npm run cli:copy-check`.
 
 |Tool|Input|Returns|
 |-|-|-|
-|`find_component`|`{ query, version? }`|Components, directives, and injectable services whose name, selector, or category matches the fragment: name, kind, selector, category, file.|
-|`list_components`|`{ lib?, kind? }`|The deterministic catalog: every component, directive, and injectable service as name, kind, selector, category, lib, sorted by name. Optionally filtered by lib and/or kind.|
-|`get_api`|`{ name, version? }`|One component's, directive's, or injectable service's API: inputs, outputs, signal flag, host bindings, public methods, description. Resolves by class name or selector.|
-|`get_slots`|`{ name, version? }`|The projected template slots, each a slot directive selector name plus its one-line doc.|
-|`get_theme_tokens`|`{ name, version? }`|The theming tokens (the CSS custom properties a component exposes) and its theme overview.|
-|`get_di_tokens`|`{ query?, version? }`|The top-level DI injection tokens, optionally filtered by a name fragment.|
-|`get_config`|`{ name, version? }`|A configuration cascade by config token name, stem, or component name: the config token, its provider functions, the `with*` feature functions, and the resolution-priority ordering.|
-|`get_story_example`|`{ name }`|`{ ok: true, groundedVersion, result }` like the other name tools, `groundedVersion` always the bundled release: the runnable example URLs (public documentation links) and a StackBlitz URL when one exists. `result` is null for an unknown name.|
-|`migrate_usage`|`{ from, to? }`|A structured API delta between two cngx releases: removed, renamed, and signature-changed components (injectable services included), inputs, outputs, slots, and DI tokens. `to` defaults to the bundled snapshot version.|
-|`get_error_code`|`{ code, version? }`|`{ ok: true, groundedVersion, result }`: a cngx error code's title, owning lib, severity, production behaviour, call-site messages, and documentation page. Accepts a bare code, a four-digit number, or a pasted console line. `result` is null for an input that is not a code, and a not-found view (the matching lib and its nearest codes) for an unknown code.|
+|`find_component`|`{ query, version? }`|Matching components, directives, and services (`name`, `kind`, `selector`, `category`, `file`).|
+|`list_components`|`{ lib?, kind? }`|Sorted catalog of public symbols, optionally filtered by package or kind.|
+|`get_api`|`{ name, version? }`|Inputs, outputs, signal flags, host bindings, and methods by class name or selector.|
+|`get_slots`|`{ name, version? }`|Projected `<ng-template>` slot selectors and descriptions.|
+|`get_theme_tokens`|`{ name, version? }`|Component `--cngx-*` custom properties and theme overview.|
+|`get_di_tokens`|`{ query?, version? }`|Public `InjectionToken` declarations.|
+|`get_config`|`{ name, version? }`|Config token, `provide*` installers, `with*` features, and cascade priority.|
+|`get_story_example`|`{ name }`|Live demo URLs and StackBlitz playground URL for the bundled release.|
+|`migrate_usage`|`{ from, to? }`|Structured API delta (removed, renamed, signature-changed symbols, slots, tokens).|
+|`get_error_code`|`{ code, version? }`|Severity, production strip behaviour, call-site messages, and docs URL for `CNGXnnnn`.|
 
-Each answer grounds against one cngx release; the server reports the bundled
-version and the snapshot timestamp in its connect-time instructions. An answer
-carries the release it grounded against, so a caller always knows which version
-it reflects. Confirm the consuming app runs a matching release, or pass a
-`version`, before relying on an answer.
+### Version-scoped queries & failure reasons
 
-### Version-scoped queries
-
-The shape and config queries - `find_component`, `get_api`, `get_slots`,
-`get_theme_tokens`, `get_di_tokens`, and `get_config` - take an optional `version`.
-Omitted, or equal to the bundled snapshot, they answer offline against the bundled
-release with no fetch. Given a different version they resolve that release's
-snapshot from the cngx release assets via `gh release download` (pinned to the
-cngx repo, so it works from any working directory), or over HTTPS from the public
-release asset URL when `gh` is missing, unauthenticated or fails, cache it in memory for the
-session, and query that instead. Either way the answer names the release it
-grounded against, so a caller reading one component's API at an older version knows
-the reply reflects that version and not the bundled one. A fetch that fails returns
-the same typed error result `migrate_usage` uses, so the query answers as data
-rather than throwing.
-
-`get_error_code` takes the same `version` for a code from another release than the
-bundled one. It fetches that release's `error-codes.json` asset instead of its snapshot.
-
-### Cross-version deltas
-
-`migrate_usage` is the version-upgrade answer. It resolves each version to a
-snapshot - the bundled one when the version matches it, otherwise fetched from the
-release assets via `gh release download`, or over HTTPS when `gh` fails - and diffs the two into a categorized
-delta. Rename inference is conservative: it only pairs a removed symbol with an
-added one where a structural fingerprint supports it (a top-level entry's category
-plus its input and output names, or a slot's description). A leaf member keyed only
-by a bare type reports the removal rather than guessing a rename.
-
-The fetch never throws across the tool boundary. Both paths time out after 15
-seconds. No network or an absent asset returns a typed error result instead:
+All queries answer offline from the bundled snapshot by default. Passing an explicit `version` (or running `migrate_usage`) downloads that release's `documentation.json` / `error-codes.json` asset via `gh release download` with an automatic HTTPS fallback (15 s timeout, cached in memory per session). Failures return typed data rather than throwing:
 
 |Reason|Meaning|
 |-|-|
-|`gh-missing`|No longer produced: a missing `gh` falls back to HTTPS. Kept in the type for compatibility.|
-|`network`|The download failed for a network reason.|
-|`asset-missing`|The release or its `documentation.json` asset does not exist, or its `error-codes.json` asset for `get_error_code`, which releases before the first such asset lack. Also covers a snapshot with an unreadable or unknown schema, a local temp-directory or write failure (the message names it), and a query that threw (its message starts with `internal:`).|
-|`invalid-version`|A version that is not a release version (`1.2`, `01.2.3`, `1.2.3-rc.`), answered before any fetch.|
+|`network`|Asset download failed or timed out.|
+|`asset-missing`|Release or snapshot asset does not exist, schema is unreadable, temp write failed, or an internal query failed.|
+|`invalid-version`|Malformed semver string (`1.2`, `01.2.3`), rejected before any network call.|
+|`gh-missing`|Legacy enum member kept for type compatibility (missing `gh` now falls back to HTTPS).|
 
-### The CLI
+### MCP resources & prompts
 
-`@cngx/cli` exposes the same queries as `cngx` subcommands (`cngx api CngxSelect`,
-`cngx migrate 0.1.0 --to 0.2.0`, `cngx explain CNGX0001`) for agents and CI jobs that do not speak MCP. It
-does not depend on the MCP SDK: both packages run one query core, kept in
-`packages/mcp/src/core` and copied byte for byte into `packages/cli/src/core` by
-`npm run cli:sync`. CI runs `npm run cli:copy-check`, so the copy cannot drift
-from the tools the server registers.
-
-### Resources and prompts
-
-The same offline snapshot is served as two further MCP surfaces beyond the tools.
-Resources let a client browse and attach cngx documents without an imperative
-call: `cngx://catalog` (every component, directive, and injectable service),
-`cngx://tokens` (the DI tokens), `cngx://provenance` (the snapshot's version and
-timestamp), and a
-`cngx://api/{name}` template whose `{name}` autocompletes against the catalog.
-A fifth resource, `cngx://llms`, serves the `llms.txt`-equivalent API index -
-counts, reference links and packages - as `text/markdown` composed offline from
-the snapshot, so an agent gets the index through the MCP rather than a live
-GitHub Pages fetch. A sixth, `cngx://llms-full`, serves the verbatim compodocx
-llm-md dump - the full API text with every artifact's selector, inputs, outputs
-and live-example URLs - as `text/markdown` over the same snapshot, so the whole
-API surface, index and full text, is reachable offline through the MCP.
-Prompts are single framing messages a client exposes as slash-commands -
-`wire_component`, `theme_component`, and `migrate_cngx` - each names the tools to
-ground against, carries no data, and never writes code.
-
-## The skills
-
-Skills are auto-discovered how-to guides. Each one teaches a composition pattern
-and routes every concrete symbol to the MCP tools or the published docs, so a skill
-body never carries an API shape that could drift. They group by what the consumer
-is doing.
-
-|Skill|Use it to|
-|-|-|
-|`cngx`|The index: the three design principles and the grounding the plugin bundles.|
-|`cngx-wire`|Build a screen or feature: discover the component, confirm its API, compose it over configuring it.|
-|`cngx-forms`|Wire a form: the Signal-Forms-first field pattern, the select-family decision tree, the Reactive-Forms adapter, and error surfaces.|
-|`cngx-data`|Wire a sortable, filterable, paginated collection: compose the orthogonal data directives through one `computed()` chain.|
-|`cngx-async`|Wire loading, error, and success state: the async state machine, projecting a branch, and bridging transitions to toasts, alerts, and banners.|
-|`cngx-a11y`|Keep a screen accessible: preserve the ARIA cngx derives in the reactive graph, and wire the `@cngx/common/a11y` atoms.|
-|`cngx-theme`|Theme an app: import the theme bundle so directive styling renders, then set brand tokens via the `--cngx-*` custom properties.|
-|`cngx-from-material`|Migrate an Angular Material screen: the `mat-*` to cngx symbol mapping and the idiom shifts the move requires.|
-|`cngx-migrate`|Upgrade an app across cngx versions: pull the machine API delta from `migrate_usage`, confirm each changed symbol, and produce an ordered edit plan.|
-|`cngx-doctor`|Act on a doctor finding: read the machine finding contract and apply the fix it names.|
-
-`cngx-from-material` and `cngx-migrate` are two different migrations and must not be
-confused. `cngx-from-material` moves an app *off Angular Material onto cngx*.
-`cngx-migrate` moves an app *already on cngx from one version to the next*.
-
-## The agents
-
-Agents are auto-discovered workers a skill cannot be. A skill body can only ask an
-agent not to edit; an agent's `tools` allow-list decides it mechanically. That
-mechanical guarantee is the reason the review agents exist as agents rather than as
-skills: a read-only review cannot mutate the code it reviews.
-
-|Agent|Class|Does|
+|Surface|URI / Name|Contents|
 |-|-|-|
-|`cngx:reviewer`|read-only|A Pillar-grounded review of a cngx change. Reviews holistically, cites the mechanical rule ids where they apply, routes that verdict to the linter and the doctor. Edits nothing.|
-|`cngx:a11y-auditor`|read-only|An accessibility sweep of a screen. Finds where the consumer has silenced a guarantee the contract already ships (a described-by target removed, a disabled control that no longer says why, focus not restored after an overlay closes). Edits nothing.|
-|`cngx:upgrader`|executor|Executes a version upgrade. Applies the ordered plan `cngx-migrate` produces one file at a time, runs the consumer's own build, test, and lint between steps, and halts on the first failure. The one edit-capable agent.|
+|Resource|`cngx://catalog`|Full component, directive, and service index.|
+|Resource|`cngx://tokens`|All public DI tokens.|
+|Resource|`cngx://provenance`|Snapshot version and build timestamp.|
+|Resource|`cngx://api/{name}`|Per-symbol API document with catalog autocomplete.|
+|Resource|`cngx://llms` / `cngx://llms-full`|Offline `llms.txt` summary index and full compodocx Markdown dump.|
+|Prompts|`wire_component`, `theme_component`, `migrate_cngx`|Slash-command framing prompts routing agents to the grounding tools.|
 
-### Read-only by default
+## Skills (`@cngx/plugin`)
 
-The tool guard models two classes. Read-only is the default: an unclassified agent
-is held to a whitelist of read tools (`Read`, `Grep`, `Glob`, and the read-only MCP
-queries), so an agent that declares a write tool without being classified fails the
-guard. Only a named executor - a decision reviewed when the name is added to the
-guard - may additionally declare the edit and shell tools. A per-class whitelist is
-stricter than dropping the guard, and it keeps read-only the property every unknown
-future agent inherits.
+|Skill|Task|
+|-|-|
+|`cngx`|Index of the three pillars and grounding workflow.|
+|`cngx-wire`|Discover, verify, and compose components for a screen.|
+|`cngx-forms`|Signal Forms fields, select-family choice, `adaptFormControl`, error surfaces.|
+|`cngx-data`|Compose sort, filter, and pagination through one `computed()` chain.|
+|`cngx-async`|Wire `CngxAsyncState`, view branches, and toast/alert/banner bridges.|
+|`cngx-a11y`|Preserve reactive ARIA projections and wire `@cngx/common/a11y` atoms.|
+|`cngx-theme`|Import `@cngx/themes/cngx.css` and customize `--cngx-*` tokens.|
+|`cngx-from-material`|Migrate Angular Material (`mat-*`) templates onto cngx.|
+|`cngx-migrate`|Diff two cngx versions via `migrate_usage` and produce an ordered upgrade plan.|
+|`cngx-doctor`|Resolve findings reported by `@cngx/doctor`.|
 
-`cngx:upgrader` is that one classified executor. It earns edit rights because it
-runs in an isolated context with a validation gate between every step: it confirms
-each new API via the MCP before writing, applies only the planned edit, validates,
-and stops on the first red step rather than pushing past a failure. Producing the
-plan and applying it stay separate on purpose - one reasons over the whole delta,
-the other executes under the gate.
+## Agents (`@cngx/plugin`)
+
+Unclassified agents are restricted by guard to read-only tools (`Read`, `Grep`, `Glob`, MCP queries) so review runs cannot mutate source files.
+
+|Agent|Mode|Role|
+|-|-|-|
+|`cngx:reviewer`|read-only|Pillar-grounded code review citing lint and doctor rule IDs.|
+|`cngx:a11y-auditor`|read-only|Audits consumer templates for broken `aria-describedby` targets, silent disabled states, or missing focus restore.|
+|`cngx:upgrader`|executor|Applies `cngx-migrate` plans file by file, running build/test/lint between steps and halting on first failure.|
 
 ## The mechanical layer
 
-The agents do not invent a mechanical verdict; they route to one. Two deterministic
-tools own it:
+Agents defer static checks to two deterministic tools:
 
-- **`@cngx/eslint-plugin`** carries the per-file rules - the ones a single file's
-  scope can decide, such as an `effect()` created in `ngOnInit`, a service call in
-  an `effect()` left outside `untracked()`, or a two-way binding wired as an
-  `input()` plus `output()` pair instead of a `model()`. Every rule, its rationale
-  and its options are on [Lint Rules](agent-tooling/lint-rules.html).
-- **`@cngx/doctor`** carries the project-wiring checks - the ones that need a
-  whole-project view: `toaster-without-withtoasts` (a feedback surface used without
-  its root opt-in), `track-b-css-not-imported` (a directive whose theming stylesheet
-  no app entry imports), and `floating-fallback-missing` (`@floating-ui/dom`
-  installed but never provided). The doctor runs automatically through a guard hook,
-  so a mistake is caught as the code is written.
+- **`@cngx/eslint-plugin`:** Per-file AST and template rules (`no-effect-in-ngoninit`, `untracked-in-effect`, `model-for-two-way`, `menu-trigger-needs-popover-anchor`). See [Lint Rules](agent-tooling/lint-rules.html).
+- **`@cngx/doctor`:** Cross-file project checks (`toaster-without-withtoasts`, `track-b-css-not-imported`, `floating-fallback-missing`), also wired as an automatic edit-time guard hook.
 
-An agent that meets a finding either tool already owns cites its id and defers the
-verdict to that tool, so the three never contradict.
-
-## Upgrade workflow
-
-During a version upgrade, the three layers execute sequentially:
-
-1. `migrate_usage` computes the structured API delta between the installed and target releases.
-2. `cngx-migrate` cross-checks changed symbols against `get_api`, `get_slots`, and `get_di_tokens` and writes an ordered edit plan.
-3. `cngx:upgrader` applies the plan file by file, running build, test, and lint between steps and halting on the first failure.
-
-See [The cngx Way](the-cngx-way.html) and [The Three Pillars](the-three-pillars.html) for the architectural rules the review agents enforce.
+See [The cngx Way](the-cngx-way.html) and [The Three Pillars](the-three-pillars.html).
