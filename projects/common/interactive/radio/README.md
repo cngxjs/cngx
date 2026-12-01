@@ -110,7 +110,7 @@ export interface CngxRadioGroupContract<T = unknown> {
 |-|-|
 | Role | Host renders `role="radiogroup"` on the group and `role="radio"` on each leaf. |
 | Orientation | `[orientation]` is emitted as `aria-orientation` and drives the layout only; the host `CngxRovingTabindex` axis is fixed to `'both'`, so all four arrow keys navigate in either layout. |
-| Focus traversal | `Tab` enters the group; `CngxRovingTabindex` puts `tabindex="0"` on the active radio and `-1` on the rest. |
+| Focus traversal | `Tab` enters the group on the checked radio, else on the active one: each leaf marks itself as the `CNGX_ROVING_ANCHOR` while checked, and `CngxRovingTabindex` puts `tabindex="0"` on it while focus is outside the group, `-1` on the rest. A disabled checked radio is skipped. |
 | Arrow keys | `ArrowDown` / `ArrowRight` advance focus, `ArrowUp` / `ArrowLeft` retreat, `Home` / `End` jump to first / last. Movement also selects (W3C auto-select variant). |
 | Space / Enter | Select the focused leaf. Idempotent on the active one. On a non-button leaf the key's default is cancelled, also while disabled, and holding the key does not select again; on a `<button cngxRadio>` leaf the native click is the only activation; give it `type="button"`, or inside a `<form>` that click submits. |
 | Per-leaf disabled | Forwarded to `CngxRovingItem` so disabled leaves are skipped by arrow navigation. |

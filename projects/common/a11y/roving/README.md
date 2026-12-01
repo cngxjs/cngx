@@ -125,6 +125,28 @@ selectItemAt(index: number): void {
 
 Only arrow / Home / End presses move focus; a programmatic write updates `tabindex` and leaves focus where it is.
 
+A written `activeIndex` moves the tab stop only while no anchor item is present or focus is inside the group (see [Anchor item](#anchor-item)).
+
+### Anchor item
+
+The anchor item is the tab-stop entry point while focus is outside the group, distinct from `activeIndex`, the index navigation starts from. A single-select composite marks its checked item through `CNGX_ROVING_ANCHOR` on the item's host, so Tab enters on the checked item (WAI-ARIA APG radio group):
+
+```typescript
+@Component({
+  selector: 'my-radio',
+  hostDirectives: [CngxRovingItem],
+  providers: [{ provide: CNGX_ROVING_ANCHOR, useExisting: MyRadio }],
+})
+export class MyRadio implements CngxRovingAnchor {
+  readonly rovingAnchor = computed(() => this.group.value() === this.value());
+}
+```
+
+- The anchor holds the tab stop only while focus is outside the group and the item is enabled; a disabled or missing anchor falls back to the `activeIndex` item.
+- The anchor never writes `activeIndex`. Tab landing on it moves `activeIndex` there through the `focusin` sync.
+- Focus moving out of the group (including a window blur) hands the stop back to the anchor; refocusing an item takes it again.
+- Virtual mode ignores anchors.
+
 ### Two-Way Binding
 
 ```typescript

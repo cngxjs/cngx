@@ -634,3 +634,94 @@ describe('CngxRadioGroup skin forwarding', () => {
     expect(skins(fixture)).toEqual(['check', 'check']);
   });
 });
+
+describe('CngxRadioGroup tab stop on the checked radio', () => {
+  function stops(radios: readonly { el: HTMLElement }[]): string {
+    return radios.map(({ el }) => el.getAttribute('tabindex')).join(',');
+  }
+
+  function settle(fixture: { detectChanges(): void }): void {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+  }
+
+  function setupWith(v: string | undefined, cOff = false) {
+    const fixture = TestBed.createComponent(Host);
+    fixture.componentInstance.v.set(v);
+    fixture.componentInstance.cOff.set(cOff);
+    settle(fixture);
+    const groupDe = fixture.debugElement.query(By.directive(CngxRadioGroup));
+    const radios = fixture.debugElement
+      .queryAll(By.directive(CngxRadio))
+      .map((de) => ({ el: de.nativeElement as HTMLElement }));
+    return { fixture, host: fixture.componentInstance, groupEl: groupDe.nativeElement as HTMLElement, radios };
+  }
+
+  it('puts the tab stop on the checked third radio', () => {
+    const { radios } = setupWith('c');
+    expect(stops(radios)).toBe('-1,-1,0');
+  });
+
+  it('moves the tab stop when the value is set after render', () => {
+    const { fixture, host, radios } = setupWith(undefined);
+    expect(stops(radios)).toBe('0,-1,-1');
+    host.v.set('c');
+    settle(fixture);
+    expect(stops(radios)).toBe('-1,-1,0');
+  });
+
+  it('follows a programmatic value change after the user picked and left the group', () => {
+    const { fixture, host, radios } = setupWith(undefined);
+    const outside = document.createElement('button');
+    document.body.append(fixture.nativeElement, outside);
+    try {
+      radios[0].el.focus();
+      radios[0].el.click();
+      settle(fixture);
+      expect(host.v()).toBe('a');
+      outside.focus();
+      settle(fixture);
+      host.v.set('c');
+      settle(fixture);
+      expect(stops(radios)).toBe('-1,-1,0');
+    } finally {
+      fixture.nativeElement.remove();
+      outside.remove();
+    }
+  });
+
+  it('returns the stop to the checked radio after arrowing in a disabled group', () => {
+    const { fixture, host, groupEl, radios } = setupWith('b');
+    const outside = document.createElement('button');
+    document.body.append(fixture.nativeElement, outside);
+    try {
+      host.groupOff.set(true);
+      settle(fixture);
+      radios[1].el.focus();
+      groupEl.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+      settle(fixture);
+      expect(document.activeElement).toBe(radios[2].el);
+      expect(host.v()).toBe('b');
+      expect(stops(radios)).toBe('-1,-1,0');
+      outside.focus();
+      settle(fixture);
+      expect(stops(radios)).toBe('-1,0,-1');
+    } finally {
+      fixture.nativeElement.remove();
+      outside.remove();
+    }
+  });
+
+  it('falls back to the first enabled radio when the checked one is disabled', () => {
+    const { radios } = setupWith('c', true);
+    expect(stops(radios)).toBe('0,-1,-1');
+  });
+
+  it('keeps the first radio as the stop without a value', () => {
+    const { radios } = setupWith(undefined);
+    expect(stops(radios)).toBe('0,-1,-1');
+  });
+});

@@ -481,3 +481,78 @@ describe('CngxButtonToggleGroup stateful discovery', () => {
     discoveredState.reset();
   });
 });
+
+describe('CngxButtonToggleGroup tab stop on the selected toggle', () => {
+  function settle(fixture: { detectChanges(): void }): void {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+  }
+
+  function stops(toggles: readonly { el: HTMLElement }[]): string {
+    return toggles.map(({ el }) => el.getAttribute('tabindex')).join(',');
+  }
+
+  it('puts the tab stop on the selected third toggle', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.componentInstance.v.set('table');
+    settle(fixture);
+    const toggles = fixture.debugElement
+      .queryAll(By.directive(CngxButtonToggle))
+      .map((de) => ({ el: de.nativeElement as HTMLElement }));
+    expect(stops(toggles)).toBe('-1,-1,0');
+  });
+
+  it('moves the tab stop when the value changes while focus is outside', () => {
+    const { fixture, host, toggles } = setup();
+    settle(fixture);
+    expect(stops(toggles)).toBe('0,-1,-1');
+    host.v.set('list');
+    settle(fixture);
+    expect(stops(toggles)).toBe('-1,0,-1');
+  });
+});
+
+@Component({
+  template: `
+    <cngx-button-toggle-group label="Layout" [(value)]="v" [orientation]="orientation()">
+      <button cngxButtonToggle value="grid">Grid</button>
+      <button cngxButtonToggle value="list">List</button>
+      <button cngxButtonToggle value="table">Table</button>
+    </cngx-button-toggle-group>
+  `,
+  imports: [CngxButtonToggleGroup, CngxButtonToggle],
+})
+class OrientationHost {
+  v = signal<string | undefined>(undefined);
+  orientation = signal<'horizontal' | 'vertical'>('horizontal');
+}
+
+describe('CngxButtonToggleGroup arrow axis', () => {
+  function setupAxis(orientation: 'horizontal' | 'vertical') {
+    const fixture = TestBed.createComponent(OrientationHost);
+    fixture.componentInstance.orientation.set(orientation);
+    fixture.detectChanges();
+    const groupEl = fixture.debugElement.query(By.directive(CngxButtonToggleGroup))
+      .nativeElement as HTMLElement;
+    const press = (key: string): void => {
+      groupEl.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+    };
+    return { host: fixture.componentInstance, groupEl, press };
+  }
+
+  it('selects the next toggle on ArrowDown in a horizontal group', () => {
+    const { host, groupEl, press } = setupAxis('horizontal');
+    press('ArrowDown');
+    expect(host.v()).toBe('list');
+    expect(groupEl.getAttribute('aria-orientation')).toBe('horizontal');
+  });
+
+  it('selects the next toggle on ArrowRight in a vertical group', () => {
+    const { host, groupEl, press } = setupAxis('vertical');
+    press('ArrowRight');
+    expect(host.v()).toBe('list');
+    expect(groupEl.getAttribute('aria-orientation')).toBe('vertical');
+  });
+});

@@ -64,11 +64,15 @@ A `cngxButtonToggle` needs exactly one of the two groups above it. Outside both 
 
 ## Keyboard
 
-Both groups carry `CngxRovingTabindex`, so the group is one tab stop. `orientation` sets the arrow
-axis and `aria-orientation`. Navigation wraps at the ends and follows the writing direction for
-Left and Right.
+Both groups carry `CngxRovingTabindex`, so the group is one tab stop. In the single group the arrow
+axis is fixed to `'both'` (APG radio group, like `CngxRadioGroup`): all four arrow keys navigate,
+and `orientation` sets `aria-orientation` and the layout only. In the multi group (`role="toolbar"`)
+`orientation` sets the arrow axis and `aria-orientation`. Navigation wraps at the ends and follows
+the writing direction for Left and Right.
 
 In the single group arrow, Home and End focus selects; focus from Tab or `focus()` does not.
+In the single group Tab enters on the selected toggle (it marks itself as the `CNGX_ROVING_ANCHOR`);
+the multi group keeps the tab stop on the last focused toggle.
 
 Space and Enter activate through the click the native button synthesizes, so a `(click)` on a
 toggle fires for keyboard too. Reading changes from the group's model stays the recommended path.

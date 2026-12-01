@@ -25,7 +25,10 @@ import { CNGX_RADIO_GROUP, type CngxRadioGroupContract } from './radio-group.tok
  * drives `aria-orientation` and the layout only.
  *
  * Per W3C ARIA radio-group authoring practice, `Tab` enters the
- * group; arrow keys move focus AND select (auto-select variant);
+ * group on the checked enabled radio (each leaf marks itself as the
+ * tab-stop anchor through `CNGX_ROVING_ANCHOR`), else on the active
+ * one, the first enabled radio initially; arrow keys move focus AND
+ * select (auto-select variant);
  * Space/Enter also select the currently-focused radio. The group's
  * `value` is the source of truth; each leaf computes
  * `radioChecked = computed(() => group.value() === radio.value())`
