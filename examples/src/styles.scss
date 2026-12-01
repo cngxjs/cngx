@@ -3215,51 +3215,19 @@ pre.code-block code {
   color: var(--cngx-color-text, var(--cngx-ex-text, inherit));
 }
 
+// Block-level groups in the demos: a story that sets a master checkbox or a
+// caption beside the group would otherwise flow inline next to the library's
+// `inline-flex` host. Direction, gap and leaf spacing stay with the library.
+cngx-checkbox-group,
+cngx-radio-group {
+  display: flex;
+}
+
 .demo-input {
   /* Inherits base.css <input> chrome, font included, so the demos measure
    * what ships. The rule exists so consumers can chain
    * `.demo-input.demo-otp-slot` without ambiguity, and as a hook for any
    * future demo-specific input overrides. */
-}
-
-// Stack cngx-checkbox-group / cngx-radio-group children vertically with a
-// modest gap. The library leaf checkbox/radio render fine on their own;
-// the group wrapper had no layout rule so inner checkboxes inherited the
-// browser's collapsed inline flow.
-cngx-checkbox-group,
-cngx-radio-group,
-cngx-button-toggle-group,
-cngx-button-multi-toggle-group,
-cngx-chip-group,
-cngx-multi-chip-group {
-  /* button-toggle-group + chip-group already have CSS that sets
-   * inline-flex; the per-element CSS wins. This block only kicks in
-   * for the checkbox- / radio-groups which ship no chrome of their
-   * own. The rule is harmless on the others (no children rule). */
-}
-
-cngx-checkbox-group,
-cngx-radio-group {
-  display: flex;
-  gap: 6px;
-}
-
-// Column only for the vertical groups: this unlayered rule would otherwise
-// beat the library's layered `--horizontal` row rule.
-cngx-checkbox-group:not(.cngx-checkbox-group--horizontal),
-cngx-radio-group:not(.cngx-radio-group--horizontal) {
-  flex-direction: column;
-}
-
-// The library leaf adds `margin-inline-start: 1rem` between adjacent
-// siblings via `.cngx-checkbox + .cngx-checkbox` for inline layouts.
-// In a stacked column that becomes a phantom indent on every checkbox
-// after the first. The token is `inherits: false` so we cannot zero it
-// out via custom-property cascade; override the rule directly with the
-// group-scoped selector (specificity bumps over the leaf-only rule).
-cngx-checkbox-group .cngx-checkbox + .cngx-checkbox,
-cngx-radio-group .cngx-radio + .cngx-radio {
-  margin-inline-start: 0;
 }
 
 // ---------------------------------------------------------------------------
