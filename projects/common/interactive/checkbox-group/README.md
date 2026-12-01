@@ -92,6 +92,17 @@ Pass `keyFn` so membership stays stable across re-emissions that produce new arr
 protected readonly userKey = (u: User) => u.id;
 ```
 
+## `CNGX_CHECKBOX_GROUP` DI contract
+
+The leaf injects `CNGX_CHECKBOX_GROUP` and gets a `CngxCheckboxGroupContract`. Decompose-ready: replace the group with any implementation of this contract and the leaf keeps its disabled and readonly lock.
+
+```ts
+export interface CngxCheckboxGroupContract {
+  readonly isDisabled: Signal<boolean>;
+  readonly isReadonly: Signal<boolean>;
+}
+```
+
 ## Accessibility
 
 The host carries `role="group"`. Use `label` to name the group, or wrap with `<cngx-form-field label="...">` and let the field own the label.
