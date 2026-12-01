@@ -91,6 +91,52 @@ test.describe('forced-colors (WHCM) affordance survival', () => {
     return parts.length < 4 || parseFloat(parts[3]) > 0;
   };
 
+  // A busy window is short (a 200 ms run plus its dwell), so a wait for
+  // data-busy followed by a separate read can land after the run settled.
+  // Arm an observer before the click and read the paint in the same task
+  // data-busy turns "true": the flag and the colours are always from one state.
+  // Only data-busy counts: data-pending is set at the click, before showDelay,
+  // so resolving on it would read the paint before the shown-busy state.
+  type BusyPaint = {
+    dataBusy: string | null;
+    ariaDisabled: string | null;
+    color: string;
+    borderTopColor: string;
+    grayText: string;
+  };
+  const armBusyPaint = async (locator: Locator): Promise<() => Promise<BusyPaint>> => {
+    await locator.evaluate((el) => {
+      const host = el as Element & { cngxBusyPaint?: Promise<unknown> };
+      host.cngxBusyPaint = new Promise((resolve) => {
+        const observer = new MutationObserver(() => {
+          const dataBusy = host.getAttribute('data-busy');
+          if (dataBusy !== 'true') {
+            return;
+          }
+          observer.disconnect();
+          const probe = document.createElement('span');
+          probe.style.color = 'GrayText';
+          document.body.appendChild(probe);
+          const grayText = getComputedStyle(probe).color;
+          probe.remove();
+          const cs = getComputedStyle(host);
+          resolve({
+            dataBusy,
+            ariaDisabled: host.getAttribute('aria-disabled'),
+            color: cs.color,
+            borderTopColor: cs.borderTopColor,
+            grayText,
+          });
+        });
+        observer.observe(host, { attributes: true, attributeFilter: ['data-busy'] });
+      });
+    });
+    return () =>
+      locator.evaluate(
+        (el) => (el as Element & { cngxBusyPaint?: Promise<BusyPaint> }).cngxBusyPaint as Promise<BusyPaint>,
+      );
+  };
+
   test('chip gains a forced boundary (borderless tint would collapse to Canvas)', async ({ page }) => {
     await openForced(page, '/#/common/display/chip/basic');
     const chip = page.locator('.cngx-ex-artifact .cngx-chip').first();
@@ -240,28 +286,11 @@ test.describe('forced-colors (WHCM) affordance survival', () => {
     await page.locator('.cngx-ex-artifact button.chip', { hasText: 'Save Confirm' }).click();
     const confirm = page.locator('button.cngx-popover-action[data-tone="primary"]').first();
     await expect(confirm).toBeVisible();
+    // While the run is busy the confirm must not take the disabled GrayText.
+    const readBusyPaint = await armBusyPaint(confirm);
     await confirm.click();
-    // Wait for the gated busy flag rather than a fixed sleep: once data-busy is
-    // set the run is busy (well before the 1.5s resolve) and the confirm must
-    // not take the disabled GrayText.
-    await expect(confirm).toHaveAttribute('data-busy', 'true');
-    const paint = await confirm.evaluate((el) => {
-      const probe = document.createElement('span');
-      probe.style.color = 'GrayText';
-      document.body.appendChild(probe);
-      const grayText = getComputedStyle(probe).color;
-      probe.remove();
-      const cs = getComputedStyle(el as Element);
-      return {
-        color: cs.color,
-        borderTopColor: cs.borderTopColor,
-        grayText,
-        runFlag:
-          (el as Element).getAttribute('data-busy') ??
-          (el as Element).getAttribute('data-pending'),
-      };
-    });
-    expect(paint.runFlag).toBe('true');
+    const paint = await readBusyPaint();
+    expect(paint.dataBusy).toBe('true');
     expect(paint.color).not.toBe(paint.grayText);
     expect(paint.borderTopColor).not.toBe(paint.grayText);
   });
@@ -293,25 +322,12 @@ test.describe('forced-colors (WHCM) affordance survival', () => {
     await openForced(page, '/#/common/button/button/async-click-busy');
     const button = page.locator('.cngx-ex-artifact .cngx-button').first();
     await expect(button).toBeVisible();
+    // data-busy is set and the directive also drives aria-disabled, which must
+    // not paint GrayText because the :not([data-busy], [data-pending]) rule
+    // excludes it.
+    const readBusyPaint = await armBusyPaint(button);
     await button.click();
-    // Wait for the gated busy flag rather than a fixed sleep. data-busy is set
-    // and the directive now also drives aria-disabled, which must not paint
-    // GrayText because the :not([data-busy], [data-pending]) rule excludes it.
-    await expect(button).toHaveAttribute('data-busy', 'true');
-    const paint = await button.evaluate((el) => {
-      const probe = document.createElement('span');
-      probe.style.color = 'GrayText';
-      document.body.appendChild(probe);
-      const grayText = getComputedStyle(probe).color;
-      probe.remove();
-      const cs = getComputedStyle(el as Element);
-      return {
-        color: cs.color,
-        dataBusy: (el as Element).getAttribute('data-busy'),
-        ariaDisabled: (el as Element).getAttribute('aria-disabled'),
-        grayText,
-      };
-    });
+    const paint = await readBusyPaint();
     expect(paint.dataBusy).toBe('true');
     expect(paint.ariaDisabled).toBe('true');
     expect(paint.color).not.toBe(paint.grayText);
