@@ -32,7 +32,8 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  * so Space does not scroll) and advance once per press, a key from a
  * focused element inside the label is left to it, and on a native
  * `<button cngxCheckbox>` host the click the browser synthesizes is the
- * only activation.
+ * only activation; give it `type="button"`, or inside a `<form>` that
+ * click submits.
  *
  * `value` and `indeterminate` are both `ModelSignal<boolean>` so
  * consumers can two-way-bind both: `[(value)]` for the canonical

@@ -46,7 +46,8 @@ import { CNGX_RADIO_GROUP, type CngxRadioGroupContract } from './radio-group.tok
  * `createActivationKeyHandler`: on a non-button leaf they cancel
  * the key's default (also while disabled) and select once per
  * press; on a native `<button cngxRadio>` leaf the click the
- * browser synthesizes is the only activation.
+ * browser synthesizes is the only activation; give it
+ * `type="button"`, or inside a `<form>` that click submits.
  *
  * The `[attr.name]` host binding is **cosmetic** (parity with
  * native `<input type="radio" name="…">` markup expectations);

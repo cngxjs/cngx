@@ -47,7 +47,8 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  * (also while disabled, so Space does not scroll); holding the key flips
  * once, and a key from a focused element inside the label is left to it.
  * On a native `<button cngxToggle>` host the click the browser synthesizes
- * for Space and Enter is the only activation.
+ * for Space and Enter is the only activation; give it `type="button"`,
+ * or inside a `<form>` that click submits.
  *
  * ```html
  * <cngx-toggle [(value)]="emailNotifications">
