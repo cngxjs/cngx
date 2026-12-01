@@ -26,12 +26,34 @@ test.describe('common/interactive/radio', () => {
     await expect(page.locator('p.demo-radio-bound')).toContainText('invoice');
   });
 
-  test('orientation horizontal: radios render with horizontal aria-orientation', async ({
+  test('orientation horizontal: the radios sit in a row and ArrowRight moves the selection right', async ({
     page,
   }) => {
     await gotoDemo(page, 'common/interactive/radio/orientation-horizontal');
-    const group = page.getByRole('radiogroup').first();
+    const group = page.locator('.cngx-ex-artifact cngx-radio-group');
     await expect(group).toHaveAttribute('aria-orientation', 'horizontal');
+
+    const radios = group.getByRole('radio');
+    await expect(radios).toHaveCount(3);
+    const boxes = await Promise.all([0, 1, 2].map((i) => radios.nth(i).boundingBox()));
+    for (let i = 1; i < boxes.length; i++) {
+      const prev = boxes[i - 1];
+      const box = boxes[i];
+      if (!prev || !box) {
+        throw new Error('radio has no box');
+      }
+      expect(Math.abs(box.y - prev.y)).toBeLessThanOrEqual(1);
+      expect(box.x).toBeGreaterThanOrEqual(prev.x + prev.width);
+    }
+
+    const card = group.getByRole('radio', { name: 'Card' });
+    const cash = group.getByRole('radio', { name: 'Cash' });
+    await card.click();
+    await expect(card).toHaveAttribute('aria-checked', 'true');
+    await card.press('ArrowRight');
+    await expect(cash).toBeFocused();
+    await expect(cash).toHaveAttribute('aria-checked', 'true');
+    await expect(card).toHaveAttribute('aria-checked', 'false');
   });
 
   test('disabled cascade: the per-radio disabled one is skipped, the group toggle locks all three', async ({
