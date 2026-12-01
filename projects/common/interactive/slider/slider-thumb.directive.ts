@@ -20,7 +20,7 @@ import {
 
 /**
  * Builds a `WritableSignal<number>` view over one end of the range tuple:
- * reads `range.value()[index]` reactively, routes writes through
+ * reads `range.currentValue()[index]` (ordered and clamped) reactively, routes writes through
  * `range.commit(position, …)`. Lets a thumb run an ordinary
  * {@link createSliderCore} (which writes a `WritableSignal`) while the tuple
  * stays the single source of truth - no local state, no effect sync.
@@ -30,7 +30,7 @@ function createThumbValue(
   position: Signal<CngxSliderThumbPosition>,
 ): WritableSignal<number> {
   const read = computed(() => {
-    const [start, end] = range.value();
+    const [start, end] = range.currentValue();
     return position() === 'start' ? start : end;
   });
   const accessor = Object.assign(() => read(), {

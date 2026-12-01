@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideCngxI18n, withDocumentLanguage, withPartialPack } from '@cngx/core/i18n';
 import { provideLocale } from '@cngx/core/utils';
@@ -199,6 +199,45 @@ describe('CngxRangeSlider component', () => {
     const { el } = setup();
     expect(el.style.getPropertyValue('--cngx-slider-start-fraction')).toBe('0.2');
     expect(el.style.getPropertyValue('--cngx-slider-end-fraction')).toBe('0.8');
+  });
+});
+
+describe('CngxRangeSlider visible value label', () => {
+  @Component({
+    template: `<cngx-range-slider
+      aria-label="Price"
+      [(value)]="v"
+      [min]="0"
+      [max]="100"
+      showValue
+    />`,
+    imports: [CngxRangeSlider],
+  })
+  class LabelHost {
+    v = signal<[number, number]>([80, 20]);
+  }
+
+  function labelText(fixture: ComponentFixture<LabelHost>): string {
+    const label = (fixture.nativeElement as HTMLElement).querySelector('.cngx-slider__value');
+    return stripBidiIsolates(label?.textContent ?? '').trim();
+  }
+
+  it('orders a reversed tuple in the label', () => {
+    const fixture = TestBed.createComponent(LabelHost);
+    fixture.detectChanges();
+    const text = labelText(fixture);
+    expect(text.indexOf('20')).toBeGreaterThanOrEqual(0);
+    expect(text.indexOf('20')).toBeLessThan(text.indexOf('80'));
+  });
+
+  it('clamps an out-of-range tuple in the label', () => {
+    const fixture = TestBed.createComponent(LabelHost);
+    fixture.componentInstance.v.set([-10, 150]);
+    fixture.detectChanges();
+    const text = labelText(fixture);
+    expect(text).toMatch(/^0\D.*100$/);
+    expect(text).not.toContain('-10');
+    expect(text).not.toContain('150');
   });
 });
 

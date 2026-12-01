@@ -118,6 +118,62 @@ describe('CngxRangeSliderTrack + CngxSliderThumb', () => {
     expect(end.getAttribute('aria-valuemin')).toBe('21');
   });
 
+  it('orders a reversed tuple for thumbs, bounds and fill, and commits it on the first write', () => {
+    const { fixture, host, start, end } = setup();
+    const rangeEl = fixture.debugElement.query(By.directive(CngxRangeSliderTrack))
+      .nativeElement as HTMLElement;
+    host.v.set([80, 20]);
+    fixture.detectChanges();
+    expect(start.getAttribute('aria-valuenow')).toBe('20');
+    expect(end.getAttribute('aria-valuenow')).toBe('80');
+    expect(start.getAttribute('aria-valuemax')).toBe('80');
+    expect(rangeEl.style.getPropertyValue('--cngx-slider-start-fraction')).toBe('0.2');
+    expect(rangeEl.style.getPropertyValue('--cngx-slider-end-fraction')).toBe('0.8');
+
+    const writes: [number, number][] = [];
+    const sub = fixture.debugElement
+      .query(By.directive(CngxRangeSliderTrack))
+      .injector.get(CngxRangeSliderTrack)
+      .value.subscribe((v) => writes.push(v));
+    press(start, 'ArrowRight');
+    fixture.detectChanges();
+    sub.unsubscribe();
+    expect(host.v()).toEqual([21, 80]);
+    expect(writes).toEqual([[21, 80]]);
+  });
+
+  it('clamps an out-of-range tuple to the track for both thumbs', () => {
+    const { fixture, host, start, end } = setup();
+    host.v.set([-10, 150]);
+    fixture.detectChanges();
+    expect(start.getAttribute('aria-valuenow')).toBe('0');
+    expect(end.getAttribute('aria-valuenow')).toBe('100');
+    expect(start.getAttribute('aria-valuemax')).toBe('100');
+    expect(end.getAttribute('aria-valuemin')).toBe('0');
+  });
+
+  it('reads a null value as [min, max] without throwing', () => {
+    const { fixture, host, start, end } = setup();
+    host.v.set(null as unknown as [number, number]);
+    fixture.detectChanges();
+    expect(start.getAttribute('aria-valuenow')).toBe('0');
+    expect(end.getAttribute('aria-valuenow')).toBe('100');
+    press(start, 'ArrowRight');
+    fixture.detectChanges();
+    expect(host.v()).toEqual([1, 100]);
+  });
+
+  it('keeps currentValue reference-stable while the resolved tuple is unchanged', () => {
+    const { fixture, host } = setup();
+    const track = fixture.debugElement
+      .query(By.directive(CngxRangeSliderTrack))
+      .injector.get(CngxRangeSliderTrack);
+    const before = track.currentValue();
+    host.v.set([20, 80]);
+    fixture.detectChanges();
+    expect(track.currentValue()).toBe(before);
+  });
+
   describe('disabled-reason describedby (Toggle/Radio convergence)', () => {
     @Component({
       template: `<div

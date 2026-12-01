@@ -175,6 +175,17 @@ function resolve(raw: unknown, origin: number, step: number, lo: number, hi: num
 }
 
 /**
+ * @internal - the resolve rule of {@link createSliderCore} against the track
+ * bounds alone (no sibling clamp): a non-number or `NaN` reads as `min`, the
+ * rest is snapped to the grid of `min` and clamped to `min` and the last
+ * on-grid value at or below `max`. The range track runs each end of its tuple
+ * through it, so the tuple and the thumbs agree.
+ */
+export function resolveSliderValue(raw: unknown, min: number, max: number, step: number): number {
+  return resolve(raw, min, step, min, lastOnGrid(min, max, step));
+}
+
+/**
  * Pure factory for a slider's value derivation - the brain shared by
  * {@link CngxSlider} and each {@link CngxSliderThumb} of a range slider. It
  * owns no DI and no DOM: hand it the source signals, get back the clamped

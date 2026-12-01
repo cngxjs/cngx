@@ -8,7 +8,7 @@ import {
   model,
 } from '@angular/core';
 
-import { warnInvertedSliderBounds } from './slider-core';
+import { resolveSliderValue, warnInvertedSliderBounds } from './slider-core';
 import { createSliderDisabledReason } from './slider-disabled-reason';
 import { injectSliderFieldHost } from './slider-field-host';
 import { pointerFraction } from './slider-interaction';
@@ -18,6 +18,9 @@ import {
   type CngxSliderThumbBounds,
   type CngxSliderThumbPosition,
 } from './range-slider.token';
+
+const tupleEqual = (a: readonly [number, number], b: readonly [number, number]): boolean =>
+  a[0] === b[0] && a[1] === b[1];
 
 /**
  * Headless dual-thumb (range) slider brain. Put `cngxRangeSliderTrack` on your
@@ -119,15 +122,37 @@ export class CngxRangeSliderTrack implements CngxSliderRangeHost {
     fieldDescribedBy: () => this.field.describedBy(),
   });
 
+  /**
+   * The `[start, end]` tuple as the thumbs show it: each end snapped and
+   * clamped to the track (a non-number reads as `min`), swapped when reversed.
+   * A value that is not a two-element array reads as `[min, max]`. Bounds,
+   * fill fractions, the thumbs and the visible label all read this, never the
+   * raw `value`, which keeps its shape until the first write.
+   */
+  readonly currentValue = computed<readonly [number, number]>(
+    () => {
+      const raw: unknown = this.value();
+      const lo = this.min();
+      const hi = this.max();
+      const step = this.step();
+      const pair: readonly unknown[] =
+        Array.isArray(raw) && raw.length === 2 ? (raw as readonly unknown[]) : [lo, hi];
+      const start = resolveSliderValue(pair[0], lo, hi, step);
+      const end = resolveSliderValue(pair[1], lo, hi, step);
+      return start <= end ? [start, end] : [end, start];
+    },
+    { equal: tupleEqual },
+  );
+
   // Sibling-clamp bounds. The start thumb's ceiling tracks the end value;
   // the end thumb's floor tracks the start value. Held as stable signals
   // (not recreated per boundsFor call) so each thumb's core reads one node.
   private readonly startBounds: CngxSliderThumbBounds = {
     min: this.min,
-    max: computed(() => this.value()[1]),
+    max: computed(() => this.currentValue()[1]),
   };
   private readonly endBounds: CngxSliderThumbBounds = {
-    min: computed(() => this.value()[0]),
+    min: computed(() => this.currentValue()[0]),
     max: this.max,
   };
 
@@ -135,8 +160,8 @@ export class CngxRangeSliderTrack implements CngxSliderRangeHost {
 
   // Track fractions of each thumb, published as CSS vars so the skin can paint
   // a fill between them. Derived from the tuple - never synced (Pillar 1).
-  readonly startFraction = computed(() => this.fractionOf(this.value()[0]));
-  readonly endFraction = computed(() => this.fractionOf(this.value()[1]));
+  readonly startFraction = computed(() => this.fractionOf(this.currentValue()[0]));
+  readonly endFraction = computed(() => this.fractionOf(this.currentValue()[1]));
 
   private fractionOf(value: number): number {
     const span = this.max() - this.min();
@@ -156,12 +181,13 @@ export class CngxRangeSliderTrack implements CngxSliderRangeHost {
   }
 
   /**
-   * Writes one end of the `[start, end]` value tuple; a value equal to the current one is
+   * Writes one end of the `[start, end]` value tuple on top of {@link currentValue}, so the
+   * first write persists the ordered, clamped tuple; a value equal to the current one is
    * skipped. Implements `commit` of `CngxSliderRangeHost`, called by `CngxSliderThumb` with
    * the already snapped and clamped value.
    */
   commit(position: CngxSliderThumbPosition, value: number): void {
-    const [start, end] = this.value();
+    const [start, end] = this.currentValue();
     if (position === 'start') {
       if (value !== start) {
         this.value.set([value, end]);

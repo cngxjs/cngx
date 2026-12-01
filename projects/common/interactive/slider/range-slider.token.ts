@@ -41,6 +41,11 @@ export interface CngxSliderRangeHost {
   readonly orientation: Signal<'horizontal' | 'vertical'>;
   /** Current `[start, end]` tuple - the single source of truth. */
   readonly value: Signal<readonly [number, number]>;
+  /**
+   * `value` ordered, snapped and clamped to the track; the thumbs read this,
+   * never the raw `value`.
+   */
+  readonly currentValue: Signal<readonly [number, number]>;
   /** Optional `aria-valuetext` formatter shared across both thumbs. */
   readonly valueText: Signal<((value: number) => string) | undefined>;
   /** Sibling-clamped bounds for one thumb, preventing thumb-cross. */

@@ -155,7 +155,7 @@ export class CngxRangeSlider {
 
   /** The visible `start - end` value, ordered and joined by the `rangeValue` message. */
   protected readonly rangeValueText = computed(() => {
-    const [start, end] = this.brain.value();
+    const [start, end] = this.brain.currentValue();
     return this.i18n().rangeValue(this.format(start), this.format(end));
   });
 
