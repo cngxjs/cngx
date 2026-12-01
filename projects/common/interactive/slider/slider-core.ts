@@ -1,6 +1,6 @@
 import { computed, type Signal, type WritableSignal } from '@angular/core';
 import { numberFormatterFor } from '@cngx/core/utils';
-import { decimalPlaces } from '@cngx/utils';
+import { cngxDevWarn, decimalPlaces } from '@cngx/utils';
 
 const SLIDER_VALUE_OPTIONS: Intl.NumberFormatOptions = {
   useGrouping: false,
@@ -19,6 +19,31 @@ export function formatSliderValue(value: number, locale: string | undefined): st
   }
   // Intl prints -0 as "-0"; String(-0) is "0".
   return numberFormatterFor(locale, SLIDER_VALUE_OPTIONS).format(value === 0 ? 0 : value);
+}
+
+/**
+ * @internal - dev-only check for an inverted track (`min > max`). The slider
+ * then pins every value to `min`, while `aria-valuemin` / `aria-valuemax`
+ * announce a range no value can sit in. The tracks call it once after their
+ * first render.
+ */
+export function warnInvertedSliderBounds(
+  selector: string,
+  min: number,
+  max: number,
+  host: HTMLElement,
+): void {
+  if (!(typeof ngDevMode !== 'undefined' && ngDevMode)) {
+    return;
+  }
+  if (!(min > max)) {
+    return;
+  }
+  cngxDevWarn(
+    'CNGX1086',
+    `[${selector}] min (${min}) is greater than max (${max}), so the slider pins every value to min and assistive technology hears an impossible range; swap the bounds.`,
+    host,
+  );
 }
 
 /**

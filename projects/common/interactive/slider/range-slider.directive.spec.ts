@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { CngxRangeSliderTrack } from './range-slider.directive';
 import { CngxSliderThumb } from './slider-thumb.directive';
@@ -198,5 +198,42 @@ describe('CngxRangeSliderTrack pointer under rtl', () => {
     );
     fixture.detectChanges();
     expect(host.v()[0]).toBe(30);
+  });
+});
+
+describe('CngxRangeSliderTrack inverted bounds (CNGX1086)', () => {
+  @Component({
+    template: `<div cngxRangeSliderTrack [(value)]="v" [min]="min()" [max]="max()">
+      <span cngxSliderThumb="start"></span>
+      <span cngxSliderThumb="end"></span>
+    </div>`,
+    imports: [CngxRangeSliderTrack, CngxSliderThumb],
+  })
+  class BoundsHost {
+    v = signal<[number, number]>([2, 8]);
+    min = signal(0);
+    max = signal(10);
+  }
+
+  async function warningsFor(min: number, max: number): Promise<unknown[][]> {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fixture = TestBed.createComponent(BoundsHost);
+    fixture.componentInstance.min.set(min);
+    fixture.componentInstance.max.set(max);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const warnings = warnSpy.mock.calls.filter((call) => /^CNGX1086:/.test(String(call[0])));
+    warnSpy.mockRestore();
+    return warnings;
+  }
+
+  it('warns once per range when min exceeds max', async () => {
+    const warnings = await warningsFor(10, 0);
+    expect(warnings.length).toBe(1);
+    expect(String(warnings[0][0])).toMatch(/^CNGX1086: \[cngxRangeSliderTrack\]/);
+  });
+
+  it('stays silent for an ordered range', async () => {
+    expect((await warningsFor(0, 10)).length).toBe(0);
   });
 });

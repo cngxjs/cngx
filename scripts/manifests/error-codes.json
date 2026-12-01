@@ -1724,6 +1724,23 @@
       ]
     },
     {
+      "code": "CNGX1086",
+      "lib": "common",
+      "severity": "warn",
+      "production": "stripped",
+      "title": "Slider min greater than max",
+      "page": "core-concepts/error-codes/cngx1086.md",
+      "url": "https://cngxjs.github.io/cngx/main/additional-documentation/error-codes/cngx1086.html",
+      "status": "active",
+      "files": ["projects/common/interactive/slider/slider-core.ts"],
+      "messages": [
+        {
+          "file": "projects/common/interactive/slider/slider-core.ts",
+          "text": "[${...}] min (${...}) is greater than max (${...}), so the slider pins every value to min and assistive technology hears an impossible range; swap the bounds."
+        }
+      ]
+    },
+    {
       "code": "CNGX2001",
       "lib": "forms",
       "severity": "warn",

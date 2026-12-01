@@ -1,5 +1,14 @@
-import { computed, Directive, ElementRef, inject, input, model } from '@angular/core';
+import {
+  afterNextRender,
+  computed,
+  Directive,
+  ElementRef,
+  inject,
+  input,
+  model,
+} from '@angular/core';
 
+import { warnInvertedSliderBounds } from './slider-core';
 import { createSliderDisabledReason } from './slider-disabled-reason';
 import { injectSliderFieldHost } from './slider-field-host';
 import { pointerFraction } from './slider-interaction';
@@ -170,5 +179,14 @@ export class CngxRangeSliderTrack implements CngxSliderRangeHost {
    */
   fractionFromPointer(clientX: number, clientY: number): number {
     return pointerFraction(this.el, this.orientation(), clientX, clientY);
+  }
+
+  constructor() {
+    if (typeof ngDevMode !== 'undefined' && ngDevMode) {
+      // Inputs are bound by the first render; the thumbs share these bounds.
+      afterNextRender(() =>
+        warnInvertedSliderBounds('cngxRangeSliderTrack', this.min(), this.max(), this.el),
+      );
+    }
   }
 }

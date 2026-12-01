@@ -1,8 +1,16 @@
-import { computed, Directive, ElementRef, inject, input, model } from '@angular/core';
+import {
+  afterNextRender,
+  computed,
+  Directive,
+  ElementRef,
+  inject,
+  input,
+  model,
+} from '@angular/core';
 import { injectDirection } from '@cngx/core';
 import { injectLocale } from '@cngx/core/utils';
 
-import { createSliderCore, formatSliderValue } from './slider-core';
+import { createSliderCore, formatSliderValue, warnInvertedSliderBounds } from './slider-core';
 import { createSliderDisabledReason } from './slider-disabled-reason';
 import { injectSliderFieldHost } from './slider-field-host';
 import { createSliderInteraction, pointerFraction } from './slider-interaction';
@@ -162,4 +170,13 @@ export class CngxSliderTrack {
     fractionFromPointer: (x, y) => pointerFraction(this.el, this.orientation(), x, y),
     direction: injectDirection(),
   });
+
+  constructor() {
+    if (typeof ngDevMode !== 'undefined' && ngDevMode) {
+      // Inputs are bound by the first render.
+      afterNextRender(() =>
+        warnInvertedSliderBounds('cngxSliderTrack', this.min(), this.max(), this.el),
+      );
+    }
+  }
 }

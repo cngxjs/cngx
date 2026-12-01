@@ -560,6 +560,11 @@
                 "file": "error-codes/cngx1085.md"
             },
             {
+                "title": "CNGX1086",
+                "label": "CNGX1086: Slider min greater than max",
+                "file": "error-codes/cngx1086.md"
+            },
+            {
                 "title": "CNGX2001",
                 "label": "CNGX2001: Unknown filter operator",
                 "file": "error-codes/cngx2001.md"

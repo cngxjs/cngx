@@ -106,6 +106,7 @@ const EXPECTED_DEV_WRAPPERS = [
   'projects/common/interactive/menu/menu-item-submenu.directive.ts#warnMissingSubmenuFallbacks',
   'projects/common/interactive/nav/nav-badge.directive.ts#warnUnlabelledDot',
   'projects/common/interactive/reorder/reorder.directive.ts#wireDevModeCheck',
+  'projects/common/interactive/slider/slider-core.ts#warnInvertedSliderBounds',
   'projects/common/layout/router/warn-router-absent.ts#warnRouterAbsent',
   'projects/common/tabs/router-absent-warning.ts#warnTabsRouterAbsent',
   'projects/common/stepper/warn-stepper-unhosted.ts#warnStepperControlUnhosted',
