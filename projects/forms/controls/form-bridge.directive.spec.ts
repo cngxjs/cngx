@@ -1,4 +1,13 @@
-import { Component, effect, ElementRef, Injector, signal, ViewChild } from '@angular/core';
+import {
+  Component,
+  effect,
+  ElementRef,
+  Injector,
+  signal,
+  ViewChild,
+  type Signal,
+  type Type,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
   FormControl,
@@ -7,9 +16,14 @@ import {
   ReactiveFormsModule,
 } from '@angular/forms';
 import { describe, expect, it, vi } from 'vitest';
+import { CngxChip } from '@cngx/common/display';
 import {
+  CngxButtonMultiToggleGroup,
+  CngxButtonToggle,
+  CngxButtonToggleGroup,
   CngxCheckbox,
   CngxCheckboxGroup,
+  CngxChipInGroup,
   CngxMultiChipGroup,
   CngxRadioGroup,
   CngxToggle,
@@ -47,6 +61,19 @@ class RadioHost {
   bridge!: CngxFormBridge<string | null>;
 }
 
+@Component({
+  template: `
+    <cngx-button-toggle-group label="Layout" [formControl]="ctrl" #host>
+      <button cngxButtonToggle value="grid">Grid</button>
+    </cngx-button-toggle-group>
+  `,
+  imports: [CngxButtonToggleGroup, CngxButtonToggle, ReactiveFormsModule, CngxFormBridge],
+})
+class ButtonToggleGroupHost {
+  readonly ctrl = new FormControl<string | null>('grid');
+  @ViewChild('host', { read: CngxButtonToggleGroup }) group!: CngxButtonToggleGroup<string>;
+}
+
 // ── Array atom (CngxCheckboxGroup) ────────────────────────────────────
 
 @Component({
@@ -73,6 +100,53 @@ class MultiChipGroupHost {
   group!: CngxMultiChipGroup<string>;
   @ViewChild('host', { read: CngxFormBridge })
   bridge!: CngxFormBridge<string[]>;
+}
+
+// ── Array atoms behind a nullable FormControl (reset writes null) ──────
+
+@Component({
+  template: `
+    <cngx-checkbox-group #g="cngxCheckboxGroup" label="G" [formControl]="ctrl">
+      <cngx-checkbox [value]="g.selectedValues().includes('a')">a</cngx-checkbox>
+    </cngx-checkbox-group>
+  `,
+  imports: [CngxCheckboxGroup, CngxCheckbox, ReactiveFormsModule, CngxFormBridge],
+})
+class NullableCheckboxGroupHost {
+  readonly ctrl = new FormControl<string[] | null>(['a']);
+  @ViewChild('g', { read: CngxCheckboxGroup }) group!: CngxCheckboxGroup<string>;
+}
+
+@Component({
+  template: `
+    <cngx-button-multi-toggle-group #g="cngxButtonMultiToggleGroup" label="M" [formControl]="ctrl">
+      <button cngxButtonToggle value="a">{{ g.selectedValues().includes('a') }}</button>
+    </cngx-button-multi-toggle-group>
+  `,
+  imports: [CngxButtonMultiToggleGroup, CngxButtonToggle, ReactiveFormsModule, CngxFormBridge],
+})
+class NullableMultiToggleGroupHost {
+  readonly ctrl = new FormControl<string[] | null>(['a']);
+  @ViewChild('g', { read: CngxButtonMultiToggleGroup })
+  group!: CngxButtonMultiToggleGroup<string>;
+}
+
+@Component({
+  template: `
+    <cngx-multi-chip-group #g="cngxMultiChipGroup" [formControl]="ctrl">
+      <cngx-chip cngxChipInGroup [value]="'a'">{{ g.selectedValues().includes('a') }}</cngx-chip>
+    </cngx-multi-chip-group>
+  `,
+  imports: [CngxMultiChipGroup, CngxChip, CngxChipInGroup, ReactiveFormsModule, CngxFormBridge],
+})
+class NullableMultiChipGroupHost {
+  readonly ctrl = new FormControl<string[] | null>(['a']);
+  @ViewChild('g', { read: CngxMultiChipGroup }) group!: CngxMultiChipGroup<string>;
+}
+
+interface NullableArrayHost {
+  readonly ctrl: FormControl<string[] | null>;
+  readonly group: { readonly selectedValues: Signal<string[]> };
 }
 
 describe('CngxFormBridge', () => {
@@ -197,6 +271,39 @@ describe('CngxFormBridge', () => {
       fixture.detectChanges();
       expect(host.ctrl.value).toBe('card');
     });
+
+    it('reset() reports empty on CngxRadioGroup (H-G11)', () => {
+      TestBed.configureTestingModule({ imports: [RadioHost] });
+      const fixture = TestBed.createComponent(RadioHost);
+      const host = fixture.componentInstance;
+      host.ctrl.setValue('cash');
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      expect(host.group.empty()).toBe(false);
+
+      host.ctrl.reset();
+      fixture.detectChanges();
+      TestBed.flushEffects();
+
+      expect(host.group.value()).toBeNull();
+      expect(host.group.empty()).toBe(true);
+    });
+
+    it('reset() reports empty on CngxButtonToggleGroup (H-G11)', () => {
+      TestBed.configureTestingModule({ imports: [ButtonToggleGroupHost] });
+      const fixture = TestBed.createComponent(ButtonToggleGroupHost);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      const host = fixture.componentInstance;
+      expect(host.group.empty()).toBe(false);
+
+      host.ctrl.reset();
+      fixture.detectChanges();
+      TestBed.flushEffects();
+
+      expect(host.group.value()).toBeNull();
+      expect(host.group.empty()).toBe(true);
+    });
   });
 
   // ── Array shape ──────────────────────────────────────────────────────
@@ -238,6 +345,62 @@ describe('CngxFormBridge', () => {
       TestBed.flushEffects();
       fixture.detectChanges();
       expect(host.ctrl.value).toEqual(['ng']);
+    });
+  });
+
+  describe('array shape behind a nullable FormControl', () => {
+    const cases: readonly (readonly [string, Type<NullableArrayHost>])[] = [
+      ['CngxCheckboxGroup', NullableCheckboxGroupHost],
+      ['CngxButtonMultiToggleGroup', NullableMultiToggleGroupHost],
+      ['CngxMultiChipGroup', NullableMultiChipGroupHost],
+    ];
+
+    for (const [name, hostType] of cases) {
+      it(`reset() leaves ${name} empty and the control pristine with null`, () => {
+        TestBed.configureTestingModule({ imports: [hostType] });
+        const fixture = TestBed.createComponent(hostType);
+        fixture.detectChanges();
+        TestBed.flushEffects();
+        const host = fixture.componentInstance;
+        expect(host.group.selectedValues()).toEqual(['a']);
+
+        expect(() => {
+          host.ctrl.reset();
+          fixture.detectChanges();
+          TestBed.flushEffects();
+        }).not.toThrow();
+
+        expect(host.group.selectedValues()).toEqual([]);
+        expect(host.ctrl.value).toBeNull();
+        expect(host.ctrl.pristine).toBe(true);
+      });
+
+      it(`an initial null renders ${name} with an empty model`, () => {
+        TestBed.configureTestingModule({ imports: [hostType] });
+        const fixture = TestBed.createComponent(hostType);
+        fixture.componentInstance.ctrl.setValue(null);
+
+        expect(() => {
+          fixture.detectChanges();
+          TestBed.flushEffects();
+        }).not.toThrow();
+
+        expect(fixture.componentInstance.group.selectedValues()).toEqual([]);
+        expect(fixture.componentInstance.ctrl.value).toBeNull();
+      });
+    }
+
+    it('the projected leaf reading selectedValues() survives reset() (O-H1)', () => {
+      TestBed.configureTestingModule({ imports: [NullableCheckboxGroupHost] });
+      const fixture = TestBed.createComponent(NullableCheckboxGroupHost);
+      fixture.detectChanges();
+      const leaf = fixture.nativeElement.querySelector('cngx-checkbox') as HTMLElement;
+      expect(leaf.getAttribute('aria-checked')).toBe('true');
+
+      fixture.componentInstance.ctrl.reset();
+      expect(() => fixture.detectChanges()).not.toThrow();
+
+      expect(leaf.getAttribute('aria-checked')).toBe('false');
     });
   });
 

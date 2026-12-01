@@ -1,8 +1,8 @@
 import { computed, inject, signal, type Signal } from '@angular/core';
-import { CNGX_FORM_FIELD_HOST } from '@cngx/core/tokens';
 import { CNGX_STATEFUL, nextUid, type CngxAsyncState } from '@cngx/core/utils';
 
 import { CNGX_ERROR_AGGREGATOR } from '../error-aggregator/error-aggregator.token';
+import { injectFieldControlBinding } from './field-control-binding';
 
 /**
  * Options for {@link injectInteractiveGroupHost}.
@@ -41,9 +41,9 @@ export interface CngxInteractiveGroupHostOptions {
   readonly labelledBy?: Signal<string | undefined>;
   /**
    * The host instance, the object it provides as `CNGX_FORM_FIELD_CONTROL`.
-   * The field ARIA below applies only while the surrounding field
-   * discovered this instance as its control, never to an affix or to the
-   * members of a group.
+   * The field ARIA below and the field arm of `errorState` apply only while
+   * the surrounding field discovered this instance as its control, never to
+   * an affix or to the members of a group.
    */
   readonly control?: object;
 }
@@ -61,9 +61,10 @@ export interface CngxInteractiveGroupHost {
   readonly focused: Signal<boolean>;
   /**
    * Field-host to aggregator cascade. Inside `<cngx-form-field>` the
-   * form-field's `showError()` decides; outside a form-field but inside
-   * an `CngxErrorAggregator` the aggregator's `shouldShow()` decides;
-   * standalone it stays `false`.
+   * form-field's `showError()` decides, but only while the field discovered
+   * this host as its control; an affix or a group member inside the field
+   * stays `false`. Outside a form-field but inside an `CngxErrorAggregator`
+   * the aggregator's `shouldShow()` decides; standalone it stays `false`.
    */
   readonly errorState: Signal<boolean>;
   /** `invalid() || errorState()` - the shared `aria-invalid` gate. */
@@ -156,26 +157,23 @@ export interface CngxInteractiveGroupHost {
 export function injectInteractiveGroupHost(
   options: CngxInteractiveGroupHostOptions,
 ): CngxInteractiveGroupHost {
-  const fieldHost = inject(CNGX_FORM_FIELD_HOST, { optional: true });
+  const field = injectFieldControlBinding(() => options.control);
   const aggregator = inject(CNGX_ERROR_AGGREGATOR, { optional: true, skipSelf: true });
   const statefulFallback = inject(CNGX_STATEFUL, { optional: true });
 
   const focusedState = signal(false);
 
-  const errorState = computed<boolean>(
-    () => fieldHost?.showError() ?? aggregator?.shouldShow() ?? false,
+  const errorState = computed<boolean>(() =>
+    field.host ? field.showError() : (aggregator?.shouldShow() ?? false),
   );
   const ariaLabelledBy = computed<string | null>(() => {
     const explicit = options.labelledBy?.();
     if (explicit) {
       return explicit;
     }
-    return options.label?.() ? null : (fieldHost?.labelId?.() ?? null);
+    return options.label?.() ? null : field.labelledBy();
   });
   const resolvedState = computed(() => options.state?.() ?? statefulFallback?.state);
-  const isFieldControl = computed(
-    () => options.control !== undefined && fieldHost?.control?.() === options.control,
-  );
 
   return {
     id: signal(nextUid(options.uidPrefix)).asReadonly(),
@@ -185,23 +183,18 @@ export function injectInteractiveGroupHost(
     ariaLabelledBy,
     resolvedState,
     ariaBusy: computed(() => resolvedState()?.status() === 'loading'),
-    fieldLabelledBy: computed(() => (isFieldControl() ? (fieldHost?.labelId?.() ?? null) : null)),
-    fieldDescribedBy: computed(() => {
-      const ids = isFieldControl() ? (fieldHost?.describedBy?.() ?? '') : '';
-      return ids === '' ? null : ids;
-    }),
-    fieldErrorMessage: computed(() =>
-      isFieldControl() && errorState() ? (fieldHost?.errorId?.() ?? null) : null,
-    ),
-    fieldRequired: computed(() => isFieldControl() && fieldHost?.required?.() === true),
-    fieldDisabled: computed(() => isFieldControl() && fieldHost?.disabled?.() === true),
-    fieldReadonly: computed(() => isFieldControl() && fieldHost?.readonly?.() === true),
+    fieldLabelledBy: field.labelledBy,
+    fieldDescribedBy: field.describedBy,
+    fieldErrorMessage: field.errorMessage,
+    fieldRequired: field.required,
+    fieldDisabled: field.disabled,
+    fieldReadonly: field.readonly,
     handleFocusIn(): void {
       focusedState.set(true);
     },
     handleFocusOut(): void {
       focusedState.set(false);
-      fieldHost?.markAsTouched();
+      field.host?.markAsTouched();
     },
   };
 }

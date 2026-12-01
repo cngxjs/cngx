@@ -162,6 +162,10 @@ export {
 export { CNGX_BREADCRUMB_COLLAPSE_STRATEGY } from './breadcrumb/breadcrumb-collapse.token';
 export { CngxToggle } from './toggle/toggle.component';
 export { CngxCheckbox } from './checkbox/checkbox.component';
+export {
+  CNGX_CHECKBOX_GROUP,
+  type CngxCheckboxGroupContract,
+} from './checkbox-group/checkbox-group.token';
 export { CngxCheckboxGroup } from './checkbox-group/checkbox-group.component';
 export {
   CNGX_BUTTON_TOGGLE_GROUP,

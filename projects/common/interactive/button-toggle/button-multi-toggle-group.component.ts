@@ -67,9 +67,9 @@ import {
     '[attr.aria-label]': 'label()',
     '[attr.aria-labelledby]': 'ariaLabelledBy()',
     '[attr.aria-disabled]': 'isDisabled() ? "true" : null',
-    '[attr.aria-required]': 'required() ? "true" : null',
     '[attr.aria-invalid]': '(invalid() || errorState()) ? "true" : null',
-    '[attr.aria-errormessage]': 'errorMessageId()',
+    '[attr.aria-errormessage]': 'errorMessageId() ?? groupHost.fieldErrorMessage()',
+    '[attr.aria-describedby]': 'groupHost.fieldDescribedBy()',
     '[attr.aria-orientation]': 'orientation()',
     '[attr.aria-busy]': 'ariaBusy() ? "true" : null',
     '[class.cngx-button-multi-toggle-group--horizontal]': 'orientation() === "horizontal"',
@@ -103,8 +103,6 @@ export class CngxButtonMultiToggleGroup<T = unknown>
   readonly value = this.selectedValues;
   /** Disables every toggle and turns `toggle` into a no-op. */
   readonly disabled = model<boolean>(false);
-  /** Only sets `aria-required`; the group does not validate. */
-  readonly required = model<boolean>(false);
   /** Sets `aria-invalid`. A `model`, so form bridges can write it. */
   readonly invalid = model<boolean>(false);
   /**
@@ -153,7 +151,7 @@ export class CngxButtonMultiToggleGroup<T = unknown>
     this.controller.toggle(value);
   }
 
-  private readonly groupHost = injectInteractiveGroupHost({
+  protected readonly groupHost = injectInteractiveGroupHost({
     uidPrefix: 'cngx-button-multi-toggle-group-',
     control: this,
     invalid: this.invalid,
@@ -173,9 +171,12 @@ export class CngxButtonMultiToggleGroup<T = unknown>
   readonly focused = this.groupHost.focused;
 
   /** True when no toggle is selected. */
-  readonly empty = computed(() => this.selectedValues().length === 0);
+  readonly empty = this.controller.isEmpty;
 
-  /** True while the surrounding `cngx-form-field` or a `CngxErrorAggregator` shows an error. */
+  /**
+   * True while the field this group is the control of, or a `CngxErrorAggregator`
+   * outside any field, shows an error.
+   */
   readonly errorState = this.groupHost.errorState;
 
   /** The group's own `disabled` OR the disabled state of the field this group is the control of. */

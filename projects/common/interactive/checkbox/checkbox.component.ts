@@ -13,6 +13,7 @@ import { CngxCheckboxIndicator } from '@cngx/common/display';
 import { CNGX_FORM_FIELD_CONTROL, type CngxFormFieldControl } from '@cngx/core/tokens';
 import { nextUid } from '@cngx/core/utils';
 
+import { CNGX_CHECKBOX_GROUP } from '../checkbox-group/checkbox-group.token';
 import { CNGX_CONTROL_VALUE, type CngxControlValue } from '../control-value/control-value.token';
 import { injectInteractiveGroupHost } from '../group-host/group-host';
 
@@ -89,7 +90,7 @@ import { injectInteractiveGroupHost } from '../group-host/group-host';
     '[attr.id]': 'id()',
     '[attr.aria-checked]': 'ariaChecked()',
     '[attr.aria-disabled]': 'effectiveDisabled() ? "true" : null',
-    '[attr.aria-readonly]': 'groupHost.fieldReadonly() ? "true" : null',
+    '[attr.aria-readonly]': 'readonlyLocked() ? "true" : null',
     '[attr.aria-invalid]': 'ariaInvalid() ? "true" : null',
     '[attr.aria-errormessage]': 'ariaInvalid() ? (errorMessageId() ?? fieldErrorMessage()) : null',
     '[attr.aria-describedby]': 'ariaDescribedBy()',
@@ -202,6 +203,8 @@ export class CngxCheckbox implements CngxControlValue<boolean>, CngxFormFieldCon
     skipSelf: true,
   });
 
+  private readonly group = inject(CNGX_CHECKBOX_GROUP, { optional: true });
+
   /**
    * When inside a `CngxRovingTabindex` parent (typically `CngxCheckboxGroup`),
    * yields `null` so the roving controller owns the `tabindex` attribute
@@ -224,14 +227,22 @@ export class CngxCheckbox implements CngxControlValue<boolean>, CngxFormFieldCon
 
   protected readonly labelId = nextUid('cngx-checkbox-label');
 
-  /** The consumer `disabled` OR the disabled state of the field this checkbox is the control of. */
+  /**
+   * The consumer `disabled` OR the disabled state of the field this checkbox is the control of
+   * OR the disabled state of the surrounding `CngxCheckboxGroup`.
+   */
   protected readonly effectiveDisabled = computed(
-    () => this.disabled() || this.groupHost.fieldDisabled(),
+    () => this.disabled() || this.groupHost.fieldDisabled() || this.group?.isDisabled() === true,
   );
 
-  /** Disabled, or the control of a readonly field: the value stays, focus stays reachable. */
+  /** The control of a readonly field, or a leaf of a group that is: `aria-readonly`, no flip. */
+  protected readonly readonlyLocked = computed(
+    () => this.groupHost.fieldReadonly() || this.group?.isReadonly() === true,
+  );
+
+  /** Disabled or readonly-locked: the value stays, focus stays reachable. */
   protected readonly interactionLocked = computed(
-    () => this.effectiveDisabled() || this.groupHost.fieldReadonly(),
+    () => this.effectiveDisabled() || this.readonlyLocked(),
   );
 
   /** @internal */

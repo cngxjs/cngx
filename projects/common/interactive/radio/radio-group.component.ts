@@ -201,7 +201,7 @@ export class CngxRadioGroup<T = unknown>
   readonly focused = this.groupHost.focused;
 
   /** Empty when no radio is selected. */
-  readonly empty = computed(() => this.value() === undefined);
+  readonly empty = computed(() => this.value() == null);
 
   readonly errorState = this.groupHost.errorState;
 

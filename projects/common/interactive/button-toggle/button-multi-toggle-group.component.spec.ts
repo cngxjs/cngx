@@ -225,6 +225,19 @@ describe('CngxButtonMultiToggleGroup + CngxButtonToggle (multi mode)', () => {
     expect(a).toBe(b);
   });
 
+  it('renders a null selectedValues binding as an empty selection (forms reset)', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.componentInstance.picked.set(null as unknown as string[]);
+
+    expect(() => fixture.detectChanges()).not.toThrow();
+
+    const groupDe = fixture.debugElement.query(By.directive(CngxButtonMultiToggleGroup));
+    expect(groupDe.injector.get(CngxButtonMultiToggleGroup).empty()).toBe(true);
+    fixture.debugElement
+      .queryAll(By.directive(CngxButtonToggle))
+      .forEach((de) => expect(de.nativeElement.getAttribute('aria-pressed')).toBe('false'));
+  });
+
   describe('aria-invalid + aria-errormessage symmetric semantics', () => {
     it('aria-invalid reflects invalid() alone (no form-field host)', () => {
       @Component({
@@ -246,6 +259,7 @@ describe('CngxButtonMultiToggleGroup + CngxButtonToggle (multi mode)', () => {
     });
 
     it('aria-invalid reflects errorState() alone (form-field host showError=true)', () => {
+      const control = signal<object | undefined>(undefined);
       @Component({
         template: `<cngx-button-multi-toggle-group label="L"><button cngxButtonToggle [value]="'a'">A</button></cngx-button-multi-toggle-group>`,
         imports: [CngxButtonMultiToggleGroup, CngxButtonToggle],
@@ -255,12 +269,14 @@ describe('CngxButtonMultiToggleGroup + CngxButtonToggle (multi mode)', () => {
             useValue: {
               showError: () => true,
               markAsTouched: () => undefined,
+              control,
             },
           },
         ],
       })
       class FieldHost {}
       const fixture = TestBed.createComponent(FieldHost);
+      control.set(fixture.debugElement.query(By.directive(CngxButtonMultiToggleGroup)).injector.get(CngxButtonMultiToggleGroup));
       fixture.detectChanges();
       const groupEl = fixture.debugElement
         .query(By.directive(CngxButtonMultiToggleGroup))

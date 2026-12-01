@@ -14,6 +14,8 @@
  * Gap cascades through the foundation:
  *
  * - `--cngx-checkbox-group-gap` -> `--cngx-space-sm`
+ *
+ * The group zeroes `--cngx-checkbox-sibling-gap` on its direct `<cngx-checkbox>` leaves.
  */
 
 @layer cngx.tokens {
@@ -41,6 +43,14 @@
     :scope.cngx-checkbox-group--horizontal {
       flex-direction: row;
       flex-wrap: wrap;
+    }
+  }
+
+  /* The group spaces its leaves with `gap`, so it zeroes the leaf's public sibling hook.
+     Rooted at the leaf because the leaf SETs the token in its own `@scope`. */
+  @scope (.cngx-checkbox-group > .cngx-checkbox) {
+    :scope.cngx-checkbox {
+      --cngx-checkbox-sibling-gap: 0;
     }
   }
 }

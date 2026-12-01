@@ -129,16 +129,19 @@ export function createSelectionController<T>(
   const cacheLimit = options?.cacheLimit;
   let destroyed = false;
 
-  // Membership Map - rebuilds only when values() identity changes.
+  // A nullable forms control can reset the bound model to null; read it as empty.
+  const current = (): readonly T[] => (values() as readonly T[] | null | undefined) ?? [];
+
+  // Membership Map - rebuilds only when the model identity changes.
   const membership = computed<Map<unknown, true>>(() => {
     const m = new Map<unknown, true>();
-    for (const v of values()) {
+    for (const v of current()) {
       m.set(keyFn(v), true);
     }
     return m;
   });
 
-  const selected = computed<readonly T[]>(() => values().slice(), {
+  const selected = computed<readonly T[]>(() => current().slice(), {
     equal: (a, b) => {
       if (a === b) {
         return true;
@@ -154,7 +157,7 @@ export function createSelectionController<T>(
       return true;
     },
   });
-  const selectedCount = computed(() => values().length);
+  const selectedCount = computed(() => current().length);
   const isEmpty = computed(() => selectedCount() === 0);
   const hasSelection = computed(() => selectedCount() > 0);
 
@@ -250,7 +253,7 @@ export function createSelectionController<T>(
     if (membership().has(key)) {
       return;
     }
-    values.update((arr) => [...arr, v]);
+    values.update((arr) => [...(arr ?? []), v]);
   };
   const deselect = (v: T): void => {
     const key = keyFn(v);
@@ -288,7 +291,7 @@ export function createSelectionController<T>(
       if (add.length === 0) {
         return;
       }
-      values.update((arr) => [...arr, ...add]);
+      values.update((arr) => [...(arr ?? []), ...add]);
     }
   };
   const clear = (): void => {
