@@ -19,6 +19,11 @@ import { createSliderTicks } from './slider-ticks';
 
 const NUMBER_FORMAT: Intl.NumberFormatOptions = {};
 
+// aria-label="" would leave the thumb nameless, so an empty label falls back
+// to the i18n copy like an unbound one.
+const blankToUndefined = (value: string | undefined): string | undefined =>
+  value === '' ? undefined : value;
+
 /**
  * Finished two-thumb (range) slider. Drop it in, bind `[(value)]` to a
  * `[number, number]` tuple - it renders the track, the fill band between the
@@ -115,27 +120,20 @@ export class CngxRangeSlider {
    * Accessible name of the start (minimum) thumb. Unbound or empty, it follows
    * `CNGX_INTERACTIVE_I18N.rangeMinimum`.
    */
-  readonly startLabel = input<string | undefined>(undefined);
+  readonly startLabel = input<string | undefined, string | undefined>(undefined, {
+    transform: blankToUndefined,
+  });
   /**
    * Accessible name of the end (maximum) thumb. Unbound or empty, it follows
    * `CNGX_INTERACTIVE_I18N.rangeMaximum`.
    */
-  readonly endLabel = input<string | undefined>(undefined);
-  // An empty string falls back too: aria-label="" would leave the thumb nameless.
-  protected readonly resolvedStartLabel = computed(() => {
-    const label = this.startLabel();
-    if (!label) {
-      return this.i18n().rangeMinimum;
-    }
-    return label;
+  readonly endLabel = input<string | undefined, string | undefined>(undefined, {
+    transform: blankToUndefined,
   });
-  protected readonly resolvedEndLabel = computed(() => {
-    const label = this.endLabel();
-    if (!label) {
-      return this.i18n().rangeMaximum;
-    }
-    return label;
-  });
+  protected readonly resolvedStartLabel = computed(
+    () => this.startLabel() ?? this.i18n().rangeMinimum,
+  );
+  protected readonly resolvedEndLabel = computed(() => this.endLabel() ?? this.i18n().rangeMaximum);
   /** Render the formatted `start - end` values centred between the thumbs (visual only). */
   readonly showValue = input(false, { transform: booleanAttribute });
   /** Show the combined `start - end` value as a bubble only while focused / dragged. */

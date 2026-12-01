@@ -263,7 +263,7 @@
     {
       "class": "CngxRangeSlider",
       "file": "projects/common/interactive/slider/range-slider.component.ts",
-      "line": 125,
+      "line": 134,
       "member": "resolvedStartLabel",
       "enclosing": "computed",
       "tiers": [
@@ -279,7 +279,7 @@
     {
       "class": "CngxRangeSlider",
       "file": "projects/common/interactive/slider/range-slider.component.ts",
-      "line": 127,
+      "line": 136,
       "member": "resolvedEndLabel",
       "enclosing": "computed",
       "tiers": [
