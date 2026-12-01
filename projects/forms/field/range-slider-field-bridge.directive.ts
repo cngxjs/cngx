@@ -122,13 +122,16 @@ export class CngxRangeSliderFieldBridge implements CngxFormFieldControl {
   }
 }
 
-/** @internal Coerce a field value to a numeric `[start, end]` tuple, or null. */
+/** @internal Coerce a field value to a `[start, end]` tuple of finite numbers, or null. */
 function toTuple(value: unknown): [number, number] | null {
   if (!Array.isArray(value) || value.length !== 2) {
     return null;
   }
   const [start, end] = value as [unknown, unknown];
   if (typeof start !== 'number' || typeof end !== 'number') {
+    return null;
+  }
+  if (!Number.isFinite(start) || !Number.isFinite(end)) {
     return null;
   }
   return [start, end];

@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { CngxSlider, CngxSliderTrack } from '@cngx/common/interactive';
+import { CNGX_CONTROL_VALUE, CngxSlider, CngxSliderTrack } from '@cngx/common/interactive';
 
 import { CngxFormField } from './form-field.component';
 import { CNGX_FORM_FIELD_CONTROL } from './form-field.token';
@@ -74,6 +74,44 @@ describe('CngxSliderFieldBridge', () => {
     brain.value.set(65);
     flush(fixture);
     expect(ref.value()).toBe(65);
+  });
+
+  it('skips a null or empty field value, keeps the slider value and seeds it on the next write', () => {
+    const { fixture, brain, ref } = setup();
+    const writable = ref.value as unknown as { set(v: unknown): void };
+    writable.set(null);
+    flush(fixture);
+    expect(brain.value()).toBe(40);
+
+    writable.set('');
+    flush(fixture);
+    expect(brain.value()).toBe(40);
+
+    brain.value.set(45);
+    flush(fixture);
+    expect(ref.value()).toBe(45);
+  });
+
+  it('reads a numeric string field value as its number', () => {
+    const { fixture, brain, ref } = setup();
+    (ref.value as unknown as { set(v: unknown): void }).set('42');
+    flush(fixture);
+    expect(brain.value()).toBe(42);
+  });
+
+  it('provides CNGX_CONTROL_VALUE from the track and still syncs one ArrowRight once', () => {
+    const { fixture, brain, ref } = setup();
+    const sliderDe = fixture.debugElement.query(By.directive(CngxSlider));
+    expect(sliderDe.injector.get(CNGX_CONTROL_VALUE)).toBe(brain);
+
+    const writes: number[] = [];
+    brain.value.subscribe((v) => writes.push(v));
+    (sliderDe.nativeElement as HTMLElement).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+    );
+    flush(fixture);
+    expect(writes).toEqual([45]);
+    expect(ref.value()).toBe(45);
   });
 
   it('is never empty (a numeric slider always has a value)', () => {

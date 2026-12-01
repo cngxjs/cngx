@@ -48,6 +48,8 @@ only place in cngx that implements `ControlValueAccessor`.
 | `CngxCheckboxGroup` | `cngx-checkbox-group`, `[cngxCheckboxGroup]` | `T[]` |
 | `CngxButtonMultiToggleGroup` | `cngx-button-multi-toggle-group`, `[cngxButtonMultiToggleGroup]` | `T[]` |
 | `CngxMultiChipGroup` | `cngx-multi-chip-group`, `[cngxMultiChipGroup]` | `T[]` |
+| `CngxSlider` / `CngxSliderTrack` | `cngx-slider`, `[cngxSliderTrack]` | `number` |
+| `CngxRangeSlider` / `CngxRangeSliderTrack` | `cngx-range-slider`, `[cngxRangeSliderTrack]` | `[number, number]` (`null` on reset renders `[min, max]`) |
 | `CngxInputMask` | `input[cngxInputMask]` | `string` (raw, no literals) |
 | `CngxNumericInput` | `input[cngxNumericInput]` | `number \| null` |
 | `CngxInputFormat` | `input[cngxInputFormat]` | `string` (raw, never the formatted text) |

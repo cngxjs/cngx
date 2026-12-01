@@ -1,6 +1,6 @@
 import { computed, type Signal, type WritableSignal } from '@angular/core';
 import { numberFormatterFor } from '@cngx/core/utils';
-import { decimalPlaces } from '@cngx/utils';
+import { cngxDevWarn, decimalPlaces } from '@cngx/utils';
 
 const SLIDER_VALUE_OPTIONS: Intl.NumberFormatOptions = {
   useGrouping: false,
@@ -19,6 +19,31 @@ export function formatSliderValue(value: number, locale: string | undefined): st
   }
   // Intl prints -0 as "-0"; String(-0) is "0".
   return numberFormatterFor(locale, SLIDER_VALUE_OPTIONS).format(value === 0 ? 0 : value);
+}
+
+/**
+ * @internal - dev-only check for an inverted track (`min > max`). The slider
+ * then pins every value to `min`, while `aria-valuemin` / `aria-valuemax`
+ * announce a range no value can sit in. The tracks call it once after their
+ * first render.
+ */
+export function warnInvertedSliderBounds(
+  selector: string,
+  min: number,
+  max: number,
+  host: HTMLElement,
+): void {
+  if (!(typeof ngDevMode !== 'undefined' && ngDevMode)) {
+    return;
+  }
+  if (!(min > max)) {
+    return;
+  }
+  cngxDevWarn(
+    'CNGX1086',
+    `[${selector}] min (${min}) is greater than max (${max}), so the slider pins every value to min and assistive technology hears an impossible range; swap the bounds.`,
+    host,
+  );
 }
 
 /**
@@ -70,9 +95,16 @@ export interface CngxSliderCoreOptions {
  * @since 0.3.0
  */
 export interface CngxSliderCore {
-  /** Raw model value (may sit outside the effective bounds until first write). */
+  /**
+   * Raw model value (may sit outside the effective bounds, or be a non-number,
+   * until first write).
+   */
   readonly value: Signal<number>;
-  /** `value` snapped to step and clamped to the effective bounds - bind to `aria-valuenow`. */
+  /**
+   * `value` snapped to step and clamped to the effective bounds, the upper one
+   * being the last on-grid value at or below it; a non-number reads as the
+   * lower bound. Bind to `aria-valuenow`.
+   */
   readonly clampedValue: Signal<number>;
   /** Position along the track in `[0, 1]` - bind to the thumb-position CSS var. */
   readonly fraction: Signal<number>;
@@ -116,6 +148,44 @@ function clamp(value: number, lo: number, hi: number): number {
 }
 
 /**
+ * Largest value `min + k * step` that is `<= max`. A slider whose `max` sits
+ * off the step grid stops on this value, so the model never stores a value
+ * the next read snaps away from.
+ */
+function lastOnGrid(min: number, max: number, step: number): number {
+  if (step <= 0 || !Number.isFinite(step) || !Number.isFinite(min) || !Number.isFinite(max)) {
+    return max;
+  }
+  // The epsilon absorbs float drift: (0.3 - 0) / 0.1 is 2.9999999999999996.
+  const steps = Math.floor((max - min) / step + 1e-9);
+  const decimals = Math.max(decimalPlaces(step), decimalPlaces(min));
+  return Number((min + steps * step).toFixed(decimals));
+}
+
+/**
+ * The one resolve rule for reads and writes: a non-number or `NaN` becomes
+ * `lo`, everything else is snapped to the grid of `origin` and clamped to
+ * `lo..hi`.
+ */
+function resolve(raw: unknown, origin: number, step: number, lo: number, hi: number): number {
+  if (typeof raw !== 'number' || Number.isNaN(raw)) {
+    return lo;
+  }
+  return clamp(snapToStep(raw, origin, step), lo, hi);
+}
+
+/**
+ * @internal - the resolve rule of {@link createSliderCore} against the track
+ * bounds alone (no sibling clamp): a non-number or `NaN` reads as `min`, the
+ * rest is snapped to the grid of `min` and clamped to `min` and the last
+ * on-grid value at or below `max`. The range track runs each end of its tuple
+ * through it, so the tuple and the thumbs agree.
+ */
+export function resolveSliderValue(raw: unknown, min: number, max: number, step: number): number {
+  return resolve(raw, min, step, min, lastOnGrid(min, max, step));
+}
+
+/**
  * Pure factory for a slider's value derivation - the brain shared by
  * {@link CngxSlider} and each {@link CngxSliderThumb} of a range slider. It
  * owns no DI and no DOM: hand it the source signals, get back the clamped
@@ -133,9 +203,9 @@ export function createSliderCore(options: CngxSliderCoreOptions): CngxSliderCore
   const boundedMin = options.boundedMin ?? min;
   const boundedMax = options.boundedMax ?? max;
 
-  const clampedValue = computed(() =>
-    clamp(snapToStep(value(), min(), step()), boundedMin(), boundedMax()),
-  );
+  const upper = computed(() => lastOnGrid(min(), Math.min(max(), boundedMax()), step()));
+
+  const clampedValue = computed(() => resolve(value(), min(), step(), boundedMin(), upper()));
 
   const fraction = computed(() => {
     const lo = min();
@@ -155,13 +225,13 @@ export function createSliderCore(options: CngxSliderCoreOptions): CngxSliderCore
   });
 
   const atMin = computed(() => clampedValue() <= boundedMin());
-  const atMax = computed(() => clampedValue() >= boundedMax());
+  const atMax = computed(() => clampedValue() >= upper());
 
   const setValue = (next: number): void => {
     if (!Number.isFinite(next)) {
       return;
     }
-    const resolved = clamp(snapToStep(next, min(), step()), boundedMin(), boundedMax());
+    const resolved = resolve(next, min(), step(), boundedMin(), upper());
     if (resolved !== value()) {
       value.set(resolved);
     }

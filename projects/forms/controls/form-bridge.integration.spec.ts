@@ -2,6 +2,7 @@ import { Component, signal, ViewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
   FormControl,
+  FormGroup,
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
@@ -9,6 +10,10 @@ import { describe, expect, it } from 'vitest';
 import {
   CngxCheckboxGroup,
   CngxRadioGroup,
+  CngxRangeSlider,
+  CngxRangeSliderTrack,
+  CngxSlider,
+  CngxSliderTrack,
   CngxToggle,
 } from '@cngx/common/interactive';
 import { CngxFormField } from '@cngx/forms/field';
@@ -76,6 +81,39 @@ class ArrayRfHost {
   atom!: CngxCheckboxGroup<string>;
   @ViewChild('host', { read: CngxFormBridge })
   bridge!: CngxFormBridge<string[]>;
+}
+
+// ── Number shape (CngxSlider) ─────────────────────────────────────────
+
+@Component({
+  template: `
+    <form [formGroup]="form">
+      <cngx-slider formControlName="volume" [min]="0" [max]="100" aria-label="Volume" #host />
+    </form>
+  `,
+  imports: [CngxSlider, ReactiveFormsModule, CngxFormBridge],
+})
+class NumberRfHost {
+  readonly form = new FormGroup({ volume: new FormControl<number>(40, { nonNullable: true }) });
+  @ViewChild('host', { read: CngxSliderTrack }) atom!: CngxSliderTrack;
+}
+
+// ── Tuple shape (CngxRangeSlider) ─────────────────────────────────────
+
+@Component({
+  template: `
+    <form [formGroup]="form">
+      <cngx-range-slider formControlName="price" [min]="0" [max]="100" aria-label="Price" #host />
+    </form>
+    <button type="button">after</button>
+  `,
+  imports: [CngxRangeSlider, ReactiveFormsModule, CngxFormBridge],
+})
+class TupleRfHost {
+  readonly form = new FormGroup({
+    price: new FormControl<[number, number] | null>([20, 80]),
+  });
+  @ViewChild('host', { read: CngxRangeSliderTrack }) atom!: CngxRangeSliderTrack;
 }
 
 // ── Signal Forms host (CngxToggle inside <cngx-form-field>) ───────────
@@ -258,6 +296,123 @@ describe('CngxFormBridge - RF integration per atom shape', () => {
       el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
       fixture.detectChanges();
       expect(host.ctrl.touched).toBe(true);
+    });
+  });
+
+  // ── Number shape ───────────────────────────────────────────────────
+
+  describe('number shape (CngxSlider)', () => {
+    function setup() {
+      TestBed.configureTestingModule({ imports: [NumberRfHost] });
+      const fixture = TestBed.createComponent(NumberRfHost);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      const host = fixture.componentInstance;
+      return { fixture, host, ctrl: host.form.controls.volume, el: getHostEl(fixture, 'cngx-slider') };
+    }
+
+    it('value round-trip - RF setValue sinks into aria-valuenow; ArrowRight reaches ctrl and dirties it', () => {
+      const { fixture, ctrl, el } = setup();
+      expect(el.getAttribute('aria-valuenow')).toBe('40');
+
+      ctrl.setValue(70);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      expect(el.getAttribute('aria-valuenow')).toBe('70');
+      expect(ctrl.dirty).toBe(false);
+
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+      TestBed.flushEffects();
+      fixture.detectChanges();
+      expect(ctrl.value).toBe(71);
+      expect(ctrl.dirty).toBe(true);
+    });
+
+    it('disabled propagation - ctrl.disable() sets aria-disabled', () => {
+      const { fixture, ctrl, el } = setup();
+      ctrl.disable();
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      expect(el.getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it('touched on focusout', () => {
+      const { fixture, ctrl, el } = setup();
+      el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      fixture.detectChanges();
+      expect(ctrl.touched).toBe(true);
+    });
+  });
+
+  // ── Tuple shape ────────────────────────────────────────────────────
+
+  describe('tuple shape (CngxRangeSlider)', () => {
+    function setup() {
+      TestBed.configureTestingModule({ imports: [TupleRfHost] });
+      const fixture = TestBed.createComponent(TupleRfHost);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      const host = fixture.componentInstance;
+      const el = getHostEl(fixture, 'cngx-range-slider');
+      const thumbs = Array.from(el.querySelectorAll<HTMLElement>('[cngxSliderThumb]'));
+      return { fixture, host, ctrl: host.form.controls.price, el, thumbs };
+    }
+
+    const now = (thumbs: HTMLElement[]): (string | null)[] =>
+      thumbs.map((t) => t.getAttribute('aria-valuenow'));
+
+    it('value round-trip - RF setValue sinks into both thumbs; ArrowRight reaches ctrl and dirties it', () => {
+      const { fixture, ctrl, thumbs } = setup();
+      expect(now(thumbs)).toEqual(['20', '80']);
+
+      ctrl.setValue([30, 60]);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      expect(now(thumbs)).toEqual(['30', '60']);
+      expect(ctrl.dirty).toBe(false);
+
+      thumbs[0].dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+      );
+      TestBed.flushEffects();
+      fixture.detectChanges();
+      expect(ctrl.value).toEqual([31, 60]);
+      expect(ctrl.dirty).toBe(true);
+    });
+
+    it('disabled propagation - ctrl.disable() sets aria-disabled', () => {
+      const { fixture, ctrl, el } = setup();
+      ctrl.disable();
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      expect(el.getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it('touched on leaving the group, not on moving between thumbs', () => {
+      const { fixture, ctrl, thumbs } = setup();
+      thumbs[0].dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: thumbs[1] }));
+      fixture.detectChanges();
+      expect(ctrl.touched).toBe(false);
+
+      const after = fixture.nativeElement.querySelector('button') as HTMLElement;
+      thumbs[1].dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: after }));
+      fixture.detectChanges();
+      expect(ctrl.touched).toBe(true);
+    });
+
+    it('reset to null renders [min, max] and the next ArrowRight writes a valid tuple', () => {
+      const { fixture, ctrl, thumbs } = setup();
+      ctrl.reset();
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      expect(now(thumbs)).toEqual(['0', '100']);
+
+      thumbs[0].dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+      );
+      TestBed.flushEffects();
+      fixture.detectChanges();
+      expect(ctrl.value).toEqual([1, 100]);
     });
   });
 

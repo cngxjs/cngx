@@ -37,10 +37,25 @@ export interface CngxSliderRangeHost {
   readonly disabled: Signal<boolean>;
   /** Effective disabled state: the input OR a disabled bridging field. Thumbs read this. */
   readonly isDisabled: Signal<boolean>;
+  /**
+   * Whether a readonly field bridges the range. Thumbs read this to block
+   * input and set `aria-readonly`; they stay focusable.
+   */
+  readonly isReadonly: Signal<boolean>;
   /** Track axis shared by both thumbs. */
   readonly orientation: Signal<'horizontal' | 'vertical'>;
   /** Current `[start, end]` tuple - the single source of truth. */
   readonly value: Signal<readonly [number, number]>;
+  /**
+   * `value` ordered, snapped and clamped to the track; the thumbs read this,
+   * never the raw `value`.
+   */
+  readonly currentValue: Signal<readonly [number, number]>;
+  /**
+   * True when both thumbs meet in the upper half of the track; the start thumb
+   * then paints above the end thumb so a pointer can separate them.
+   */
+  readonly startRaised: Signal<boolean>;
   /** Optional `aria-valuetext` formatter shared across both thumbs. */
   readonly valueText: Signal<((value: number) => string) | undefined>;
   /** Sibling-clamped bounds for one thumb, preventing thumb-cross. */

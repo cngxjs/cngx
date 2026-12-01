@@ -20,7 +20,7 @@ import {
 
 /**
  * Builds a `WritableSignal<number>` view over one end of the range tuple:
- * reads `range.value()[index]` reactively, routes writes through
+ * reads `range.currentValue()[index]` (ordered and clamped) reactively, routes writes through
  * `range.commit(position, …)`. Lets a thumb run an ordinary
  * {@link createSliderCore} (which writes a `WritableSignal`) while the tuple
  * stays the single source of truth - no local state, no effect sync.
@@ -30,7 +30,7 @@ function createThumbValue(
   position: Signal<CngxSliderThumbPosition>,
 ): WritableSignal<number> {
   const read = computed(() => {
-    const [start, end] = range.value();
+    const [start, end] = range.currentValue();
     return position() === 'start' ? start : end;
   });
   const accessor = Object.assign(() => read(), {
@@ -69,9 +69,11 @@ function createThumbValue(
     '[attr.aria-valuetext]': 'core.ariaValueText()',
     '[attr.aria-orientation]': 'range.orientation()',
     '[attr.aria-disabled]': 'range.isDisabled() || null',
+    '[attr.aria-readonly]': 'range.isReadonly() || null',
     '[attr.tabindex]': 'range.isDisabled() ? -1 : 0',
     '[style.touch-action]': "'none'",
     '[style.--cngx-slider-fraction]': 'core.fraction()',
+    '[style.z-index]': "raised() ? 'var(--cngx-slider-raised-z, 1)' : null",
     '(keydown)': 'interaction.handleKeydown($event)',
     '(pointerdown)': 'interaction.handlePointerDown($event)',
     '(pointermove)': 'interaction.handlePointerMove($event)',
@@ -86,6 +88,17 @@ export class CngxSliderThumb {
   protected readonly range = injectSliderRange();
   private readonly el = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
   private readonly locale = injectLocale();
+
+  /**
+   * Stacks the start thumb above the end thumb while both meet in the upper
+   * half of the track, so the pointer reaches the thumb that can still move.
+   * Written as an inline `z-index` of `var(--cngx-slider-raised-z, 1)`; a skin
+   * whose thumbs already stack above 1 sets `--cngx-slider-raised-z` instead
+   * of fighting the inline style.
+   */
+  protected readonly raised = computed(
+    () => this.position() === 'start' && this.range.startRaised(),
+  );
 
   /** Sibling-clamped bounds for this thumb, selected reactively by position. */
   protected readonly bounds = computed(() => this.range.boundsFor(this.position()));
@@ -122,6 +135,7 @@ export class CngxSliderThumb {
     core: this.core,
     el: this.el,
     disabled: () => this.range.isDisabled(),
+    readonly: () => this.range.isReadonly(),
     pageStep: () => this.pageStep(),
     fractionFromPointer: (x, y) => this.range.fractionFromPointer(x, y),
     direction: injectDirection(),

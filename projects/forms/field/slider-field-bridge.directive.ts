@@ -52,7 +52,6 @@ import type { CngxFormFieldControl } from './models';
     '[attr.aria-invalid]': 'ariaInvalid()',
     '[attr.aria-busy]': 'ariaBusy()',
     '[attr.aria-errormessage]': 'ariaErrorMessage()',
-    '[attr.aria-readonly]': 'ariaReadonly()',
     '(focusin)': 'handleFocus()',
     '(focusout)': 'handleBlur()',
   },
@@ -92,8 +91,6 @@ export class CngxSliderFieldBridge implements CngxFormFieldControl {
   protected readonly ariaBusy = this.aria.ariaBusy;
   /** @internal */
   protected readonly ariaErrorMessage = this.aria.ariaErrorMessage;
-  /** @internal */
-  protected readonly ariaReadonly = this.aria.ariaReadonly;
 
   constructor() {
     if (typeof ngDevMode !== 'undefined' && ngDevMode && !this.presenter) {
@@ -103,17 +100,19 @@ export class CngxSliderFieldBridge implements CngxFormFieldControl {
           '<cngx-form-field [field]="...">.',
       );
     }
-    // The track reads the field's disabled state and description through
-    // CNGX_FORM_FIELD_HOST and stays the single writer of aria-describedby.
+    // The track reads the field's disabled, readonly and description state
+    // through CNGX_FORM_FIELD_HOST and stays the single writer of
+    // aria-describedby and aria-readonly.
 
-    // A numeric slider always asserts its own value: an absent/non-finite field
-    // is skipped on read but still seeded on write (createFieldSync's
-    // shouldSkipFieldValue). Number() coercion covers string field values.
+    // A numeric slider always asserts its own value: a field without a finite
+    // number (null, '', NaN) is skipped on read but still seeded on write
+    // (createFieldSync's shouldSkipFieldValue). A numeric string is read as
+    // its number.
     createFieldSync<number>({
       componentValue: this.slider.value,
       valueEquals: Object.is,
-      coerceFromField: (v) => (typeof v === 'number' ? v : Number(v)),
-      shouldSkipFieldValue: (v) => !Number.isFinite(typeof v === 'number' ? v : Number(v)),
+      coerceFromField: (v) => toFiniteNumber(v) ?? 0,
+      shouldSkipFieldValue: (v) => toFiniteNumber(v) === null,
     });
   }
 
@@ -122,4 +121,17 @@ export class CngxSliderFieldBridge implements CngxFormFieldControl {
 
   /** @internal */
   protected readonly handleBlur = this.aria.handleFocusOut;
+}
+
+/** @internal Coerce a field value to a finite number, or null (`null`, `''` and `NaN` are absent). */
+function toFiniteNumber(value: unknown): number | null {
+  let n: number;
+  if (typeof value === 'number') {
+    n = value;
+  } else if (typeof value === 'string' && value.trim() !== '') {
+    n = Number(value);
+  } else {
+    return null;
+  }
+  return Number.isFinite(n) ? n : null;
 }

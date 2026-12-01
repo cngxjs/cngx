@@ -1,8 +1,17 @@
-import { computed, Directive, ElementRef, inject, input, model } from '@angular/core';
+import {
+  afterNextRender,
+  computed,
+  Directive,
+  ElementRef,
+  inject,
+  input,
+  model,
+} from '@angular/core';
 import { injectDirection } from '@cngx/core';
 import { injectLocale } from '@cngx/core/utils';
 
-import { createSliderCore, formatSliderValue } from './slider-core';
+import { CNGX_CONTROL_VALUE, type CngxControlValue } from '../control-value/control-value.token';
+import { createSliderCore, formatSliderValue, warnInvertedSliderBounds } from './slider-core';
 import { createSliderDisabledReason } from './slider-disabled-reason';
 import { injectSliderFieldHost } from './slider-field-host';
 import { createSliderInteraction, pointerFraction } from './slider-interaction';
@@ -44,6 +53,7 @@ import { createSliderInteraction, pointerFraction } from './slider-interaction';
   selector: '[cngxSliderTrack]',
   exportAs: 'cngxSliderTrack',
   standalone: true,
+  providers: [{ provide: CNGX_CONTROL_VALUE, useExisting: CngxSliderTrack }],
   host: {
     role: 'slider',
     '[attr.aria-valuemin]': 'min()',
@@ -52,6 +62,7 @@ import { createSliderInteraction, pointerFraction } from './slider-interaction';
     '[attr.aria-valuetext]': 'core.ariaValueText()',
     '[attr.aria-orientation]': 'orientation()',
     '[attr.aria-disabled]': 'isDisabled() || null',
+    '[attr.aria-readonly]': 'isReadonly() || null',
     '[attr.aria-describedby]': 'reason.resolvedDescribedBy()',
     '[attr.tabindex]': 'isDisabled() ? -1 : 0',
     '[style.touch-action]': "'none'",
@@ -63,7 +74,7 @@ import { createSliderInteraction, pointerFraction } from './slider-interaction';
     '(pointercancel)': 'interaction.handlePointerUp($event)',
   },
 })
-export class CngxSliderTrack {
+export class CngxSliderTrack implements CngxControlValue<number> {
   /** Two-way value. The only state the keyboard / pointer handlers write. */
   readonly value = model<number>(0);
   /** Track lower bound (`aria-valuemin`). */
@@ -116,6 +127,12 @@ export class CngxSliderTrack {
    */
   readonly isDisabled = computed(() => this.disabled() || this.field.disabled());
 
+  /**
+   * Whether a readonly field bridges this track. Blocks keyboard and pointer
+   * and sets `aria-readonly`; the track stays focusable (`tabindex=0`).
+   */
+  readonly isReadonly = computed(() => this.field.readonly());
+
   /** Disabled-"why" span + gated `aria-describedby` resolution. */
   protected readonly reason = createSliderDisabledReason({
     idPrefix: 'cngx-slider-desc',
@@ -158,8 +175,18 @@ export class CngxSliderTrack {
     core: this.core,
     el: this.el,
     disabled: () => this.isDisabled(),
+    readonly: () => this.isReadonly(),
     pageStep: () => this.pageStep(),
     fractionFromPointer: (x, y) => pointerFraction(this.el, this.orientation(), x, y),
     direction: injectDirection(),
   });
+
+  constructor() {
+    if (typeof ngDevMode !== 'undefined' && ngDevMode) {
+      // Inputs are bound by the first render.
+      afterNextRender(() =>
+        warnInvertedSliderBounds('cngxSliderTrack', this.min(), this.max(), this.el),
+      );
+    }
+  }
 }

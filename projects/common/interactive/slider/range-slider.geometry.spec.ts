@@ -54,3 +54,55 @@ describe('CngxRangeSlider geometry (rtl)', () => {
     expect(computedValue(readout, 'direction')).toBe('ltr');
   });
 });
+
+@Component({
+  standalone: true,
+  imports: [CngxRangeSlider],
+  template: `<div style="inline-size: 400px">
+    <cngx-range-slider [(value)]="value" [min]="0" [max]="1000" [step]="10" />
+  </div>`,
+})
+class StackedHost {
+  value: [number, number] = [1000, 1000];
+}
+
+describe('CngxRangeSlider stacked thumbs at max', () => {
+  it('hands the pointer to the start thumb and lets a drag separate the thumbs', () => {
+    const fixture = TestBed.createComponent(StackedHost);
+    mountedRoot = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(mountedRoot);
+    fixture.detectChanges();
+    const [start, end] = Array.from(mountedRoot.querySelectorAll<HTMLElement>('[cngxSliderThumb]'));
+    const r = start.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    expect(document.elementFromPoint(x, y)).toBe(start);
+
+    const host = mountedRoot.querySelector('cngx-range-slider') as HTMLElement;
+    const track = host.getBoundingClientRect();
+    start.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        clientX: x,
+        clientY: y,
+        pointerId: 1,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    start.dispatchEvent(
+      new PointerEvent('pointermove', {
+        clientX: track.left + track.width / 2,
+        clientY: y,
+        pointerId: 1,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    start.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, bubbles: true }));
+    fixture.detectChanges();
+    const [startValue, endValue] = fixture.componentInstance.value;
+    expect(startValue).toBeLessThan(1000);
+    expect(endValue).toBe(1000);
+    expect(end.getAttribute('aria-valuenow')).toBe('1000');
+  });
+});

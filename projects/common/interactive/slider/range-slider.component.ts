@@ -19,6 +19,11 @@ import { createSliderTicks } from './slider-ticks';
 
 const NUMBER_FORMAT: Intl.NumberFormatOptions = {};
 
+// aria-label="" would leave the thumb nameless, so an empty label falls back
+// to the i18n copy like an unbound one.
+const blankToUndefined = (value: string | undefined): string | undefined =>
+  value === '' ? undefined : value;
+
 /**
  * Finished two-thumb (range) slider. Drop it in, bind `[(value)]` to a
  * `[number, number]` tuple - it renders the track, the fill band between the
@@ -112,15 +117,19 @@ export class CngxRangeSlider {
   private readonly locale = injectLocale();
 
   /**
-   * Accessible name of the start (minimum) thumb. Unbound, it follows
+   * Accessible name of the start (minimum) thumb. Unbound or empty, it follows
    * `CNGX_INTERACTIVE_I18N.rangeMinimum`.
    */
-  readonly startLabel = input<string | undefined>(undefined);
+  readonly startLabel = input<string | undefined, string | undefined>(undefined, {
+    transform: blankToUndefined,
+  });
   /**
-   * Accessible name of the end (maximum) thumb. Unbound, it follows
+   * Accessible name of the end (maximum) thumb. Unbound or empty, it follows
    * `CNGX_INTERACTIVE_I18N.rangeMaximum`.
    */
-  readonly endLabel = input<string | undefined>(undefined);
+  readonly endLabel = input<string | undefined, string | undefined>(undefined, {
+    transform: blankToUndefined,
+  });
   protected readonly resolvedStartLabel = computed(
     () => this.startLabel() ?? this.i18n().rangeMinimum,
   );
@@ -155,7 +164,7 @@ export class CngxRangeSlider {
 
   /** The visible `start - end` value, ordered and joined by the `rangeValue` message. */
   protected readonly rangeValueText = computed(() => {
-    const [start, end] = this.brain.value();
+    const [start, end] = this.brain.currentValue();
     return this.i18n().rangeValue(this.format(start), this.format(end));
   });
 

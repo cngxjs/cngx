@@ -1,6 +1,6 @@
 import { Component, signal, type Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { disabled, form, required } from '@angular/forms/signals';
+import { disabled, form, readonly, required } from '@angular/forms/signals';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { CngxRangeSlider, CngxSlider } from '@cngx/common/interactive';
@@ -176,5 +176,135 @@ describe('range slider bridge aria', () => {
     expect(ids(group, 'aria-describedby')).toContain(el.querySelector('[cngxHint]')!.id);
     expect(group.hasAttribute('aria-required')).toBe(false);
     expect(group.hasAttribute('aria-readonly')).toBe(false);
+  });
+});
+
+describe('slider bridge aria - readonly field', () => {
+  @Component({
+    template: `
+      <cngx-form-field [field]="f.volume">
+        <label cngxLabel>Volume</label>
+        <cngx-slider cngxSliderFieldBridge [min]="0" [max]="100" />
+      </cngx-form-field>
+      <cngx-form-field [field]="f.price">
+        <label cngxLabel>Price</label>
+        <cngx-range-slider cngxRangeSliderFieldBridge [min]="0" [max]="1000" />
+      </cngx-form-field>
+    `,
+    imports: [
+      CngxFormField,
+      CngxLabel,
+      CngxSlider,
+      CngxSliderFieldBridge,
+      CngxRangeSlider,
+      CngxRangeSliderFieldBridge,
+    ],
+  })
+  class Host {
+    readonly locked = signal(true);
+    readonly f = form(signal({ volume: 10, price: [100, 400] as [number, number] }), (p) => {
+      readonly(p, () => this.locked());
+    });
+  }
+
+  it('marks the track readonly, keeps it focusable and drops the mark when lifted', () => {
+    const { fixture, host, el } = mount(Host);
+    const track = el.querySelector<HTMLElement>('cngx-slider')!;
+    expect(track.getAttribute('aria-readonly')).toBe('true');
+    expect(track.getAttribute('tabindex')).toBe('0');
+    expect(track.hasAttribute('aria-disabled')).toBe(false);
+
+    host.locked.set(false);
+    flush(fixture);
+    expect(track.hasAttribute('aria-readonly')).toBe(false);
+  });
+
+  it('marks both range thumbs readonly, never the group, and drops the mark when lifted', () => {
+    const { fixture, host, el } = mount(Host);
+    const group = el.querySelector<HTMLElement>('cngx-range-slider')!;
+    const thumbs = Array.from(group.querySelectorAll<HTMLElement>('[cngxSliderThumb]'));
+    expect(thumbs.length).toBe(2);
+    for (const thumb of thumbs) {
+      expect(thumb.getAttribute('aria-readonly')).toBe('true');
+      expect(thumb.getAttribute('tabindex')).toBe('0');
+    }
+    expect(group.hasAttribute('aria-readonly')).toBe(false);
+
+    host.locked.set(false);
+    flush(fixture);
+    for (const thumb of thumbs) {
+      expect(thumb.hasAttribute('aria-readonly')).toBe(false);
+    }
+  });
+
+  function press(target: HTMLElement, key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+    target.dispatchEvent(event);
+    return event;
+  }
+
+  const NAV_KEYS = [
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+    'PageUp',
+    'PageDown',
+    'Home',
+    'End',
+  ];
+
+  it('keeps the navigation keys from scrolling the page while the value stays put', () => {
+    const { fixture, host, el } = mount(Host);
+    const targets = Array.from(el.querySelectorAll<HTMLElement>('[role="slider"]'));
+    expect(targets.length).toBe(3);
+    for (const target of targets) {
+      for (const key of NAV_KEYS) {
+        expect(press(target, key).defaultPrevented).toBe(true);
+      }
+    }
+    flush(fixture);
+    expect(host.f.volume().value()).toBe(10);
+    expect(host.f.price().value()).toEqual([100, 400]);
+    expect(targets.map((t) => t.getAttribute('aria-valuenow'))).toEqual(['10', '100', '400']);
+  });
+
+  it('leaves modifier chords and unrelated keys to the page', () => {
+    const { el } = mount(Host);
+    const track = el.querySelector<HTMLElement>('cngx-slider')!;
+    expect(press(track, 'ArrowRight', { ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(press(track, 'ArrowRight', { altKey: true }).defaultPrevented).toBe(false);
+    expect(press(track, 'ArrowRight', { metaKey: true }).defaultPrevented).toBe(false);
+    expect(press(track, 'Tab').defaultPrevented).toBe(false);
+  });
+});
+
+describe('slider bridge aria - disabled field', () => {
+  @Component({
+    template: `
+      <cngx-form-field [field]="f.volume">
+        <label cngxLabel>Volume</label>
+        <cngx-slider cngxSliderFieldBridge [min]="0" [max]="100" />
+      </cngx-form-field>
+    `,
+    imports: [CngxFormField, CngxLabel, CngxSlider, CngxSliderFieldBridge],
+  })
+  class Host {
+    readonly f = form(signal({ volume: 10 }), (p) => {
+      disabled(p);
+    });
+  }
+
+  it('leaves every key to the page', () => {
+    const { el } = mount(Host);
+    const track = el.querySelector<HTMLElement>('cngx-slider')!;
+    const event = new KeyboardEvent('keydown', {
+      key: 'ArrowRight',
+      bubbles: true,
+      cancelable: true,
+    });
+    track.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(track.getAttribute('aria-valuenow')).toBe('10');
   });
 });

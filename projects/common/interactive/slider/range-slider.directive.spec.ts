@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { CngxRangeSliderTrack } from './range-slider.directive';
 import { CngxSliderThumb } from './slider-thumb.directive';
@@ -118,6 +118,104 @@ describe('CngxRangeSliderTrack + CngxSliderThumb', () => {
     expect(end.getAttribute('aria-valuemin')).toBe('21');
   });
 
+  it('orders a reversed tuple for thumbs, bounds and fill, and commits it on the first write', () => {
+    const { fixture, host, start, end } = setup();
+    const rangeEl = fixture.debugElement.query(By.directive(CngxRangeSliderTrack))
+      .nativeElement as HTMLElement;
+    host.v.set([80, 20]);
+    fixture.detectChanges();
+    expect(start.getAttribute('aria-valuenow')).toBe('20');
+    expect(end.getAttribute('aria-valuenow')).toBe('80');
+    expect(start.getAttribute('aria-valuemax')).toBe('80');
+    expect(rangeEl.style.getPropertyValue('--cngx-slider-start-fraction')).toBe('0.2');
+    expect(rangeEl.style.getPropertyValue('--cngx-slider-end-fraction')).toBe('0.8');
+
+    const writes: [number, number][] = [];
+    const sub = fixture.debugElement
+      .query(By.directive(CngxRangeSliderTrack))
+      .injector.get(CngxRangeSliderTrack)
+      .value.subscribe((v) => writes.push(v));
+    press(start, 'ArrowRight');
+    fixture.detectChanges();
+    sub.unsubscribe();
+    expect(host.v()).toEqual([21, 80]);
+    expect(writes).toEqual([[21, 80]]);
+  });
+
+  it('clamps an out-of-range tuple to the track for both thumbs', () => {
+    const { fixture, host, start, end } = setup();
+    host.v.set([-10, 150]);
+    fixture.detectChanges();
+    expect(start.getAttribute('aria-valuenow')).toBe('0');
+    expect(end.getAttribute('aria-valuenow')).toBe('100');
+    expect(start.getAttribute('aria-valuemax')).toBe('100');
+    expect(end.getAttribute('aria-valuemin')).toBe('0');
+  });
+
+  it('reads a null value as [min, max] without throwing', () => {
+    const { fixture, host, start, end } = setup();
+    host.v.set(null as unknown as [number, number]);
+    fixture.detectChanges();
+    expect(start.getAttribute('aria-valuenow')).toBe('0');
+    expect(end.getAttribute('aria-valuenow')).toBe('100');
+    press(start, 'ArrowRight');
+    fixture.detectChanges();
+    expect(host.v()).toEqual([1, 100]);
+  });
+
+  it('keeps currentValue reference-stable while the resolved tuple is unchanged', () => {
+    const { fixture, host } = setup();
+    const track = fixture.debugElement
+      .query(By.directive(CngxRangeSliderTrack))
+      .injector.get(CngxRangeSliderTrack);
+    const before = track.currentValue();
+    host.v.set([20, 80]);
+    fixture.detectChanges();
+    expect(track.currentValue()).toBe(before);
+  });
+
+  it('raises the start thumb when both thumbs meet in the upper half', () => {
+    const { fixture, host, start, end } = setup();
+    host.v.set([100, 100]);
+    fixture.detectChanges();
+    expect(start.style.getPropertyValue('z-index')).toBe('var(--cngx-slider-raised-z, 1)');
+    expect(end.style.zIndex).toBe('');
+
+    host.v.set([0, 0]);
+    fixture.detectChanges();
+    expect(start.style.zIndex).toBe('');
+    expect(end.style.zIndex).toBe('');
+
+    host.v.set([60, 70]);
+    fixture.detectChanges();
+    expect(start.style.zIndex).toBe('');
+  });
+
+  it.each(['altKey', 'ctrlKey', 'metaKey'] as const)(
+    'leaves %s + ArrowRight on a thumb to the page',
+    (modifier) => {
+      const { fixture, host, start } = setup();
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        cancelable: true,
+        [modifier]: true,
+      });
+      start.dispatchEvent(event);
+      fixture.detectChanges();
+      expect(host.v()).toEqual([20, 80]);
+      expect(event.defaultPrevented).toBe(false);
+    },
+  );
+
+  it('ignores a thumb keydown an upstream handler already prevented', () => {
+    const { fixture, host, end } = setup();
+    const event = new KeyboardEvent('keydown', { key: 'ArrowLeft', cancelable: true });
+    event.preventDefault();
+    end.dispatchEvent(event);
+    fixture.detectChanges();
+    expect(host.v()).toEqual([20, 80]);
+  });
+
   describe('disabled-reason describedby (Toggle/Radio convergence)', () => {
     @Component({
       template: `<div
@@ -198,5 +296,42 @@ describe('CngxRangeSliderTrack pointer under rtl', () => {
     );
     fixture.detectChanges();
     expect(host.v()[0]).toBe(30);
+  });
+});
+
+describe('CngxRangeSliderTrack inverted bounds (CNGX1086)', () => {
+  @Component({
+    template: `<div cngxRangeSliderTrack [(value)]="v" [min]="min()" [max]="max()">
+      <span cngxSliderThumb="start"></span>
+      <span cngxSliderThumb="end"></span>
+    </div>`,
+    imports: [CngxRangeSliderTrack, CngxSliderThumb],
+  })
+  class BoundsHost {
+    v = signal<[number, number]>([2, 8]);
+    min = signal(0);
+    max = signal(10);
+  }
+
+  async function warningsFor(min: number, max: number): Promise<unknown[][]> {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fixture = TestBed.createComponent(BoundsHost);
+    fixture.componentInstance.min.set(min);
+    fixture.componentInstance.max.set(max);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const warnings = warnSpy.mock.calls.filter((call) => /^CNGX1086:/.test(String(call[0])));
+    warnSpy.mockRestore();
+    return warnings;
+  }
+
+  it('warns once per range when min exceeds max', async () => {
+    const warnings = await warningsFor(10, 0);
+    expect(warnings.length).toBe(1);
+    expect(String(warnings[0][0])).toMatch(/^CNGX1086: \[cngxRangeSliderTrack\]/);
+  });
+
+  it('stays silent for an ordered range', async () => {
+    expect((await warningsFor(0, 10)).length).toBe(0);
   });
 });

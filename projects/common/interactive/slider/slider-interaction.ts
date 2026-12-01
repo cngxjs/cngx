@@ -57,8 +57,13 @@ export interface CngxSliderInteractionOptions {
   readonly core: CngxSliderCore;
   /** The focusable host element (pointer-capture target). */
   readonly el: HTMLElement;
-  /** Whether interaction is currently disabled. */
+  /** Whether the slider is disabled: keys and pointer are ignored and left to the page. */
   disabled(): boolean;
+  /**
+   * Whether a readonly field holds the slider: the value does not move, but
+   * the slider still takes its navigation keys so they do not scroll the page.
+   */
+  readonly(): boolean;
   /** Page-key jump size (absolute). */
   pageStep(): number;
   /** Map a pointer position to a `0..1` track fraction. */
@@ -105,49 +110,56 @@ export function createSliderInteraction(
     core.setFromFraction(options.fractionFromPointer(event.clientX, event.clientY));
   };
 
+  const keyMove = (key: string): (() => void) | null => {
+    switch (key) {
+      case 'ArrowUp':
+        return () => core.stepBy(1);
+      case 'ArrowDown':
+        return () => core.stepBy(-1);
+      case 'ArrowRight':
+      case 'ArrowLeft': {
+        // Inline axis: increase/decrease meaning flips under rtl.
+        const step = resolveInlineStep(key, options.direction());
+        return step === null ? null : () => core.stepBy(step);
+      }
+      case 'PageUp':
+        return () => core.setValue(core.clampedValue() + options.pageStep());
+      case 'PageDown':
+        return () => core.setValue(core.clampedValue() - options.pageStep());
+      case 'Home':
+        return () => core.stepToMin();
+      case 'End':
+        return () => core.stepToMax();
+      default:
+        return null;
+    }
+  };
+
   return {
     handleKeydown(event: KeyboardEvent): void {
       if (options.disabled()) {
         return;
       }
-      const big = options.pageStep();
-      switch (event.key) {
-        case 'ArrowUp':
-          core.stepBy(1);
-          break;
-        case 'ArrowDown':
-          core.stepBy(-1);
-          break;
-        case 'ArrowRight':
-        case 'ArrowLeft': {
-          // Inline axis: increase/decrease meaning flips under rtl.
-          const step = resolveInlineStep(event.key, options.direction());
-          if (step === null) {
-            return;
-          }
-          core.stepBy(step);
-          break;
-        }
-        case 'PageUp':
-          core.setValue(core.clampedValue() + big);
-          break;
-        case 'PageDown':
-          core.setValue(core.clampedValue() - big);
-          break;
-        case 'Home':
-          core.stepToMin();
-          break;
-        case 'End':
-          core.stepToMax();
-          break;
-        default:
-          return;
+      // Alt / Ctrl / Meta chords belong to the browser and assistive
+      // technology, and an upstream handler that already took the key wins.
+      // Shift stays: Shift+Arrow is a plain step.
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) {
+        return;
       }
+      const move = keyMove(event.key);
+      if (!move) {
+        return;
+      }
+      // A readonly slider keeps its keys from scrolling the page, like a
+      // readonly checkbox keeps Space, but the value stays put.
       event.preventDefault();
+      if (!options.readonly()) {
+        move();
+      }
     },
 
     handlePointerDown(event: PointerEvent): void {
-      if (options.disabled()) {
+      if (options.disabled() || options.readonly()) {
         return;
       }
       try {
