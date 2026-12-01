@@ -33,7 +33,7 @@ Co-hosting `cngxInput` (`CNGX_FORM_FIELD_CONTROL`) and `cngxNumericInput` (`CNGX
 All four form bridges live in `@cngx/forms/field`:
 
 |Bridge|Kind|Responsibility|Target|
-|-|-|-|
+|-|-|-|-|
 |`adaptFormControl(ctrl, name, destroyRef)`|Form-system adapter|Wraps an `AbstractControl` into `Field<T>` for `[field]` (`AbstractControl` stays authoritative).|Existing Reactive Forms controls.|
 |`cngxBindField`|Host ARIA bridge|Projects `id`, `aria-*`, and focus/blur onto a foreign CVA host.|Native `<input>` without `cngxInput`, `<mat-select>`, third-party CVA widgets.|
 |`CngxListboxFieldBridge`, `CngxSliderFieldBridge`, ...|Control bridge|Provides `CNGX_FORM_FIELD_CONTROL` and syncs `Field<T>` with `value = model<T>()`.|Forms-agnostic interactive atoms in `@cngx/common/interactive`.|

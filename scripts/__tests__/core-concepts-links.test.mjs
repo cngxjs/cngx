@@ -97,6 +97,34 @@ describe('core-concepts cross-links', () => {
     ).toEqual([]);
   });
 
+  it('has matching column counts on every markdown table', () => {
+    const countCols = (row) =>
+      row
+        .trim()
+        .replace(/\\\|/g, 'PIPE')
+        .replace(/`[^`]*`/g, 'CODE')
+        .split('|').length - 2;
+    const offenders = [];
+    for (const { file } of PAGES) {
+      const lines = withoutFences(read(file)).split('\n');
+      for (let i = 0; i < lines.length - 1; i++) {
+        if (!/^\|[-:|]+\|$/.test(lines[i + 1].trim())) {
+          continue;
+        }
+        const cols = countCols(lines[i]);
+        if (countCols(lines[i + 1]) !== cols) {
+          offenders.push(`${file}:${i + 2} separator column count does not match header (${cols})`);
+        }
+        for (let j = i + 2; j < lines.length && lines[j].trim().startsWith('|'); j++) {
+          if (countCols(lines[j]) !== cols) {
+            offenders.push(`${file}:${j + 1} row column count does not match header (${cols})`);
+          }
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
   it('resolves every relative .html link and anchor to a generated page and heading', () => {
     const offenders = [];
     for (const { file, out } of PAGES) {
