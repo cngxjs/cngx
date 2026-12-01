@@ -152,5 +152,5 @@ Shared behaviour composes through three seams:
 - **No class inheritance.** Share behaviour via `hostDirectives` and factory functions.
 - **Discrete signal inputs.** Expose typed `input()` bindings rather than opaque options objects. Member decorators (`@Input`, `@Output`, `@HostBinding`, `@ViewChild`, `@Inject`) are forbidden.
 - **No `ControlValueAccessor` on cngx controls.** Controls provide `CNGX_FORM_FIELD_CONTROL` and expose `model<T>()`. Foreign CVA widgets bridge at the consumer boundary via `[cngxBindField]`.
-- **Atom -> molecule -> organism.** New behaviour starts as a headless directive in `@cngx/common`. Molecules coordinate atoms; organisms add a template and skin. Only organisms are decompose-eligible.
+- **Atom -> molecule -> organism.** New behaviour starts as a headless directive in `@cngx/common`. Molecules coordinate atoms; organisms add a replaceable template and skin over exported brains and contract tokens.
 - **Optional bridge inputs.** Directives with a DI fallback (`CNGX_STATEFUL`) must not declare `input.required()`. Accept the empty-string bare-attribute case via `input<T | undefined, T | '' | undefined>(undefined, { transform: v => typeof v === 'string' ? undefined : v })`.

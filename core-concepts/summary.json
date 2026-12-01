@@ -22,8 +22,12 @@
         "file": "layered-design.md"
     },
     {
-        "title": "Atomic Decompose",
+        "title": "Brain & Skin Architecture",
         "file": "atomic-decompose.md"
+    },
+    {
+        "title": "Theming & Preferences",
+        "file": "theming.md"
     },
     {
         "title": "Async State Machine",

@@ -13,8 +13,6 @@ Signal-native UI composition for Angular 21.1 - 22. Headless atoms, composed org
 
 > **State is derived, not managed. Communication is architecture, not an afterthought.**
 
----
-
 ## At a glance
 
 ```html
@@ -33,8 +31,6 @@ No `ControlValueAccessor`, no manual subscriptions, no `loading: boolean` juggli
 - `CngxSelect` syncs with Signal Forms `Field<T>`, handles optimistic or pessimistic commits with rollback, adapts to a modal bottom sheet on touch, and wires `WAI-ARIA 1.2` combobox state automatically.
 - `CngxActionButton` guards concurrent clicks, delays fast-request spinners (`showDelay` / `minDwell`), announces completion to screen readers, and triggers feedback toasts.
 
----
-
 ## Quickstart
 
 ```bash
@@ -49,17 +45,13 @@ Default zero-JS theme (cascade layers, OKLCH system tokens, `light-dark()` dark 
 @import '@cngx/themes/cngx.css';
 ```
 
----
-
 ## Why cngx
 
 - **Derive, never sync.** Every derived value, view branch, and ARIA attribute is a `computed()` or `linkedSignal()`. Zero `BehaviorSubject`s for local state, zero decorators, zero `any`. See [The Three Pillars](./core-concepts/three-pillars.md).
 - **UX state, not `loading: boolean`.** `CngxAsyncState<T>` models `idle | loading | pending | refreshing | success | error` across 22+ components so refreshes keep stale data on screen and mutations never flash skeletons. Plugs into `httpResource`, NgRx SignalStore, and TanStack Query. See [Async State Machine](./core-concepts/async-state-machine.md).
 - **A11y & i18n in the reactive graph.** `aria-busy`, `aria-invalid`, `aria-describedby` (including *why* a control is disabled), and permanent live regions project from the same signals that render the UI. Runtime language packs (`en`, `de`, RTL) switch copy, plurals, `lang`, and `dir` in one pass. See [Localisation](./core-concepts/i18n.md).
 - **Responsive by default.** Breakpoints live once in CSS (`@container`); TypeScript reads resolved custom properties, never viewport math. See [Responsive by Default](./core-concepts/responsive-by-default.md).
-- **Escape the library trap.** Theme via `--cngx-*` tokens in `@layer cngx.theme`, replace fragments with typed template slots, or decompose an organism's HTML/CSS skin into your repo while its keyboard, focus, and ARIA brain stays linked. See [Atomic Decompose](./core-concepts/atomic-decompose.md).
-
----
+- **Escape the library trap.** Theme via `--cngx-*` tokens in `@layer cngx.theme`, replace fragments with typed template slots, or mount your own HTML/CSS shell on top of the headless brain (`hostDirectives` + contract tokens) while keyboard, focus, and ARIA stay linked. See [Theming & Preferences](./core-concepts/theming.md) and [Brain & Skin Architecture](./core-concepts/atomic-decompose.md).
 
 ## Plays well with Angular Material
 
@@ -76,8 +68,6 @@ cngx does not fight Angular Material - it instruments it in place. Attach a head
 - **Reactive Forms & CDK tables keep working.** Wrap existing controls with `adaptFormControl(...)` and wire `MatTable` via `injectSmartDataSource(...)`. See [Forms Integration](./core-concepts/forms-integration.md).
 - **One theme for both.** `@include cngx-material.theme($theme)` maps 55 component bridges onto Material M3 `--mat-sys-*` tokens.
 
----
-
 ## Packages
 
 Eight packages, 59 surgical secondary entry points, `sideEffects: false`. Upward-only five-level hierarchy enforced by Sheriff. See [Layered Design](./core-concepts/layered-design.md).
@@ -93,8 +83,6 @@ Eight packages, 59 surgical secondary entry points, `sideEffects: false`. Upward
 |`4`|`@cngx/ui`|27 organism entries (`sidenav`, `nav-rail`, `feedback`, `stepper`, `tabs`, `command-palette`, `action-button`, ...) plus opt-in `mat-*` bridges.|
 |`-`|`@cngx/themes`|Plain-CSS default theme (`cngx.css`) and Material M3 SCSS bridges.|
 
----
-
 ## Agent & Developer Tooling
 
 cngx ships a deterministic tooling layer so developers and LLM coding agents work against the exact installed release instead of guessing APIs. See [Agent Tooling](./core-concepts/agent-tooling.md).
@@ -107,8 +95,6 @@ cngx ships a deterministic tooling layer so developers and LLM coding agents wor
 |`@cngx/doctor`|Project-wide wiring scanner and guard hook.|
 
 Claude Code plugin (bundles MCP, skills, consumer agents, and session version grounding): `/plugin marketplace add cngxjs/cngx`.
-
----
 
 ## Contributing & License
 
