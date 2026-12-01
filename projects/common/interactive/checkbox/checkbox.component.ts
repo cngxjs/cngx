@@ -53,7 +53,7 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  * value() ? 'true' : 'false'`. The description span for
  * `disabledReason` follows the same rule as `CngxToggle`: always in the
  * DOM, but both its `aria-hidden` and the host's `aria-describedby`
- * reference are gated on `disabled() && disabledReason()`, so a reason
+ * reference are gated on `effectiveDisabled() && disabledReason()`, so a reason
  * set on an enabled checkbox announces nothing and stays out of reading
  * order. Disabled renders as `aria-disabled` plus `injectActivationGuard`,
  * never the native attribute: with a `disabledReason` a standalone
