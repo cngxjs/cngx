@@ -53,7 +53,7 @@ The master binds the group's derived flags. `aria-checked` flips between `true`,
 </cngx-checkbox-group>
 ```
 
-`[allValues]` is the full option pool. Without it, `allSelected` collapses to the vacuous "selectedCount > 0" and `toggleAll()` can only clear, not refill.
+`[allValues]` is the full option pool. Without it, `allSelected` collapses to the vacuous "selectedCount > 0", `someSelected` stays `false` and `toggleAll()` can only clear, not refill. With it, `someSelected` is true while some but not all pool values are selected; values outside the pool do not count.
 
 ### Signal Forms
 
@@ -113,13 +113,13 @@ Computed ARIA:
 |-|-|
 | `role` | static `"group"` |
 | `aria-label` | `label()` |
-| `aria-disabled` | `disabled()` |
-| `aria-required` | `required()` |
-| `aria-invalid` | `invalid() \|\| errorState()` |
-| `aria-errormessage` | `errorMessageId()` |
-| `aria-busy` | `state()?.status() === 'loading'` |
-
-`aria-errormessage` is ignored by AT unless `aria-invalid` is also present, so the id is safe to emit unconditionally.
+| `aria-labelledby` | `labelledBy()`; without it and without a `label`, the surrounding `cngx-form-field` label |
+| `aria-disabled` | `disabled()` or the disabled state of the field the group is the control of |
+| `aria-required` | `required()` or the field's required state |
+| `aria-invalid` | `invalid()` or `errorState()` (field-host or error-aggregator visibility) |
+| `aria-errormessage` | only while `aria-invalid` is set: `errorMessageId()`, else the field's error id |
+| `aria-describedby` | the field's description ids |
+| `aria-busy` | `state()?.status() === 'loading'`, or an ancestor `CNGX_STATEFUL` when `state` is unbound |
 
 ### Roving tabindex
 
@@ -136,5 +136,5 @@ A master checkbox wired to `[value]="group.allSelected()"` and `[indeterminate]=
 ## See also
 
 - [API on compodocx](https://cngxjs.github.io/cngx/main/common/interactive/checkbox-group/) for the full input/output surface and DI tokens.
-- Stories: `examples/stories/common/interactive/checkbox-group/`.
+- Stories: `examples/stories/common/interactive/checkbox/group/`.
 - Leaf atom: `CngxCheckbox`.

@@ -83,12 +83,6 @@ const REVIEWED_FOLDERS = [
  */
 const KNOWN_FAILURES = [
   {
-    slice: '3 selection-controls',
-    file: 'projects/common/interactive/checkbox-group/README.md',
-    kind: 'missing-path',
-    ref: 'examples/stories/common/interactive/checkbox-group/',
-  },
-  {
     slice: '4 chips',
     file: 'projects/common/display/chip/README.md',
     kind: 'unknown-attribute',
