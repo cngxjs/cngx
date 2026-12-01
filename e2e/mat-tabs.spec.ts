@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test';
 
 // E2e for the [cngxMatTabs] instrumentation directive — drives the
 // `mat-tabs-instrumentation` demo route to verify the sticky-error
@@ -24,9 +24,19 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 //   - `Clear last failed` button + successful re-pick BOTH dismiss
 //     the decoration (the two clear paths the public API ships)
 //
-// All timing-sensitive waits use generous 4000ms timeouts because
-// the default commit latency is 600ms; CI machines run slower than
-// dev boxes and the toast outlet has its own enter animation.
+// Every assertion waits on SETTLE_TIMEOUT_MS. The demo commits after a
+// 600ms setTimeout, and the expect budget runs on the test runner's wall
+// clock. When local runs oversubscribe the CPU, the page's renderer main
+// thread can be descheduled for seconds right after a click: no frame, no
+// timer and no Playwright poll runs, and the budget expires on a stale DOM
+// snapshot. The library settles into the correct state as soon as the
+// thread runs again, so the budget is sized from the measured stall
+// instead of an unloaded machine.
+
+// Measured stalls under oversubscription: up to ~5.5s per main-thread task,
+// one post-click task took 4611ms wall time for 129ms of CPU time.
+const SETTLE_TIMEOUT_MS = 15_000;
+const expect = baseExpect.configure({ timeout: SETTLE_TIMEOUT_MS });
 
 const ROUTE = '/#/ui/mat-tabs/instrumentation/sticky-error-commit-action-with-bridges';
 
@@ -115,12 +125,8 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
     await buttons.nth(2).click();
     // After ~600ms commit rejects → Material's ink bar slides back
     // to tab 0 AND cngx applies the rejection decoration to tab 2.
-    await expect(buttons.nth(0)).toHaveClass(/mdc-tab--active/, {
-      timeout: 4000,
-    });
-    await expect(buttons.nth(2)).toHaveClass(/cngx-mat-tab--error/, {
-      timeout: 4000,
-    });
+    await expect(buttons.nth(0)).toHaveClass(/mdc-tab--active/);
+    await expect(buttons.nth(2)).toHaveClass(/cngx-mat-tab--error/);
     // Descriptor span landed under the rejected tab + aria-describedby
     // points at it. aria-invalid is NOT set (form-field vocabulary).
     await expect(
@@ -149,9 +155,8 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
     await enableSimulateError(page);
     await matTabButtons(page).nth(1).click();
     // Toast outlet should produce a card with the configured
-    // [toastError] phrase. Generous timeout for the toast's own
-    // enter animation on top of the 600ms commit latency.
-    await expect(toastCards(page).first()).toBeVisible({ timeout: 5000 });
+    // [toastError] phrase.
+    await expect(toastCards(page).first()).toBeVisible();
     await expect(toastCards(page).first()).toContainText(
       'Tab transition failed',
     );
@@ -163,7 +168,7 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
     await page.goto(ROUTE);
     await enableSimulateError(page);
     await matTabButtons(page).nth(1).click();
-    await expect(bannerCards(page).first()).toBeVisible({ timeout: 5000 });
+    await expect(bannerCards(page).first()).toBeVisible();
     await expect(bannerCards(page).first()).toContainText(
       'The server could not switch the tab.',
     );
@@ -177,10 +182,8 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
     const buttons = matTabButtons(page);
     await buttons.nth(2).click();
 
-    await expect(toastCards(page).filter({ hasText: 'Fix the profile first.' })).toHaveCount(1, {
-      timeout: 4000,
-    });
-    await expect(buttons.nth(0)).toHaveClass(/mdc-tab--active/, { timeout: 4000 });
+    await expect(toastCards(page).filter({ hasText: 'Fix the profile first.' })).toHaveCount(1);
+    await expect(buttons.nth(0)).toHaveClass(/mdc-tab--active/);
     await expect(buttons.nth(2)).toHaveClass(/cngx-mat-tab--error/);
     await expect(buttons.nth(2)).toHaveAttribute('aria-describedby', /-rejected\b/);
     // The message formatter wraps the interpolated label in bidi isolates.
@@ -202,9 +205,7 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
     const buttons = matTabButtons(page);
     await buttons.nth(2).click();
     // Wait for rollback to land.
-    await expect(buttons.nth(0)).toHaveClass(/mdc-tab--active/, {
-      timeout: 4000,
-    });
+    await expect(buttons.nth(0)).toHaveClass(/mdc-tab--active/);
     // Decoration is on tab 2 right after rollback.
     await expect(buttons.nth(2)).toHaveClass(/cngx-mat-tab--error/);
     // Wait an additional second to let any deferred Material CD
@@ -228,17 +229,13 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
     await enableSimulateError(page);
     const buttons = matTabButtons(page);
     await buttons.nth(2).click();
-    await expect(buttons.nth(2)).toHaveClass(/cngx-mat-tab--error/, {
-      timeout: 4000,
-    });
+    await expect(buttons.nth(2)).toHaveClass(/cngx-mat-tab--error/);
 
     // Disable simulate-error, click tab 2 again — successful commit
     // clears both the class and the descriptor span.
     await disableSimulateError(page);
     await buttons.nth(2).click();
-    await expect(buttons.nth(2)).toHaveClass(/mdc-tab--active/, {
-      timeout: 4000,
-    });
+    await expect(buttons.nth(2)).toHaveClass(/mdc-tab--active/);
     await expect(buttons.nth(2)).not.toHaveClass(/cngx-mat-tab--error/);
     await expect(
       buttons.nth(2).locator('span.cngx-sr-only[id$="-rejected"]'),
@@ -254,21 +251,15 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
     const buttons = matTabButtons(page);
     // First reject — tab 1.
     await buttons.nth(1).click();
-    await expect(buttons.nth(1)).toHaveClass(/cngx-mat-tab--error/, {
-      timeout: 4000,
-    });
+    await expect(buttons.nth(1)).toHaveClass(/cngx-mat-tab--error/);
     // Wait for the rollback so the next click targets a settled
     // active tab (avoids the supersede pathway, which test (i)
     // exercises separately).
-    await expect(buttons.nth(0)).toHaveClass(/mdc-tab--active/, {
-      timeout: 4000,
-    });
+    await expect(buttons.nth(0)).toHaveClass(/mdc-tab--active/);
 
     // Second reject — tab 2. Decoration must move from 1 to 2.
     await buttons.nth(2).click();
-    await expect(buttons.nth(2)).toHaveClass(/cngx-mat-tab--error/, {
-      timeout: 4000,
-    });
+    await expect(buttons.nth(2)).toHaveClass(/cngx-mat-tab--error/);
     await expect(buttons.nth(1)).not.toHaveClass(/cngx-mat-tab--error/);
     await expect(
       buttons.nth(2).locator('span.cngx-sr-only[id$="-rejected"]'),
@@ -290,9 +281,7 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
     await enableSimulateError(page);
     const buttons = matTabButtons(page);
     await buttons.nth(2).click();
-    await expect(buttons.nth(2)).toHaveClass(/cngx-mat-tab--error/, {
-      timeout: 4000,
-    });
+    await expect(buttons.nth(2)).toHaveClass(/cngx-mat-tab--error/);
 
     await page.getByRole('button', { name: 'Clear last failed' }).click();
     await expect(buttons.nth(2)).not.toHaveClass(/cngx-mat-tab--error/);
@@ -317,9 +306,7 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
     await buttons.nth(1).click();
     await buttons.nth(2).click();
     // Wait for the second commit to settle into rejection.
-    await expect(buttons.nth(2)).toHaveClass(/cngx-mat-tab--error/, {
-      timeout: 4000,
-    });
+    await expect(buttons.nth(2)).toHaveClass(/cngx-mat-tab--error/);
     // Tab 1's commit must have been cancelled — no stale rejection.
     await expect(buttons.nth(1)).not.toHaveClass(/cngx-mat-tab--error/);
     await expect(buttons.nth(1)).not.toHaveAttribute('aria-invalid', /.*/);
@@ -348,9 +335,7 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
     // regardless of whether the click came via Material or
     // programmatic. Test (j2) below covers the related Material-
     // rollback contract that the §6 fix restored.
-    await expect(buttons.nth(2)).toHaveClass(/cngx-mat-tab--error/, {
-      timeout: 4000,
-    });
+    await expect(buttons.nth(2)).toHaveClass(/cngx-mat-tab--error/);
     await expect(
       buttons.nth(2).locator('span.cngx-sr-only[id$="-rejected"]'),
     ).toHaveCount(1);
@@ -371,9 +356,7 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
     const buttons = matTabButtons(page);
     await buttons.nth(2).click();
     // Decoration lands on tab 2 after the ~600ms reject.
-    await expect(buttons.nth(2)).toHaveClass(/cngx-mat-tab--error/, {
-      timeout: 4000,
-    });
+    await expect(buttons.nth(2)).toHaveClass(/cngx-mat-tab--error/);
     // §6 fix: bidirectional sync's Material-eager-advance
     // reconciliation force-writes selectedIndex back to origin (0)
     // immediately after the forwarding callback held the presenter.
@@ -381,9 +364,7 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
     // keeps Material on the origin until the action resolves` — now
     // holds for user-side clicks (the unit-spec at axis 4 already
     // covered the programmatic path).
-    await expect(buttons.nth(0)).toHaveClass(/mdc-tab--active/, {
-      timeout: 4000,
-    });
+    await expect(buttons.nth(0)).toHaveClass(/mdc-tab--active/);
     await expect(buttons.nth(2)).not.toHaveClass(/mdc-tab--active/);
   });
 
@@ -395,14 +376,10 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
     const buttons = matTabButtons(page);
     for (const idx of [1, 2, 1]) {
       await buttons.nth(idx).click();
-      await expect(buttons.nth(idx)).toHaveClass(/cngx-mat-tab--error/, {
-        timeout: 4000,
-      });
+      await expect(buttons.nth(idx)).toHaveClass(/cngx-mat-tab--error/);
       // Wait for the rollback before the next click so each iteration
       // is a fresh non-supersede attempt.
-      await expect(buttons.nth(0)).toHaveClass(/mdc-tab--active/, {
-        timeout: 4000,
-      });
+      await expect(buttons.nth(0)).toHaveClass(/mdc-tab--active/);
     }
     // Final state: only tab 1 (the last rejected) carries the
     // decoration; tab 2 should be clean (cleared when the third
@@ -414,7 +391,7 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
     // (Toasts have their own dismissal timer; this assertion checks
     // none were silently swallowed — the user's primary worry.)
     await expect
-      .poll(async () => await toastCards(page).count(), { timeout: 5000 })
+      .poll(async () => await toastCards(page).count())
       .toBeGreaterThanOrEqual(1);
   });
 
@@ -426,9 +403,7 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
 
     // Profile form starts INVALID (empty + required + minLength 2)
     // → Profile tab (idx 0) carries the has-errors badge at page load.
-    await expect(buttons.nth(0)).toHaveClass(/cngx-mat-tab--has-errors/, {
-      timeout: 4000,
-    });
+    await expect(buttons.nth(0)).toHaveClass(/cngx-mat-tab--has-errors/);
     // Account form is also invalid by default → tab 1 likewise.
     await expect(buttons.nth(1)).toHaveClass(/cngx-mat-tab--has-errors/);
     // Notifications has no aggregator binding → never gains the badge.
@@ -445,10 +420,7 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
     // Fill the name to make the Profile form VALID → badge drops.
     await buttons.nth(0).click();
     await page.locator('input[formcontrolname="name"]').fill('Alice');
-    await expect(buttons.nth(0)).not.toHaveClass(
-      /cngx-mat-tab--has-errors/,
-      { timeout: 4000 },
-    );
+    await expect(buttons.nth(0)).not.toHaveClass(/cngx-mat-tab--has-errors/);
     // Account stays invalid — its badge is independent of Profile.
     await expect(buttons.nth(1)).toHaveClass(/cngx-mat-tab--has-errors/);
   });
@@ -535,7 +507,7 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
     // them all → cngx-tab-overflow's More button engages.
     await expect(overflowTabGroup(page)).toBeVisible();
     const moreBtn = overflowMoreButton(page);
-    await expect(moreBtn).toBeVisible({ timeout: 4000 });
+    await expect(moreBtn).toBeVisible();
 
     // Mount-anchor invariant: the cngx-tab-overflow component's
     // rendered host element MUST be a descendant of the second
@@ -592,7 +564,7 @@ test.describe('CngxMatTabs sticky-error UX (mat-tabs-instrumentation demo)', () 
     const popoverItems = overflowTabGroup(page).locator(
       'cngx-tab-overflow .cngx-tab-overflow__item',
     );
-    await expect(popoverItems.first()).toBeVisible({ timeout: 4000 });
+    await expect(popoverItems.first()).toBeVisible();
     // At least 1 hidden tab — the exact count depends on viewport
     // metrics across browsers but the demo's 10-tabs-in-600px is
     // narrow enough that ≥1 always overflows.

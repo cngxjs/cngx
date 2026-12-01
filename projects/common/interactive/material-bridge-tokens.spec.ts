@@ -398,3 +398,39 @@ ${includeAt ? `${includeAt} { ${include} }` : include}
     expect(css).not.toContain('.cngx-async');
   });
 });
+
+describe('slider Material bridge', () => {
+  // every name is read by slider.component.css or range-slider.component.css
+  const CONSUMED = [
+    '--cngx-slider-bubble-bg',
+    '--cngx-slider-bubble-color',
+    '--cngx-slider-fill-color',
+    '--cngx-slider-focus-ring-color',
+    '--cngx-slider-thumb-border-color',
+    '--cngx-slider-thumb-border-width',
+    '--cngx-slider-thumb-color',
+    '--cngx-slider-thumb-size',
+    '--cngx-slider-tick-color',
+    '--cngx-slider-tick-label-color',
+    '--cngx-slider-track-color',
+    '--cngx-slider-track-size',
+    '--cngx-slider-value-font-size',
+  ];
+
+  it('emits only consumed token names (M3)', () => {
+    expect(bridgeTokenNames('slider-theme')).toEqual(CONSUMED);
+  });
+
+  it('sets the value labels in the label-medium role of mat-slider (M3)', () => {
+    const css = bridgeCss('slider-theme');
+    expect(css).toContain(
+      '--cngx-slider-value-font-size: var(--mat-sys-label-medium-size, 0.75rem)',
+    );
+    const labels = css.match(/:where\(cngx-slider :is\(\.cngx-slider__value[^{]*\{[^}]*\}/)?.[0];
+    expect(labels).toContain('cngx-range-slider .cngx-slider__value--range');
+    expect(labels).toContain('font-family: var(--mat-sys-label-medium-font)');
+    expect(labels).toContain('font-weight: var(--mat-sys-label-medium-weight)');
+    expect(labels).toContain('line-height: var(--mat-sys-label-medium-line-height)');
+    expect(labels).toContain('letter-spacing: var(--mat-sys-label-medium-tracking)');
+  });
+});

@@ -175,13 +175,35 @@ $-row-padding: 'calc(var(--cngx-space-sm, 8px) * 1.5) var(--cngx-space-md, 16px)
   --cngx-select-radius: 4px; // var(--mat-sys-corner-extra-small)
 }
 
-@mixin typography($theme) {
+// Group header - mat-optgroup's label uses title-small. The ink already
+// follows on-surface-variant through --cngx-color-text-muted (system bridge);
+// the uppercase and tracking stay cngx.
+@mixin -optgroup-type($theme) {
   @if mat.get-theme-version($theme) == 1 {
-    // Group header - mat-optgroup's label uses title-small. The ink already
-    // follows on-surface-variant through --cngx-color-text-muted (system
-    // bridge); the uppercase and tracking stay cngx.
     --cngx-select-optgroup-font-size: var(--mat-sys-title-small-size);
     --cngx-select-optgroup-font-weight: var(--mat-sys-title-small-weight);
+  }
+}
+
+@mixin typography($theme) {
+  @include -optgroup-type($theme);
+  @if mat.get-theme-version($theme) == 1 {
+    // Commit-error hint under a closed trigger - the mat-error subscript line,
+    // body-small like field-theme.scss.
+    --cngx-select-commit-error-hint-font-size: var(--mat-sys-body-small-size, 0.75rem);
+  }
+}
+
+// The rest of the body-small role on the commit-error hint: family, weight,
+// line box and tracking have no token, so they are set on the element.
+@mixin -hint-type($theme) {
+  @if mat.get-theme-version($theme) == 1 {
+    @include bridge.on(':is(#{$-hosts}) .cngx-select__commit-error-hint') {
+      font-family: var(--mat-sys-body-small-font);
+      font-weight: var(--mat-sys-body-small-weight);
+      line-height: var(--mat-sys-body-small-line-height);
+      letter-spacing: var(--mat-sys-body-small-tracking);
+    }
   }
 }
 
@@ -303,7 +325,7 @@ $-trigger-invalid: ':is([aria-invalid="true"], :has(> [role="combobox"][aria-inv
   // the group header type on its own host; the tokens are unregistered and
   // inherit to the header.
   @include bridge.on(cngx-optgroup) {
-    @include typography($theme);
+    @include -optgroup-type($theme);
   }
 
   // `--cngx-select-option-padding` is registered `inherits: false` and SET on
@@ -368,4 +390,5 @@ $-trigger-invalid: ':is([aria-invalid="true"], :has(> [role="combobox"][aria-inv
 
   @include -option-states($theme);
   @include -focus-ring($theme);
+  @include -hint-type($theme);
 }

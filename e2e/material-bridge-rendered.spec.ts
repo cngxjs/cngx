@@ -962,6 +962,101 @@ test.describe('material-bridge rendered values: select optgroup header', () => {
   }
 });
 
+test.describe('material-bridge rendered values: select commit-error hint', () => {
+  // The hint under a closed trigger is the mat-error subscript line, so it
+  // takes body-small like field-theme.scss. The lab renders no commit error,
+  // so the pin lives here. system-tokens.css loads first: the registered
+  // --cngx-font-size-sm (13px) is the unbridged baseline, not a var() fallback.
+  const HINT_CSS = [
+    'projects/core/theming/system-tokens.css',
+    'projects/forms/select/shared/select-base.css',
+  ];
+  const HINT_HTML = `<cngx-select class="cngx-select">
+  <span id="hint" class="cngx-select__commit-error-hint" aria-hidden="true">Not saved</span></cngx-select>`;
+
+  test('the hint paints the body-small role', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: HINT_CSS,
+      bridgeCss: compileBridge('select-theme'),
+      html: HINT_HTML,
+    });
+    expect(await computedValue(page, '#hint', 'font-family')).toBe(matSysExtra('body-small-font'));
+    expect(await computedValue(page, '#hint', 'font-size')).toBe(matSysExtra('body-small-size'));
+    expect(await computedValue(page, '#hint', 'font-weight')).toBe(
+      matSysExtra('body-small-weight'),
+    );
+    expect(await computedValue(page, '#hint', 'line-height')).toBe(
+      matSysExtra('body-small-line-height'),
+    );
+    expect(await computedValue(page, '#hint', 'letter-spacing')).toBe(
+      matSysExtra('body-small-tracking'),
+    );
+  });
+
+  test('without the bridge the hint keeps the small font rung', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: HINT_CSS,
+      bridgeCss: '/* no bridge */',
+      html: HINT_HTML,
+    });
+    expect(await computedValue(page, '#hint', 'font-size')).toBe('13px');
+  });
+});
+
+test.describe('material-bridge rendered values: slider value labels', () => {
+  // mat-slider sets its value indicator in label-medium. The lab pair renders
+  // no value label or bubble, so the pin lives here. system-tokens.css loads
+  // first: the registered --cngx-font-size-sm (13px) is the unbridged baseline.
+  const SLIDER_CSS = [
+    'projects/core/theming/system-tokens.css',
+    'projects/common/interactive/slider/slider.component.css',
+    'projects/common/interactive/slider/range-slider.component.css',
+  ];
+  const SLIDER_HTML = `
+<cngx-slider>
+  <span id="slider-value" class="cngx-slider__value">40</span>
+  <span id="slider-bubble" class="cngx-slider__bubble">40</span>
+</cngx-slider>
+<cngx-range-slider>
+  <span id="range-value" class="cngx-slider__value--range">20 - 80</span>
+</cngx-range-slider>`;
+  const LABELS = ['#slider-value', '#slider-bubble', '#range-value'] as const;
+
+  for (const label of LABELS) {
+    test(`${label} paints the label-medium role`, async ({ page }) => {
+      await renderFixture(page, {
+        componentCss: SLIDER_CSS,
+        bridgeCss: compileBridge('slider-theme'),
+        html: SLIDER_HTML,
+      });
+      expect(await computedValue(page, label, 'font-family')).toBe(
+        matSysExtra('label-medium-font'),
+      );
+      expect(await computedValue(page, label, 'font-size')).toBe(matSysExtra('label-medium-size'));
+      expect(await computedValue(page, label, 'font-weight')).toBe(
+        matSysExtra('label-medium-weight'),
+      );
+      expect(await computedValue(page, label, 'line-height')).toBe(
+        matSysExtra('label-medium-line-height'),
+      );
+      expect(await computedValue(page, label, 'letter-spacing')).toBe(
+        matSysExtra('label-medium-tracking'),
+      );
+    });
+  }
+
+  test('without the bridge every label keeps the small font rung', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: SLIDER_CSS,
+      bridgeCss: '/* no bridge */',
+      html: SLIDER_HTML,
+    });
+    for (const label of LABELS) {
+      expect(await computedValue(page, label, 'font-size')).toBe('13px');
+    }
+  });
+});
+
 test.describe('material-bridge rendered values: system and density bridge vs the root axes', () => {
   // The bridges assign on the theme host, the same <html> the root axis
   // providers reflect data-density / data-contrast onto. The axis rules live
