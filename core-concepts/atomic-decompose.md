@@ -1,29 +1,35 @@
 <!-- @aiGenerated Claude -->
 
-# Brain & Skin Architecture
+# Atomic Decompose
 
 <aside class="cc-tldr">
 
-Every cngx organism separates its headless brain (`hostDirectives`, contract tokens, factory tokens) from its HTML and CSS skin. Customize via `--cngx-*` tokens, swap fragments via typed template slots, or mount your own `@Component` shell on top of the same brain directives.
+An organism is a headless brain plus a replaceable skin. The brain stays linked to `@cngx/*` and keeps receiving fixes; the HTML and CSS skin can be replaced in your repository without forking behaviour.
 
 </aside>
 
-cngx organisms are authored across two decoupled seams:
+Copy-paste component kits hand you visual ownership at the cost of copying keyboard handling, focus traps, and ARIA state machines into your codebase where they stop receiving upstream fixes. cngx splits every organism across two explicit seams instead:
 
-- **Brain:** Keyboard navigation, selection, ARIA derivations, focus restore, and async commit state live in headless directives (`@cngx/common`), DI contract tokens (`@cngx/core/tokens`), and overridable controller factories.
+- **Brain:** Keyboard navigation, selection, ARIA derivations, focus restore, and async commit state live in headless directives (`@cngx/common`), DI contract tokens (`@cngx/core/tokens`), and overridable controller factories (`CNGX_*_FACTORY`).
 - **Skin:** Template markup and structural CSS live in a thin `@Component` shell that wires the brain via `hostDirectives` and `providers`.
 
-[Instrumentation Pattern](instrumentation-pattern.html) applies the same architecture to Angular Material; this guide covers how cngx organisms expose their contracts so you can customize or replace any shell without forking behaviour.
+<aside class="cc-note">
+
+**Status.** The brain-vs-skin architecture is shipped today: you can already mount your own HTML and CSS shell on top of any organism's brain manually (see [Decomposing an organism today](#decomposing-an-organism-today)). A CLI schematic that automates ejecting an organism's template and stylesheet into your workspace in one command is planned for an upcoming release.
+
+</aside>
+
+[Instrumentation Pattern](instrumentation-pattern.html) applies the same split to Angular Material; this guide covers the contracts that make cngx organisms decompose-ready.
 
 ## Customization ladder
 
 1. **CSS custom properties (`--cngx-*`).** Override colours, spacing, radii, and typography in `@layer cngx.theme` (see [Theming & Preferences](theming-&-preferences.html)). Zero TypeScript or template changes.
 2. **Template slots (`*cngxSelect...`, `cngxFailed`, ...).** Project an `<ng-template>` to replace a caret, empty view, or option row while keeping the shipped shell.
-3. **Custom shell component.** Author your own `@Component` template and stylesheet in your repository and attach the shipped brain directives via `hostDirectives`.
+3. **Atomic Decompose (custom shell).** Replace the organism's `@Component` template and stylesheet in your repository while keeping the shipped brain directives linked via `hostDirectives`.
 
 ## Contract tokens
 
-`InjectionToken<TContract>` declarations decouple child directives and slots from concrete component classes. Sibling directives, slots, and custom shells inject the token rather than the class.
+`InjectionToken<TContract>` declarations decouple child directives and slots from concrete component classes. Sibling directives, slots, and decomposed shells inject the token rather than the class.
 
 In `@cngx/core/tokens` (`projects/core/tokens/form-field-control.token.ts`):
 
@@ -42,7 +48,7 @@ export const CNGX_FORM_FIELD_CONTROL = new InjectionToken<CngxFormFieldControl>(
 );
 ```
 
-Any component providing those five signals (plus optional `focus()`) participates in `<cngx-form-field>` ARIA and focus management: `CngxSelect`, `CngxMultiSelect`, `CngxButtonToggleGroup`, or a custom control you author in your app. Hosting the token in `@cngx/core/tokens` (Level 1) rather than `@cngx/forms/field` (Level 3) lets Level-2 controls in `@cngx/common/*` implement the contract without upward imports.
+Any component providing those five signals (plus optional `focus()`) participates in `<cngx-form-field>` ARIA and focus management: `CngxSelect`, `CngxMultiSelect`, `CngxButtonToggleGroup`, or a decomposed shell you own. Hosting the token in `@cngx/core/tokens` (Level 1) rather than `@cngx/forms/field` (Level 3) lets Level-2 controls in `@cngx/common/*` implement the contract without upward imports.
 
 ## Template slot registry
 
@@ -64,13 +70,13 @@ When 90% of an organism's layout fits and only one fragment needs replacing, pro
 
 </aside>
 
-## Authoring a custom shell on a cngx brain
+## Decomposing an organism today
 
 Because behaviour lives in exported `hostDirectives` and provider helpers, a custom shell in your app has an empty class body and owns only its HTML and CSS.
 
 ### Example 1: Custom async action button
 
-`CngxActionButton` (`@cngx/ui/action-button`) is a thin template over `CngxButtonBrain`, `CngxAsyncClick`, and `CngxActionStatusBrain`. Mounting your own markup on the exact same brain takes ~25 lines:
+`CngxActionButton` (`@cngx/ui/action-button`) is a thin template over `CngxButtonBrain`, `CngxAsyncClick`, and `CngxActionStatusBrain`. Replacing its skin by hand while keeping the exact same brain takes ~25 lines:
 
 ```typescript
 import { Component } from '@angular/core';
@@ -136,15 +142,15 @@ Your component owns the DOM and `app-action-button.css`, while `showDelay` / `mi
 export class CngxFormField {}
 ```
 
-A design-system wrapper that composes `CngxFormFieldPresenter` and `CngxErrorScopeFieldBridge` via `hostDirectives` can render any surrounding chrome while keeping automatic `inputId`, `describedById`, `aria-invalid`, and error-reveal wiring.
+A custom field shell that composes `CngxFormFieldPresenter` and `CngxErrorScopeFieldBridge` via `hostDirectives` can render any wrapper DOM while keeping automatic `inputId`, `describedById`, `aria-invalid`, and error-reveal wiring.
 
 ## Atomic boundaries
 
-|Level|Examples|Custom shell target?|
+|Level|Examples|Decompose-ready?|
 |-|-|-|
-|Atom|`CngxRovingTabindex`, `CngxFocusTrap`, `CngxActiveDescendant`, `CngxLiveRegion`|No - compose directly as a directive.|
-|Molecule|`CngxListboxTrigger`, `CngxPopoverTrigger`, `CngxOption`, `CngxMenuButton`|No - theme via `--cngx-*` tokens or compose into an organism.|
-|Organism|`CngxActionButton`, `CngxFormField`, `CngxStepper`, `CngxSelect`|Yes - thin shell over exported brains, slots, and contract tokens.|
+|Atom|`CngxRovingTabindex`, `CngxFocusTrap`, `CngxActiveDescendant`, `CngxLiveRegion`|No (terminal behaviour unit; compose directly).|
+|Molecule|`CngxListboxTrigger`, `CngxPopoverTrigger`, `CngxOption`, `CngxMenuButton`|No (theme via `--cngx-*` tokens or compose into an organism).|
+|Organism|`CngxActionButton`, `CngxFormField`, `CngxStepper`, `CngxSelect`|Yes (thin shell over exported brains, slots, and contract tokens).|
 
 ## Bridge-input rule for custom directives
 

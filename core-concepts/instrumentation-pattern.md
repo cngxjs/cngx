@@ -22,7 +22,7 @@ Wrapping Angular Material components inside custom `<my-mat-*>` shells breaks Ma
 
 Bridges rely on two distinct DI token families:
 
-- **Contract tokens (`CNGX_*_HOST`, `CNGX_FORM_FIELD_CONTROL`, `CNGX_STATEFUL`):** Provided on a presenter or organism via `useExisting` so children and bridges inject an interface rather than a concrete class (see [Brain & Skin Architecture](brain-&-skin-architecture.html#contract-tokens)). Bridges inject contract tokens; they do not override them.
+- **Contract tokens (`CNGX_*_HOST`, `CNGX_FORM_FIELD_CONTROL`, `CNGX_STATEFUL`):** Provided on a presenter or organism via `useExisting` so children and bridges inject an interface rather than a concrete class (see [Atomic Decompose](atomic-decompose.html#contract-tokens)). Bridges inject contract tokens; they do not override them.
 - **Factory-override tokens (`CNGX_*_FACTORY`):** Provided at bootstrap or component scope to swap default controllers without subclassing (`CNGX_SELECTION_CONTROLLER_FACTORY`, `CNGX_SELECT_COMMIT_CONTROLLER_FACTORY`, `CNGX_MAT_STEP_HANDLE_FACTORY`, `CNGX_MAT_TAB_HANDLE_FACTORY`).
 
 ## Reference implementation: `[cngxMatStepper]`

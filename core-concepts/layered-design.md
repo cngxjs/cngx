@@ -107,7 +107,7 @@ Libraries are scoped by artifact role, not by which peer they touch:
 - **Domain organisms live in their domain package.** Tabular/tree organisms belong in `@cngx/data-display`; form controls belong in `@cngx/forms`.
 - **Material is quarantined at Level 4.** Because `@angular/material` is banned below Level 4, `mat-accordion`, `mat-paginator`, `mat-stepper`, and `mat-tabs` reuse the headless Level-2 presenter of their pure-cngx twin without leaking Material imports downward. See [Instrumentation Pattern](instrumentation-pattern.html).
 
-Within each library, units compose from atom (single-behaviour directive) to molecule (coordinated atoms) to organism (feature with template and skin). Organisms decouple their shell from their brain via contract tokens and `hostDirectives`; see [Brain & Skin Architecture](brain-&-skin-architecture.html).
+Within each library, units compose from atom (single-behaviour directive) to molecule (coordinated atoms) to organism (feature with template and skin). Organisms decouple their shell from their brain via contract tokens and `hostDirectives`; see [Atomic Decompose](atomic-decompose.html).
 
 ## Secondary entry points
 

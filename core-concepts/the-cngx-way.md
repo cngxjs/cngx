@@ -28,7 +28,7 @@ Every directive and component is audited against [The Three Pillars](the-three-p
 - **UX lifecycle, not entity caching.** NgRx SignalStore, TanStack Query, or `httpResource` own data caching; cngx standardizes the view lifecycle above them via [`CngxAsyncState<T>`](async-state-machine.html).
 - **Material instrumentation, not forced rewrites.** Existing Material screens adopt cngx behaviour in place via `[cngxMatStepper]`, `[cngxMatTabs]`, `[cngxMatAccordion]`, and `[cngxMatPaginator]`. See [Instrumentation Pattern](instrumentation-pattern.html).
 - **Five-level package hierarchy.** Upward-only imports (`utils` -> `core` -> `common` -> `forms` / `data-display` / `interop` -> `ui`) enforced at lint time by Sheriff and ESLint. See [Layered Design](layered-design.html).
-- **Decoupled brains and skins.** Organisms separate their HTML/CSS shell from their headless brain (`hostDirectives` + DI contract and factory tokens). See [Brain & Skin Architecture](brain-&-skin-architecture.html).
+- **Decompose-ready brains and skins.** Organisms separate their HTML/CSS shell from their headless brain (`hostDirectives` + DI contract and factory tokens), with a planned CLI schematic to eject skins in one command. See [Atomic Decompose](atomic-decompose.html).
 - **Deterministic tooling.** `@cngx/mcp`, `@cngx/cli`, `@cngx/eslint-plugin`, and `@cngx/doctor` ground both developers and coding agents against the installed release. See [Agent Tooling](agent-tooling.html).
 
 ## Documentation map
@@ -38,7 +38,7 @@ Every directive and component is audited against [The Three Pillars](the-three-p
 |[Install](install.html) / [Update](install/update.html)|Workspace onboarding via `ng add @cngx/core` and lockstep migrations via `ng update`.|
 |[The Three Pillars](the-three-pillars.html)|Derivation, communication, and composition contracts.|
 |[Layered Design](layered-design.html)|Level 0 - 4 dependency budgets and secondary entry boundaries.|
-|[Brain & Skin Architecture](brain-&-skin-architecture.html)|Headless brains, template slots, contract tokens, and custom shells.|
+|[Atomic Decompose](atomic-decompose.html)|Brain-vs-skin seam, template slots, contract tokens, and custom shells.|
 |[Theming & Preferences](theming-&-preferences.html)|`@layer cngx.*`, OKLCH tokens, Material M3 bridge, and user preference axes.|
 |[Async State Machine](async-state-machine.html) / [Store Bridges](async-state-machine/store-bridges-&-async-observability.html)|`CngxAsyncState<T>`, `resolveAsyncView`, TanStack/NgRx adapters, and shell observability.|
 |[Forms & Inputs](forms-&-inputs.html) / [Forms Integration](forms-&-inputs/forms-integration.html)|`<cngx-form-field>`, Signal Forms, Reactive Forms adapters, masks, and selects.|
