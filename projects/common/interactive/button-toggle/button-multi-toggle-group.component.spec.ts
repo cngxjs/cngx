@@ -368,3 +368,15 @@ describe('CngxButtonMultiToggleGroup stateful discovery', () => {
     discoveredState.reset();
   });
 });
+
+describe('CngxButtonMultiToggleGroup tab stop', () => {
+  it('keeps the tab stop on the first toggle when a later one is selected', () => {
+    const { fixture, host, toggles } = setup();
+    host.picked.set(['archived']);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(toggles[2].el.getAttribute('aria-pressed')).toBe('true');
+    expect(toggles.map(({ el }) => el.getAttribute('tabindex')).join(',')).toBe('0,-1,-1');
+  });
+});

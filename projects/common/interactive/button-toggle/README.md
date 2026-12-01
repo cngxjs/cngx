@@ -69,6 +69,8 @@ axis and `aria-orientation`. Navigation wraps at the ends and follows the writin
 Left and Right.
 
 In the single group arrow, Home and End focus selects; focus from Tab or `focus()` does not.
+In the single group Tab enters on the selected toggle (it marks itself as the `CNGX_ROVING_ANCHOR`);
+the multi group keeps the tab stop on the last focused toggle.
 
 Space and Enter activate through the click the native button synthesizes, so a `(click)` on a
 toggle fires for keyboard too. Reading changes from the group's model stays the recommended path.

@@ -481,3 +481,34 @@ describe('CngxButtonToggleGroup stateful discovery', () => {
     discoveredState.reset();
   });
 });
+
+describe('CngxButtonToggleGroup tab stop on the selected toggle', () => {
+  function settle(fixture: { detectChanges(): void }): void {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+  }
+
+  function stops(toggles: readonly { el: HTMLElement }[]): string {
+    return toggles.map(({ el }) => el.getAttribute('tabindex')).join(',');
+  }
+
+  it('puts the tab stop on the selected third toggle', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.componentInstance.v.set('table');
+    settle(fixture);
+    const toggles = fixture.debugElement
+      .queryAll(By.directive(CngxButtonToggle))
+      .map((de) => ({ el: de.nativeElement as HTMLElement }));
+    expect(stops(toggles)).toBe('-1,-1,0');
+  });
+
+  it('moves the tab stop when the value changes while focus is outside', () => {
+    const { fixture, host, toggles } = setup();
+    settle(fixture);
+    expect(stops(toggles)).toBe('0,-1,-1');
+    host.v.set('list');
+    settle(fixture);
+    expect(stops(toggles)).toBe('-1,0,-1');
+  });
+});

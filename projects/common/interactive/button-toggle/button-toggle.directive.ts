@@ -1,5 +1,5 @@
 import { Directive, computed, inject, input } from '@angular/core';
-import { CngxRovingItem } from '@cngx/common/a11y';
+import { CNGX_ROVING_ANCHOR, CngxRovingItem, type CngxRovingAnchor } from '@cngx/common/a11y';
 import { injectActivationGuard } from '@cngx/core/utils';
 import { CngxRuntimeError } from '@cngx/utils';
 
@@ -59,6 +59,7 @@ type ParentResolution<T> = SingleResolution<T> | MultiResolution<T>;
       inputs: ['cngxRovingItemDisabled: disabled'],
     },
   ],
+  providers: [{ provide: CNGX_ROVING_ANCHOR, useExisting: CngxButtonToggle }],
   host: {
     class: 'cngx-button-toggle',
     type: 'button',
@@ -73,7 +74,7 @@ type ParentResolution<T> = SingleResolution<T> | MultiResolution<T>;
     '(click)': 'handleSelect()',
   },
 })
-export class CngxButtonToggle<T = unknown> {
+export class CngxButtonToggle<T = unknown> implements CngxRovingAnchor {
   private readonly resolved: ParentResolution<T> = resolveParent<T>();
 
   /** Matched with `===` in a single group, by `keyFn` key in a multi group. */
@@ -91,6 +92,9 @@ export class CngxButtonToggle<T = unknown> {
     }
     return this.resolved.group.isSelected(this.value())();
   });
+
+  /** @internal Implements CngxRovingAnchor for the composed CngxRovingItem. */
+  readonly rovingAnchor = computed(() => this.resolved.mode === 'single' && this.toggleChecked());
 
   protected readonly toggleDisabled = computed(
     () => this.resolved.group.isDisabled() || this.disabled(),

@@ -7,9 +7,10 @@ import {
   inject,
   input,
   model,
+  type Signal,
   type TemplateRef,
 } from '@angular/core';
-import { CngxRovingItem } from '@cngx/common/a11y';
+import { CNGX_ROVING_ANCHOR, CngxRovingItem, type CngxRovingAnchor } from '@cngx/common/a11y';
 import { CngxRadioIndicator, type CngxRadioSkin } from '@cngx/common/display';
 import { injectActivationGuard, nextUid } from '@cngx/core/utils';
 
@@ -83,6 +84,7 @@ import { CNGX_RADIO_GROUP, type CngxRadioGroupContract } from './radio-group.tok
       inputs: ['cngxRovingItemDisabled: disabled'],
     },
   ],
+  providers: [{ provide: CNGX_ROVING_ANCHOR, useExisting: CngxRadio }],
   imports: [CngxRadioIndicator],
   host: {
     class: 'cngx-radio',
@@ -118,7 +120,7 @@ import { CNGX_RADIO_GROUP, type CngxRadioGroupContract } from './radio-group.tok
   styleUrls: ['./radio.component.css'],
   encapsulation: ViewEncapsulation.None,
 })
-export class CngxRadio<T = unknown> {
+export class CngxRadio<T = unknown> implements CngxRovingAnchor {
   protected readonly group = inject<CngxRadioGroupContract<T>>(CNGX_RADIO_GROUP);
 
   /**
@@ -156,6 +158,9 @@ export class CngxRadio<T = unknown> {
   protected readonly describedId = nextUid('cngx-radio-desc');
 
   protected readonly radioChecked = computed(() => this.group.value() === this.value());
+
+  /** @internal Implements CngxRovingAnchor for the composed CngxRovingItem. */
+  readonly rovingAnchor: Signal<boolean> = this.radioChecked;
 
   protected readonly radioDisabled = computed(() => this.group.isDisabled() || this.disabled());
 
