@@ -182,6 +182,11 @@ export const appConfig: ApplicationConfig = {
                 import('./material-lab/display/lab-display').then((m) => m.LabDisplay),
             },
             {
+              path: 'controls',
+              loadComponent: () =>
+                import('./material-lab/controls/lab-controls').then((m) => m.LabControls),
+            },
+            {
               path: 'data',
               loadComponent: () => import('./material-lab/data/lab-data').then((m) => m.LabData),
             },
