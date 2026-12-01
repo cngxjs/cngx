@@ -271,7 +271,11 @@ export class CngxRovingTabindex {
 
   private readonly pendingFocusState = signal<number | null>(null);
 
-  /** Whether focus is inside the group. The anchor holds the tab stop only while it is not. */
+  /**
+   * Whether focus is inside the group. The anchor holds the tab stop only while it is not.
+   * Tracked here rather than through the group host's `focused` signal: that one lives in
+   * `@cngx/common/interactive`, a layer above, and flips to `false` on every inner focusout.
+   */
   private readonly focusWithin = signal(false);
 
   private readonly document = inject(DOCUMENT);
