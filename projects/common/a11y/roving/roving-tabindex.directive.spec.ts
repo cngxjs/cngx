@@ -1,4 +1,4 @@
-import { Component, Directive, input, signal } from '@angular/core';
+import { Component, computed, Directive, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -884,5 +884,58 @@ describe('CngxRovingTabindex - anchor item', () => {
       .map((b) => (b.nativeElement as HTMLElement).getAttribute('tabindex'))
       .join(',');
     expect(stops).toBe('0,-1,-1,-1,-1');
+  });
+});
+
+@Directive({
+  selector: '[requiredAnchor]',
+  providers: [{ provide: CNGX_ROVING_ANCHOR, useExisting: RequiredAnchor }],
+})
+class RequiredAnchor implements CngxRovingAnchor {
+  readonly checked = input.required<boolean>({ alias: 'requiredAnchor' });
+  readonly rovingAnchor = computed(() => this.checked());
+}
+
+@Component({
+  template: `
+    <div cngxRovingTabindex>
+      @for (label of labels(); track label; let i = $index) {
+        <button cngxRovingItem [requiredAnchor]="i === 2">{{ label }}</button>
+      }
+    </div>
+  `,
+  imports: [CngxRovingTabindex, CngxRovingItem, RequiredAnchor],
+})
+class RequiredAnchorHost {
+  readonly labels = signal(['One', 'Two', 'Three']);
+}
+
+describe('CngxRovingTabindex - anchor from a required input', () => {
+  beforeEach(() => TestBed.configureTestingModule({ imports: [RequiredAnchorHost] }));
+
+  function settle(fixture: { detectChanges(): void }): void {
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+  }
+
+  function stops(fixture: { nativeElement: HTMLElement }): string {
+    return Array.from(fixture.nativeElement.querySelectorAll('button'))
+      .map((b) => b.getAttribute('tabindex'))
+      .join(',');
+  }
+
+  it('reads the anchor only after the item inputs are bound (items in @for)', () => {
+    const fixture = TestBed.createComponent(RequiredAnchorHost);
+    expect(() => settle(fixture)).not.toThrow();
+    expect(stops(fixture)).toBe('-1,-1,0');
+  });
+
+  it('reads the anchor of an item added later only after its inputs are bound', () => {
+    const fixture = TestBed.createComponent(RequiredAnchorHost);
+    settle(fixture);
+    fixture.componentInstance.labels.set(['Zero', 'One', 'Two', 'Three']);
+    expect(() => settle(fixture)).not.toThrow();
+    expect(stops(fixture)).toBe('-1,-1,0,-1');
   });
 });

@@ -9,6 +9,7 @@ import {
   InjectionToken,
   input,
   model,
+  type OnInit,
   signal,
   untracked,
   type Signal,
@@ -106,7 +107,7 @@ export const CNGX_ROVING_ANCHOR = new InjectionToken<CngxRovingAnchor>('CngxRovi
   exportAs: 'cngxRovingItem',
   standalone: true,
 })
-export class CngxRovingItem {
+export class CngxRovingItem implements OnInit {
   /** @internal Reference used by the parent `CngxRovingTabindex` to set `tabindex`. */
   readonly elementRef = inject(ElementRef<HTMLElement>);
 
@@ -115,8 +116,22 @@ export class CngxRovingItem {
 
   private readonly anchorSource = injectLazySelf(CNGX_ROVING_ANCHOR, { optional: true });
 
+  /**
+   * Flips in `ngOnInit`, after the host's inputs are bound. The group's effect
+   * runs before the embedded views that hold `@for` items are refreshed, so an
+   * anchor read earlier would hit an unbound required input (NG0950).
+   */
+  private readonly bound = signal(false);
+
   /** @internal Whether the item's host marks it as the group's tab-stop anchor. */
-  readonly anchor = computed(() => this.anchorSource()?.rovingAnchor() ?? false);
+  readonly anchor = computed(
+    () => this.bound() && (this.anchorSource()?.rovingAnchor() ?? false),
+  );
+
+  /** @internal Marks the item's inputs as bound, so the anchor can be read. */
+  ngOnInit(): void {
+    this.bound.set(true);
+  }
 
   /** Programmatically focus this item. Called by the parent on arrow-key navigation. */
   focus(): void {
