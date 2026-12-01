@@ -1,4 +1,4 @@
-<!-- @aiGenerated Claude -->
+<!-- @aiGenerated Gemini 3.1 Pro -->
 
 # Theming & Preferences
 
