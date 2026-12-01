@@ -41,6 +41,11 @@ const NUMBER_FORMAT: Intl.NumberFormatOptions = {};
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/slider/slider.component.ts
  * @since 0.3.0
  * @relatedTo CngxSliderTrack, CngxRangeSlider, CngxSliderFieldBridge
+ * <example-url>/#/common/interactive/slider/single-basic</example-url>
+ * <example-url>/#/common/interactive/slider/keyboard-and-steps</example-url>
+ * <example-url>/#/common/interactive/slider/thumb-glyph-and-bubble</example-url>
+ * <example-url>/#/common/interactive/slider/vertical-and-ticks</example-url>
+ * <example-url>/#/forms/field/slider-forms/signal-forms-slider</example-url>
  * @axis level molecule
  */
 @Component({

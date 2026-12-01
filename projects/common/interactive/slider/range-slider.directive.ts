@@ -49,6 +49,7 @@ const tupleEqual = (a: readonly [number, number], b: readonly [number, number]):
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/slider/range-slider.directive.ts
  * @since 0.3.0
  * @relatedTo CngxRangeSlider, CngxSliderThumb, createSliderCore
+ * <example-url>/#/common/interactive/slider/headless-range-custom-skin</example-url>
  * @axis level molecule
  */
 @Directive({

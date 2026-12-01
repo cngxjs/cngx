@@ -47,6 +47,7 @@ import { createSliderInteraction, pointerFraction } from './slider-interaction';
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/slider/slider.directive.ts
  * @since 0.3.0
  * @relatedTo CngxSlider, CngxRangeSliderTrack, CngxSliderThumb, createSliderCore
+ * <example-url>/#/common/interactive/slider/headless-custom-skin</example-url>
  * @axis level atom
  */
 @Directive({
