@@ -147,9 +147,17 @@ test.describe('common/interactive/slider', () => {
     await expect(min).toHaveText('210');
   });
 
-  test('range-thumb-glyph: the grip renders in both thumbs', async ({ page }) => {
+  test('range-thumb-glyph: the grip renders in both thumbs, the bubble shows only on focus', async ({
+    page,
+  }) => {
     await gotoDemo(page, 'common/interactive/slider/range-thumb-glyph');
-    await expect(page.getByRole('slider', { name: 'Minimum price' })).toHaveText('||');
+    const start = page.getByRole('slider', { name: 'Minimum price' });
+    await expect(start).toHaveText('||');
     await expect(page.getByRole('slider', { name: 'Maximum price' })).toHaveText('||');
+
+    const bubble = page.locator('.cngx-ex-artifact cngx-range-slider .cngx-slider__bubble');
+    await expect(bubble).toHaveCSS('opacity', '0');
+    await start.focus();
+    await expect(bubble).toHaveCSS('opacity', '1');
   });
 });

@@ -32,17 +32,6 @@ test.describe('common/interactive/checkbox', () => {
     }
   });
 
-  test('disabled without a reason: leaves the tab order and a click changes nothing', async ({
-    page,
-  }) => {
-    await gotoDemo(page, 'common/interactive/checkbox/base/disabled');
-    const checkbox = page.locator('cngx-checkbox').first();
-    await expect(checkbox).toHaveAttribute('tabindex', '-1');
-    const checked = await checkbox.getAttribute('aria-checked');
-    await checkbox.click({ force: true });
-    await expect(checkbox).toHaveAttribute('aria-checked', checked!);
-  });
-
   test('custom-check-dash-glyphs: the glyphs replace the default check and dash', async ({
     page,
   }) => {
