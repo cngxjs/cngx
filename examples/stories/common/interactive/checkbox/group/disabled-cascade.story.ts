@@ -3,9 +3,9 @@ import type { DemoSpec } from '../../../../dev-tools/demo-spec';
 export const STORY: DemoSpec = {
   title: 'CngxCheckboxGroup: disabled cascade',
   subtitle:
-    'Toggle <code>[disabled]</code> on the group: <code>select</code>, <code>deselect</code>, and <code>toggleAll</code> all short-circuit, the host reflects <code>aria-disabled="true"</code>, and the consumer-bound <code>[disabled]</code> on each projected leaf propagates the same gate to the atoms.',
+    'Toggle <code>[disabled]</code> on the group: <code>select</code>, <code>deselect</code>, and <code>toggleAll</code> all short-circuit, the host reflects <code>aria-disabled="true"</code>, and every projected leaf takes the disabled state from the group without a binding of its own.',
   description:
-    'Demonstrates the disabled-mutation contract on <code>CngxCheckboxGroup</code>. The group does NOT auto-disable projected children; consumers wire <code>[disabled]="groupDisabled()"</code> on each leaf so the cascade is explicit and the leaf retains its own <code>aria-disabled</code> for AT. The button toggling <code>groupDisabled</code> carries an explicit <code>type="button"</code> so it never accidentally submits a containing form.',
+    'Demonstrates the disabled-mutation contract on <code>CngxCheckboxGroup</code>. <code>[disabled]</code> sits on the group only: each leaf reads the group through <code>CNGX_CHECKBOX_GROUP</code>, sets its own <code>aria-disabled="true"</code> and ignores clicks, like radios in a radio group. Arrow keys still reach a group-disabled leaf. The button toggling <code>groupDisabled</code> carries an explicit <code>type="button"</code> so it never accidentally submits a containing form.',
   level: 'molecule',
   audience: ['dev', 'a11y'],
   artifact: 'building-block',
@@ -52,7 +52,6 @@ export const STORY: DemoSpec = {
     @for (opt of options; track opt) {
       <cngx-checkbox
         [value]="checkedFor(opt)()"
-        [disabled]="groupDisabled()"
         (valueChange)="toggleValue(opt)($event)"
       >{{ opt }}</cngx-checkbox>
     }
