@@ -15,26 +15,33 @@ test.describe('common/interactive/checkbox', () => {
 
   });
 
-  test('disabled: aria-disabled blocks clicks', async ({ page }) => {
-    await gotoDemo(page, 'common/interactive/checkbox/base/disabled');
-    const checkbox = page.locator('cngx-checkbox').first();
-    await expect(checkbox).toHaveAttribute('aria-disabled', 'true');
-  });
-
-  test('disabled without a reason: leaves the tab order and a click changes nothing', async ({
+  test('disabled: all three states carry aria-disabled, stay out of the tab order and ignore clicks', async ({
     page,
   }) => {
     await gotoDemo(page, 'common/interactive/checkbox/base/disabled');
-    const checkbox = page.locator('cngx-checkbox').first();
-    await expect(checkbox).toHaveAttribute('tabindex', '-1');
-    const checked = await checkbox.getAttribute('aria-checked');
-    await checkbox.click({ force: true });
-    await expect(checkbox).toHaveAttribute('aria-checked', checked!);
+    const checkboxes = page.locator('.cngx-ex-artifact cngx-checkbox');
+    await expect(checkboxes).toHaveCount(3);
+    const states = ['true', 'false', 'mixed'];
+    for (const [i, state] of states.entries()) {
+      const checkbox = checkboxes.nth(i);
+      await expect(checkbox).toHaveAttribute('aria-disabled', 'true');
+      await expect(checkbox).toHaveAttribute('aria-checked', state);
+      await expect(checkbox).toHaveAttribute('tabindex', '-1');
+      await checkbox.click({ force: true });
+      await expect(checkbox).toHaveAttribute('aria-checked', state);
+    }
   });
 
-  test('custom-check-dash-glyphs: glyph overrides render in the indicator', async ({ page }) => {
+  test('custom-check-dash-glyphs: the glyphs replace the default check and dash', async ({
+    page,
+  }) => {
     await gotoDemo(page, 'common/interactive/checkbox/base/custom-check-dash-glyphs');
-    await expect(page.locator('cngx-checkbox')).not.toHaveCount(0);
+    const indicators = page.locator('.cngx-ex-artifact cngx-checkbox cngx-checkbox-indicator');
+    await expect(indicators).toHaveCount(2);
+    await expect(indicators.nth(0)).toHaveText('\u2605');
+    await expect(indicators.nth(0).locator('.cngx-checkbox-indicator__check')).toHaveCount(0);
+    await expect(indicators.nth(1)).toHaveText('~');
+    await expect(indicators.nth(1).locator('.cngx-checkbox-indicator__dash')).toHaveCount(0);
   });
 
   test('tri-state select-all: master + leaves render with valid aria-checked values', async ({

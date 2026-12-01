@@ -390,7 +390,7 @@ describe('CngxRadioGroup + CngxRadio', () => {
     radios.forEach(({ el }) => expect(el.getAttribute('name')).toBe(group.name()));
   });
 
-  it('forwards dotGlyph through to the indicator', () => {
+  it('renders the forwarded dotGlyph inside the indicator only while checked', () => {
     @Component({
       template: `
         <ng-template #star><span data-test="custom-dot">★</span></ng-template>
@@ -406,10 +406,14 @@ describe('CngxRadioGroup + CngxRadio', () => {
 
     const fixture = TestBed.createComponent(GlyphHost);
     fixture.detectChanges();
-    const indicator = fixture.debugElement
-      .query(By.css('cngx-radio-indicator'))
-      .componentInstance as { dotGlyph: () => unknown };
-    expect(indicator.dotGlyph()).not.toBeNull();
+    const indicator = fixture.debugElement.query(By.css('cngx-radio-indicator'))
+      .nativeElement as HTMLElement;
+    const glyph = () => indicator.querySelector('[data-test="custom-dot"]');
+    expect(glyph()).toBeNull();
+
+    fixture.componentInstance.v.set('a');
+    fixture.detectChanges();
+    expect(glyph()?.textContent).toBe('★');
   });
 
   it('reports empty for a null value (forms reset)', () => {

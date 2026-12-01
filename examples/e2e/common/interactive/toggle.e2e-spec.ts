@@ -25,9 +25,20 @@ test.describe('common/interactive/toggle', () => {
     await expect(toggle).toHaveAccessibleName('Receive e-mail notifications');
   });
 
-  test('disabled with reason: page renders with at least one switch', async ({ page }) => {
+  test('disabled with reason: unlocking drops aria-disabled and restores activation', async ({
+    page,
+  }) => {
     await gotoDemo(page, 'common/interactive/toggle/disabled-with-reason');
-    await expect(page.getByRole('switch')).not.toHaveCount(0);
+    const toggle = page.getByRole('switch', { name: 'Dark mode' });
+    await page.getByRole('button', { name: 'Lock OS preference' }).click();
+    await expect(toggle).toHaveAttribute('aria-disabled', 'true');
+
+    await page.getByRole('button', { name: 'Unlock OS preference' }).click();
+    await expect(toggle).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'false');
+    expect(await describedText(page, toggle)).toBeNull();
   });
 
   test('disabled with reason: the locked switch stays focusable and refuses activation', async ({
@@ -50,14 +61,38 @@ test.describe('common/interactive/toggle', () => {
     expect(await describedText(page, toggle)).toBe('Locked by your OS preference');
   });
 
-  test('custom thumb-glyph: glyph slot renders', async ({ page }) => {
+  test('custom thumb-glyph: each glyph renders inside its thumb, the default thumb stays empty', async ({
+    page,
+  }) => {
     await gotoDemo(page, 'common/interactive/toggle/custom-thumb-glyph');
-    await expect(page.getByRole('switch')).not.toHaveCount(0);
+    const thumbs = page.locator('.cngx-ex-artifact cngx-toggle .cngx-toggle__thumb');
+    await expect(thumbs).toHaveCount(3);
+    await expect(thumbs.nth(0)).toHaveText('\u2605');
+    await expect(thumbs.nth(1)).toHaveText('\u2713');
+    await expect(thumbs.nth(2).locator('*')).toHaveCount(0);
   });
 
-  test('label-position: variants render', async ({ page }) => {
+  test('label-position: "before" puts the label left of the track, the default right of it', async ({
+    page,
+  }) => {
     await gotoDemo(page, 'common/interactive/toggle/label-position');
-    await expect(page.getByRole('switch')).not.toHaveCount(0);
+    const before = page.locator('.cngx-ex-artifact cngx-toggle.cngx-toggle--label-before');
+    const after = page.locator('.cngx-ex-artifact cngx-toggle:not(.cngx-toggle--label-before)');
+    await expect(before).toHaveCount(1);
+    await expect(after).toHaveCount(1);
+
+    const boxes = async (toggle: typeof before) => {
+      const label = await toggle.locator('.cngx-toggle__label').boundingBox();
+      const track = await toggle.locator('.cngx-toggle__track').boundingBox();
+      if (!label || !track) {
+        throw new Error('cngx-toggle label or track has no box');
+      }
+      return { label, track };
+    };
+    const b = await boxes(before);
+    expect(b.label.x + b.label.width).toBeLessThanOrEqual(b.track.x);
+    const a = await boxes(after);
+    expect(a.track.x + a.track.width).toBeLessThanOrEqual(a.label.x);
   });
 
   // Regression: the thumb inset is the geometric centring inset

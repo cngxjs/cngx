@@ -55,6 +55,18 @@ describe('CngxRangeSlider geometry (rtl)', () => {
   });
 });
 
+describe('CngxRangeSlider fill band (ltr)', () => {
+  it('paints the track gradient stops at the start and end fractions', () => {
+    mount();
+    const track = mountedRoot?.querySelector('.cngx-slider__track');
+    if (!track) {
+      throw new Error('cngx-range-slider track did not render');
+    }
+    const stops = computedValue(track, 'background-image').match(/\d+(?:\.\d+)?%/g);
+    expect(stops).toEqual(['20%', '20%', '80%', '80%']);
+  });
+});
+
 @Component({
   standalone: true,
   imports: [CngxRangeSlider],

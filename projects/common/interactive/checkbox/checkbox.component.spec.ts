@@ -198,24 +198,40 @@ describe('CngxCheckbox', () => {
     expect(indicator.indeterminate()).toBe(true);
   });
 
-  it('forwards checkGlyph + dashGlyph through to the indicator', () => {
+  it('renders the forwarded checkGlyph and dashGlyph inside the indicator', () => {
     @Component({
       template: `
         <ng-template #c><span data-test="custom-check">✔</span></ng-template>
         <ng-template #d><span data-test="custom-dash">─</span></ng-template>
-        <cngx-checkbox [checkGlyph]="c" [dashGlyph]="d">L</cngx-checkbox>
+        <cngx-checkbox [checkGlyph]="c" [dashGlyph]="d" [(value)]="v" [(indeterminate)]="ind">
+          L
+        </cngx-checkbox>
       `,
       imports: [CngxCheckbox],
     })
-    class GlyphHost {}
+    class GlyphHost {
+      v = signal(false);
+      ind = signal(false);
+    }
 
     const fixture = TestBed.createComponent(GlyphHost);
     fixture.detectChanges();
-    const indicator = fixture.debugElement
-      .query(By.directive(CngxCheckboxIndicator))
-      .componentInstance as CngxCheckboxIndicator;
-    expect(indicator.checkGlyph()).not.toBeNull();
-    expect(indicator.dashGlyph()).not.toBeNull();
+    const indicator = fixture.debugElement.query(By.directive(CngxCheckboxIndicator))
+      .nativeElement as HTMLElement;
+    const check = () => indicator.querySelector('[data-test="custom-check"]');
+    const dash = () => indicator.querySelector('[data-test="custom-dash"]');
+    expect(check()).toBeNull();
+    expect(dash()).toBeNull();
+
+    fixture.componentInstance.v.set(true);
+    fixture.detectChanges();
+    expect(check()?.textContent).toBe('✔');
+    expect(dash()).toBeNull();
+
+    fixture.componentInstance.ind.set(true);
+    fixture.detectChanges();
+    expect(dash()?.textContent).toBe('─');
+    expect(check()).toBeNull();
   });
 
   it('disabled blocks click and emits aria-disabled', () => {

@@ -74,9 +74,31 @@ test.describe('common/interactive/button-toggle-group', () => {
     }
   });
 
-  test('vertical: orientation reflects on the host', async ({ page }) => {
+  test('vertical: the toggles stack in a column and ArrowDown moves the selection down', async ({
+    page,
+  }) => {
     await gotoDemo(page, 'common/interactive/button-toggle/group/vertical-orientation');
-    const toggles = page.locator('cngx-button-toggle-group button');
-    await expect(toggles.nth(1)).toBeVisible();
+    const group = page.locator('.cngx-ex-artifact cngx-button-toggle-group');
+    await expect(group).toHaveAttribute('aria-orientation', 'vertical');
+
+    const toggles = group.getByRole('radio');
+    await expect(toggles).toHaveCount(3);
+    const boxes = await Promise.all([0, 1, 2].map((i) => toggles.nth(i).boundingBox()));
+    for (let i = 1; i < boxes.length; i++) {
+      const prev = boxes[i - 1];
+      const box = boxes[i];
+      if (!prev || !box) {
+        throw new Error('button toggle has no box');
+      }
+      expect(Math.abs(box.x - prev.x)).toBeLessThanOrEqual(1);
+      expect(box.y).toBeGreaterThan(prev.y);
+    }
+
+    const grid = group.getByRole('radio', { name: 'Grid' });
+    const list = group.getByRole('radio', { name: 'List' });
+    await grid.focus();
+    await grid.press('ArrowDown');
+    await expect(list).toBeFocused();
+    await expect(list).toHaveAttribute('aria-checked', 'true');
   });
 });

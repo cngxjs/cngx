@@ -102,3 +102,13 @@ describe('CngxSlider vertical value bubble', () => {
     expect(Math.abs(bubbleMid - thumbMid)).toBeLessThanOrEqual(1);
   });
 });
+
+describe('CngxSlider vertical layout (ltr)', () => {
+  it('centres the thumb on its value along the block axis, measured from the bottom', () => {
+    const root = mount(VerticalBubbleHost);
+    const thumb = query(root, '.cngx-slider__thumb').getBoundingClientRect();
+    const track = query(root, '.cngx-slider__track').getBoundingClientRect();
+    const thumbMid = thumb.top + thumb.height / 2;
+    expect(Math.abs(thumbMid - (track.bottom - 0.3 * track.height))).toBeLessThanOrEqual(1);
+  });
+});
