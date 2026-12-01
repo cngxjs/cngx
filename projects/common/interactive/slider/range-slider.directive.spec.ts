@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { provideDirection } from '@cngx/core';
 import { describe, expect, it, vi } from 'vitest';
 
 import { CngxRangeSliderTrack } from './range-slider.directive';
@@ -275,6 +276,44 @@ describe('CngxSliderThumb placement (CNGX1062)', () => {
         ),
       }),
     );
+  });
+});
+
+describe('CngxRangeSliderTrack keyboard under dir=rtl', () => {
+  function setupRtl() {
+    TestBed.configureTestingModule({ providers: [provideDirection('rtl')] });
+    return setup();
+  }
+
+  it('ArrowLeft increases and ArrowRight decreases each thumb (inline axis flips)', () => {
+    const { fixture, host, start, end } = setupRtl();
+    press(start, 'ArrowLeft');
+    fixture.detectChanges();
+    expect(host.v()).toEqual([21, 80]);
+    expect(start.getAttribute('aria-valuenow')).toBe('21');
+
+    press(start, 'ArrowRight');
+    fixture.detectChanges();
+    expect(host.v()).toEqual([20, 80]);
+
+    press(end, 'ArrowLeft');
+    fixture.detectChanges();
+    expect(host.v()).toEqual([20, 81]);
+
+    press(end, 'ArrowRight');
+    fixture.detectChanges();
+    expect(host.v()).toEqual([20, 80]);
+  });
+
+  it('ArrowUp increases and ArrowDown decreases regardless of direction (block axis fixed)', () => {
+    const { fixture, host, start } = setupRtl();
+    press(start, 'ArrowUp');
+    fixture.detectChanges();
+    expect(host.v()).toEqual([21, 80]);
+
+    press(start, 'ArrowDown');
+    fixture.detectChanges();
+    expect(host.v()).toEqual([20, 80]);
   });
 });
 

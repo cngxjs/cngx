@@ -239,6 +239,62 @@ describe('CngxButtonMultiToggleGroup + CngxButtonToggle (multi mode)', () => {
       .forEach((de) => expect(de.nativeElement.getAttribute('aria-pressed')).toBe('false'));
   });
 
+  it('keyFn keeps membership stable across re-emitted object values and removes by key', () => {
+    interface Tag {
+      readonly id: number;
+      readonly name: string;
+    }
+
+    @Component({
+      template: `
+        <cngx-button-multi-toggle-group label="Tags" [keyFn]="byId" [(selectedValues)]="picked">
+          @for (tag of pool(); track tag.id) {
+            <button cngxButtonToggle [value]="tag">{{ tag.name }}</button>
+          }
+        </cngx-button-multi-toggle-group>
+      `,
+      imports: [CngxButtonMultiToggleGroup, CngxButtonToggle],
+    })
+    class ObjectHost {
+      readonly byId = (t: Tag): number => t.id;
+      pool = signal<readonly Tag[]>([
+        { id: 1, name: 'Bug' },
+        { id: 2, name: 'Docs' },
+      ]);
+      picked = signal<Tag[]>([{ id: 1, name: 'Bug' }]);
+    }
+
+    const fixture = TestBed.createComponent(ObjectHost);
+    fixture.detectChanges();
+    const host = fixture.componentInstance;
+    const group = fixture.debugElement
+      .query(By.directive(CngxButtonMultiToggleGroup))
+      .injector.get(CngxButtonMultiToggleGroup) as CngxButtonMultiToggleGroup<Tag>;
+    const pressed = () =>
+      fixture.debugElement
+        .queryAll(By.directive(CngxButtonToggle))
+        .map((de) => (de.nativeElement as HTMLElement).getAttribute('aria-pressed'));
+
+    expect(pressed()).toEqual(['true', 'false']);
+    expect(group.selectedValues().length).toBe(1);
+
+    host.pool.set([
+      { id: 1, name: 'Bug' },
+      { id: 2, name: 'Docs' },
+    ]);
+    host.picked.set([{ id: 1, name: 'Bug' }]);
+    fixture.detectChanges();
+    expect(pressed()).toEqual(['true', 'false']);
+    expect(group.selectedValues().length).toBe(1);
+
+    const first = fixture.debugElement.queryAll(By.directive(CngxButtonToggle))[0]
+      .nativeElement as HTMLButtonElement;
+    first.click();
+    fixture.detectChanges();
+    expect(host.picked()).toEqual([]);
+    expect(pressed()).toEqual(['false', 'false']);
+  });
+
   describe('aria-invalid + aria-errormessage symmetric semantics', () => {
     it('aria-invalid reflects invalid() alone (no form-field host)', () => {
       @Component({
