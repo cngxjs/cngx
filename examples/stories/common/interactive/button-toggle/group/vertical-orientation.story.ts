@@ -3,9 +3,9 @@ import type { DemoSpec } from '../../../../dev-tools/demo-spec';
 export const STORY: DemoSpec = {
   title: 'CngxButtonToggleGroup: vertical orientation',
   subtitle:
-    '<code>[orientation]="\'vertical\'"</code> stacks the toggles via the shared layer-1 CSS and forwards the value to the <code>CngxRovingTabindex</code> host directive so <strong>ArrowUp</strong>/<strong>ArrowDown</strong> drive roving + auto-select instead of <strong>ArrowLeft</strong>/<strong>ArrowRight</strong>.',
+    '<code>[orientation]="\'vertical\'"</code> stacks the toggles via the shared layer-1 CSS and sets <code>aria-orientation</code>. All four arrow keys drive roving + auto-select in either layout, like a radio group.',
   description:
-    'Same radiogroup semantics as the horizontal demo, with the navigation axis flipped. The orientation input is forwarded into the <code>CngxRovingTabindex</code> host directive via the explicit <code>inputs: [\'orientation\']</code> declaration on the group; <code>aria-orientation</code> on the host follows the same signal. The shared layer-1 CSS keys off <code>:not(.cngx-button-toggle-group--horizontal)</code> to flip <code>flex-direction</code> to column.',
+    'Same radiogroup semantics as the horizontal demo, stacked. The group fixes its <code>CngxRovingTabindex</code> axis to <code>\'both\'</code> (WAI-ARIA APG radio group), so <strong>ArrowUp</strong>/<strong>ArrowDown</strong> and <strong>ArrowLeft</strong>/<strong>ArrowRight</strong> all move and select; Tab enters on the selected toggle. The <code>orientation</code> input drives <code>aria-orientation</code> and the layout only: the shared layer-1 CSS keys off <code>:not(.cngx-button-toggle-group--horizontal)</code> to flip <code>flex-direction</code> to column.',
   level: 'molecule',
   audience: ['dev', 'design', 'a11y'],
   artifact: 'building-block',

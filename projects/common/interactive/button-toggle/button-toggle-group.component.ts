@@ -20,8 +20,9 @@ import {
 
 /**
  * Single-select segmented control: a `radiogroup` of `cngxButtonToggle` buttons bound with
- * `[(value)]`. Arrow keys, Home and End move focus and select, like `CngxRadioGroup`; focus from
- * Tab or `focus()` does not select.
+ * `[(value)]`. Tab enters on the selected toggle. All four arrow keys, Home and End move focus
+ * and select, like `CngxRadioGroup`, whatever the `orientation`; focus from Tab or `focus()` does
+ * not select.
  *
  * ```html
  * <cngx-button-toggle-group label="Layout" [(value)]="view">
@@ -46,12 +47,7 @@ import {
   exportAs: 'cngxButtonToggleGroup',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  hostDirectives: [
-    {
-      directive: CngxRovingTabindex,
-      inputs: ['orientation'],
-    },
-  ],
+  hostDirectives: [CngxRovingTabindex],
   host: {
     class: 'cngx-button-toggle-group',
     role: 'radiogroup',
@@ -95,7 +91,7 @@ export class CngxButtonToggleGroup<T = unknown>
    * unset, so a fixed id is safe on a valid group.
    */
   readonly errorMessageId = input<string | null>(null);
-  /** Arrow-key axis of the host `CngxRovingTabindex`, reflected as `aria-orientation`. */
+  /** Layout direction, reflected as `aria-orientation`; all four arrow keys always move focus. */
   readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
   /** Emitted as `aria-label`; a non-empty label replaces the `cngx-form-field` label reference. */
   readonly label = input<string | undefined>(undefined);
@@ -161,6 +157,12 @@ export class CngxButtonToggleGroup<T = unknown>
 
   /** The group is the control of a readonly field; leaves keep focus and skip their value write. */
   readonly isReadonly = computed(() => this.groupHost.fieldReadonly());
+
+  constructor() {
+    // APG radio group: all four arrows navigate whatever the layout, like CngxRadioGroup.
+    // `orientation` drives aria-orientation and the flex direction only.
+    this.roving.orientation.set('both');
+  }
 
   protected handleFocusIn(): void {
     this.groupHost.handleFocusIn();
