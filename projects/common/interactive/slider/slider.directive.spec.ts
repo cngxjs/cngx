@@ -143,6 +143,31 @@ describe('CngxSliderTrack', () => {
     expect(event.defaultPrevented).toBe(false);
   });
 
+  it.each(['altKey', 'ctrlKey', 'metaKey'] as const)(
+    'leaves %s + ArrowRight to the page',
+    (modifier) => {
+      const { fixture, host, el } = setup();
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        cancelable: true,
+        [modifier]: true,
+      });
+      el.dispatchEvent(event);
+      fixture.detectChanges();
+      expect(host.v()).toBe(50);
+      expect(event.defaultPrevented).toBe(false);
+    },
+  );
+
+  it('ignores a keydown an upstream handler already prevented', () => {
+    const { fixture, host, el } = setup();
+    const event = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true });
+    event.preventDefault();
+    el.dispatchEvent(event);
+    fixture.detectChanges();
+    expect(host.v()).toBe(50);
+  });
+
   it('snaps pointer drags to the step grid using the track geometry', () => {
     const { fixture, host, el } = setup();
     el.getBoundingClientRect = () =>

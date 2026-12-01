@@ -110,6 +110,12 @@ export function createSliderInteraction(
       if (options.disabled()) {
         return;
       }
+      // Alt / Ctrl / Meta chords belong to the browser and assistive
+      // technology, and an upstream handler that already took the key wins.
+      // Shift stays: Shift+Arrow is a plain step.
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) {
+        return;
+      }
       const big = options.pageStep();
       switch (event.key) {
         case 'ArrowUp':

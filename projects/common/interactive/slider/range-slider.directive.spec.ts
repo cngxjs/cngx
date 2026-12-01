@@ -191,6 +191,31 @@ describe('CngxRangeSliderTrack + CngxSliderThumb', () => {
     expect(start.style.zIndex).toBe('');
   });
 
+  it.each(['altKey', 'ctrlKey', 'metaKey'] as const)(
+    'leaves %s + ArrowRight on a thumb to the page',
+    (modifier) => {
+      const { fixture, host, start } = setup();
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        cancelable: true,
+        [modifier]: true,
+      });
+      start.dispatchEvent(event);
+      fixture.detectChanges();
+      expect(host.v()).toEqual([20, 80]);
+      expect(event.defaultPrevented).toBe(false);
+    },
+  );
+
+  it('ignores a thumb keydown an upstream handler already prevented', () => {
+    const { fixture, host, end } = setup();
+    const event = new KeyboardEvent('keydown', { key: 'ArrowLeft', cancelable: true });
+    event.preventDefault();
+    end.dispatchEvent(event);
+    fixture.detectChanges();
+    expect(host.v()).toEqual([20, 80]);
+  });
+
   describe('disabled-reason describedby (Toggle/Radio convergence)', () => {
     @Component({
       template: `<div
