@@ -3,6 +3,7 @@ import {
   computed,
   contentChildren,
   Directive,
+  DOCUMENT,
   effect,
   ElementRef,
   inject,
@@ -273,12 +274,20 @@ export class CngxRovingTabindex {
   /** Whether focus is inside the group. The anchor holds the tab stop only while it is not. */
   private readonly focusWithin = signal(false);
 
-  /** Index of the enabled anchor item while focus is outside the group, else `-1`. */
-  private readonly anchorIndex = computed(() =>
-    this.focusWithin()
-      ? -1
-      : this.items().findIndex((item) => item.anchor() && !item.disabled()),
-  );
+  private readonly document = inject(DOCUMENT);
+
+  /**
+   * Index of the enabled anchor item while focus is outside the group, else `-1`.
+   * Focus counts as inside only while the host still holds the active element:
+   * Firefox and WebKit fire no `focusout` when the focused item is removed, and
+   * the removal changes `items()`, so this re-derives exactly then.
+   */
+  private readonly anchorIndex = computed(() => {
+    const items = this.items();
+    const host = this.hostEl.nativeElement as HTMLElement;
+    const inside = this.focusWithin() && host.contains(this.document.activeElement);
+    return inside ? -1 : items.findIndex((item) => item.anchor() && !item.disabled());
+  });
 
   /** Document writing direction - flips the horizontal-arrow index deltas under `rtl` (APG). */
   private readonly direction = injectDirection();

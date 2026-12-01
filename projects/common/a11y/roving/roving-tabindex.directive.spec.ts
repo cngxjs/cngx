@@ -785,8 +785,12 @@ class VirtualAnchorHost {
 describe('CngxRovingTabindex - anchor item', () => {
   beforeEach(() => TestBed.configureTestingModule({ imports: [AnchorHost, VirtualAnchorHost] }));
 
+  const attached: HTMLElement[] = [];
+  afterEach(() => attached.splice(0).forEach((el) => el.remove()));
+
   function setup(anchor = -1, disabled = -1) {
     const fixture = TestBed.createComponent(AnchorHost);
+    attached.push(document.body.appendChild(fixture.nativeElement as HTMLElement));
     fixture.componentInstance.anchor.set(anchor);
     fixture.componentInstance.disabled.set(disabled);
     const settle = (): void => {
@@ -803,6 +807,7 @@ describe('CngxRovingTabindex - anchor item', () => {
     const stops = (): string => buttons.map((b) => b.getAttribute('tabindex')).join(',');
     const outside = document.createElement('button');
     const focusIn = (i: number): void => {
+      buttons[i].focus();
       buttons[i].dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       settle();
     };
@@ -937,5 +942,51 @@ describe('CngxRovingTabindex - anchor from a required input', () => {
     fixture.componentInstance.labels.set(['Zero', 'One', 'Two', 'Three']);
     expect(() => settle(fixture)).not.toThrow();
     expect(stops(fixture)).toBe('-1,-1,0,-1');
+  });
+});
+
+@Component({
+  template: `
+    <div cngxRovingTabindex>
+      @for (label of labels(); track label) {
+        <button cngxRovingItem [testAnchor]="label === anchor()">{{ label }}</button>
+      }
+    </div>
+  `,
+  imports: [CngxRovingTabindex, CngxRovingItem, TestAnchor],
+})
+class RemovableAnchorHost {
+  readonly labels = signal(['One', 'Two', 'Three']);
+  readonly anchor = signal('Three');
+}
+
+describe('CngxRovingTabindex - anchor after the focused item is removed', () => {
+  beforeEach(() => TestBed.configureTestingModule({ imports: [RemovableAnchorHost] }));
+
+  it('hands the tab stop to the anchor when the removal fires no focusout', () => {
+    const fixture = TestBed.createComponent(RemovableAnchorHost);
+    const settle = (): void => {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+    };
+    const root = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(root);
+    try {
+      settle();
+      const first = root.querySelector('button') as HTMLButtonElement;
+      first.focus();
+      settle();
+      const stops = (): string =>
+        Array.from(root.querySelectorAll('button'))
+          .map((b) => b.getAttribute('tabindex'))
+          .join(',');
+      expect(stops()).toBe('0,-1,-1');
+      fixture.componentInstance.labels.set(['Two', 'Three']);
+      settle();
+      expect(stops()).toBe('-1,0');
+    } finally {
+      root.remove();
+    }
   });
 });
