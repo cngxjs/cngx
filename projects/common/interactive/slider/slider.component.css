@@ -29,6 +29,14 @@ cngx-slider {
   min-block-size: var(--cngx-slider-thumb-size, 16px);
   cursor: pointer;
   touch-action: none;
+  /* Private: 1 in ltr, -1 under rtl. Feeds the physical centring translates
+   * and the horizontal gradient angles below. */
+  --_cngx-slider-inline-sign: 1;
+}
+
+/* :dir() matches the resolved direction, so a dir island flips too. */
+cngx-slider:dir(rtl) {
+  --_cngx-slider-inline-sign: -1;
 }
 
 cngx-slider[aria-disabled='true'] {
@@ -90,7 +98,7 @@ cngx-slider .cngx-slider__thumb {
   background: var(--cngx-slider-thumb-color, var(--cngx-color-surface, oklch(1 0 0)));
   border: var(--cngx-slider-thumb-border-width, 2px) solid
     var(--cngx-slider-thumb-border-color, var(--cngx-color-primary, oklch(0.66 0.19 50)));
-  translate: -50% -50%;
+  translate: calc(-50% * var(--_cngx-slider-inline-sign, 1)) -50%;
   pointer-events: none;
 }
 
@@ -103,7 +111,7 @@ cngx-slider.cngx-slider--ticks .cngx-slider__track::before {
   inset: 0;
   border-radius: inherit;
   background-image: repeating-linear-gradient(
-    to right,
+    calc(90deg * var(--_cngx-slider-inline-sign, 1)),
     var(--cngx-slider-tick-color, var(--cngx-color-border, oklch(0.7 0.01 250))) 0,
     var(--cngx-slider-tick-color, var(--cngx-color-border, oklch(0.7 0.01 250))) var(--cngx-slider-tick-width, 1px),
     transparent var(--cngx-slider-tick-width, 1px),
@@ -117,7 +125,7 @@ cngx-slider .cngx-slider__value {
   position: absolute;
   inset-block-end: calc(100% + var(--cngx-slider-value-gap, 0.25rem));
   inset-inline-start: calc(var(--cngx-slider-fraction, 0) * 100%);
-  translate: -50% 0;
+  translate: calc(-50% * var(--_cngx-slider-inline-sign, 1)) 0;
   /**
    * Font size of the value label and the discrete value bubble. Unset by
    * default, so both follow the small font rung; the Material bridge sets it
@@ -141,7 +149,7 @@ cngx-slider .cngx-slider__bubble {
   position: absolute;
   inset-block-end: calc(100% + var(--cngx-slider-bubble-gap, 0.5rem));
   inset-inline-start: calc(var(--cngx-slider-fraction, 0) * 100%);
-  translate: -50% 0;
+  translate: calc(-50% * var(--_cngx-slider-inline-sign, 1)) 0;
   padding: var(--cngx-slider-bubble-padding, 0.125rem 0.4rem);
   border-radius: var(--cngx-radius-sm, 0.25rem);
   background: var(
@@ -179,7 +187,7 @@ cngx-slider .cngx-slider__ticks {
 cngx-slider .cngx-slider__tick-label {
   position: absolute;
   inset-inline-start: calc(var(--cngx-slider-tick-fraction, 0) * 100%);
-  translate: -50% 0;
+  translate: calc(-50% * var(--_cngx-slider-inline-sign, 1)) 0;
   font-size: var(--cngx-slider-tick-font-size, 0.6875rem);
   font-variant-numeric: tabular-nums;
   color: var(--cngx-slider-tick-label-color, var(--cngx-color-text-muted, oklch(0.55 0.01 250)));
@@ -256,12 +264,12 @@ cngx-slider[aria-orientation='vertical'] .cngx-slider__thumb {
   inset-inline-start: 50%;
   inset-block-start: auto;
   inset-block-end: calc(var(--cngx-slider-fraction, 0) * 100%);
-  translate: -50% 50%;
+  translate: calc(-50% * var(--_cngx-slider-inline-sign, 1)) 50%;
 }
 
-/* Value bubble sits to the LEFT of a vertical track so it never collides with
- * the tick labels (which run down the right). */
-cngx-slider[aria-orientation='vertical'] .cngx-slider__value {
+/* The value label and the value bubble sit to the LEFT of a vertical track so
+ * they never collide with the tick labels (which run down the right). */
+cngx-slider[aria-orientation='vertical'] :is(.cngx-slider__value, .cngx-slider__bubble) {
   inset-block-end: auto;
   inset-block-start: calc(100% - var(--cngx-slider-fraction, 0) * 100%);
   inset-inline-start: auto;

@@ -7,6 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 // runtime-flip pattern in e2e/css-contract-rtl.spec.ts.
 
 const SLIDER = '/#/common/interactive/slider/keyboard-and-steps';
+const SLIDER_POINTER = '/#/common/interactive/slider/single-basic';
 const REORDER_MULTI =
   '/#/forms/select/reorderable-multi-select/keyboard-reorder-alt-arrow-home-end';
 const CHIP_STRIP = '/#/common/interactive/reorder/with-chip-strip-roving';
@@ -48,6 +49,27 @@ test.describe('RTL keyboard navigation: slider and reorder', () => {
     await expect(slider).toHaveAttribute('aria-valuenow', '65');
     await slider.press('ArrowRight');
     await expect(slider).toHaveAttribute('aria-valuenow', '60');
+  });
+
+  test('slider: a click under rtl sets the value measured from the right edge', async ({
+    page,
+  }) => {
+    await page.goto(SLIDER_POINTER);
+    await setRtl(page);
+    const slider = page.locator('.cngx-ex-artifact cngx-slider').first();
+    const box = await slider.boundingBox();
+    if (!box) {
+      throw new Error('cngx-slider has no box');
+    }
+    const x = box.x + 0.9 * box.width;
+    await page.mouse.click(x, box.y + box.height / 2);
+    await expect(slider).toHaveAttribute('aria-valuenow', '10');
+
+    const thumb = await slider.locator('.cngx-slider__thumb').boundingBox();
+    if (!thumb) {
+      throw new Error('cngx-slider thumb has no box');
+    }
+    expect(Math.abs(thumb.x + thumb.width / 2 - x)).toBeLessThanOrEqual(1);
   });
 
   test('reorderable-multi-select: Alt+ArrowLeft moves the focused chip toward the end', async ({

@@ -35,9 +35,25 @@ class SliderValueHost {}
 })
 class SliderBubbleHost {}
 
+@Component({
+  standalone: true,
+  imports: [CngxSlider],
+  template: `<cngx-slider
+    aria-label="Volume"
+    orientation="vertical"
+    [value]="30"
+    [min]="0"
+    [max]="100"
+    showValueBubble
+  />`,
+})
+class VerticalBubbleHost {}
+
 let mountedRoot: HTMLElement | null = null;
 
-function mount(host: typeof SliderValueHost | typeof SliderBubbleHost): HTMLElement {
+function mount(
+  host: typeof SliderValueHost | typeof SliderBubbleHost | typeof VerticalBubbleHost,
+): HTMLElement {
   const fixture = TestBed.createComponent(host);
   mountedRoot = fixture.nativeElement as HTMLElement;
   document.body.appendChild(mountedRoot);
@@ -71,5 +87,18 @@ describe('CngxSlider single-value surfaces isolate under dir=rtl', () => {
     document.documentElement.dir = 'rtl';
     const root = mount(SliderBubbleHost);
     expect(computedValue(query(root, '.cngx-slider__bubble'), 'unicode-bidi')).toBe('isolate');
+  });
+});
+
+describe('CngxSlider vertical value bubble', () => {
+  it('sits beside the track, block-centred on the thumb', () => {
+    const root = mount(VerticalBubbleHost);
+    const bubble = query(root, '.cngx-slider__bubble').getBoundingClientRect();
+    const thumb = query(root, '.cngx-slider__thumb').getBoundingClientRect();
+    const track = query(root, '.cngx-slider__track').getBoundingClientRect();
+    expect(bubble.right).toBeLessThan(track.left);
+    const bubbleMid = bubble.top + bubble.height / 2;
+    const thumbMid = thumb.top + thumb.height / 2;
+    expect(Math.abs(bubbleMid - thumbMid)).toBeLessThanOrEqual(1);
   });
 });

@@ -115,6 +115,7 @@ Every keyboard family and every anchor family that reacts to direction ships an 
 |Paginator nav row|Inline-axis layout|`css-contract-rtl.spec.ts`|
 |Timeline horizontal run|Inline-axis layout|`timeline-layout.spec.ts`|
 |Sidenav and sibling organisms|CSS-logical layout|Per-organism geometry specs (for example `sidenav.geometry.spec.ts`)|
+|Slider, range slider, toggle|Pointer mapping, thumb and label centring, range band, toggle travel|`slider-rtl.geometry.spec.ts`, `toggle.geometry.spec.ts`|
 
 Anchor geometry is asserted in Chromium only: the examples app wires no floating-ui fallback, and CSS Anchor Positioning is Chromium-only today, so the geometry path is Chromium-only by construction.
 

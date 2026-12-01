@@ -223,3 +223,31 @@ describe('CngxSliderTrack under dir=rtl', () => {
     expect(host.v()).toBe(50);
   });
 });
+
+describe('CngxSliderTrack pointer under rtl', () => {
+  function pointerDownAt(el: HTMLElement, clientX: number): void {
+    el.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 200, height: 10, right: 200, bottom: 10 }) as DOMRect;
+    el.setPointerCapture = () => undefined;
+    el.dispatchEvent(
+      new PointerEvent('pointerdown', { clientX, clientY: 5, pointerId: 1, cancelable: true }),
+    );
+  }
+
+  it('measures the fraction from the right edge on a dir="rtl" element', () => {
+    const { fixture, host, el } = setup();
+    el.setAttribute('dir', 'rtl');
+    pointerDownAt(el, 150);
+    fixture.detectChanges();
+    expect(host.v()).toBe(25);
+    expect(el.getAttribute('aria-valuenow')).toBe('25');
+  });
+
+  it('follows the painted direction, not provideDirection, when no dir attribute is set', () => {
+    TestBed.configureTestingModule({ providers: [provideDirection('rtl')] });
+    const { fixture, host, el } = setup();
+    pointerDownAt(el, 150);
+    fixture.detectChanges();
+    expect(host.v()).toBe(75);
+  });
+});
