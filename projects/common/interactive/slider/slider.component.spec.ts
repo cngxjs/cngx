@@ -202,6 +202,44 @@ describe('CngxRangeSlider component', () => {
   });
 });
 
+describe('CngxRangeSlider thumb labels', () => {
+  @Component({
+    template: `<cngx-range-slider
+      aria-label="Price"
+      [(value)]="v"
+      [startLabel]="startLabel()"
+      [endLabel]="endLabel()"
+    />`,
+    imports: [CngxRangeSlider],
+  })
+  class LabelHost {
+    v = signal<[number, number]>([20, 80]);
+    startLabel = signal<string | undefined>('');
+    endLabel = signal<string | undefined>('');
+  }
+
+  function thumbLabels(fixture: ComponentFixture<LabelHost>): (string | null)[] {
+    return Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('[cngxSliderThumb]'),
+      (thumb) => thumb.getAttribute('aria-label'),
+    );
+  }
+
+  it('falls back to the i18n copy for an empty label', () => {
+    const fixture = TestBed.createComponent(LabelHost);
+    fixture.detectChanges();
+    expect(thumbLabels(fixture)).toEqual(['Minimum', 'Maximum']);
+  });
+
+  it('keeps a non-empty label', () => {
+    const fixture = TestBed.createComponent(LabelHost);
+    fixture.componentInstance.startLabel.set('From');
+    fixture.componentInstance.endLabel.set('To');
+    fixture.detectChanges();
+    expect(thumbLabels(fixture)).toEqual(['From', 'To']);
+  });
+});
+
 describe('CngxRangeSlider visible value label', () => {
   @Component({
     template: `<cngx-range-slider
