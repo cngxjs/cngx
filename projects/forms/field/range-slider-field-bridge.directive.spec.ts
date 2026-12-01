@@ -76,6 +76,17 @@ describe('CngxRangeSliderFieldBridge', () => {
     expect(ref.value()).toEqual([250, 750]);
   });
 
+  it('skips a tuple with a non-finite end and keeps the slider tuple', () => {
+    const { fixture, brain, ref } = setup();
+    ref.value.set([NaN, 5]);
+    flush(fixture);
+    expect(brain.value()).toEqual([200, 800]);
+
+    ref.value.set([0, Infinity]);
+    flush(fixture);
+    expect(brain.value()).toEqual([200, 800]);
+  });
+
   it('is never empty (a range slider always has a tuple)', () => {
     const { bridge } = setup();
     expect(bridge.empty()).toBe(false);
@@ -115,7 +126,13 @@ describe('CngxRangeSliderFieldBridge', () => {
   selector: 'empty-range-host',
   template: `
     <cngx-form-field [field]="field">
-      <cngx-range-slider cngxRangeSliderFieldBridge [min]="0" [max]="1000" [step]="10" aria-label="Price" />
+      <cngx-range-slider
+        cngxRangeSliderFieldBridge
+        [min]="0"
+        [max]="1000"
+        [step]="10"
+        aria-label="Price"
+      />
     </cngx-form-field>
   `,
   imports: [CngxFormField, CngxRangeSlider, CngxRangeSliderFieldBridge],

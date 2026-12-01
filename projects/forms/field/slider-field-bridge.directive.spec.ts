@@ -76,6 +76,29 @@ describe('CngxSliderFieldBridge', () => {
     expect(ref.value()).toBe(65);
   });
 
+  it('skips a null or empty field value, keeps the slider value and seeds it on the next write', () => {
+    const { fixture, brain, ref } = setup();
+    const writable = ref.value as unknown as { set(v: unknown): void };
+    writable.set(null);
+    flush(fixture);
+    expect(brain.value()).toBe(40);
+
+    writable.set('');
+    flush(fixture);
+    expect(brain.value()).toBe(40);
+
+    brain.value.set(45);
+    flush(fixture);
+    expect(ref.value()).toBe(45);
+  });
+
+  it('reads a numeric string field value as its number', () => {
+    const { fixture, brain, ref } = setup();
+    (ref.value as unknown as { set(v: unknown): void }).set('42');
+    flush(fixture);
+    expect(brain.value()).toBe(42);
+  });
+
   it('is never empty (a numeric slider always has a value)', () => {
     const { bridge } = setup();
     expect(bridge.empty()).toBe(false);
