@@ -71,8 +71,6 @@ type ParentResolution<T> = SingleResolution<T> | MultiResolution<T>;
     '[class.cngx-button-toggle--disabled]': 'toggleDisabled()',
     '(focus)': 'handleFocus()',
     '(click)': 'handleSelect()',
-    '(keydown.space)': 'handleKeydown($event)',
-    '(keydown.enter)': 'handleKeydown($event)',
   },
 })
 export class CngxButtonToggle<T = unknown> {
@@ -130,24 +128,10 @@ export class CngxButtonToggle<T = unknown> {
     }
   }
 
-  // The activation guard stops every click on a disabled toggle before the host (click)
-  // listener runs; the readonly lock still has to be checked here.
+  // Space and Enter reach this through the click the native button synthesizes. The activation
+  // guard stops every click on a disabled toggle before the host (click) listener runs; the
+  // readonly lock still has to be checked here.
   protected handleSelect(): void {
-    if (this.interactionLocked()) {
-      return;
-    }
-    if (this.resolved.mode === 'single') {
-      this.resolved.group.value.set(this.value());
-      return;
-    }
-    this.resolved.group.toggle(this.value());
-  }
-
-  protected handleKeydown(event: Event): void {
-    if (this.toggleDisabled()) {
-      return;
-    }
-    event.preventDefault();
     if (this.interactionLocked()) {
       return;
     }

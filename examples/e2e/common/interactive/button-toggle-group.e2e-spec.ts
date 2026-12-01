@@ -26,6 +26,27 @@ test.describe('common/interactive/button-toggle-group', () => {
 
   });
 
+  test('basic view-switcher: Space and Enter pick through the native button click', async ({
+    page,
+  }) => {
+    await gotoDemo(page, 'common/interactive/button-toggle/group/basic-view-switcher');
+
+    const grid = page.getByRole('radio', { name: 'Grid' });
+    const list = page.getByRole('radio', { name: 'List' });
+    const table = page.getByRole('radio', { name: 'Table' });
+    await expect(grid).toHaveAttribute('aria-checked', 'true');
+
+    await list.focus();
+    await list.press('Space');
+    await expect(list).toHaveAttribute('aria-checked', 'true');
+    await expect(grid).toHaveAttribute('aria-checked', 'false');
+
+    await table.focus();
+    await table.press('Enter');
+    await expect(table).toHaveAttribute('aria-checked', 'true');
+    await expect(list).toHaveAttribute('aria-checked', 'false');
+  });
+
   test('disabled cascade: group [disabled] reflects aria-disabled on every leaf', async ({
     page,
   }) => {
