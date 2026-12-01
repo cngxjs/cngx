@@ -3,9 +3,9 @@ import type { DemoSpec } from '../../../../dev-tools/demo-spec';
 export const STORY: DemoSpec = {
   title: 'CngxCheckbox: disabled',
   subtitle:
-    'A disabled checkbox short-circuits both <code>handleClick</code> and <code>handleKeydown</code>, sets <code>aria-disabled="true"</code>, and drops <code>tabindex</code> to <code>-1</code> so it leaves the tab order while remaining programmatically focusable.',
+    'A disabled checkbox swallows the click, ignores Space and Enter, and sets <code>aria-disabled="true"</code>. These three bind no reason, so <code>tabindex</code> drops to <code>-1</code> and they leave the tab order while remaining programmatically focusable.',
   description:
-    'Demonstrates the three disabled visual states (locked-on, locked-off, locked-mixed) and the cancel-mutation contract. <code>disabled()</code> gates <code>advance()</code> so the click and keydown handlers exit early; the label and indicator fade by colour (the 38% text recipe of a disabled field) instead of swapping templates. The optional <code>[disabledReason]</code> input drops a string into a permanently-attached SR-only span; the host points <code>aria-describedby</code> at it only while the reason is non-empty.',
+    'Demonstrates the three disabled visual states (locked-on, locked-off, locked-mixed) and the cancel-mutation contract. <code>disabled()</code> gates <code>advance()</code> and an activation guard stops the click before any <code>(click)</code> listener; the label and indicator fade by colour (the 38% text recipe of a disabled field) instead of swapping templates. The optional <code>[disabledReason]</code> input drops a string into a permanently-attached SR-only span; the host points <code>aria-describedby</code> at it only while the reason is non-empty. A <code>[disabledReason]</code> also keeps the disabled checkbox focusable, so the reason is announced on focus.',
   level: 'molecule',
   audience: ['dev', 'a11y'],
   artifact: 'standalone',

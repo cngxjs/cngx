@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   ViewEncapsulation,
   computed,
   inject,
@@ -10,8 +11,9 @@ import {
 } from '@angular/core';
 import { CngxRovingItem } from '@cngx/common/a11y';
 import { CngxRadioIndicator, type CngxRadioSkin } from '@cngx/common/display';
-import { nextUid } from '@cngx/core/utils';
+import { injectActivationGuard, nextUid } from '@cngx/core/utils';
 
+import { createActivationKeyHandler } from '../keyboard/activation-key';
 import { CNGX_RADIO_GROUP, type CngxRadioGroupContract } from './radio-group.token';
 
 /**
@@ -34,13 +36,21 @@ import { CNGX_RADIO_GROUP, type CngxRadioGroupContract } from './radio-group.tok
  * (`consumePendingArrowSelect` returns false when the group is
  * disabled) but is NOT forwarded to roving - a fully-disabled
  * group lets focus transit visually while every selection
- * pathway short-circuits.
+ * pathway short-circuits. While `radioDisabled()` is true,
+ * `injectActivationGuard` also swallows the click, so a consumer
+ * `(click)` on the leaf does not run (same rule as `CngxCheckbox`,
+ * `CngxToggle` and `CngxButtonToggle`).
  *
  * Selection on click, Space, or Enter (auto-select also fires
  * on arrow nav via `consumePendingArrowSelect`); Tab and
  * programmatic focus do not select on focus alone (W3C APG
  * variant - the parent group's keyboard contract makes this
- * explicit).
+ * explicit). Space and Enter run through
+ * `createActivationKeyHandler`: on a non-button leaf they cancel
+ * the key's default (also while disabled) and select once per
+ * press; on a native `<button cngxRadio>` leaf the click the
+ * browser synthesizes is the only activation; give it
+ * `type="button"`, or inside a `<form>` that click submits.
  *
  * The `[attr.name]` host binding is **cosmetic** (parity with
  * native `<input type="radio" name="…">` markup expectations);
@@ -85,8 +95,8 @@ import { CNGX_RADIO_GROUP, type CngxRadioGroupContract } from './radio-group.tok
     '[class.cngx-radio--disabled]': 'radioDisabled()',
     '(focus)': 'handleFocus()',
     '(click)': 'handleSelect()',
-    '(keydown.space)': 'handleKeydown($event)',
-    '(keydown.enter)': 'handleKeydown($event)',
+    '(keydown.space)': 'handleActivationKey($event)',
+    '(keydown.enter)': 'handleActivationKey($event)',
   },
   template: `
     <cngx-radio-indicator
@@ -118,7 +128,8 @@ export class CngxRadio<T = unknown> {
   readonly value = input.required<T>();
   /**
    * Disables this radio. The radio also counts as disabled while its group is disabled;
-   * that effective state sets `aria-disabled="true"` and makes click and keys ignored.
+   * that effective state sets `aria-disabled="true"`, an activation guard swallows the
+   * click (consumer `(click)` listeners included), and Space and Enter change nothing.
    * Also forwarded to the host `CngxRovingItem`, so arrow-key navigation skips it.
    * Default `false`.
    */
@@ -169,6 +180,10 @@ export class CngxRadio<T = unknown> {
     this.radioDisabled() && this.disabledReason() ? this.describedId : null,
   );
 
+  constructor() {
+    injectActivationGuard(() => this.radioDisabled());
+  }
+
   // A group-disabled radio is focusable, so it still consumes the roving flag; the group
   // refuses the selection. Returning early here would leave the flag set for the next,
   // unrelated focus.
@@ -183,14 +198,8 @@ export class CngxRadio<T = unknown> {
     this.group.value.set(this.value());
   }
 
-  protected handleKeydown(event: Event): void {
-    if (this.radioDisabled()) {
-      return;
-    }
-    event.preventDefault();
-    if (this.interactionLocked()) {
-      return;
-    }
-    this.group.value.set(this.value());
-  }
+  protected readonly handleActivationKey = createActivationKeyHandler(
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    () => this.handleSelect(),
+  );
 }

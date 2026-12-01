@@ -2,10 +2,11 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  type ElementRef,
+  ElementRef,
   ViewEncapsulation,
   afterNextRender,
   computed,
+  inject,
   input,
   model,
   signal,
@@ -13,10 +14,11 @@ import {
   type TemplateRef,
 } from '@angular/core';
 import { CNGX_FORM_FIELD_CONTROL, type CngxFormFieldControl } from '@cngx/core/tokens';
-import { nextUid } from '@cngx/core/utils';
+import { injectActivationGuard, nextUid } from '@cngx/core/utils';
 
 import { CNGX_CONTROL_VALUE, type CngxControlValue } from '../control-value/control-value.token';
 import { injectInteractiveGroupHost } from '../group-host/group-host';
+import { createActivationKeyHandler } from '../keyboard/activation-key';
 
 /**
  * Single-value boolean switch with W3C `role="switch"` semantics. Click,
@@ -41,9 +43,12 @@ import { injectInteractiveGroupHost } from '../group-host/group-host';
  * traverses a directly-referenced hidden node, so the span's visibility must
  * track the same condition as the reference.
  *
- * Typical usage prefers the `<div>`/`<cngx-toggle>` element form because
- * `role="switch"` on a native `<button>` would conflict with the
- * browser's own Space → click synthesis and produce double-toggles.
+ * Space and Enter flip a non-button host and cancel the key's default
+ * (also while disabled, so Space does not scroll); holding the key flips
+ * once, and a key from a focused element inside the label is left to it.
+ * On a native `<button cngxToggle>` host the click the browser synthesizes
+ * for Space and Enter is the only activation; give it `type="button"`,
+ * or inside a `<form>` that click submits.
  *
  * ```html
  * <cngx-toggle [(value)]="emailNotifications">
@@ -93,13 +98,13 @@ import { injectInteractiveGroupHost } from '../group-host/group-host';
     '[attr.aria-labelledby]': 'ariaLabelledBy()',
     '[attr.aria-describedby]': 'ariaDescribedBy()',
     '[attr.aria-required]': 'groupHost.fieldRequired() ? "true" : null',
-    '[attr.tabindex]': 'effectiveDisabled() ? -1 : 0',
+    '[attr.tabindex]': 'leavesTabOrder() ? -1 : 0',
     '[class.cngx-toggle--checked]': 'value()',
     '[class.cngx-toggle--disabled]': 'effectiveDisabled()',
     '[class.cngx-toggle--label-before]': 'labelPosition() === "before"',
     '(click)': 'handleClick()',
-    '(keydown.space)': 'handleKeydown($event)',
-    '(keydown.enter)': 'handleKeydown($event)',
+    '(keydown.space)': 'handleActivationKey($event)',
+    '(keydown.enter)': 'handleActivationKey($event)',
     '(focusin)': 'handleFocusIn()',
     '(focusout)': 'handleFocusOut()',
   },
@@ -137,9 +142,11 @@ export class CngxToggle implements CngxControlValue<boolean>, CngxFormFieldContr
    */
   readonly value = model<boolean>(false);
   /**
-   * Disables the switch: click, Space and Enter are ignored, and the host sets
-   * `aria-disabled="true"` and `tabindex="-1"`. Two-way bindable so a forms bridge can
-   * write it. Default `false`.
+   * Disables the switch: the host sets `aria-disabled="true"`, an activation guard
+   * swallows the click, and Space and Enter change nothing. With a `disabledReason`
+   * the switch stays focusable and the reason is announced on focus; without one it
+   * sets `tabindex="-1"`. Two-way bindable so a forms bridge can write it. Default
+   * `false`.
    */
   readonly disabled = model<boolean>(false);
   /**
@@ -199,6 +206,7 @@ export class CngxToggle implements CngxControlValue<boolean>, CngxFormFieldContr
   protected readonly hasProjectedLabel = this.hasProjectedLabelState.asReadonly();
 
   constructor() {
+    injectActivationGuard(() => this.effectiveDisabled());
     // One-shot post-render read of the projected content (static-label
     // case, the switch-label norm). afterNextRender runs after `<ng-content>`
     // resolves and is outside the reactive graph; on SSR it no-ops and
@@ -221,6 +229,11 @@ export class CngxToggle implements CngxControlValue<boolean>, CngxFormFieldContr
   /** The consumer `disabled` OR the disabled state of the field this toggle is the control of. */
   protected readonly effectiveDisabled = computed(
     () => this.disabled() || this.groupHost.fieldDisabled(),
+  );
+
+  /** Disabled without a `disabledReason`: nothing to announce on focus, so the host leaves the tab order. */
+  protected readonly leavesTabOrder = computed(
+    () => this.effectiveDisabled() && !this.disabledReason(),
   );
 
   /** Disabled, or the control of a readonly field: the value stays, focus stays reachable. */
@@ -270,16 +283,10 @@ export class CngxToggle implements CngxControlValue<boolean>, CngxFormFieldContr
     this.value.update((v) => !v);
   }
 
-  protected handleKeydown(event: Event): void {
-    if (this.effectiveDisabled()) {
-      return;
-    }
-    event.preventDefault();
-    if (this.interactionLocked()) {
-      return;
-    }
-    this.value.update((v) => !v);
-  }
+  protected readonly handleActivationKey = createActivationKeyHandler(
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    () => this.handleClick(),
+  );
 
   protected handleFocusIn(): void {
     this.groupHost.handleFocusIn();

@@ -1,5 +1,5 @@
 import { expect, test } from '../../_test';
-import { gotoDemo } from '../../_helpers';
+import { describedText, gotoDemo } from '../../_helpers';
 
 // Story: CngxToggle is a switch atom. role=switch, aria-checked toggles.
 
@@ -28,6 +28,26 @@ test.describe('common/interactive/toggle', () => {
   test('disabled with reason: page renders with at least one switch', async ({ page }) => {
     await gotoDemo(page, 'common/interactive/toggle/disabled-with-reason');
     await expect(page.getByRole('switch')).not.toHaveCount(0);
+  });
+
+  test('disabled with reason: the locked switch stays focusable and refuses activation', async ({
+    page,
+  }) => {
+    await gotoDemo(page, 'common/interactive/toggle/disabled-with-reason');
+    await page.getByRole('button', { name: 'Lock OS preference' }).click();
+
+    const toggle = page.getByRole('switch', { name: 'Dark mode' });
+    await expect(toggle).toHaveAttribute('aria-disabled', 'true');
+    await expect(toggle).toHaveAttribute('tabindex', '0');
+    const checked = await toggle.getAttribute('aria-checked');
+
+    await toggle.focus();
+    await expect(toggle).toBeFocused();
+    await toggle.click({ force: true });
+    await toggle.press('Space');
+    await toggle.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-checked', checked!);
+    expect(await describedText(page, toggle)).toBe('Locked by your OS preference');
   });
 
   test('custom thumb-glyph: glyph slot renders', async ({ page }) => {

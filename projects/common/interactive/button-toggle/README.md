@@ -70,8 +70,8 @@ Left and Right.
 
 In the single group arrow, Home and End focus selects; focus from Tab or `focus()` does not.
 
-Space and Enter select on keydown. Read changes from the group's model, not from `(click)` on a
-toggle.
+Space and Enter activate through the click the native button synthesizes, so a `(click)` on a
+toggle fires for keyboard too. Reading changes from the group's model stays the recommended path.
 
 ## Accessibility
 

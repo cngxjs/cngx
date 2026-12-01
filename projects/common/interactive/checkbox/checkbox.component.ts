@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   ViewEncapsulation,
   computed,
   inject,
@@ -11,11 +12,12 @@ import {
 import { CngxRovingItem, CngxRovingTabindex } from '@cngx/common/a11y';
 import { CngxCheckboxIndicator } from '@cngx/common/display';
 import { CNGX_FORM_FIELD_CONTROL, type CngxFormFieldControl } from '@cngx/core/tokens';
-import { nextUid } from '@cngx/core/utils';
+import { injectActivationGuard, nextUid } from '@cngx/core/utils';
 
 import { CNGX_CHECKBOX_GROUP } from '../checkbox-group/checkbox-group.token';
 import { CNGX_CONTROL_VALUE, type CngxControlValue } from '../control-value/control-value.token';
 import { injectInteractiveGroupHost } from '../group-host/group-host';
+import { createActivationKeyHandler } from '../keyboard/activation-key';
 
 /**
  * Single-value boolean checkbox with indeterminate support and W3C
@@ -24,6 +26,14 @@ import { injectInteractiveGroupHost } from '../group-host/group-host';
  * `indeterminate=false` in a single step (per WAI-ARIA tristate
  * semantics - there is no path that lands the checkbox back in
  * `'mixed'` from a user click).
+ *
+ * Space and Enter run through `createActivationKeyHandler`: on a
+ * non-button host they cancel the key's default (also while disabled,
+ * so Space does not scroll) and advance once per press, a key from a
+ * focused element inside the label is left to it, and on a native
+ * `<button cngxCheckbox>` host the click the browser synthesizes is the
+ * only activation; give it `type="button"`, or inside a `<form>` that
+ * click submits.
  *
  * `value` and `indeterminate` are both `ModelSignal<boolean>` so
  * consumers can two-way-bind both: `[(value)]` for the canonical
@@ -43,9 +53,14 @@ import { injectInteractiveGroupHost } from '../group-host/group-host';
  * value() ? 'true' : 'false'`. The description span for
  * `disabledReason` follows the same rule as `CngxToggle`: always in the
  * DOM, but both its `aria-hidden` and the host's `aria-describedby`
- * reference are gated on `disabled() && disabledReason()`, so a reason
+ * reference are gated on `effectiveDisabled() && disabledReason()`, so a reason
  * set on an enabled checkbox announces nothing and stays out of reading
- * order.
+ * order. Disabled renders as `aria-disabled` plus `injectActivationGuard`,
+ * never the native attribute: with a `disabledReason` a standalone
+ * checkbox stays a tab stop so the reason is reachable by keyboard,
+ * without one it leaves the tab order. Click, Space and Enter change
+ * nothing in both cases; roving still skips a leaf disabled by its own
+ * input.
  *
  * ```html
  * <cngx-checkbox [(value)]="acceptTerms">I accept the terms</cngx-checkbox>
@@ -101,8 +116,8 @@ import { injectInteractiveGroupHost } from '../group-host/group-host';
     '[class.cngx-checkbox--indeterminate]': 'indeterminate()',
     '[class.cngx-checkbox--disabled]': 'effectiveDisabled()',
     '(click)': 'handleClick()',
-    '(keydown.space)': 'handleKeydown($event)',
-    '(keydown.enter)': 'handleKeydown($event)',
+    '(keydown.space)': 'handleActivationKey($event)',
+    '(keydown.enter)': 'handleActivationKey($event)',
     '(focusin)': 'handleFocusIn()',
     '(focusout)': 'handleFocusOut()',
   },
@@ -146,9 +161,12 @@ export class CngxCheckbox implements CngxControlValue<boolean>, CngxFormFieldCon
    */
   readonly indeterminate = model<boolean>(false);
   /**
-   * Disables the checkbox: click, Space and Enter are ignored and the host sets
-   * `aria-disabled="true"`. It is also forwarded to the host `CngxRovingItem`, so
-   * arrow-key navigation in a roving group skips the checkbox. Default `false`.
+   * Disables the checkbox: the host sets `aria-disabled="true"`, an activation guard
+   * swallows the click, and Space and Enter change nothing. With a `disabledReason`
+   * a standalone checkbox stays focusable and the reason is announced on focus;
+   * without one it leaves the tab order (`tabindex="-1"`). It is also forwarded to
+   * the host `CngxRovingItem`, so arrow-key navigation in a roving group skips the
+   * checkbox. Default `false`.
    */
   readonly disabled = model<boolean>(false);
   /**
@@ -206,14 +224,25 @@ export class CngxCheckbox implements CngxControlValue<boolean>, CngxFormFieldCon
   private readonly group = inject(CNGX_CHECKBOX_GROUP, { optional: true });
 
   /**
+   * Disabled without a `disabledReason`: nothing to announce on focus, so the
+   * standalone host leaves the tab order. With a reason it stays a tab stop.
+   */
+  private readonly leavesTabOrder = computed(
+    () => this.effectiveDisabled() && !this.disabledReason(),
+  );
+
+  /**
    * When inside a `CngxRovingTabindex` parent (typically `CngxCheckboxGroup`),
    * yields `null` so the roving controller owns the `tabindex` attribute
-   * uncontested. Standalone, falls back to the WAI-ARIA default of
-   * `0` (or `-1` when disabled). Mirrors `CngxCard.hostTabindex`.
+   * uncontested. Standalone, `0`, or `-1` only while disabled without a
+   * `disabledReason`. Mirrors `CngxCard.hostTabindex`.
    */
-  protected readonly hostTabindex = computed<number | null>(() =>
-    this.rovingParent ? null : this.effectiveDisabled() ? -1 : 0,
-  );
+  protected readonly hostTabindex = computed<number | null>(() => {
+    if (this.rovingParent) {
+      return null;
+    }
+    return this.leavesTabOrder() ? -1 : 0;
+  });
 
   protected readonly ariaChecked = computed<'true' | 'false' | 'mixed'>(() =>
     this.indeterminate() ? 'mixed' : this.value() ? 'true' : 'false',
@@ -279,17 +308,18 @@ export class CngxCheckbox implements CngxControlValue<boolean>, CngxFormFieldCon
 
   protected readonly ariaInvalid = this.groupHost.ariaInvalid;
 
+  constructor() {
+    injectActivationGuard(() => this.effectiveDisabled());
+  }
+
   protected handleClick(): void {
     this.advance();
   }
 
-  protected handleKeydown(event: Event): void {
-    if (this.effectiveDisabled()) {
-      return;
-    }
-    event.preventDefault();
-    this.advance();
-  }
+  protected readonly handleActivationKey = createActivationKeyHandler(
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    () => this.advance(),
+  );
 
   protected handleFocusIn(): void {
     this.groupHost.handleFocusIn();

@@ -93,19 +93,20 @@ describe('CngxButtonMultiToggleGroup + CngxButtonToggle (multi mode)', () => {
     expect(toggles[0].el.getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('Space and Enter on a focused toggle toggle membership (no auto-select on arrow)', () => {
+  it('Space and Enter keydown alone change nothing: the native button click toggles membership', () => {
     const { fixture, host, toggles } = setup();
-    toggles[0].el.dispatchEvent(
-      new KeyboardEvent('keydown', { key: ' ', cancelable: true }),
-    );
+    // jsdom does not synthesize the click a real button fires for Space / Enter.
+    const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    toggles[0].el.dispatchEvent(space);
+    toggles[1].el.dispatchEvent(enter);
+    fixture.detectChanges();
+    expect(host.picked()).toEqual([]);
+    expect(space.defaultPrevented).toBe(false);
+    expect(enter.defaultPrevented).toBe(false);
+    toggles[0].el.click();
     fixture.detectChanges();
     expect(host.picked()).toEqual(['open']);
-
-    toggles[1].el.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }),
-    );
-    fixture.detectChanges();
-    expect(host.picked()).toEqual(['open', 'closed']);
   });
 
   it('CngxButtonToggle resolves the multi-token (not the single-token) when hosted here', () => {

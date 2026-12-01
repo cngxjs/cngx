@@ -5,7 +5,7 @@ export const STORY: DemoSpec = {
   subtitle:
     'Group <code>[disabled]</code> cascades to every toggle via <code>toggleDisabled = computed(() =&gt; group.isDisabled() || disabled())</code>. Per-toggle <code>[disabled]</code> blocks only that leaf. Disabled toggles render <code>aria-disabled</code> only, stay focusable, and swallow click, Space and Enter.',
   description:
-    'Disabled propagation contract for the single-select group. Group-level <code>[disabled]</code> short-circuits every leaf\'s <code>handleSelect</code> / <code>handleKeydown</code> / <code>handleFocus</code> path and projects <code>aria-disabled="true"</code> onto each toggle. Per-toggle <code>[disabled]</code> blocks only that leaf without affecting siblings. Accepted debt: a fully-disabled group lets visual focus transit through its toggles via Arrow keys because <code>CngxRovingItem.disabled</code> is not a writable host-directive surface yet; every selection pathway still short-circuits silently.',
+    'Disabled propagation contract for the single-select group. Group-level <code>[disabled]</code> short-circuits every leaf\'s <code>handleSelect</code> / <code>handleFocus</code> path (Space and Enter arrive as the native button click) and projects <code>aria-disabled="true"</code> onto each toggle. Per-toggle <code>[disabled]</code> blocks only that leaf without affecting siblings. Accepted debt: a fully-disabled group lets visual focus transit through its toggles via Arrow keys because <code>CngxRovingItem.disabled</code> is not a writable host-directive surface yet; every selection pathway still short-circuits silently.',
   level: 'molecule',
   audience: ['dev', 'design', 'a11y'],
   artifact: 'building-block',

@@ -31,7 +31,7 @@
  *
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/keyboard/activation-key.ts
  * @since 0.3.0
- * @relatedTo CngxDisclosure, CngxPanelTrigger
+ * @relatedTo CngxDisclosure, CngxPanelTrigger, CngxCheckbox, CngxToggle, CngxRadio
  */
 export function createActivationKeyHandler(
   host: HTMLElement,

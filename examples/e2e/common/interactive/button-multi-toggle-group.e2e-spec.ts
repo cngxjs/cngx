@@ -34,6 +34,20 @@ test.describe('common/interactive/button-multi-toggle-group', () => {
 
   });
 
+  test('basic: one Space or Enter press flips aria-pressed exactly once', async ({ page }) => {
+    await gotoDemo(page, 'common/interactive/button-toggle/multi-group/basic-multi-filter-toolbar');
+
+    const closed = page.getByRole('button', { name: 'Closed', exact: true });
+    await expect(closed).toHaveAttribute('aria-pressed', 'false');
+
+    // A double activation (keydown handler plus native click) would net back to false.
+    await closed.focus();
+    await closed.press('Space');
+    await expect(closed).toHaveAttribute('aria-pressed', 'true');
+    await closed.press('Enter');
+    await expect(closed).toHaveAttribute('aria-pressed', 'false');
+  });
+
   test('disabled: group cascade vs per-toggle disabled', async ({ page }) => {
     await gotoDemo(
       page,

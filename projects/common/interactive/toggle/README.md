@@ -48,13 +48,13 @@ Two selectors, same component:
 - `<cngx-toggle>` as element: renders the track + thumb skin and projects label content via `<ng-content>`.
 - `[cngxToggle]` as attribute: applies the contract to a host element that owns its own markup. Use this when the surrounding row already paints the switch chrome.
 
-Both forms emit `role="switch"`. Do not put the directive on a native `<button>` - the browser's Space-as-click synthesis double-fires the toggle.
+Both forms emit `role="switch"`. On a native `<button cngxToggle>` the browser turns Space and Enter into a click, and that click is the only activation: the key handler leaves a button host alone. Give a button host `type="button"`: inside a `<form>` an untyped button submits on that click.
 
 ## Accessibility
 
 - Host carries `role="switch"`, `aria-checked` is `"true"` / `"false"` (never absent, never `"mixed"`).
-- `aria-disabled` and `tabindex="-1"` paint together when disabled; the host stays in the AT tree but is not in the tab sequence.
-- Click, Space, and Enter all flip `value`. Space and Enter call `preventDefault()` so the page does not scroll and forms do not submit.
+- Disabled renders as `aria-disabled` and an activation guard that swallows the click. With a `disabledReason` the switch stays a tab stop so the reason is reachable by keyboard; without one it drops to `tabindex="-1"` and leaves the tab sequence, staying in the AT tree.
+- Click, Space, and Enter all flip `value`. On a non-button host Space and Enter cancel the key's default, also while disabled, so the page does not scroll and forms do not submit; holding the key does not flip again, and a key from a focused element inside the label is left to that element. On a `<button>` host the native click is the only activation.
 - `disabledReason` is rendered into a permanently-present SR-only span. The host's `aria-describedby` only points at it when the reason is non-empty, so AT never announces an empty description (Pillar 2).
 - `aria-invalid` and `aria-errormessage` are wired to the field-host / aggregator cascade: inside `<cngx-form-field>` the presenter governs visibility, outside form-field but inside `<cngxErrorAggregator>` the aggregator wins, outside both the atom paints no error skin.
 - Label association: wrap the text inside the element form, or pair the directive form with a sibling `<label [attr.for]="toggle.id()">` using the exposed `id` signal.
