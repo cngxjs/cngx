@@ -39,9 +39,9 @@ import { CNGX_CHECKBOX_GROUP } from './checkbox-group.token';
  * satisfies `CngxControlValue<T[]>` without owning two synchronised
  * models - both names point to the same `ModelSignal<T[]>` instance.
  *
- * Per Pillar 1 (Ableitung statt Verwaltung), every derived flag is a
+ * Per Pillar 1 (derive, don't manage), every derived flag is a
  * `computed()` - there is no manual sync between membership and the
- * exposed flags. Per Pillar 3 (Komposition statt Konfiguration), the
+ * exposed flags. Per Pillar 3 (composition over configuration), the
  * group composes `CngxRovingTabindex` as a host directive and emits
  * no implicit children - consumers project `<cngx-checkbox>` instances
  * (or any other CNGX_CONTROL_VALUE-bearing leaf) and bind each leaf's
@@ -66,16 +66,22 @@ import { CNGX_CHECKBOX_GROUP } from './checkbox-group.token';
  * `CNGX_STATEFUL` provider as fallback - the input always wins when
  * both are present.
  *
+ * The example below uses string options, so `includes()` membership is
+ * exact. With object values, bind `[keyFn]` and compare by key instead.
+ *
  * ```html
  * <cngx-checkbox-group
  *   label="Notifications"
  *   [allValues]="options"
  *   [(selectedValues)]="picked"
+ *   #g="cngxCheckboxGroup"
  * >
- *   <cngx-checkbox
- *     *ngFor="let opt of options"
- *     [value]="opt"
- *   >{{ opt }}</cngx-checkbox>
+ *   @for (opt of options; track opt) {
+ *     <cngx-checkbox
+ *       [value]="g.selectedValues().includes(opt)"
+ *       (valueChange)="$event ? g.select(opt) : g.deselect(opt)"
+ *     >{{ opt }}</cngx-checkbox>
+ *   }
  * </cngx-checkbox-group>
  * ```
  *

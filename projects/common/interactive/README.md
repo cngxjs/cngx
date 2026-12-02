@@ -215,44 +215,7 @@ protected readonly nameState = this.nameUpdate[1];
 
 ## CngxSlider / CngxRangeSlider
 
-Finished slider components - the 90% API. Drop in `<cngx-slider>`, bind `[(value)]`, done:
-the component renders the track, fill, and thumb and wires full APG keyboard (Arrow / Page /
-Home / End) and pointer-drag. The value is a `model<number>()`, so it binds two-way and
-works with Signal Forms via `[formField]`; the `cngx-form-field` integration is
-`CngxSliderFieldBridge` in `@cngx/forms/field`. `showValue` floats the formatted value above the thumb.
-
-```html
-<label id="vol">Volume</label>
-<cngx-slider aria-labelledby="vol" [(value)]="volume" [min]="0" [max]="100" [step]="5" showValue />
-```
-
-`<cngx-range-slider>` is the two-thumb range over a `model<[number, number]>()` tuple. It
-paints the orange fill band between the thumbs and clamps each to the other so they never
-cross.
-
-```html
-<cngx-range-slider aria-label="Price" [(value)]="price" [min]="0" [max]="1000" [step]="10" showValue />
-```
-
-### Headless directives (bring your own skin)
-
-When the default skin is not what you want, the headless `[cngxSliderTrack]` /
-`[cngxRangeSliderTrack]` directives give you the same `role="slider"` brain on your own
-element. They publish `--cngx-slider-fraction` (and, for range,
-`--cngx-slider-start/end-fraction`) so your markup positions the thumb and fill; default
-Track-B styling for the BEM skin ships in `@cngx/themes/cngx.css`.
-
-```html
-<div cngxSliderTrack class="cngx-slider" aria-label="Level" [(value)]="level" [min]="0" [max]="100">
-  <span class="cngx-slider__track"><span class="cngx-slider__fill"></span></span>
-  <span class="cngx-slider__thumb"></span>
-</div>
-```
-
-For a headless range, host two `[cngxSliderThumb]="'start' | 'end'"` children inside
-`[cngxRangeSliderTrack]`. `createSliderCore()` is the shared pure factory under all of them -
-hand it the value/min/max/step signals and it returns the clamped value, track fraction,
-`aria-valuetext`, and the keyboard/pointer write helpers.
+Single-thumb and two-thumb sliders with the APG keyboard and pointer drag, plus the headless `[cngxSliderTrack]`, `[cngxRangeSliderTrack]` and `[cngxSliderThumb]` brains for your own skin. See [slider/README.md](slider/README.md).
 
 ## CngxAccordion / CngxAccordionPanel
 

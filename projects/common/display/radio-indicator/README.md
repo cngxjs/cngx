@@ -78,6 +78,8 @@ bootstrapApplication(App, { providers: [provideRadioConfig(withRadioSkin('check'
 @Component({ viewProviders: [provideRadioConfigAt(withRadioSkin('tinted'))] })
 ```
 
+The config skin is a plain value read once from the injector, not a Signal; switch the skin at runtime through `[skin]`.
+
 The config also reaches the indicators a select panel renders for `selectionIndicatorVariant="radio"`. Disabled paints by colour in every skin. Under forced colors `check` switches to an outline form (clear disc, ring and mark in the row ink) and `tinted` drops the tint.
 
 ## Tokens
@@ -95,6 +97,7 @@ Ring width and dot size live in the SVG's 24-unit grid, so both scale with the s
 |`--cngx-radio-indicator-mark-scale`|`0.75`|`check` skin: mark scale about the centre (same as the checkbox glyph).|
 |`--cngx-radio-indicator-mark-stroke-width`|`3`|`check` skin: mark stroke in grid units, before the scale.|
 |`--cngx-radio-indicator-tinted-dot-scale`|`0.42`|`tinted` skin: dot diameter as a fraction of the indicator size.|
+|`--cngx-radio-indicator-transition`|`fill`, `stroke`, `transform`, `opacity` over `--cngx-duration-fast` (120ms fallback)|Transition read on the `__circle`, `__dot` and `__mark` children. Registered `inherits: false` and set on every descendant, so a value on the host does not reach them: override it on the children, e.g. `.my-row .cngx-radio-indicator * { --cngx-radio-indicator-transition: none; }`.|
 
 ## Custom dot
 

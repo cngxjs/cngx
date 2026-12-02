@@ -66,8 +66,8 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  * <cngx-checkbox [(value)]="acceptTerms">I accept the terms</cngx-checkbox>
  *
  * <cngx-checkbox
- *   [(value)]="allSelected()"
- *   [(indeterminate)]="someSelected() && !allSelected()"
+ *   [value]="allSelected()"
+ *   [indeterminate]="someSelected() && !allSelected()"
  *   (valueChange)="toggleAll($event)"
  * >Select all</cngx-checkbox>
  * ```

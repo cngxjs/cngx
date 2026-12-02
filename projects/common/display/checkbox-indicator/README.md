@@ -38,7 +38,7 @@ The host carries `aria-hidden="true"` unconditionally. The indicator never parti
 |Menu item with checkbox semantics|`role="menuitemcheckbox"` + `aria-checked`|
 |Custom row|whatever role/state matches its semantics|
 
-`disabled` is cosmetic only (opacity dim). The indicator never intercepts events, so the consumer must also disable the row's hit area and set `aria-disabled` on the container.
+`disabled` is cosmetic only: the indicator paints by colour (box stroke, glyph and a checked fill take a 38% text mix), the element stays fully opaque. The bare `checkmark` glyph mutes only while `--cngx-checkbox-color` is unset; a consumer that sets it keeps that colour while disabled. It never intercepts events, so the consumer must also disable the row's hit area and set `aria-disabled` on the container.
 
 ## Variants
 
@@ -47,7 +47,7 @@ Two visual forms via `variant`:
 |Value|Render|
 |-|-|
 |`checkbox` (default)|Bordered box that fills on checked / indeterminate|
-|`checkmark`|Bare glyph, no box - tracks `--cngx-color-primary`|
+|`checkmark`|Bare glyph, no box - paints in `--cngx-checkbox-color` (default `currentColor`)|
 
 `@cngx/forms/select` picks the form via its `selectionIndicatorVariant` config; consumers compose either directly.
 
@@ -57,7 +57,7 @@ Two visual forms via `variant`:
 |-|-|-|
 |`checked`|Checkmark glyph in the filled box (or bare glyph in `checkmark` variant)|`cngx-checkbox-indicator--checked`|
 |`indeterminate`|Dash glyph; takes precedence over `checked`|`cngx-checkbox-indicator--indeterminate`|
-|`disabled`|Opacity dim, no event blocking|`cngx-checkbox-indicator--disabled`|
+|`disabled`|38% text-mix colour on stroke, glyph and checked fill, no event blocking|`cngx-checkbox-indicator--disabled`|
 
 ## Sizes
 

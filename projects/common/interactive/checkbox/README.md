@@ -46,6 +46,21 @@ Tristate select-all driver (one click advances `mixed` to `true`, never back to 
 >Select all</cngx-checkbox>
 ```
 
+## API
+
+Selector: `cngx-checkbox, [cngxCheckbox]`.
+
+| Input | Type | Default | Notes |
+|-|-|-|-|
+| `value` | `boolean` | `false` | `model()`, two-way bindable. Reflected as `aria-checked`. |
+| `indeterminate` | `boolean` | `false` | `model()`. While true, `aria-checked="mixed"` and the dash glyph; activating sets `value` to `true` and clears it. |
+| `disabled` | `boolean` | `false` | `model()`. ORed with the field's and the surrounding group's disabled state. Forwarded to `CngxRovingItem`, so arrow keys skip the checkbox. |
+| `invalid` | `boolean` | `false` | `model()`. Bridge-writable; ORed with the field-host / aggregator error state for `aria-invalid`. |
+| `errorMessageId` | `string \| null` | `null` | Emitted as `aria-errormessage` only while `aria-invalid` is set; falls back to the field's error id. |
+| `disabledReason` | `string` | `''` | SR-only text, referenced by `aria-describedby` only while disabled and non-empty. |
+| `checkGlyph` | `TemplateRef<void> \| null` | `null` | Replaces the indicator's check mark. |
+| `dashGlyph` | `TemplateRef<void> \| null` | `null` | Replaces the indicator's dash while `indeterminate`. |
+
 ## Accessibility
 
 Host carries `role="checkbox"` and `tabindex="0"`. Disabled renders as `aria-disabled` and an activation guard that swallows the click: with a `disabledReason` the checkbox stays a tab stop so the reason is reachable by keyboard, without one it drops to `tabindex="-1"` and leaves the tab order. `aria-checked` is a `computed()`: `indeterminate ? 'mixed' : value ? 'true' : 'false'`. Click, Space, and Enter all advance state. On a non-button host Space and Enter cancel the key's default, also while disabled, so the page does not scroll or submit; holding the key does not advance again, and a key from a focused element inside the label is left to that element. On a `<button cngxCheckbox>` host the native click is the only activation. Give a button host `type="button"`: inside a `<form>` an untyped button submits on that click.

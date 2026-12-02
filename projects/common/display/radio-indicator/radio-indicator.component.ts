@@ -20,16 +20,15 @@ import type { CngxRadioSkin } from './config/radio.config';
  *
  * **Why this exists.**
  * The library's `@cngx/forms/select` panel currently composes
- * {@link import('../checkbox-indicator/checkbox-indicator.component').CngxCheckboxIndicator}
+ * {@link CngxCheckboxIndicator}
  * for both single-select (`'checkmark'`) and multi-select (`'checkbox'`)
  * indicators. The form-primitives spec (Brain vs. Skin) introduces a
  * radio variant - `selectionIndicatorVariant: 'radio'` for single-select
  * panels - that needs the dot-in-circle visual independently of the
  * box/checkmark shapes. This atom is the radio counterpart: same
  * decorative-only contract, same `--cngx-*` theming surface, same
- * `aria-hidden="true"` discipline. Future single-value form atoms in
- * `@cngx/common/interactive` will compose this same skin once they
- * land in their own phase.
+ * `aria-hidden="true"` discipline. `CngxRadio` in
+ * `@cngx/common/interactive` composes it as its visual.
  *
  * **Responsibilities (intentionally narrow).**
  * - Render a circle frame and a centred dot that scales in when `checked`

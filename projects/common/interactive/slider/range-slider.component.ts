@@ -45,6 +45,9 @@ const blankToUndefined = (value: string | undefined): string | undefined =>
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/slider/range-slider.component.ts
  * @since 0.3.0
  * @relatedTo CngxRangeSliderTrack, CngxSlider, CngxSliderThumb
+ * <example-url>/#/common/interactive/slider/range-two-thumb</example-url>
+ * <example-url>/#/common/interactive/slider/range-thumb-glyph</example-url>
+ * <example-url>/#/forms/field/slider-forms/signal-forms-range-slider</example-url>
  * @axis level molecule
  */
 @Component({

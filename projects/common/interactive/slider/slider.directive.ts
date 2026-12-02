@@ -22,7 +22,7 @@ import { createSliderInteraction, pointerFraction } from './slider-interaction';
  * full keyboard (Arrow / Page / Home / End), pointer-drag with capture, and the
  * whole ARIA value surface (`aria-valuemin/max/now/valuetext/orientation`)
  * computed from `value`/`min`/`max`/`step`. The value is a `model<number>()`,
- * so Angular Signal Forms binds it two-way via `[control]` with no forms import.
+ * so Angular Signal Forms binds it two-way via `[formField]` with no forms import.
  *
  * Most consumers want the finished {@link CngxSlider} component (`<cngx-slider>`)
  * which renders the track / fill / thumb for you and uses this directive as its
@@ -47,6 +47,7 @@ import { createSliderInteraction, pointerFraction } from './slider-interaction';
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/slider/slider.directive.ts
  * @since 0.3.0
  * @relatedTo CngxSlider, CngxRangeSliderTrack, CngxSliderThumb, createSliderCore
+ * <example-url>/#/common/interactive/slider/headless-custom-skin</example-url>
  * @axis level atom
  */
 @Directive({

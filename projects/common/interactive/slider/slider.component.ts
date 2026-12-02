@@ -21,7 +21,7 @@ const NUMBER_FORMAT: Intl.NumberFormatOptions = {};
  * it renders the track, fill, and thumb for you and wires the full APG keyboard
  * and pointer-drag through its {@link CngxSliderTrack} brain (applied as a host
  * directive). The value is a `model<number>()`, so it binds two-way in Angular
- * Signal Forms via `[control]`; the `cngx-form-field` integration lives in
+ * Signal Forms via `[formField]`; the `cngx-form-field` integration lives in
  * `@cngx/forms` ({@link CngxSliderFieldBridge}).
  *
  * Value display: `showValue` floats the formatted value permanently above the
@@ -41,6 +41,11 @@ const NUMBER_FORMAT: Intl.NumberFormatOptions = {};
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/slider/slider.component.ts
  * @since 0.3.0
  * @relatedTo CngxSliderTrack, CngxRangeSlider, CngxSliderFieldBridge
+ * <example-url>/#/common/interactive/slider/single-basic</example-url>
+ * <example-url>/#/common/interactive/slider/keyboard-and-steps</example-url>
+ * <example-url>/#/common/interactive/slider/thumb-glyph-and-bubble</example-url>
+ * <example-url>/#/common/interactive/slider/vertical-and-ticks</example-url>
+ * <example-url>/#/forms/field/slider-forms/signal-forms-slider</example-url>
  * @axis level molecule
  */
 @Component({

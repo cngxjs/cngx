@@ -48,6 +48,7 @@ Selector: `cngx-radio-group, [cngxRadioGroup]`. `exportAs: 'cngxRadioGroup'`. Ge
 | `errorMessageId` | `string \| null` | `null` | Forwarded to `aria-errormessage` when set. |
 | `orientation` | `'horizontal' \| 'vertical'` | `'vertical'` | Emitted as `aria-orientation` and drives the layout. The arrow-key axis of the host `CngxRovingTabindex` is fixed to `'both'`. |
 | `label` | `string \| undefined` | `undefined` | Forwarded to `aria-label`. |
+| `labelledBy` | `string \| undefined` | `undefined` | Emitted as `aria-labelledby`. Wins over the automatic `cngx-form-field` label reference. |
 | `state` | `CngxAsyncState<unknown> \| undefined` | `undefined` | Drives `aria-busy` when status is `'loading'`. |
 | `name` (`nameInput`) | `string \| undefined` | auto `nextUid('cngx-radio-group')` | HTML-style `name` applied per radio. |
 | `skin` | `CngxRadioSkin \| undefined` | `undefined` | Indicator skin for every leaf (`default`, `check`, `tinted`). A leaf's own `skin` wins. |
@@ -64,7 +65,7 @@ Selector: `cngx-radio, [cngxRadio]`. `exportAs: 'cngxRadio'`. Generic over `T`. 
 |-|-|-|-|
 | `value` | `T` | required | The leaf's identity. Checked when it equals `group.value()`. |
 | `disabled` | `boolean` | `false` | `model()`. ORed with the group's `disabled()`. |
-| `disabledReason` | `string` | `''` | Rendered into an SR-only span and wired through `aria-describedby` when non-empty. |
+| `disabledReason` | `string` | `''` | Rendered into an SR-only span and wired through `aria-describedby` only while the radio is disabled and the reason is non-empty. |
 | `dotGlyph` | `TemplateRef<void> \| null` | `null` | Forwarded to `<cngx-radio-indicator>` to replace the default dot. |
 | `skin` | `CngxRadioSkin \| undefined` | `undefined` | Indicator skin; falls back to the group's `skin`. |
 
@@ -113,13 +114,14 @@ export interface CngxRadioGroupContract<T = unknown> {
 | Focus traversal | `Tab` enters the group on the checked radio, else on the active one: each leaf marks itself as the `CNGX_ROVING_ANCHOR` while checked, and `CngxRovingTabindex` puts `tabindex="0"` on it while focus is outside the group, `-1` on the rest. A disabled checked radio is skipped. |
 | Arrow keys | `ArrowDown` / `ArrowRight` advance focus, `ArrowUp` / `ArrowLeft` retreat, `Home` / `End` jump to first / last. Movement also selects (W3C auto-select variant). |
 | Space / Enter | Select the focused leaf. Idempotent on the active one. On a non-button leaf the key's default is cancelled, also while disabled, and holding the key does not select again; on a `<button cngxRadio>` leaf the native click is the only activation; give it `type="button"`, or inside a `<form>` that click submits. |
-| Per-leaf disabled | Forwarded to `CngxRovingItem` so disabled leaves are skipped by arrow navigation. |
-| Group disabled | Cascades through `radioDisabled = computed(() => group.isDisabled() \|\| disabled())`. Blocks click, Space, Enter, and auto-select; the activation guard swallows the click on a disabled leaf (per-leaf or group), so consumer `(click)` listeners do not run either. Focus may still transit visually so consumers can read the options. |
-| Labelling | `[label]` -> `aria-label` on the group. Each leaf projects its label via `<ng-content>`; click anywhere on the leaf selects it. |
+| Per-leaf disabled | `aria-disabled` is `"true"` on the leaf, and the input is forwarded to `CngxRovingItem`, so disabled leaves are skipped by arrow navigation. |
+| Group disabled | `aria-disabled` is `"true"` on the group (also when the field is disabled) and on every leaf. Cascades through `radioDisabled = computed(() => group.isDisabled() \|\| disabled())`. Blocks click, Space, Enter, and auto-select; the activation guard swallows the click on a disabled leaf (per-leaf or group), so consumer `(click)` listeners do not run either. Focus may still transit visually so consumers can read the options. |
+| Labelling | `[label]` -> `aria-label` on the group. `[labelledBy]` -> `aria-labelledby`; without it and without a `label`, the group references the surrounding `cngx-form-field` label. Each leaf projects its label via `<ng-content>`; click anywhere on the leaf selects it. |
 | `aria-checked` | Emitted as `"true"` / `"false"` on every leaf (never absent). |
-| `aria-required`, `aria-invalid`, `aria-busy` | Derived from `required()`, `invalid() \|\| errorState()`, and `state()?.status() === 'loading'`. |
-| `aria-errormessage` | Emitted when `errorMessageId` is set. Consumers render the matching element. |
-| `aria-describedby` | Emitted on a leaf only when `disabledReason` is non-empty; the reason is rendered into an SR-only span on the same leaf. |
+| `aria-required`, `aria-invalid`, `aria-busy` | Derived from `required()` or the field's required state, `invalid() \|\| errorState()`, and `state()?.status() === 'loading'` (or an ancestor `CNGX_STATEFUL` when `state` is unbound). |
+| `aria-readonly` | Set on the group while it is the control of a readonly field; leaves keep focus and do not select. |
+| `aria-errormessage` | Emitted from `errorMessageId`, else from the field's error id. Consumers render the matching element. |
+| `aria-describedby` | On the group: the field's description ids. On a leaf: only while it is disabled and `disabledReason` is non-empty; the reason is rendered into an SR-only span on the same leaf. |
 | Touched | The group calls `fieldHost?.markAsTouched()` on `focusout`, so Signal Forms / RF bridges see the field as touched once the user leaves the group. |
 
 The `[attr.name]` on each leaf mirrors the group's `name()` for parity with `<input type="radio" name="...">` markup expectations. The `<div role="radio">` host does not participate in HTML form submission, so the attribute is cosmetic.

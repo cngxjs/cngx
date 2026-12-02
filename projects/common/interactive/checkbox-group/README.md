@@ -53,7 +53,7 @@ The master binds the group's derived flags. `aria-checked` flips between `true`,
 </cngx-checkbox-group>
 ```
 
-`[allValues]` is the full option pool. Without it, `allSelected` collapses to the vacuous "selectedCount > 0" and `toggleAll()` can only clear, not refill.
+`[allValues]` is the full option pool. Without it, `allSelected` collapses to the vacuous "selectedCount > 0", `someSelected` stays `false` and `toggleAll()` can only clear, not refill. With it, `someSelected` is true while some but not all pool values are selected; values outside the pool do not count.
 
 ### Signal Forms
 
@@ -92,6 +92,26 @@ Pass `keyFn` so membership stays stable across re-emissions that produce new arr
 protected readonly userKey = (u: User) => u.id;
 ```
 
+## API
+
+Selector: `cngx-checkbox-group, [cngxCheckboxGroup]`. `exportAs: 'cngxCheckboxGroup'`. Generic over `T`.
+
+| Input | Type | Default | Notes |
+|-|-|-|-|
+| `selectedValues` | `T[]` | `[]` | `model()`, two-way bindable; `value` is an alias of the same model. Membership compared by `keyFn`. |
+| `disabled` | `boolean` | `false` | `model()`. Blocks `select`, `deselect` and `toggleAll`; cascades to every projected leaf. |
+| `required` | `boolean` | `false` | `model()`. Sets `aria-required="true"`; the group does not validate. |
+| `invalid` | `boolean` | `false` | `model()`. Bridge-writable; sets `aria-invalid="true"`. |
+| `errorMessageId` | `string \| null` | `null` | Emitted as `aria-errormessage` only while `aria-invalid` is set. |
+| `orientation` | `'horizontal' \| 'vertical'` | `'vertical'` | Layout and arrow-key axis of the host `CngxRovingTabindex`. |
+| `label` | `string \| undefined` | `undefined` | Emitted as `aria-label`. |
+| `labelledBy` | `string \| undefined` | `undefined` | Emitted as `aria-labelledby`. Wins over the automatic `cngx-form-field` label reference. |
+| `allValues` | `readonly T[] \| undefined` | `undefined` | Option pool behind `allSelected`, `someSelected` and `toggleAll`. |
+| `state` | `CngxAsyncState<unknown> \| undefined` | `undefined` | Drives `aria-busy`; falls back to an ancestor `CNGX_STATEFUL`. |
+| `keyFn` | `(value: T) => unknown` | identity | Membership key, e.g. `(u) => u.id` for object values. |
+
+Read-only signals: `selectedCount`, `allSelected`, `someSelected`, `noneSelected`, `isDisabled`, `isReadonly`, `errorState`.
+
 ## `CNGX_CHECKBOX_GROUP` DI contract
 
 The leaf injects `CNGX_CHECKBOX_GROUP` and gets a `CngxCheckboxGroupContract`. Decompose-ready: replace the group with any implementation of this contract and the leaf keeps its disabled and readonly lock.
@@ -105,7 +125,7 @@ export interface CngxCheckboxGroupContract {
 
 ## Accessibility
 
-The host carries `role="group"`. Use `label` to name the group, or wrap with `<cngx-form-field label="...">` and let the field own the label.
+The host carries `role="group"`. Use `label` (or `labelledBy` for a visible heading) to name the group, or wrap with `<cngx-form-field label="...">` and let the field own the label.
 
 Computed ARIA:
 
@@ -113,13 +133,13 @@ Computed ARIA:
 |-|-|
 | `role` | static `"group"` |
 | `aria-label` | `label()` |
-| `aria-disabled` | `disabled()` |
-| `aria-required` | `required()` |
-| `aria-invalid` | `invalid() \|\| errorState()` |
-| `aria-errormessage` | `errorMessageId()` |
-| `aria-busy` | `state()?.status() === 'loading'` |
-
-`aria-errormessage` is ignored by AT unless `aria-invalid` is also present, so the id is safe to emit unconditionally.
+| `aria-labelledby` | `labelledBy()`; without it and without a `label`, the surrounding `cngx-form-field` label |
+| `aria-disabled` | `disabled()` or the disabled state of the field the group is the control of |
+| `aria-required` | `required()` or the field's required state |
+| `aria-invalid` | `invalid()` or `errorState()` (field-host or error-aggregator visibility) |
+| `aria-errormessage` | only while `aria-invalid` is set: `errorMessageId()`, else the field's error id |
+| `aria-describedby` | the field's description ids |
+| `aria-busy` | `state()?.status() === 'loading'`, or an ancestor `CNGX_STATEFUL` when `state` is unbound |
 
 ### Roving tabindex
 
@@ -136,5 +156,5 @@ A master checkbox wired to `[value]="group.allSelected()"` and `[indeterminate]=
 ## See also
 
 - [API on compodocx](https://cngxjs.github.io/cngx/main/common/interactive/checkbox-group/) for the full input/output surface and DI tokens.
-- Stories: `examples/stories/common/interactive/checkbox-group/`.
+- Stories: `examples/stories/common/interactive/checkbox/group/`.
 - Leaf atom: `CngxCheckbox`.

@@ -45,7 +45,8 @@ const COMMON = join(REPO_ROOT, 'projects/common');
 const DOC_PATH = join(REPO_ROOT, '.compodoc/documentation.json');
 
 /**
- * Folders whose review slice is done (slice 1 primitives, slice 2 async-state):
+ * Folders whose review slice is done (slice 1 primitives, slice 2 async-state,
+ * slice 3 selection-controls):
  * no known-failure row allowed.
  */
 const REVIEWED_FOLDERS = [
@@ -75,6 +76,15 @@ const REVIEWED_FOLDERS = [
   'projects/common/interactive/error-scope/',
   'projects/common/interactive/error-source/',
   'projects/common/interactive/error-state/',
+  'projects/common/interactive/checkbox/',
+  'projects/common/interactive/checkbox-group/',
+  'projects/common/interactive/radio/',
+  'projects/common/interactive/toggle/',
+  'projects/common/interactive/button-toggle/',
+  'projects/common/interactive/slider/',
+  'projects/common/interactive/group-host/',
+  'projects/common/display/checkbox-indicator/',
+  'projects/common/display/radio-indicator/',
 ];
 
 /**
@@ -82,12 +92,6 @@ const REVIEWED_FOLDERS = [
  * file + kind + ref, counted (a ref listed twice must fail twice).
  */
 const KNOWN_FAILURES = [
-  {
-    slice: '3 selection-controls',
-    file: 'projects/common/interactive/checkbox-group/README.md',
-    kind: 'missing-path',
-    ref: 'examples/stories/common/interactive/checkbox-group/',
-  },
   {
     slice: '4 chips',
     file: 'projects/common/display/chip/README.md',

@@ -13,7 +13,7 @@ export interface CngxSliderThumbBounds {
 }
 
 /**
- * Contract a {@link CngxRangeSlider} provides so each {@link CngxSliderThumb}
+ * Contract a {@link CngxRangeSliderTrack} provides so each {@link CngxSliderThumb}
  * can read the shared track config, learn its sibling-clamped bounds, and
  * write its end of the tuple - all without injecting the concrete parent
  * class (which would create a cyclic type and block Atomic Decompose). The
@@ -71,7 +71,7 @@ export interface CngxSliderRangeHost {
 }
 
 /**
- * DI token for the {@link CngxSliderRangeHost} contract. {@link CngxRangeSlider}
+ * DI token for the {@link CngxSliderRangeHost} contract. {@link CngxRangeSliderTrack}
  * provides it via `useExisting`; each {@link CngxSliderThumb} injects it up the
  * element-injector hierarchy.
  *

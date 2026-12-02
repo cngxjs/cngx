@@ -22,20 +22,21 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
 
 /**
  * Single-value boolean switch with W3C `role="switch"` semantics. Click,
- * Space, and Enter all flip `value`; the directive form (`[cngxToggle]`)
- * applies the contract to a host element that owns its own markup, while
- * the element form (`<cngx-toggle>`) renders a track + thumb skin and
- * accepts label content via `<ng-content>`.
+ * Space, and Enter all flip `value`. Both selectors render the same track,
+ * thumb and label template and accept label content via `<ng-content>`:
+ * the element form (`<cngx-toggle>`) stands on its own, the attribute form
+ * (`[cngxToggle]`) puts the switch on an element you choose, such as a
+ * `div` in a settings row.
  *
  * `value` is a `ModelSignal<boolean>` - consumers two-way-bind via
  * `[(value)]` and the directive emits `valueChange` on every flip.
  * `disabled` is also a `ModelSignal<boolean>` so the
- * `CngxFormBridge` (Phase 7) can drive it via `setDisabledState`
+ * `CngxFormBridge` can drive it via `setDisabledState`
  * without a separate write path; consumers usually only read or set
  * one direction.
  *
- * `disabledReason` is consumer-supplied free text (no library default
- * per `feedback_en_default_locale`). Per Pillar 2 the description span is
+ * `disabledReason` is consumer-supplied free text (no library default).
+ * Per Pillar 2 the description span is
  * always in the DOM, but both its `aria-hidden` and the host's
  * `aria-describedby` reference are gated on `disabled() && disabledReason()`,
  * so a reason set on an enabled control announces nothing and stays out of
@@ -52,7 +53,7 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  *
  * ```html
  * <cngx-toggle [(value)]="emailNotifications">
- *   E-mails empfangen
+ *   Receive e-mails
  * </cngx-toggle>
  *
  * <div

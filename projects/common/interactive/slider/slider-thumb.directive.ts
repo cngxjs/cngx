@@ -56,6 +56,7 @@ function createThumbValue(
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/slider/slider-thumb.directive.ts
  * @since 0.3.0
  * @relatedTo CngxRangeSlider, CngxRangeSliderTrack, createSliderCore
+ * <example-url>/#/common/interactive/slider/headless-range-custom-skin</example-url>
  */
 @Directive({
   selector: '[cngxSliderThumb]',
