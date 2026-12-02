@@ -1,6 +1,6 @@
 <!-- @aiGenerated Claude -->
 
-# The CNGX Way
+# The cngx Way
 
 <aside class="cc-tldr">
 
@@ -8,98 +8,43 @@ Signal-native components for Angular. CDK and Material are opt-in primitives, ne
 
 </aside>
 
-CNGX is a Signal-native composition library for Angular. Declarative, communicative by construction, built on plain signals and modern DOM.
+cngx is a Signal-native composition library for Angular built on plain signals and modern DOM primitives. Only four areas touch `@angular/cdk` (`a11y/focus-trap`, the `DataSource` contract, `@angular/cdk/table` in `@cngx/data-display/treetable`, and the overlay engine in `@cngx/ui/overlay`). Everywhere else, cngx uses DOM and Signal primitives instead of the CDK:
 
-CDK and Material are opt-in primitives, not foundations.
+- Native Popover API and CSS Anchor Positioning instead of `cdk/overlay` for popovers, menus, and selects.
+- Signal-driven listbox, menu, roving tabindex, and active-descendant instead of `ListKeyManager`.
+- `createSelectionController<T>` instead of imperative `SelectionModel`.
 
-Only a handful of source files touch `@angular/cdk`: focus-trap, the `DataSource` contract, CDK-table for `@cngx/data-display/treetable`, and the overlay engine in `@cngx/ui/overlay`.
+## Architecture constraints
 
-Where Angular's first-party utilities aren't the right fit, cngx ships its own:
+Every directive and component is audited against [The Three Pillars](the-three-pillars.html):
 
-- CSS Anchor Positioning instead of `cdk/overlay` for the popover stack
-- Hand-rolled listbox / menu / active-descendant on signals instead of `ListKeyManager`
-- `createSelectionController<T>` instead of `SelectionModel`
+- **Derivation:** Calculable state is a `computed()` or `linkedSignal()` from a single source of truth. Manual state syncing is forbidden.
+- **Communication:** ARIA state (`aria-busy`, `aria-disabled`, `aria-describedby`, `aria-invalid`, live regions) projects from the same Signal graph as the visual UI.
+- **Composition:** Single-responsibility directives compose via `hostDirectives`, factories, and DI tokens. No class inheritance, no flag-heavy monoliths.
 
----
+## Scope boundaries
 
-## Manifest
+- **Structural CSS, not visual lock-in.** Components ship layout rules backed by `--cngx-*` custom properties and cascade layers (`@cngx/themes`), plus an opt-in Material M3 bridge and five accessibility preference axes. See [Theming & Preferences](theming-&-preferences.html).
+- **UX lifecycle, not entity caching.** NgRx SignalStore, TanStack Query, or `httpResource` own data caching; cngx standardizes the view lifecycle above them via [`CngxAsyncState<T>`](async-state-machine.html).
+- **In-place Material bridges.** Existing Material screens adopt cngx behaviour in place via `[cngxMatStepper]`, `[cngxMatTabs]`, `[cngxMatAccordion]`, and `[cngxMatPaginator]`. See [Instrumentation Pattern](instrumentation-pattern.html).
+- **Five-level package hierarchy.** Upward-only imports (`utils` -> `core` -> `common` -> `forms` / `data-display` / `interop` -> `ui`) enforced at lint time by Sheriff and ESLint. See [Layered Design](layered-design.html).
+- **Decompose-ready brains and skins.** Organisms separate their HTML/CSS shell from their headless brain (`hostDirectives` + DI contract and factory tokens), with a planned CLI schematic to eject skins in one command. See [Atomic Decompose](atomic-decompose.html).
+- **Deterministic tooling.** `@cngx/mcp`, `@cngx/cli`, `@cngx/eslint-plugin`, and `@cngx/doctor` ground both developers and coding agents against the installed release. See [Agent Tooling](agent-tooling.html).
 
-> **State is derived, not managed - and communication is architecture, not an afterthought.**
+## Documentation map
 
-This axiom dictates every line of code in the library.
-
-Every directive and component is audited against these constraints:
-
-- **Derivation:** If a value can be calculated, it **must** be a `computed()`. No manual state syncing.
-- **Communication:** Every state change must be reflected in the reactive ARIA graph. A11y is a functional requirement of the logic, not a visual add-on.
-- **Composition:** Functionality is added via `hostDirectives`. We favor small, pluggable units over inheritance or massive configuration objects.
-
----
-
-## Package levels and atomic taxonomy
-
-CNGX uses two orthogonal axes:
-
-- **Package levels** are the import budget enforced by Sheriff.
-- **Atomic taxonomy** (atom / molecule / organism) describes how a unit is composed inside a lib.
-
-See [Layered Design](layered-design.html) for the full table and the enforcement story.
-
-### Package levels (enforced by Sheriff)
-
-|Level|Library|Role|
-|-|-|-|
-|0|`@cngx/utils`|Framework-agnostic helpers. No Angular dep.|
-|1|`@cngx/core`|Angular-aware primitives that do not render. DI tokens, `AsyncStatus`, `createTransitionTracker`, `createSelectionController`.|
-|2|`@cngx/common`|Atoms and molecules. Single-responsibility directives across a11y, interactive, popover, display, card, data, dialog, layout.|
-|3|`@cngx/forms`, `@cngx/data-display`|Organisms in a feature domain. CDK allowed where it earns its weight; Material forbidden.|
-|4|`@cngx/ui`|Organism layer that may opt into Material. Three entries do (`mat-stepper`, `mat-tabs`, `material`); the other ten do not.|
-
-Imports flow strictly upward. A cross-level violation fails CI lint.
-
-### Atomic taxonomy (inside a lib)
-
-- **Atom.** One directive, one responsibility. No CDK, no Material. Examples: `CngxRovingTabindex`, `CngxActiveDescendant`, `CngxFocusTrap`, `CngxListbox`, `CngxCheckboxIndicator`.
-- **Molecule.** Composes atoms (and occasionally a CDK utility) into a focused behavior. Example: `CngxListboxTrigger` (listbox + popover anchor + ARIA wiring).
-- **Organism.** Composes molecules and atoms into a self-contained feature unit with its own template and state surface. Examples: `CngxSelect`, `CngxTreeSelect`, `CngxTreetable`, `CngxTabGroup`, `CngxStepper`.
-
-**Only organisms are decompose-eligible.** The planned eject workflow splits an organism along two seams:
-
-- **Brain** seam - host directive + DI tokens, stays in the lib and stays updateable.
-- **Skin** seam - template + CSS, ejected into the consumer.
-
-Atoms and molecules are terminal: they have no skin to eject.
-
----
-
-## What CNGX is not
-
-- **Not a style kit.** Structural CSS plus CSS custom properties (with sensible fallback defaults). No "look" to fight against. The Material bridge under `@cngx/themes/material/` is opt-in.
-- **Not a state store.** No global data layer. CNGX gives you the primitives to keep local component state predictable and derived.
-- **Not a Material replacement.** Where Material is the right answer, CNGX instruments it (`@cngx/ui/mat-stepper`, `@cngx/ui/mat-tabs`) via attribute directives that attach a Signal-native brain to the existing Material markup.
-
-    See [Instrumentation Pattern](instrumentation-pattern.html).
-
----
-
-## What CNGX is
-
-- **An atom-up architecture.** Everything starts with single-responsibility directives. Composition over inheritance, no God-Components.
-- **A reactive A11y layer.** ARIA (`aria-busy`, `aria-disabled`, `aria-describedby`, `aria-live`, `aria-required`, `aria-invalid`) is part of the `computed()` graph from day one.
-
-    Live regions are always in the DOM; describedby IDs are always present, visibility toggles via `aria-hidden`.
-- **A DI-first toolkit.** Logic units (controllers, factories, panel hosts, announcers) are injected via tokens.
-
-    The select family alone exposes its parts as DI override tokens and template slots. Every part is replaceable via the standard Angular DI tree.
-
----
-
-## Documentation Map
-
-|Chapter|Operational Focus|
-|:-|:-|
-|**The Three Pillars**|Implementation rules for derivation, communication, and composition.|
-|**Layered Design**|Strict Sheriff boundaries and dependency rules between Level 0 and Level 4.|
-|**Signal-First Internals**|Conventions for `computed`, `linkedSignal`, `untracked`, `afterNextRender`.|
-|**Async State Machine**|The `CngxAsyncState` protocol and the six-state `AsyncStatus` lifecycle.|
-|**Instrumentation Pattern**|How CNGX attaches a Signal-native brain to Angular Material (`@cngx/ui/mat-*`).|
+|Guide|Scope|
+|-|-|
+|[Install](install.html) / [Update](install/update.html)|Workspace onboarding via `ng add @cngx/core` and lockstep migrations via `ng update`.|
+|[The Three Pillars](the-three-pillars.html)|Derivation, communication, and composition contracts.|
+|[Layered Design](layered-design.html)|Level 0 - 4 dependency budgets and secondary entry boundaries.|
+|[Atomic Decompose](atomic-decompose.html)|Brain-vs-skin seam, template slots, contract tokens, and custom shells.|
+|[Theming & Preferences](theming-&-preferences.html)|`@layer cngx.*`, OKLCH tokens, Material M3 bridge, and user preference axes.|
+|[Async State Machine](async-state-machine.html) / [Store Bridges](async-state-machine/store-bridges-&-async-observability.html)|`CngxAsyncState<T>`, `resolveAsyncView`, TanStack/NgRx adapters, and shell observability.|
+|[Forms & Inputs](forms-&-inputs.html) / [Forms Integration](forms-&-inputs/forms-integration.html)|`<cngx-form-field>`, Signal Forms, Reactive Forms adapters, masks, and selects.|
+|[Choosing a Trigger](forms-&-inputs/choosing-a-trigger.html)|ARIA pattern selection across buttons, menus, disclosures, and selects.|
+|[Instrumentation Pattern](instrumentation-pattern.html)|Attaching a headless presenter to existing Angular Material markup.|
+|[Responsive by Default](responsive-by-default.html)|CSS `@container` breakpoints and custom-property reads.|
+|[Localisation](localisation.html) / [RTL Support](localisation/rtl-support.html)|Reactive language packs, screen-reader copy, and automatic RTL mirroring.|
+|[Agent Tooling](agent-tooling.html) / [Lint Rules](agent-tooling/lint-rules.html)|`@cngx/mcp`, `@cngx/cli`, `@cngx/doctor`, and `@cngx/eslint-plugin` rules.|
+|[Testing](testing.html) / [Error Codes](error-codes.html)|`@cngx/core/testing`, announcement capture, and `CNGXnnnn` diagnostics.|

@@ -391,6 +391,111 @@ a.cdx-related-pill:focus-visible {
   color: var(--cngx-color-danger);
 }
 
+/* Collapsible reference disclosures (<details> / <details class="cc-details">).
+ * Keeps exhaustive lookup tables and diagnostic lists out of the main reading
+ * flow while remaining searchable and one click away. */
+.cdx-readme details,
+.cdx-prose details,
+.cdx-tab-panel details {
+  margin-block: 1.25rem;
+  border: 1px solid var(--color-cdx-border-subtle);
+  border-radius: var(--radius-cdx-md, 8px);
+  background: var(--color-cdx-bg-subtle);
+  overflow: hidden;
+  transition: border-color var(--cdx-transition-fast, 150ms ease),
+    background var(--cdx-transition-fast, 150ms ease);
+}
+.cdx-readme details[open],
+.cdx-prose details[open],
+.cdx-tab-panel details[open] {
+  background: var(--color-cdx-bg);
+  border-color: var(--color-cdx-border);
+}
+.cdx-readme details > summary,
+.cdx-prose details > summary,
+.cdx-tab-panel details > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-cdx-text);
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--cdx-transition-fast, 150ms ease);
+}
+.cdx-readme details > summary::-webkit-details-marker,
+.cdx-prose details > summary::-webkit-details-marker,
+.cdx-tab-panel details > summary::-webkit-details-marker {
+  display: none;
+}
+.cdx-readme details > summary::before,
+.cdx-prose details > summary::before,
+.cdx-tab-panel details > summary::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid var(--color-cdx-text-muted);
+  border-bottom: 2px solid var(--color-cdx-text-muted);
+  transform: rotate(-45deg);
+  transition: transform var(--cdx-transition-fast, 150ms ease),
+    border-color var(--cdx-transition-fast, 150ms ease);
+}
+.cdx-readme details > summary:hover,
+.cdx-prose details > summary:hover,
+.cdx-tab-panel details > summary:hover {
+  background: var(--color-cdx-bg-alt);
+}
+.cdx-readme details > summary:hover::before,
+.cdx-prose details > summary:hover::before,
+.cdx-tab-panel details > summary:hover::before,
+.cdx-readme details[open] > summary::before,
+.cdx-prose details[open] > summary::before,
+.cdx-tab-panel details[open] > summary::before {
+  border-color: var(--color-cdx-primary);
+}
+.cdx-readme details[open] > summary::before,
+.cdx-prose details[open] > summary::before,
+.cdx-tab-panel details[open] > summary::before {
+  transform: rotate(45deg);
+}
+.cdx-readme details[open] > summary,
+.cdx-prose details[open] > summary,
+.cdx-tab-panel details[open] > summary {
+  background: var(--color-cdx-bg-subtle);
+  border-bottom: 1px solid var(--color-cdx-border-subtle);
+}
+.cdx-readme details > summary:focus-visible,
+.cdx-prose details > summary:focus-visible,
+.cdx-tab-panel details > summary:focus-visible {
+  outline: 2px solid var(--color-cdx-focus-ring);
+  outline-offset: -2px;
+}
+.cdx-readme details > .cc-details-body,
+.cdx-prose details > .cc-details-body,
+.cdx-tab-panel details > .cc-details-body {
+  padding: 14px 16px;
+}
+.cdx-readme details > .cc-details-body > :first-child,
+.cdx-prose details > .cc-details-body > :first-child,
+.cdx-tab-panel details > .cc-details-body > :first-child {
+  margin-top: 0;
+}
+.cdx-readme details > .cc-details-body > :last-child,
+.cdx-prose details > .cc-details-body > :last-child,
+.cdx-tab-panel details > .cc-details-body > :last-child {
+  margin-bottom: 0;
+}
+.cdx-readme details > .cc-details-body > table:only-child,
+.cdx-prose details > .cc-details-body > table:only-child,
+.cdx-tab-panel details > .cc-details-body > table:only-child {
+  margin-block: 0;
+}
+
 /* Vertical rhythm in prose - give paragraphs, code blocks, and
  * section headings room to breathe so the page feels less dense.
  * H2 owns a much larger top margin so the section break reads

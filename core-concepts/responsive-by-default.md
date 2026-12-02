@@ -4,47 +4,33 @@
 
 <aside class="cc-tldr">
 
-Every component reacts to the width it actually has, with nothing bound. Breakpoints live in the stylesheet, once, as container queries on a rem tier. Where TypeScript needs the answer it reads a custom property the query wrote; it never re-evaluates the condition. Opting out is a CSS property or an input the component already had, never a `[responsive]` flag.
+Components adapt to their own container width with zero `[responsive]` flags. Breakpoints live once in CSS as `rem` `@container` queries; when TypeScript needs the result, it reads a custom property written by the query instead of re-evaluating viewport math.
 
 </aside>
 
-A component that needs an attribute before it adapts is not responsive; it is configurable. CNGX ships the adaptation as the default behaviour of the component and leaves the consumer an escape hatch, not a switch.
+## Four rules
 
----
+1. **On by default.** Components adapt without opt-in bindings. Opting out uses a CSS custom property or an existing mode input (never a boolean `[responsive]` flag).
+2. **Container, not viewport.** In-flow layouts query their `@container` inline size, never `window.innerWidth`. Viewport `@media` queries are permitted only for screen-level overlay modality (`[cngxPopoverSheet]` switching anchored popovers and `@cngx/forms/select` panels to mobile bottom sheets or fullscreen views; opt out via `withMobileSheet('off')` or `[presentation]`).
+3. **Single source in CSS.** `@container` owns the threshold. If TypeScript needs to switch templates, focus, or `aria-modal`, CSS writes a custom property and TypeScript reads the resolved value.
+4. **Communicated via ARIA state.** Layout switches project through `computed()` ARIA attributes (`aria-hidden`, `aria-modal`, `aria-expanded`), never narrated via live regions unless an active task is interrupted.
 
-## The four rules
+## Container `rem` tiers
 
-1. **On by default.** A component that can adapt to its width does so without any binding. Opting out is either a CSS custom property or an input that already exists for another reason. No component gains a boolean flag whose only job is enabling its own normal behaviour.
-2. **Container, not viewport.** In-flow layout reacts to the width of its container, never to the window. A sidebar nested in a dashboard pane must collapse when the pane is narrow, whatever the window is doing. Viewport media queries stay legitimate for overlay modality (a popover becoming a bottom sheet, a dialog going full-screen) because those surfaces really do belong to the screen.
-3. **The breakpoint lives in the stylesheet, once.** A `@container` rule owns the threshold. When TypeScript needs to know the outcome, the rule writes a custom property and the component reads the resolved value. TypeScript never parses a CSS length and never re-implements the condition.
-4. **Communicated through state, not narrated.** A structural switch changes `aria-hidden`, `aria-modal`, `aria-expanded`; those are already in the `computed()` graph and are the communication. A live region is added only when the switch interrupts the user's current task and no ARIA state reflects it, which is rare enough that no component ships one today.
+Enforced across all library stylesheets by `container-query-coverage.spec.ts`:
 
-The shipped case for rule 2 is `[cngxPopoverSheet]` (`@cngx/common/popover`). `cngx-popover-sheet.css` writes `--cngx-popover-sheet-breakpoint` once, inside `@media (pointer: coarse) and (max-width: 48rem)`, and the directive reads that property to switch a popover between its anchored layout and a modal bottom sheet or fullscreen panel. It is the only viewport query the container-query guard admits, enrolled with an `overlay modality:` reason.
-
-All nine `@cngx/forms/select` composites compose it by default, with nothing bound: on a phone `CngxSelect`, `CngxMultiSelect`, `CngxTreeSelect` and `CngxReorderableMultiSelect` open as a bottom sheet, the variants led by a text input (`CngxCombobox`, `CngxTypeahead`, `CngxActionSelect`, `CngxActionMultiSelect`, `CngxSelectShell` with a `<cngx-select-search>`) open fullscreen. Opting out works as everywhere else: `withMobileSheet('off')` keeps them anchored, and a per-instance `[presentation]` wins.
-
----
-
-## The tier table
-
-Container breakpoints come from a fixed set of rem rungs, the same discipline the spacing scale uses. A component picks a rung; it does not invent a literal.
-
-| Rung | Value | At a 16px root |
+|Rung|Value|At 16px root|
 |-|-|-|
-| `xs` | `20rem` | 320px |
-| `sm` | `30rem` | 480px |
-| `md` | `48rem` | 768px |
-| `lg` | `64rem` | 1024px |
+|`xs`|`20rem`|320px|
+|`sm`|`30rem`|480px|
+|`md`|`48rem`|768px|
+|`lg`|`64rem`|1024px|
 
-The unit is `rem` and not `px` because `CNGX_TEXT_SCALE` sets a real `font-size` on the root. A user at 150% text scale crosses a rem threshold earlier - exactly when the extra glyph width has actually consumed the space. A px threshold would keep the wide layout precisely in the situation that needed the narrow one.
+Thresholds use `rem` so `CNGX_TEXT_SCALE` (`data-text-size="lg"`) triggers narrower layouts earlier as glyphs grow.
 
-The tier table is a convention, not an exported constant: nothing in TypeScript consumes it, because rule 3 keeps the comparison in CSS. `projects/core/theming/container-query-coverage.spec.ts` enforces it across every library stylesheet.
+## Declaring & reading a container
 
----
-
-## Declaring a container
-
-An organism names its own container in its own stylesheet and queries that name:
+Always name the container so consumer ancestor containers cannot hijack unnamed `@container` queries:
 
 ```css
 cngx-thing {
@@ -57,26 +43,12 @@ cngx-thing {
 }
 ```
 
-Both properties live in the stylesheet, next to each other. `[cngxContainer]` observes a container; it never declares one, so a skin can drop containment with a plain CSS rule instead of an `!important` against a host style.
+Both properties live in the stylesheet. `[cngxContainer]` (`@cngx/common/layout`) observes a container and never declares one, so a skin can drop containment with a plain CSS rule.
 
-The name is API. An unnamed `@container` matches the nearest container of any name, so a consumer who wraps the component in their own container would silently re-target the query.
-
-Two exceptions:
-
-- **Atoms never declare a container.** `container-type: inline-size` applies size containment, which kills auto-width shrink-wrap. An inline chip, badge or status atom must keep sizing to its content.
-- **`max-content` skins are exempt.** A skin whose enclosure is `width: max-content` has its content width zeroed by inline-size containment. `projects/ui/paginator/paginator.component.css` exempts its `bar` skin for exactly this reason.
-
----
-
-## When TypeScript needs the answer
-
-Purely visual adaptation - padding, column counts, hiding an optional segment - is CSS alone. A *structural* switch is different: when the component renders a different template, moves focus, or flips `aria-modal`, TypeScript has to know.
-
-The rule is not to duplicate the threshold. The `@container` rule writes a custom property, and the component reads the resolved value:
+- **Exemptions:** Inline atoms (chips, badges, status dots) and `width: max-content` skins (`cngx-paginator` `bar` skin) never set `container-type: inline-size` because size containment collapses intrinsic shrink-wrap width.
+- **Descendant reads parent:** Use `[cngxContainer]` + `CNGX_CONTAINER_SIZE`. Because `@container` matches an *ancestor* of the styled element, write the custom property on the child and read it there:
 
 ```css
-cngx-thing-layout { container-type: inline-size; container-name: cngx-thing-layout; }
-
 cngx-thing-layout > cngx-thing { --cngx-thing-wide: 0; }
 
 @container cngx-thing-layout (min-inline-size: 64rem) {
@@ -84,19 +56,13 @@ cngx-thing-layout > cngx-thing { --cngx-thing-wide: 0; }
 }
 ```
 
-```ts
+```typescript
+private readonly host = inject(ElementRef).nativeElement as Element;
 private readonly container = inject(CNGX_CONTAINER_SIZE, { optional: true });
 private readonly wide = this.container?.property('--cngx-thing-wide', this.host) ?? signal('').asReadonly();
-readonly effectiveMode = computed(() => (this.wide() === '1' ? 'side' : 'over'));
 ```
 
-`CNGX_CONTAINER_SIZE` comes from `[cngxContainer]` (`@cngx/common/layout`), which observes the container and exposes `inlineSize`, `blockSize`, `isReady` and `property(name, on?, pseudo?)` as signals. `property()` recomputes on the container's resize; the browser has already re-evaluated the query by then, so the read returns the current value.
-
-**The rule writes on a descendant, never on the container itself.** A `@container` rule resolves against an *ancestor* query container of the element it styles, so a rule whose subject is the container element matches nothing and the property never changes. The value therefore lands on the child that consumes it, and that child is what `property()` reads.
-
-### Reading your own width
-
-Most organisms are the container *and* the reader - a stepper, a breadcrumb bar, a treetable - and have no descendant that wants the value. Write the rule on a pseudo-element: the query container for a pseudo-element is selected from its originating element's *inclusive* ancestors, so `.cngx-thing::after` resolves against `.cngx-thing`.
+- **Host reads itself:** Use `injectContainerSize` + `::after`. Pseudo-elements resolve `@container` against their originating element:
 
 ```css
 .cngx-thing::after { --cngx-thing-narrow: 0; }
@@ -106,7 +72,7 @@ Most organisms are the container *and* the reader - a stepper, a breadcrumb bar,
 }
 ```
 
-```ts
+```typescript
 private readonly host = inject(ElementRef).nativeElement as Element;
 private readonly container = injectContainerSize(this.host);
 readonly narrow = computed(
@@ -114,44 +80,20 @@ readonly narrow = computed(
 );
 ```
 
-The rule in one line: **a descendant reads -> `[cngxContainer]` + the token; a host reads itself -> `injectContainerSize(host)` + `::after`.** The self-reading form composes no host directive and provides nothing to children that never ask.
+The observer fires after layout and before paint, avoiding initial-frame flashes.
 
-Until the first resize entry arrives the property reads as the empty string and the component takes its narrow branch. The observer's initial callback runs after layout and before paint, so nothing flashes; seeding the value synchronously in a constructor would read before the first layout and return the wrong answer.
+## Opting out & `CngxSidenav` example
 
----
-
-## Opting out
-
-Three shapes, in order of preference:
-
-- **A CSS custom property**, read through a style query. The paginator keeps its full number row with `--cngx-paginator-collapse: none` on the host or any ancestor. This is the same shape the accordion uses for its marker variants.
-- **An input the component already has.** A breadcrumb with an explicit `[maxVisible]` uses that count and stops deriving one from its width. A sidenav with an explicit `mode` pins that mode instead of resolving `auto`.
-- **Nothing.** Most visual adaptation has no opt-out and needs none.
-
-A new boolean input whose only purpose is enabling the component's own default behaviour is a Pillar 3 violation and will be rejected in review.
-
----
-
-## Reference: CngxSidenav
-
-`<cngx-sidenav>` inside `<cngx-sidenav-layout>` needs no binding. `mode` defaults to `'auto'`: the rail docks beside the content when the layout is `lg` or wider and overlays below it. The threshold exists once, in `sidenav-layout.css`. Any explicit `mode` pins that mode at every width.
+Opt out via CSS custom properties (`--cngx-paginator-collapse: none`) or existing mode inputs (`[maxVisible]` on breadcrumb, `mode="over"` on `<cngx-sidenav>`):
 
 ```html
+<!-- mode defaults to 'auto': docks at lg (64rem), overlays below -->
 <cngx-sidenav-layout>
-  <cngx-sidenav position="start" [(opened)]="navOpen">…</cngx-sidenav>
+  <cngx-sidenav position="start" [(opened)]="navOpen">...</cngx-sidenav>
   <cngx-sidenav-content><router-outlet /></cngx-sidenav-content>
 </cngx-sidenav-layout>
 ```
 
-Binding `mode` opts out: `mode="over"` keeps the overlay at every width. A rail
-mounted without the layout has no container to measure, renders as `over`, and
-warns in dev mode.
+A rail mounted without `<cngx-sidenav-layout>` has no container to measure, renders as `over`, and warns [`CNGX3010`](error-codes/cngx3010.html) in dev mode.
 
-Live: `/ui/sidenav/auto-mode`. The same shape, one layer down, is
-`/common/layout/container/css-decides-js-reads`.
-
----
-
-## Proving it
-
-A container query cannot be evaluated in jsdom. Any component that claims container-driven behaviour carries a `*.geometry.spec.ts` that runs in real Chromium (`ng run <lib>:test-geometry`) and asserts the switch at two widths, using `containerState()` and `computedValue()` from `@cngx/testing/geometry`.
+Because jsdom cannot evaluate `@container` queries, container-driven switches are verified in real Chromium (`*.geometry.spec.ts` via `@cngx/testing/geometry`).

@@ -9,7 +9,7 @@
     "customLogoDark": "./brand/cngx-lockup-full-on-dark.svg",
     "shikiTheme": "github-light:github-dark",
     "includes": "core-concepts",
-    "includesName": "Core Concepts",
+    "includesName": "Guides",
     "aiGeneratedNote": "Drafted with AI assistance ({value}) and reviewed by a maintainer.",
     "disableMarkdownPages": ["changelog", "license"],
     "exampleUrlBase": "https://cngxjs.github.io/cngx/examples",

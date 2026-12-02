@@ -589,7 +589,7 @@ them|
 keys of `CngxStepperConfig` and `CngxTabsConfig` are typed `L |
 Signal<L>`.
 
-Migration (full list in `core-concepts/i18n-migration.md`):
+Migration:
 
 |Before|After|
 |-|-|
@@ -622,9 +622,6 @@ The landmark name keeps its precedence: `ariaLabels.stepperRegion` /
 is closed (242 to 210 rows). The live-region manifest now enforces the
 no-respeak spec of every stepper and tabs region, including five
 error-line regions the guard found once the bundle became a Signal read.
-- Every changed or removed type line in the `.d.ts` of `common/stepper`,
-`common/tabs`, `ui/stepper`, `ui/tabs`, `ui/mat-stepper` and
-`ui/mat-tabs` has a bullet in `core-concepts/i18n-migration.md`.
 - Known limit: the guard follows copy within one class, so copy that
 reaches a live region through a derived Signal of another unit (the
 Material `Step <id>` label) is covered by specs only.
@@ -638,7 +635,7 @@ the `examples/e2e/core/i18n` Playwright suite.
 listed above read `undefined` when unbound; `createTimelineFallbackCopy`
 returns a `Signal`.
 
-Migration (full list in `core-concepts/i18n-migration.md`):
+Migration:
 
 |Before|After|
 |-|-|
@@ -677,7 +674,7 @@ Signal<L>`; `injectSelectConfig()`, `injectActionSelectConfig()` and
 Signals; the select copy inputs listed above read `undefined` when
 unbound.
 
-Migration (full list in `core-concepts/i18n-migration.md`):
+Migration:
 
 |Before|After|
 |-|-|
@@ -716,8 +713,6 @@ own no-respeak test in the manifest.
 - The guard now sees a copy type through an intersection (`Labels &
 Required<...>`), so a stricter resolved type cannot hide a live region
 from discovery.
-- Every changed or removed type line in the `@cngx/forms/select` `.d.ts`
-has a bullet in `core-concepts/i18n-migration.md`.
 - Validated locally: `npm run lint`, `npm test`, `npm run test:scripts`,
 `npm run build:libs`, `npm run build:examples`, `npm run docs:json`, the
 `examples/e2e/core/i18n` Playwright suite, and `e2e/action-select` /
@@ -734,7 +729,7 @@ launch in the local sandbox; CI covers it.
 `CngxFilterBuilderAnnouncerSources.i18n` is a Signal;
 `CngxPhoneInput.countries` reads `undefined` when unbound.
 
-Migration (full list in `core-concepts/i18n-migration.md`):
+Migration:
 
 |Before|After|
 |-|-|
@@ -777,8 +772,6 @@ switch immediately.
 password-strength and treetable live regions have their no-respeak tests
 in the manifest. Each no-respeak test was checked to fail without
 `untracked`.
-- Every changed or removed type line in the `.d.ts` of the four touched
-entries has a bullet in `core-concepts/i18n-migration.md`.
 - Validated locally: `npm run lint`, `npm test`, `npm run test:scripts`,
 `npm run build:libs`, `npm run build:examples`, `npm run docs:json` and
 the `examples/e2e/core/i18n` Playwright suite (16/16, Chromium).
@@ -791,7 +784,7 @@ returns a Signal; `CngxPaginatorConfig.ariaLabels` / `.announcements` /
 | Signal<T>` and hold a Signal once a Signal was passed to their
 feature; the copy inputs listed above read `undefined` when unbound.
 
-Migration (full list in `core-concepts/i18n-migration.md`):
+Migration:
 
 |Before|After|
 |-|-|
@@ -819,8 +812,6 @@ default; leave both unbound to use a custom `count` formatter.
 - Reactive-i18n guard: every ratchet row assigned to this step is closed
 (99 to 43 rows), and all 12 live regions of this step have their
 no-respeak tests in the manifest, now enforced.
-- Every changed or removed public type line in the `.d.ts` of the seven
-touched entries has a bullet in `core-concepts/i18n-migration.md`.
 - Validated locally: `npm run lint`, `npm test`, `npm run test:scripts`,
 `npm run build:libs`, `npm run build:examples`, `npm run docs:json` and
 the `examples/e2e/core/i18n` Playwright suite (17/17, Chromium).
@@ -834,7 +825,7 @@ Signal<T>` and hold a Signal once a Signal was passed to their feature
 `CngxTocConfig.ariaLabels`, `CngxA11yPanelConfig.labels` / `.axes`); the
 copy inputs listed above read `undefined` when unbound.
 
-Migration (full list in `core-concepts/i18n-migration.md`):
+Migration:
 
 |Before|After|
 |-|-|
@@ -859,9 +850,7 @@ view or busy change, also while `[live]` is `'off'`.
 - Reactive-i18n guard: every remaining ratchet row is closed (43 to 0),
 and the 4 live regions of this step have their no-respeak tests in the
 manifest, now enforced.
-- Every changed or removed public type line in the `.d.ts` of the seven
-touched entries has a bullet in `core-concepts/i18n-migration.md`;
-`@cngx/core/utils` only gains `createDefaultsFill`.
+- `@cngx/core/utils` only gains `createDefaultsFill`.
 - Validated locally: `npm run lint`, `npm test`, `npm run test:scripts`,
 `npm run build:libs`, `npm run build:examples`, `npm run docs:json` and
 the `examples/e2e/core/i18n` Playwright suite (18/18, Chromium).
@@ -869,7 +858,7 @@ the `examples/e2e/core/i18n` Playwright suite (18/18, Chromium).
 stepper keys and two internal exports are removed, and two optional
 surfaces become required.
 
-Migration (full list in `core-concepts/i18n-migration.md`):
+Migration:
 
 |Before|After|
 |-|-|
