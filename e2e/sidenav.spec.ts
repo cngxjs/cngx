@@ -289,6 +289,9 @@ test.describe('CngxSidenav user gestures', () => {
       .toBeGreaterThan(240);
     const afterKey = Number(await handle.getAttribute('aria-valuenow'));
     expect(await railWidth(nav)).toBe(`${afterKey}px`);
+    // The keyboard step animates the rail width: read the handle box at the
+    // settled edge, or the press can land on the rail beside the hit zone.
+    await expect.poll(() => nav.evaluate((el) => el.getBoundingClientRect().width)).toBe(afterKey);
 
     const box = (await handle.boundingBox())!;
     const x = box.x + box.width / 2;
