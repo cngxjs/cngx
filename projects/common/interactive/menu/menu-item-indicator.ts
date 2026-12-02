@@ -1,20 +1,14 @@
-import {
-  afterRenderEffect,
-  ElementRef,
-  inject,
-  InjectionToken,
-  Renderer2,
-  type Signal,
-} from '@angular/core';
+import { inject, InjectionToken, type Signal } from '@angular/core';
 
-import { createIconSvgElement } from '@cngx/common/display';
 import type { CngxIconData } from '@cngx/utils';
 
-/** Class of the leading checked indicator the base menu skin sizes and paints. */
-const INDICATOR_CLASS = 'cngx-menu-item__indicator';
+import { injectCheckedIndicator } from '../checked-indicator/checked-indicator';
 
-/** Class of the `<svg>` inside the indicator, built from the shared icon data. */
-const ICON_SVG_CLASS = 'cngx-menu-item__indicator-svg';
+/** Classes the base menu skin sizes and paints the leading checked indicator by. */
+const MENU_ITEM_INDICATOR_CLASSES = {
+  className: 'cngx-menu-item__indicator',
+  svgClassName: 'cngx-menu-item__indicator-svg',
+} as const;
 
 /**
  * Opt-out for the base checked indicator of `CngxMenuItemCheckbox` and
@@ -51,33 +45,5 @@ export function injectMenuItemIndicator(checked: Signal<boolean>, icon: CngxIcon
   if (inject(CNGX_MENU_ITEM_OWN_INDICATOR, { self: true, optional: true })) {
     return;
   }
-  const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  const renderer = inject(Renderer2);
-  let indicator: HTMLElement | null = null;
-
-  afterRenderEffect({
-    write: () => {
-      const isChecked = checked();
-      if (!isChecked) {
-        if (indicator) {
-          renderer.removeChild(host, indicator);
-          indicator = null;
-        }
-        return;
-      }
-      if (indicator) {
-        return;
-      }
-      indicator = createIndicator(renderer, icon);
-      renderer.insertBefore(host, indicator, host.firstChild);
-    },
-  });
-}
-
-function createIndicator(renderer: Renderer2, icon: CngxIconData): HTMLElement {
-  const span = renderer.createElement('span') as HTMLElement;
-  renderer.addClass(span, INDICATOR_CLASS);
-  renderer.setAttribute(span, 'aria-hidden', 'true');
-  renderer.appendChild(span, createIconSvgElement(renderer, icon, ICON_SVG_CLASS).element);
-  return span;
+  injectCheckedIndicator(checked, icon, MENU_ITEM_INDICATOR_CLASSES);
 }
