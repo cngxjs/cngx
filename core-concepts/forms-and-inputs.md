@@ -131,7 +131,7 @@ Configure global defaults via `provideInputConfig(withPhonePatterns(...), withNu
 
 ### Lazy vs. eager mask presets
 
-`cngxInputMask` bundles `phone` patterns directly in `@cngx/forms/input` for first-frame rendering. `date`, `iban`, and `zip` region tables (ISO 3166-1 / BCP 47) are code-split and fetched on demand. Offline PWAs can preload them at bootstrap:
+`cngxInputMask` bundles `phone` patterns directly in `@cngx/forms/input` for first-frame rendering. `date`, `iban`, and `zip` region tables (ISO 3166-1 / BCP 47) are code-split and fetched on demand; until a table arrives, a generic fallback mask shows briefly. Offline PWAs can preload them at bootstrap:
 
 ```typescript
 bootstrapApplication(App, {

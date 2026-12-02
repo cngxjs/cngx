@@ -12,7 +12,7 @@ Run `ng add @cngx/core`. One run pins the `@cngx/*` packages, wires the CSS them
 ng add @cngx/core
 ```
 
-`@cngx/core` owns workspace onboarding; the other library packages (`utils`, `common`, `interop`, `forms`, `data-display`, `ui`, `themes`) delegate to it. On a fresh workspace without `@angular/cdk`, start with `ng add @cngx/core` (see [Supported Angular versions](#supported-angular-versions)).
+`@cngx/core` owns workspace onboarding; the other library packages (`utils`, `common`, `interop`, `forms`, `data-display`, `ui`, `themes`) delegate to it. On a fresh workspace without `@angular/cdk`, start with `ng add @cngx/core`: it declares the CDK at your Angular range, while installing another `@cngx/*` package first resolves the CDK to the next Angular major and stops with `ERESOLVE`.
 
 ## Presets
 
@@ -95,19 +95,20 @@ Removing the MCP entry or block is remembered across re-runs until re-enabled vi
 
 ## Re-running, `--dry-run`, & `.cngx/install.json`
 
-- **Add features later:** `ng add @cngx/core --feedback` (satisfied steps skip; installed `@cngx/*` packages are never removed).
+- **Add features later:** `ng add @cngx/core --feedback` (satisfied steps skip; installed `@cngx/*` packages are never removed). To remove one, delete it from `package.json` and from `projects.<name>.answers.libs` in `.cngx/install.json`.
 - **Upgrade releases:** Always use `ng update @cngx/core`, never `ng add @cngx/<pkg>@<newer>` (see [Update](install/update.html)).
 - **Preview plan:** Once `@cngx/core` is in `node_modules`, run `ng g @cngx/core:ng-add --dry-run`.
 - **Install manifest:** Commit `.cngx/install.json` so `ng update` can re-verify theme imports and MCP pins across workspace projects. Unreadable manifests are backed up to `.cngx/install.json.unreadable`.
 
 <details class="cc-details">
-<summary>Files written by ng add (10 targets)</summary>
+<summary>Files written by ng add (11 targets)</summary>
 <div class="cc-details-body">
 
 |Target|When|What|
 |-|-|-|
 |`package.json`|always|Pinned `@cngx/*` packages, matched `@angular/cdk`, and selected dev/optional peers.|
 |Global styles|theme chosen|`@import '@cngx/themes/cngx.css';` ahead of cngx layers.|
+|`cngx-layers.css`|theme chosen, app already uses Tailwind v4|Declares `@layer theme, base, cngx, components, utilities;` before `@import 'tailwindcss'`. See [Tailwind](#tailwind).|
 |`src/cngx-theme.css`|`cngx` theme|Commented-out `--cngx-*` system token overrides.|
 |`src/cngx-theme.scss`|`material` theme|Maps Material M3 `--mat-sys-*` tokens onto `--cngx-*` tokens.|
 |`angular.json`|theme / starter|Adds theme stylesheet (and raises initial budget `500 kB -> 550 kB` with starter).|
@@ -121,6 +122,18 @@ Removing the MCP entry or block is remembered across re-runs until re-enabled vi
 </details>
 
 ## Troubleshooting reference
+
+### Tailwind
+
+cngx does not install Tailwind and does not use it. `ng add` only detects an app that already has Tailwind v4 and fixes the layer order. Tailwind v4 declares its layers in the body of `@import 'tailwindcss'`, which bundlers place after every imported file, so Tailwind Preflight would land above the cngx layers and reset component padding and borders. `ng add` therefore writes `cngx-layers.css` and imports it first:
+
+```scss
+@import './cngx-layers.css'; /* @layer theme, base, cngx, components, utilities; */
+@import 'tailwindcss';
+@import '@cngx/themes/cngx.css';
+```
+
+Preflight stays below cngx, Tailwind utilities and `app` styles win above it. Tailwind v3 emits unlayered rules that override every `@layer`; `ng add` leaves a note recommending v4.
 
 ### Package managers without peer auto-install, and `@cngx/utils`
 

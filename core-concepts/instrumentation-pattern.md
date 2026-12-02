@@ -23,7 +23,7 @@ Wrapping Angular Material components inside custom `<my-mat-*>` shells breaks Ma
 Bridges rely on two distinct DI token families:
 
 - **Contract tokens:** `CNGX_*_HOST`, `CNGX_FORM_FIELD_CONTROL`, and `CNGX_STATEFUL` are provided on a presenter or organism via `useExisting` so children and bridges inject an interface rather than a concrete class (see [Atomic Decompose](atomic-decompose.html#contract-tokens)). Bridges inject contract tokens; they do not override them.
-- **Factory-override tokens:** `CNGX_*_FACTORY` tokens are provided at bootstrap or component scope to swap default controllers without subclassing (`CNGX_SELECTION_CONTROLLER_FACTORY`, `CNGX_SELECT_COMMIT_CONTROLLER_FACTORY`, `CNGX_MAT_STEP_HANDLE_FACTORY`, `CNGX_MAT_TAB_HANDLE_FACTORY`).
+- **Factory-override tokens:** `CNGX_*_FACTORY` tokens are provided at bootstrap or component scope to swap default controllers without subclassing (inventory below).
 
 ## Reference implementation: `[cngxMatStepper]`
 
@@ -48,12 +48,12 @@ Providing `CNGX_STATEFUL` lets descendant `[cngxToastOn]`, `[cngxBannerOn]`, and
 
 ### 2. Material bridge (`@cngx/ui/mat-stepper`)
 
-`CngxMatStepperBridge` (`[cngxMatStepper]`) instruments `<mat-stepper>` in place; its sibling `<cngx-mat-stepper>` wrapper component shares the exact same presenter via `hostDirectives`:
+`CngxMatStepper` (`[cngxMatStepper]`, exportAs `cngxMatStepper`) instruments `<mat-stepper>` in place and hosts the same presenter as `<cngx-stepper>` via `hostDirectives` (simplified):
 
 ```typescript
 @Directive({
   selector: '[cngxMatStepper]',
-  exportAs: 'cngxMatStepperDirective',
+  exportAs: 'cngxMatStepper',
   standalone: true,
   hostDirectives: [
     {
@@ -63,11 +63,10 @@ Providing `CNGX_STATEFUL` lets descendant `[cngxToastOn]`, `[cngxBannerOn]`, and
     },
   ],
 })
-export class CngxMatStepperBridge {
+export class CngxMatStepper {
   private readonly matStepper = inject(MatStepper, { self: true });
-  // Inject the contract token, NOT the concrete class. Lets the
-  // wrapper component swap presenter implementations later.
-  private readonly presenter  = inject(CNGX_STEPPER_HOST);
+  // Inject the contract token, NOT the concrete class.
+  readonly presenter = inject(CNGX_STEPPER_HOST);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector   = inject(Injector);
 
@@ -83,8 +82,8 @@ export class CngxMatStepperBridge {
       untracked(() => this.syncHandles(steps));
     });
 
-    // Bidirectional presenter <-> MatStepper.selectedIndex sync via
-    // the shared Level-2 helper in @cngx/common/data.
+    // Bidirectional presenter <-> MatStepper.selectedIndex sync; wraps
+    // createMaterialBidirectionalSync from @cngx/common/data.
     createMatStepperBidirectionalSync({
       matStepper: this.matStepper,
       presenter:  this.presenter,
@@ -106,7 +105,7 @@ export class CngxMatStepperBridge {
 Add `[cngxMatStepper]` directly to existing `<mat-stepper>` markup:
 
 ```html
-<!-- Native Material markup remains. cngx adds Signal power and async gating. -->
+<!-- Material markup stays as is; the attribute adds the presenter and commit gating. -->
 <mat-stepper cngxMatStepper [commitAction]="saveStep">
   <mat-step label="Customer Data">...</mat-step>
   <mat-step label="Payment">...</mat-step>
@@ -118,7 +117,7 @@ Transition bridges wire against the commit state to surface failures (`saveStep`
 ```html
 <mat-stepper cngxMatStepper [commitAction]="saveStep">...</mat-stepper>
 <div [cngxToastOn]="saveState" toastSuccess="Saved."></div>
-<div [cngxBannerOn]="saveState" bannerError="Save failed."></div>
+<div [cngxBannerOn]="saveState" bannerId="save-step" bannerError="Save failed."></div>
 ```
 
 ## Shipped Material bridges
@@ -133,9 +132,9 @@ Transition bridges wire against the commit state to surface failures (`saveStep`
 Four bridges ship in `@cngx/ui`:
 
 - `@cngx/ui/mat-accordion`: `[cngxMatAccordion]`
-- `@cngx/ui/mat-stepper`: `[cngxMatStepper]` and `<cngx-mat-stepper>`
-- `@cngx/ui/mat-tabs`: `[cngxMatTabs]` and `<cngx-mat-tabs>`
-- `@cngx/ui/mat-paginator`: `[cngxMatPaginator]` (`CngxMatPaginator`) and `<cngx-mat-paginator>` (`CngxMatPaginatorWrapper`)
+- `@cngx/ui/mat-stepper`: `[cngxMatStepper]` (`CngxMatStepper`)
+- `@cngx/ui/mat-tabs`: `[cngxMatTabs]` (`CngxMatTabs`), plus `[cngxMatTabNav]` / `[cngxMatTabLink]` for tab nav bars
+- `@cngx/ui/mat-paginator`: `[cngxMatPaginator]` (`CngxMatPaginator`)
 
 ## Authoring rules for bridges
 
@@ -143,5 +142,19 @@ Four bridges ship in `@cngx/ui`:
 2. **Zero Material in common.** All `@angular/material` property mapping stays in Level-4 `@cngx/ui/mat-*`.
 3. **Untracked Material writes.** Angular Material v21+ reads signals internally; writing Material properties inside an `effect()` without `untracked()` creates an infinite loop.
 4. **Guard both sync directions for equality.** Suppress redundant presenter -> Material writes and Material -> presenter forwards so emissions settle in one turn.
-5. **Forward identical APIs.** Re-expose presenter `inputs` and `outputs` via `hostDirectives` so `<cngx-stepper>`, `<cngx-mat-stepper>`, and `[cngxMatStepper]` share one binding contract.
+5. **Forward identical APIs.** Re-expose presenter `inputs` and `outputs` via `hostDirectives` so `<cngx-stepper>` and `[cngxMatStepper]` share one binding contract.
 6. **Keep pessimistic gating in the presenter.** Never block Material writes with a bridge-local pending flag (which breaks optimistic mode); let the presenter hold `activeStepIndex` and reconcile eager Material mutations back to it.
+
+## Factory-override tokens
+
+Provide any of these at bootstrap or component scope to swap a default strategy:
+
+|Token|Entry|
+|-|-|
+|`CNGX_SELECTION_CONTROLLER_FACTORY`|`@cngx/core/utils`|
+|`CNGX_TREE_CONTROLLER_FACTORY`, `CNGX_TREE_CONFIG`, `CNGX_HIERARCHICAL_NAV_STRATEGY`, `CNGX_CHIP_STRIP_ROVING_FACTORY`, `CNGX_MENU_ANNOUNCER_FACTORY`|`@cngx/common/interactive`|
+|`CNGX_TABS_COMMIT_HANDLER_FACTORY`, `CNGX_ORGANISM_SCROLL_SYNC_FACTORY`, `CNGX_DOM_ANCHOR_RETRY_FACTORY`, `CNGX_DIRECTIVE_BY_ID_MAP_FACTORY`|`@cngx/common/tabs`|
+|`CNGX_SELECT_COMMIT_CONTROLLER_FACTORY`, `CNGX_ARRAY_COMMIT_HANDLER_FACTORY`, `CNGX_COMMIT_ERROR_ANNOUNCER_FACTORY`, `CNGX_DISPLAY_BINDING_FACTORY`, `CNGX_TRIGGER_FOCUS_FACTORY`, `CNGX_TEMPLATE_REGISTRY_FACTORY`, `CNGX_DISMISS_HANDLER_FACTORY`, `CNGX_PANEL_RENDERER_FACTORY`, `CNGX_ACTION_HOST_BRIDGE_FACTORY`, `CNGX_CHIP_REMOVAL_HANDLER_FACTORY`, `CNGX_LOCAL_ITEMS_BUFFER_FACTORY`, `CNGX_FLAT_NAV_STRATEGY`|`@cngx/forms/select`|
+|`CNGX_FILTER_BUILDER_STATE_FACTORY`, `CNGX_FILTER_BUILDER_TEMPLATE_REGISTRY_FACTORY`|`@cngx/forms/filter-builder`|
+|`CNGX_MAT_STEP_HANDLE_FACTORY`|`@cngx/ui/mat-stepper`|
+|`CNGX_MAT_TAB_HANDLE_FACTORY`|`@cngx/ui/mat-tabs`|

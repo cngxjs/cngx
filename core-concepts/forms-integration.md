@@ -30,7 +30,7 @@ Co-hosting `cngxInput` (`CNGX_FORM_FIELD_CONTROL`) and `cngxNumericInput` (`CNGX
 
 ## Bridges
 
-All four form bridges live in `@cngx/forms/field`:
+The four bridge kinds below live in `@cngx/forms/field`; the CVA adapter `CngxFormBridge` lives in `@cngx/forms/controls`.
 
 |Bridge|Kind|Responsibility|Target|
 |-|-|-|-|
@@ -43,13 +43,13 @@ See [Choosing how the value binds](../forms-&-inputs.html#choosing-how-the-value
 
 ## `ControlValueAccessor` boundary
 
-No new control in `@cngx/common/*` or `@cngx/forms/*` implements `ControlValueAccessor`. Imperative `writeValue` / `registerOnChange` / `registerOnTouched` callbacks sit outside the Signal graph and duplicate sync boilerplate across controls. cngx confines CVA to two boundary adapters: `[cngxBindField]` for foreign widgets inside `<cngx-form-field>`, and the selector-matched `CngxFormBridge` that binds `formControlName` onto interactive atoms.
+No new control in `@cngx/common/*` or `@cngx/forms/*` implements `ControlValueAccessor`. Imperative `writeValue` / `registerOnChange` / `registerOnTouched` callbacks sit outside the Signal graph and duplicate sync boilerplate across controls. cngx confines CVA to two boundary adapters: `[cngxBindField]` for foreign widgets inside `<cngx-form-field>`, and the selector-matched `CngxFormBridge` that binds `formControlName` onto interactive atoms. Background: [ARCHITECTURE - Why the select family has no ControlValueAccessor](https://github.com/cngxjs/cngx/blob/main/projects/forms/select/ARCHITECTURE.md#why-the-select-family-has-no-controlvalueaccessor).
 
 ## Decision matrix
 
 |Scenario|Wiring|Notes|
 |-|-|-|
-|Greenfield Signal Forms|`[field]` on shell (`+ [formField]` on native inputs)|Default path. Level-3 selects sync directly through `<cngx-form-field [field]>`.|
+|Greenfield Signal Forms|`[field]` on shell (`+ [formField]` on native inputs)|Default path. Select components (`cngx-select` and its siblings) sync directly through `<cngx-form-field [field]>`.|
 |Existing Reactive Forms|`adaptFormControl` + `[formControl]` (or `[field]` alone on selects)|One-shot factory; `AbstractControl` remains the source of truth.|
 |Material / third-party CVA widget|`cngxBindField` + `[formControl]`|Foreign CVA owns value; `cngxBindField` wires label and ARIA.|
 |Standalone control (no form)|`[(value)]` or `[(values)]`|Direct two-way `model<T>()` binding.|

@@ -4,7 +4,7 @@
 
 <aside class="cc-tldr">
 
-Components adapt to their own container width out of the box with zero `[responsive]` flags. Breakpoints live once in CSS as `rem` `@container` queries; when TypeScript needs the result, it reads a custom property written by the query instead of re-evaluating viewport math.
+Components adapt to their own container width with zero `[responsive]` flags. Breakpoints live once in CSS as `rem` `@container` queries; when TypeScript needs the result, it reads a custom property written by the query instead of re-evaluating viewport math.
 
 </aside>
 
@@ -43,8 +43,25 @@ cngx-thing {
 }
 ```
 
+Both properties live in the stylesheet. `[cngxContainer]` (`@cngx/common/layout`) observes a container and never declares one, so a skin can drop containment with a plain CSS rule.
+
 - **Exemptions:** Inline atoms (chips, badges, status dots) and `width: max-content` skins (`cngx-paginator` `bar` skin) never set `container-type: inline-size` because size containment collapses intrinsic shrink-wrap width.
-- **Descendant reads parent:** Use `[cngxContainer]` + `CNGX_CONTAINER_SIZE`. Because `@container` matches an *ancestor* of the styled element, write the custom property on the child and read `container.property('--cngx-thing-wide', this.host)`.
+- **Descendant reads parent:** Use `[cngxContainer]` + `CNGX_CONTAINER_SIZE`. Because `@container` matches an *ancestor* of the styled element, write the custom property on the child and read it there:
+
+```css
+cngx-thing-layout > cngx-thing { --cngx-thing-wide: 0; }
+
+@container cngx-thing-layout (min-inline-size: 64rem) {
+  cngx-thing-layout > cngx-thing { --cngx-thing-wide: 1; }
+}
+```
+
+```typescript
+private readonly host = inject(ElementRef).nativeElement as Element;
+private readonly container = inject(CNGX_CONTAINER_SIZE, { optional: true });
+private readonly wide = this.container?.property('--cngx-thing-wide', this.host) ?? signal('').asReadonly();
+```
+
 - **Host reads itself:** Use `injectContainerSize` + `::after`. Pseudo-elements resolve `@container` against their originating element:
 
 ```css
@@ -76,5 +93,7 @@ Opt out via CSS custom properties (`--cngx-paginator-collapse: none`) or existin
   <cngx-sidenav-content><router-outlet /></cngx-sidenav-content>
 </cngx-sidenav-layout>
 ```
+
+A rail mounted without `<cngx-sidenav-layout>` has no container to measure, renders as `over`, and warns [`CNGX3010`](error-codes/cngx3010.html) in dev mode.
 
 Because jsdom cannot evaluate `@container` queries, container-driven switches are verified in real Chromium (`*.geometry.spec.ts` via `@cngx/testing/geometry`).

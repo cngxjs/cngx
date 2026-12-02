@@ -38,7 +38,7 @@ readonly direction = injectDirection(); // Signal<'ltr' | 'rtl'>
 - **Directional glyphs & bidi islands:** Disclosure carets, tree chevrons, and drag handles flip; numbers and code stay isolated as LTR runs.
 
 <details class="cc-details">
-<summary>End-to-end & geometry RTL spec coverage (9 families)</summary>
+<summary>End-to-end & geometry RTL spec coverage (8 families)</summary>
 <div class="cc-details-body">
 
 |Family|Mirrored surface|Spec|

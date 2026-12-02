@@ -106,7 +106,7 @@ function resolveAsyncView(status: AsyncStatus, firstLoad: boolean, empty: boolea
 
 ## Loading timing
 
-`createVisibilityGate` (`@cngx/core/utils`) suppresses flashes on fast calls (`showDelay`, default `120` ms) and holds shown indicators (`minDwell`, default `400` ms). Configure via per-instance inputs -> `provideLoadingConfigAt(...)` in `viewProviders` -> `provideLoadingConfig(...)` at root -> `CNGX_LOADING_DEFAULTS` (`120` / `400` / `800` ms).
+`createVisibilityGate` (`@cngx/core/utils`) suppresses flashes on fast calls (`showDelay`, default `120` ms) and holds shown indicators (`minDwell`, default `400` ms). Configure via per-instance inputs -> `provideLoadingConfigAt(...)` in `viewProviders` -> `provideLoadingConfig(...)` at root -> `CNGX_LOADING_DEFAULTS` (`120` / `400` / `800` ms). Both providers take the features `withShowDelay(ms)`, `withMinDwell(ms)` and `withSpinnerVsSkeletonCutoff(ms)`, e.g. `provideLoadingConfig(withShowDelay(200), withMinDwell(600))`; a nested `provideLoadingConfigAt` overrides only the fields it names.
 
 ```typescript
 function createVisibilityGate(
@@ -121,7 +121,8 @@ function createVisibilityGate(
 - **Held by the gate:** `data-busy`, `cngx-skeleton`, `cngx-loading-indicator`, `cngx-loading-overlay`, `cngx-async-container` skeleton/refresh bar, `injectRecycler` skeleton, `.cngx-async--pending`, button spinners, and popover confirm `cngxPending` slots.
 - **Immediate on click:** `data-pending` (`'true' | null`), `aria-busy`, `aria-disabled`, and the double-submit click guard (held until `minDwell` releases without setting native `disabled`, preserving focus).
 - **Immediate on settle:** Status transitions and live-region announcements fire at settle; visual `feedbackDuration` counts from when `minDwell` releases. In tests, advance fake timers by `showDelay + minDwell + 1` (see [Loading timings](testing.html#loading-timings)).
-- **Adaptive spinner vs. skeleton:** `createLatencyProbe` (`@cngx/core/utils`) and `injectLatencyProbe()` (`@cngx/common/data`) sample the previous busy duration against `spinnerVsSkeletonCutoff` (`800` ms).
+
+Not gated: `createLatencyProbe` (`@cngx/core/utils`) and `injectLatencyProbe()` (`@cngx/common/data`) pick spinner or skeleton by comparing the previous busy duration against `spinnerVsSkeletonCutoff` (`800` ms).
 
 ## Settle events & cancellation
 
@@ -138,7 +139,7 @@ const [save, retryState] = createRetry((signal) => fetch('/api/save', { method: 
 
 ## Transition bridges & `provideFeedback()`
 
-`[cngxToastOn]`, `[cngxAlertOn]`, and `[cngxBannerOn]` (`@cngx/ui/feedback`) track status edges via `createTransitionTracker` and call feedback services inside `untracked()`:
+`[cngxToastOn]`, `[cngxAlertOn]`, and `[cngxBannerOn]` (`@cngx/ui/feedback`) track status edges via `createTransitionTracker` and call feedback services inside `untracked()`. `[cngxBannerOn]` requires a `bannerId` dedup key: it shows that banner on `error` and dismisses it on `success` or `idle`.
 
 ```html
 <!-- Explicit binding or automatic CNGX_STATEFUL discovery -->
@@ -157,7 +158,12 @@ bootstrapApplication(AppComponent, {
       withToasts({ defaultDuration: 3000, dedupWindow: 500 }),
       withAlerts({ maxVisible: 3 }),
       withBanners(),
+      withSpinnerTemplate(MySpinner), // replaces the built-in spinner
+      withAlertIcons({ error: MyErrorIcon }), // per-severity alert icons
+      withCloseIcon(MyCloseIcon), // close/dismiss button icon
     ),
   ],
 });
 ```
+
+Each feature is opt-in. Using `[cngxToastOn]` without `withToasts()` throws [`CNGX3016`](error-codes/cngx3016.html) ("CngxToaster not found. Add withToasts() to provideFeedback() or call provideToasts() in your providers.").

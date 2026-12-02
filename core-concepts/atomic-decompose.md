@@ -66,7 +66,7 @@ When 90% of an organism's layout fits and only one fragment needs replacing, pro
 
 <aside class="cc-tip">
 
-**Tip.** Supply application-wide slot templates once via `provideSelectConfig(withSelectTemplates(...))` instead of repeating `<ng-template>` blocks at every call site.
+**Tip.** Supply application-wide slot templates once via `provideSelectConfig(withTemplates(...))` instead of repeating `<ng-template>` blocks at every call site.
 
 </aside>
 
@@ -76,7 +76,7 @@ Because behaviour lives in exported `hostDirectives` and provider helpers, a cus
 
 ### Example 1: Custom async action button
 
-`CngxActionButton` (`@cngx/ui/action-button`) is a thin template over `CngxButtonBrain`, `CngxAsyncClick`, and `CngxActionStatusBrain`. Replacing its skin by hand while keeping the exact same brain takes ~25 lines:
+`CngxActionButton` (`@cngx/ui/action-button`) is a thin template over `CngxButtonBrain`, `CngxAsyncClick`, and `CngxActionStatusBrain`. A hand-written skin over the same brains looks like this (trimmed: the real component also forwards the `CngxActionToast` inputs, `cngxDescribedBy`, `type` and the `settled` output):
 
 ```typescript
 import { Component } from '@angular/core';
@@ -126,20 +126,25 @@ export class AppActionButton {}
 
 Your component owns the DOM and `app-action-button.css`, while `showDelay` / `minDwell` gating, double-submit prevention, `aria-busy`, `aria-disabled` reason linking, and live-region settle announcements continue updating with `@cngx/common`.
 
-### Example 2: Empty-shell wrapper (`CngxFormField`)
+### Example 2: Thin molecule shell (`CngxFormField`)
 
-`CngxFormField` (`@cngx/forms/field`) delegates 100% of its logic to `CngxFormFieldPresenter`:
+`CngxFormField` (`@cngx/forms/field`) is a molecule, so it is not ejected, but it shows the same split: all logic lives in `CngxFormFieldPresenter`, and the component only renders the projection plus the hidden disabled-reason text:
 
 ```typescript
 @Component({
   selector: 'cngx-form-field',
-  template: `<ng-content />`,
+  template: `
+    <ng-content />
+    <span hidden [id]="presenter.disabledReasonId()">{{ presenter.disabledReasonText() }}</span>
+  `,
   hostDirectives: [
     CngxErrorScopeFieldBridge,
-    { directive: CngxFormFieldPresenter, inputs: ['field'] },
+    { directive: CngxFormFieldPresenter, inputs: ['field', 'skin'] },
   ],
 })
-export class CngxFormField {}
+export class CngxFormField {
+  protected readonly presenter = inject(CngxFormFieldPresenter, { self: true });
+}
 ```
 
 A custom field shell that composes `CngxFormFieldPresenter` and `CngxErrorScopeFieldBridge` via `hostDirectives` can render any wrapper DOM while keeping automatic `inputId`, `describedById`, `aria-invalid`, and error-reveal wiring.
@@ -148,9 +153,9 @@ A custom field shell that composes `CngxFormFieldPresenter` and `CngxErrorScopeF
 
 |Level|Examples|Decompose-ready?|
 |-|-|-|
-|Atom|`CngxRovingTabindex`, `CngxFocusTrap`, `CngxActiveDescendant`, `CngxLiveRegion`|No (terminal behaviour unit; compose directly).|
-|Molecule|`CngxListboxTrigger`, `CngxPopoverTrigger`, `CngxOption`, `CngxMenuButton`|No (theme via `--cngx-*` tokens or compose into an organism).|
-|Organism|`CngxActionButton`, `CngxFormField`, `CngxStepper`, `CngxSelect`|Yes (thin shell over exported brains, slots, and contract tokens).|
+|Atom|`CngxRovingTabindex`, `CngxFocusTrap`, `CngxActiveDescendant`, `CngxLiveRegion`, `CngxOption`, `CngxPopoverTrigger`|No (terminal behaviour unit; compose directly).|
+|Molecule|`CngxListboxTrigger`, `CngxMenuButton`, `CngxFormField`|No (theme via `--cngx-*` tokens or compose into an organism).|
+|Organism|`CngxActionButton`, `CngxStepper`, `CngxSelect`|Yes (thin shell over exported brains, slots, and contract tokens).|
 
 ## Bridge-input rule for custom directives
 

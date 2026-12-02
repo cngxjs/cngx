@@ -47,7 +47,7 @@ fixture.detectChanges();
 expect(fixture.nativeElement.textContent).toContain('2 results');
 ```
 
-`state.set({ status, firstLoad, empty, data, error, progress, lastUpdated })` computes derived flags (`isLoading`, `isBusy`, `isPending`) through the production `buildAsyncStateView` kernel.
+`state.set({ status, firstLoad, empty, data, error, progress, lastUpdated })` computes derived flags (`isLoading`, `isBusy`, `isPending`) through the production `buildAsyncStateView` kernel. Emptiness is the `empty` flag you set, not derived from `data`.
 
 ## Transition sequences: `injectTransitionLog()`
 
@@ -66,6 +66,8 @@ TestBed.tick();
 expect(log.values()).toEqual(['idle', 'loading', 'success']);
 ```
 
+Outside an injection context, pass `injectTransitionLog(source, { injector })`.
+
 ## Loading timings
 
 `minDwell` starts only after `showDelay` fires. Advance fake timers by `showDelay + minDwell + 1` (the `+ 1` flushes zero-delay timers scheduled during `provideCngxTesting()`):
@@ -79,6 +81,10 @@ vi.advanceTimersByTime(showDelay + minDwell + 1);
 state.set({ status: 'success' });
 fixture.detectChanges();
 ```
+
+Per-instance timings (`[showDelay]`, `[minDwell]`) are not in the config read; use the values you bound.
+
+Do not combine `vi.useFakeTimers()` with `fixture.whenStable()` in specs that use `afterNextRender`: the fake-timer scheduler stalls and `whenStable()` resolves before the render callback fires. Drain with `TestBed.tick()` instead.
 
 ## Live-region capture & Vitest matchers
 
@@ -107,6 +113,8 @@ capture.stop();
 |Written while region or ancestor has `aria-busy="true"`|no|`'busy'`|
 |`status` / `log` / `aria-live` inserted already holding text (e.g. success toast)|no|`'unreliable-insertion'`|
 
+The rule cannot see layout hiding (`display: none`, `visibility: hidden`), shadow roots, a `<dialog>` opened with `showModal()` but without `aria-modal`, or which of two stacked modals is on top; check those in a real browser.
+
 ### Vitest vs. Jasmine
 
 |Operation|Vitest|Jasmine|
@@ -115,4 +123,4 @@ capture.stop();
 |Assert heard|`expect(capture).toHaveHeard('Saved')`|`expect(capture.heard()).toContain('Saved')`|
 |Teardown|`afterEach(() => capture.stop())`|`afterEach(() => capture.stop())`|
 
-To test reduced motion in jsdom, add `provideMotion('reduced')` explicitly (`onTransitionDone` falls back to `50 ms` under jsdom).
+`provideCngxTesting()` does not pin motion, and without `matchMedia` jsdom resolves to full motion; add `provideMotion('reduced')` to test reduced motion. Either way `onTransitionDone` keeps its fallback timer (transition time plus 50 ms, so 50 ms under jsdom).

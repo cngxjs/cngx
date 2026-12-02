@@ -36,6 +36,15 @@ export default [...cngx.configs.recommended];
 
 Each preset spreads two config blocks: `cngx/rules` (TypeScript AST rules) and `cngx/templates` (`**/*.html` via `@angular-eslint/template-parser`). Rule metadata and severities are also exported standalone from `@cngx/eslint-plugin/metadata` (`RULE_METADATA`).
 
+Rules live under the `cngx/` namespace. To run a single rule without a preset, or to change a severity after the spread, add a block:
+
+```javascript
+export default [
+  ...cngx.configs.recommended,
+  { plugins: { cngx }, rules: { 'cngx/no-effect-in-ngoninit': 'warn' } },
+];
+```
+
 ## Signal hygiene ([Pillar 1](../the-three-pillars.html#1-ableitung-statt-verwaltung-derivation-over-management))
 
 ### `no-effect-in-ngoninit`
@@ -104,7 +113,7 @@ class Pager {
 
 ### `no-required-on-bridge-input`
 
-Flags `input.required()` on classes that inject a bridge fallback token (`CNGX_STATEFUL` by default; configurable via `{ tokens: ['CNGX_STATEFUL', 'MY_TOKEN'] }`). Bridge inputs must accept bare HTML attributes via an empty-string transform so the DI fallback can fire:
+Flags `input.required()` on classes that inject a bridge fallback token (`CNGX_STATEFUL` by default; configurable via `{ tokens: ['CNGX_STATEFUL', 'MY_TOKEN'] }`; the list replaces the default, so keep `CNGX_STATEFUL` in it). Bridge inputs must accept bare HTML attributes via an empty-string transform so the DI fallback can fire:
 
 ```typescript
 // flagged
@@ -165,6 +174,7 @@ class Panel {
 Because AST-only analysis cannot distinguish external Signal properties from service methods without a type-checker, the rule runs at `warn` in `configs.all`:
 
 - Zero-arg calls (`this.x()`) declared on the same class via `signal`, `computed`, `input`, `model`, `linkedSignal`, `viewChild(ren)`, or `contentChild(ren)` are skipped automatically.
+- A class named `CngxAsyncContainer` is skipped by name (the cngx organism of that name).
 - Suppress intentional writes or externally passed Signal reads with a `// cngx-allow-effect-writes` comment before the `effect()` or class.
 
 ## Relation to `@cngx/doctor`

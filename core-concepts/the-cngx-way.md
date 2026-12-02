@@ -8,7 +8,7 @@ Signal-native components for Angular. CDK and Material are opt-in primitives, ne
 
 </aside>
 
-cngx is a Signal-native composition library for Angular built on plain signals and modern DOM primitives. Only four areas touch `@angular/cdk` (`a11y/focus-trap`, the `DataSource` contract, `@angular/cdk/table` in `@cngx/data-display/treetable`, and the overlay engine in `@cngx/ui/overlay`). Everywhere else, cngx replaces legacy CDK machinery with DOM and Signal primitives:
+cngx is a Signal-native composition library for Angular built on plain signals and modern DOM primitives. Only four areas touch `@angular/cdk` (`a11y/focus-trap`, the `DataSource` contract, `@angular/cdk/table` in `@cngx/data-display/treetable`, and the overlay engine in `@cngx/ui/overlay`). Everywhere else, cngx uses DOM and Signal primitives instead of the CDK:
 
 - Native Popover API and CSS Anchor Positioning instead of `cdk/overlay` for popovers, menus, and selects.
 - Signal-driven listbox, menu, roving tabindex, and active-descendant instead of `ListKeyManager`.

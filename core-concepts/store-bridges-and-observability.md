@@ -141,9 +141,11 @@ this.http.get('/api/ping', { context: withAsyncSkip() });
 
 <aside class="cc-warning">
 
-**Warning.** `provideAsyncHttpObservability()` calls `provideHttpClient(withInterceptors([cngxAsyncInterceptor]))` internally. If your app already calls `provideHttpClient` (for example with `withFetch()`), add `cngxAsyncInterceptor` to your existing `withInterceptors([...])` call instead so `HttpBackend` is not overwritten:
+**Warning.** `provideAsyncHttpObservability()` calls `provideHttpClient(withInterceptors([cngxAsyncInterceptor]))` internally. If your app already calls `provideHttpClient` (for example with `withFetch()`), add `cngxAsyncInterceptor` to your existing `withInterceptors([...])` call instead so `HttpBackend` is not overwritten (see below).
 
 </aside>
+
+Existing `provideHttpClient` call with the interceptor added:
 
 ```typescript
 provideHttpClient(withFetch(), withInterceptors([authInterceptor, cngxAsyncInterceptor]));

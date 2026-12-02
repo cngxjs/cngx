@@ -36,6 +36,8 @@ npx @cngx/mcp
 
 ### Version-scoped queries & failure reasons
 
+Each answer carries the release it grounded against. Confirm the app runs a matching release, or pass `version`, before relying on an answer.
+
 All queries answer offline from the bundled snapshot by default. Passing an explicit `version` (or running `migrate_usage`) downloads that release's `documentation.json` / `error-codes.json` asset via `gh release download` with an automatic HTTPS fallback (15 s timeout, cached in memory per session). Failures return typed data rather than throwing:
 
 |Reason|Meaning|
