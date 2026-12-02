@@ -30,6 +30,10 @@
     --cngx-toggle-track-bg-off: var(--mat-sys-surface-variant);
     --cngx-toggle-track-bg-on: var(--mat-sys-primary);
     --cngx-toggle-thumb-bg: var(--mat-sys-outline);
+    // Disabled tracks: mat-slide-toggle fades both tracks to 0.12 opacity,
+    // surface-variant off and on-surface on; sRGB like its opacity.
+    --cngx-toggle-track-bg-disabled-off: color-mix(in srgb, var(--mat-sys-surface-variant) 12%, transparent);
+    --cngx-toggle-track-bg-disabled-on: color-mix(in srgb, var(--mat-sys-on-surface) 12%, transparent);
   }
 }
 
@@ -42,6 +46,22 @@
 @mixin _checked-thumb($theme) {
   @if mat.get-theme-version($theme) == 1 {
     --cngx-toggle-thumb-bg: var(--mat-sys-on-primary);
+  }
+}
+
+// mat-slide-toggle fades the disabled unselected handle to on-surface at
+// 0.38 opacity and paints the selected one surface at full opacity. The
+// thumb stays opaque over the track: the 38% mixes into the surface in
+// sRGB, as the opacity composites.
+@mixin _disabled-thumb($theme) {
+  @if mat.get-theme-version($theme) == 1 {
+    --cngx-toggle-thumb-bg: color-mix(in srgb, var(--mat-sys-on-surface) 38%, var(--mat-sys-surface));
+  }
+}
+
+@mixin _disabled-checked-thumb($theme) {
+  @if mat.get-theme-version($theme) == 1 {
+    --cngx-toggle-thumb-bg: var(--mat-sys-surface);
   }
 }
 
@@ -69,5 +89,13 @@
   // checked state re-scopes it to on-primary, inherited by the __thumb.
   @include bridge.on('.cngx-toggle--checked') {
     @include _checked-thumb($theme);
+  }
+  // Every arm is a zero-specificity :where(), so source order alone decides
+  // a disabled checked toggle: checked, then disabled, then both.
+  @include bridge.on('.cngx-toggle--disabled') {
+    @include _disabled-thumb($theme);
+  }
+  @include bridge.on('.cngx-toggle--disabled.cngx-toggle--checked') {
+    @include _disabled-checked-thumb($theme);
   }
 }

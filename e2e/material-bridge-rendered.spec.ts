@@ -302,6 +302,85 @@ test.describe('material-bridge rendered values: disabled slider thumb', () => {
   });
 });
 
+test.describe('material-bridge rendered values: disabled toggle', () => {
+  // The bridge paints the resting thumb outline and the checked one
+  // on-primary; the disabled arms after them fade the thumb to the
+  // mat-slide-toggle disabled handle, and the disabled track tokens replace
+  // the component's text-tint recipe.
+  const TOGGLE_CSS = ['projects/common/interactive/toggle/toggle.component.css'] as const;
+  const part = (id: string, classes: string): string => `
+<cngx-toggle id="${id}" class="cngx-toggle ${classes}">
+  <span class="cngx-toggle__track" aria-hidden="true"><span class="cngx-toggle__thumb"></span></span>
+</cngx-toggle>`;
+  const TOGGLE_HTML =
+    part('toggle-off', 'cngx-toggle--disabled') +
+    part('toggle-on', 'cngx-toggle--disabled cngx-toggle--checked') +
+    part('toggle-enabled-on', 'cngx-toggle--checked');
+
+  /** `value` as the browser computes it on a throwaway probe. */
+  const resolved = (page: Page, value: string): Promise<string> =>
+    page.evaluate((background) => {
+      const probe = document.createElement('div');
+      probe.style.background = background;
+      document.body.append(probe);
+      const computed = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return computed;
+    }, value);
+
+  test.beforeEach(async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: TOGGLE_CSS,
+      bridgeCss: compileBridge('interactive-controls-theme'),
+      html: TOGGLE_HTML,
+    });
+  });
+
+  test('the disabled thumb paints the M3 disabled handle, off and on', async ({ page }) => {
+    const faded = await resolved(
+      page,
+      `color-mix(in srgb, ${matSys('on-surface')} 38%, ${matSys('surface')})`,
+    );
+    expect(await computedValue(page, '#toggle-off .cngx-toggle__thumb', 'background-color')).toBe(
+      faded,
+    );
+    expect(await computedValue(page, '#toggle-on .cngx-toggle__thumb', 'background-color')).toBe(
+      matSys('surface'),
+    );
+    expect(
+      await computedValue(page, '#toggle-enabled-on .cngx-toggle__thumb', 'background-color'),
+    ).toBe(matSys('on-primary'));
+  });
+
+  test('the disabled tracks paint the M3 12% roles', async ({ page }) => {
+    const off = await resolved(
+      page,
+      `color-mix(in srgb, ${matSys('surface-variant')} 12%, transparent)`,
+    );
+    const on = await resolved(page, `color-mix(in srgb, ${matSys('on-surface')} 12%, transparent)`);
+    expect(await computedValue(page, '#toggle-off .cngx-toggle__track', 'background-color')).toBe(
+      off,
+    );
+    expect(await computedValue(page, '#toggle-on .cngx-toggle__track', 'background-color')).toBe(on);
+  });
+
+  test('without the bridge the disabled toggle keeps the component recipe', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: TOGGLE_CSS,
+      bridgeCss: '/* no bridge */',
+      html: TOGGLE_HTML,
+    });
+    // The registered initial-value of the thumb token, and the 38% text mix
+    // on the checked track rather than the 12% bridge role.
+    expect(await computedValue(page, '#toggle-on .cngx-toggle__thumb', 'background-color')).toBe(
+      'oklch(1 0 0)',
+    );
+    expect(
+      await computedValue(page, '#toggle-on .cngx-toggle__track', 'background-color'),
+    ).not.toBe(await resolved(page, `color-mix(in srgb, ${matSys('on-surface')} 12%, transparent)`));
+  });
+});
+
 test.describe('material-bridge rendered values: button-toggle', () => {
   const BUTTON_TOGGLE_CSS = [
     'projects/common/theming/components/cngx-button-toggle.css',

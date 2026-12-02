@@ -3,9 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 // Selection-control pairs of /material-lab/controls: only the axes that
 // measure equal against the Material twin are pinned. Every other axis is a
 // numbered row in the material-fixes roadmap and stays unpinned until fixed:
-// the disabled toggle thumb and track (43), the disabled slider thumb (an
-// oklab mix against mat-slider's sRGB opacity), the unchecked checkbox and
-// radio outline, and the checkbox and toggle box metrics.
+// the disabled slider thumb (an oklab mix against mat-slider's sRGB
+// opacity), the unchecked checkbox and radio outline, and the checkbox and
+// toggle box metrics.
 //
 // Material fades its disabled parts with `opacity` on the element or an
 // ancestor and writes colours as `color(srgb ...)`; cngx mixes in oklab into
@@ -235,6 +235,34 @@ for (const scheme of ['light', 'dark'] as const) {
         'background-color',
       );
       for (const state of ['off', 'on'] as const) {
+        await expectSamePaint(
+          page,
+          `${probe('toggle', 'mat', state, '.mdc-switch__handle')}|::after`,
+          'background-color',
+          probe('toggle', 'cngx', state, '.cngx-toggle__thumb'),
+          'background-color',
+        );
+      }
+    });
+
+    test('toggle: the disabled track and thumb paint the mat-slide-toggle disabled colours', async ({
+      page,
+    }) => {
+      await expectSamePaint(
+        page,
+        `${probe('toggle', 'mat', 'disabled-off', '.mdc-switch__track')}|::before`,
+        'background-color',
+        probe('toggle', 'cngx', 'disabled-off', '.cngx-toggle__track'),
+        'background-color',
+      );
+      await expectSamePaint(
+        page,
+        `${probe('toggle', 'mat', 'disabled-on', '.mdc-switch__track')}|::after`,
+        'background-color',
+        probe('toggle', 'cngx', 'disabled-on', '.cngx-toggle__track'),
+        'background-color',
+      );
+      for (const state of ['disabled-off', 'disabled-on'] as const) {
         await expectSamePaint(
           page,
           `${probe('toggle', 'mat', state, '.mdc-switch__handle')}|::after`,

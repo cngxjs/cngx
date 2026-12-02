@@ -49,6 +49,8 @@ describe('interactive-controls Material bridge', () => {
     '--cngx-radio-indicator-color',
     '--cngx-radio-indicator-mark-color',
     '--cngx-toggle-thumb-bg',
+    '--cngx-toggle-track-bg-disabled-off',
+    '--cngx-toggle-track-bg-disabled-on',
     '--cngx-toggle-track-bg-off',
     '--cngx-toggle-track-bg-on',
   ];
@@ -79,6 +81,26 @@ $theme: mat.define-theme((
     expect(checkedBlock).toContain('--cngx-toggle-thumb-bg: var(--mat-sys-on-primary)');
     // the resting block keeps the outline thumb
     expect(css).toContain('--cngx-toggle-thumb-bg: var(--mat-sys-outline)');
+  });
+
+  it('fades the disabled toggle onto the M3 disabled handle and tracks, after the checked arm (M3)', () => {
+    const css = bridgeCss('interactive-controls-theme');
+    const checked = css.indexOf(':where(.cngx-toggle--checked)');
+    const disabled = css.indexOf(':where(.cngx-toggle--disabled)');
+    const both = css.indexOf(':where(.cngx-toggle--disabled.cngx-toggle--checked)');
+    expect(checked).toBeGreaterThan(-1);
+    expect(disabled).toBeGreaterThan(checked);
+    expect(both).toBeGreaterThan(disabled);
+    expect(css.slice(disabled, both)).toContain(
+      '--cngx-toggle-thumb-bg: color-mix(in srgb, var(--mat-sys-on-surface) 38%, var(--mat-sys-surface))',
+    );
+    expect(css.slice(both)).toContain('--cngx-toggle-thumb-bg: var(--mat-sys-surface)');
+    expect(css).toContain(
+      '--cngx-toggle-track-bg-disabled-off: color-mix(in srgb, var(--mat-sys-surface-variant) 12%, transparent)',
+    );
+    expect(css).toContain(
+      '--cngx-toggle-track-bg-disabled-on: color-mix(in srgb, var(--mat-sys-on-surface) 12%, transparent)',
+    );
   });
 
   // Every emitted token inherits, so the host arm reaches the indicator
