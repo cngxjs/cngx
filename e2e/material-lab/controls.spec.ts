@@ -1,0 +1,267 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// Selection-control pairs of /material-lab/controls: only the axes that
+// measure equal against the Material twin are pinned. Every other axis is a
+// numbered row in the material-fixes roadmap and stays unpinned until fixed:
+// disabled button-toggle segments (41), the disabled toggle thumb and track
+// (43), the disabled slider thumb (an oklab mix against mat-slider's sRGB
+// opacity), the unchecked checkbox and radio outline, and the checkbox and
+// toggle box metrics.
+//
+// Material fades its disabled parts with `opacity` on the element or an
+// ancestor and writes colours as `color(srgb ...)`; cngx mixes in oklab into
+// one colour. So the pins compare the colour each side PAINTS: the computed
+// colour resolved to sRGB, its alpha times every opacity up the tree, laid
+// over the page surface. One channel of rounding is tolerated.
+
+type Side = 'mat' | 'cngx';
+type State = 'off' | 'on' | 'disabled-off' | 'disabled-on';
+
+const probe = (pair: string, side: Side, state: State, part = ''): string =>
+  `[data-pair=${pair}] .probe-${side}[data-state=${state}] ${part}`.trim();
+
+/**
+ * The colour `property` of `selector` paints over the page surface, as
+ * [r, g, b] on the 0-255 scale. `selector|::before` reads a pseudo-element.
+ */
+function painted(page: Page, selector: string, property: string): Promise<number[]> {
+  return page.evaluate(
+    ([spec, prop]) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1;
+      canvas.height = 1;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+      const resolve = (value: string): number[] => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = value;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+        return [r, g, b, a / 255];
+      };
+      const lab = document.querySelector('.lab')!;
+      const surfaceProbe = document.createElement('div');
+      surfaceProbe.style.background = 'var(--mat-sys-surface)';
+      lab.append(surfaceProbe);
+      const surface = resolve(getComputedStyle(surfaceProbe).backgroundColor);
+      surfaceProbe.remove();
+
+      const [selector, pseudo] = spec.split('|');
+      const el = document.querySelector(selector);
+      if (!el) {
+        throw new Error(`no element for ${selector}`);
+      }
+      const style = getComputedStyle(el, pseudo ?? null);
+      let alpha = Number(style.opacity);
+      for (let node = pseudo ? el : el.parentElement; node; node = node.parentElement) {
+        alpha *= Number(getComputedStyle(node).opacity);
+      }
+      const [r, g, b, a] = resolve(style.getPropertyValue(prop));
+      const t = a * alpha;
+      return [r, g, b].map((c, i) => Math.round(c * t + surface[i] * (1 - t)));
+    },
+    [selector, property] as const,
+  );
+}
+
+async function expectSamePaint(
+  page: Page,
+  matSelector: string,
+  matProperty: string,
+  cngxSelector: string,
+  cngxProperty: string,
+): Promise<void> {
+  const expected = await painted(page, matSelector, matProperty);
+  const actual = await painted(page, cngxSelector, cngxProperty);
+  const drift = Math.max(...actual.map((c, i) => Math.abs(c - expected[i])));
+  expect(
+    drift,
+    `${cngxSelector} ${cngxProperty}: ${actual} vs mat ${expected}`,
+  ).toBeLessThanOrEqual(1);
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`material lab selection-control pairs (${scheme})`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto('/#/material-lab/controls');
+      await expect(
+        page.locator('[data-pair=button-toggle] .probe-cngx button').first(),
+      ).toBeVisible();
+      // The page links its bundle at runtime: read nothing before it is
+      // parsed, then let the transitions it starts settle.
+      await page.waitForFunction(() =>
+        Array.from(document.styleSheets).some((sheet) =>
+          sheet.href?.endsWith('/material-lab-controls-theme.css'),
+        ),
+      );
+      await page.evaluate(async () => {
+        const finite = (): Animation[] =>
+          document
+            .getAnimations()
+            .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity);
+        for (let pending = finite(); pending.length > 0; pending = finite()) {
+          await Promise.all(pending.map((a) => a.finished.catch(() => undefined)));
+        }
+      });
+    });
+
+    test('checkbox: the box keeps the 2px corner of mat-checkbox', async ({ page }) => {
+      for (const state of ['off', 'on', 'disabled-off', 'disabled-on'] as const) {
+        const box = page.locator(probe('checkbox', 'cngx', state, '.cngx-checkbox-indicator__box'));
+        const matBox = page.locator(probe('checkbox', 'mat', state, '.mdc-checkbox__background'));
+        const radius = await matBox.evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
+        await expect(box).toHaveCSS('border-top-left-radius', radius);
+      }
+    });
+
+    test('checkbox: the checked box and mark paint the mat-checkbox colours', async ({ page }) => {
+      await expectSamePaint(
+        page,
+        probe('checkbox', 'mat', 'on', '.mdc-checkbox__background'),
+        'background-color',
+        probe('checkbox', 'cngx', 'on', '.cngx-checkbox-indicator__box'),
+        'background-color',
+      );
+      await expectSamePaint(
+        page,
+        probe('checkbox', 'mat', 'on', '.mdc-checkbox__checkmark'),
+        'color',
+        probe('checkbox', 'cngx', 'on', '.cngx-checkbox-indicator__check'),
+        'color',
+      );
+    });
+
+    test('checkbox: the disabled box, mark and label paint the mat-checkbox disabled colours', async ({
+      page,
+    }) => {
+      await expectSamePaint(
+        page,
+        probe('checkbox', 'mat', 'disabled-off', '.mdc-checkbox__background'),
+        'border-top-color',
+        probe('checkbox', 'cngx', 'disabled-off', '.cngx-checkbox-indicator__box'),
+        'border-top-color',
+      );
+      await expectSamePaint(
+        page,
+        probe('checkbox', 'mat', 'disabled-on', '.mdc-checkbox__background'),
+        'background-color',
+        probe('checkbox', 'cngx', 'disabled-on', '.cngx-checkbox-indicator__box'),
+        'background-color',
+      );
+      await expectSamePaint(
+        page,
+        probe('checkbox', 'mat', 'disabled-on', '.mdc-checkbox__checkmark'),
+        'color',
+        probe('checkbox', 'cngx', 'disabled-on', '.cngx-checkbox-indicator__check'),
+        'color',
+      );
+      await expectSamePaint(
+        page,
+        probe('checkbox', 'mat', 'disabled-off', 'label'),
+        'color',
+        probe('checkbox', 'cngx', 'disabled-off', '.cngx-checkbox__label'),
+        'color',
+      );
+    });
+
+    test('radio: the selected ring and dot paint the mat-radio-button colours', async ({
+      page,
+    }) => {
+      await expectSamePaint(
+        page,
+        probe('radio', 'mat', 'on', 'mat-radio-button:last-child .mdc-radio__outer-circle'),
+        'border-top-color',
+        probe('radio', 'cngx', 'on', 'cngx-radio:last-child .cngx-radio-indicator__circle'),
+        'stroke',
+      );
+      await expectSamePaint(
+        page,
+        probe('radio', 'mat', 'on', 'mat-radio-button:last-child .mdc-radio__inner-circle'),
+        'background-color',
+        probe('radio', 'cngx', 'on', 'cngx-radio:last-child .cngx-radio-indicator__dot'),
+        'fill',
+      );
+    });
+
+    test('radio: the disabled rings, dot and label paint the mat-radio-button disabled colours', async ({
+      page,
+    }) => {
+      for (const item of ['first-child', 'last-child'] as const) {
+        await expectSamePaint(
+          page,
+          probe('radio', 'mat', 'disabled-on', `mat-radio-button:${item} .mdc-radio__outer-circle`),
+          'border-top-color',
+          probe('radio', 'cngx', 'disabled-on', `cngx-radio:${item} .cngx-radio-indicator__circle`),
+          'stroke',
+        );
+      }
+      await expectSamePaint(
+        page,
+        probe(
+          'radio',
+          'mat',
+          'disabled-on',
+          'mat-radio-button:last-child .mdc-radio__inner-circle',
+        ),
+        'background-color',
+        probe('radio', 'cngx', 'disabled-on', 'cngx-radio:last-child .cngx-radio-indicator__dot'),
+        'fill',
+      );
+      await expectSamePaint(
+        page,
+        probe('radio', 'mat', 'disabled-on', 'mat-radio-button:last-child label'),
+        'color',
+        probe('radio', 'cngx', 'disabled-on', 'cngx-radio:last-child .cngx-radio__label'),
+        'color',
+      );
+    });
+
+    test('toggle: the enabled track and thumb paint the mat-slide-toggle colours', async ({
+      page,
+    }) => {
+      // mat-slide-toggle layers the unselected track in ::before and the
+      // selected one in ::after; the handle colour sits in its ::after.
+      await expectSamePaint(
+        page,
+        `${probe('toggle', 'mat', 'off', '.mdc-switch__track')}|::before`,
+        'background-color',
+        probe('toggle', 'cngx', 'off', '.cngx-toggle__track'),
+        'background-color',
+      );
+      await expectSamePaint(
+        page,
+        `${probe('toggle', 'mat', 'on', '.mdc-switch__track')}|::after`,
+        'background-color',
+        probe('toggle', 'cngx', 'on', '.cngx-toggle__track'),
+        'background-color',
+      );
+      for (const state of ['off', 'on'] as const) {
+        await expectSamePaint(
+          page,
+          `${probe('toggle', 'mat', state, '.mdc-switch__handle')}|::after`,
+          'background-color',
+          probe('toggle', 'cngx', state, '.cngx-toggle__thumb'),
+          'background-color',
+        );
+      }
+    });
+
+    test('button-toggle: the checked segment and the disabled unchecked ink match mat-button-toggle', async ({
+      page,
+    }) => {
+      const mat = (state: State): string =>
+        `[data-pair=button-toggle] .probe-mat [data-state=${state}]`;
+      const cngx = (state: State): string =>
+        `[data-pair=button-toggle] .probe-cngx [data-state=${state}]`;
+      await expectSamePaint(page, mat('on'), 'background-color', cngx('on'), 'background-color');
+      await expectSamePaint(page, `${mat('on')} button`, 'color', cngx('on'), 'color');
+      await expectSamePaint(
+        page,
+        `${mat('disabled-off')} button`,
+        'color',
+        cngx('disabled-off'),
+        'color',
+      );
+    });
+  });
+}

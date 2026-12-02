@@ -1,0 +1,30 @@
+// Working-tree bridges (relative, not the published package) so the harness
+// reflects the current bridge source.
+@use '../../../../../projects/themes/material/interactive-controls-theme.scss' as controls;
+@use '../../../../../projects/themes/material/slider-theme.scss' as slider;
+@use '../../../../../projects/themes/material/button-toggle-theme.scss' as button-toggle;
+@use '../lab-base' as base;
+
+$theme: base.$theme;
+
+@include base.root();
+
+html {
+  @include base.material();
+  @include controls.theme($theme);
+  @include slider.theme($theme);
+  @include button-toggle.theme($theme);
+}
+
+@include base.chrome();
+
+.lab-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+}
+
+.lab-slider {
+  inline-size: 240px;
+}

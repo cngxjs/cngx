@@ -336,6 +336,11 @@
                 "inject": false
               },
               {
+                "input": "examples/src/app/material-lab/controls/lab-controls.scss",
+                "bundleName": "material-lab-controls-theme",
+                "inject": false
+              },
+              {
                 "input": "examples/src/app/material-lab/data/lab-data.scss",
                 "bundleName": "material-lab-data-theme",
                 "inject": false
@@ -370,6 +375,12 @@
                   "type": "bundle",
                   "name": "material-lab-display-theme",
                   "maximumWarning": "28kB",
+                  "maximumError": "32kB"
+                },
+                {
+                  "type": "bundle",
+                  "name": "material-lab-controls-theme",
+                  "maximumWarning": "24kB",
                   "maximumError": "32kB"
                 },
                 {
