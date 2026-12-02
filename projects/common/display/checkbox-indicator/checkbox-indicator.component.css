@@ -15,7 +15,8 @@
  * - `--indeterminate` - same surface as checked, dash glyph
  * - `--disabled` - paints by colour, never opacity: box stroke, glyph
  *   and a checked fill take the 38% text recipe of a disabled field;
- *   GrayText under forced colors
+ *   GrayText under forced colors. A `--checkmark` glyph keeps a
+ *   `--cngx-checkbox-color` set by the consumer
  *
  * **Variants**
  *

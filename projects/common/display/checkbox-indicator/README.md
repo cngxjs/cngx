@@ -38,7 +38,7 @@ The host carries `aria-hidden="true"` unconditionally. The indicator never parti
 |Menu item with checkbox semantics|`role="menuitemcheckbox"` + `aria-checked`|
 |Custom row|whatever role/state matches its semantics|
 
-`disabled` is cosmetic only: the indicator paints by colour (box stroke, glyph and a checked fill take a 38% text mix), the element stays fully opaque. It never intercepts events, so the consumer must also disable the row's hit area and set `aria-disabled` on the container.
+`disabled` is cosmetic only: the indicator paints by colour (box stroke, glyph and a checked fill take a 38% text mix), the element stays fully opaque. The bare `checkmark` glyph mutes only while `--cngx-checkbox-color` is unset; a consumer that sets it keeps that colour while disabled. It never intercepts events, so the consumer must also disable the row's hit area and set `aria-disabled` on the container.
 
 ## Variants
 

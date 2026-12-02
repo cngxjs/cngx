@@ -118,7 +118,9 @@ export class CngxCheckboxIndicator {
   /**
    * Disabled visual state. Purely cosmetic (paints stroke, glyph and a
    * checked fill in a muted colour) - the indicator never intercepts
-   * events, so this is a hint, not a block.
+   * events, so this is a hint, not a block. The bare `checkmark` glyph
+   * mutes only while `--cngx-checkbox-color` is unset; a consumer that
+   * sets it keeps that colour while disabled.
    */
   readonly disabled = input<boolean>(false);
 
