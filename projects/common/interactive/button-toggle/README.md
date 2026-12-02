@@ -92,6 +92,10 @@ toggle fires for keyboard too. Reading changes from the group's model stays the 
 - Disabled toggles render `aria-disabled`, stay focusable and swallow activation. Arrow keys skip
   a toggle disabled by its own `disabled` but reach one disabled by the group, so its
   `[cngxDescribedBy]` reason (render it yourself and pass its id) is announced.
+- A checked toggle shows a check before its label, so the selection does not rest on the fill
+  colour alone. The check is `aria-hidden`; `aria-checked` / `aria-pressed` carry the state and
+  the name stays the label. The segment grows by the check and `--cngx-button-toggle-gap` while
+  checked. To drop it, add `.cngx-button-toggle__indicator { display: none }` to your app CSS.
 
 ## Forms
 

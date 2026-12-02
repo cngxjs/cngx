@@ -129,11 +129,6 @@ const LITERAL_SPACING_EXEMPT = [
     reason: 'pre-existing literals (gap 8px, padding 8px 0), out of feature area',
   },
   {
-    file: '/projects/common/theming/components/cngx-button-toggle.css',
-    count: 1,
-    reason: 'pre-existing literal, out of feature area',
-  },
-  {
     file: '/projects/forms/field/form-errors.component.css',
     count: 1,
     reason: 'pre-existing literal (font-relative 1.25em list indent), out of feature area',

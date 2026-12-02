@@ -76,6 +76,31 @@ describe('CngxButtonToggleGroup + CngxButtonToggle (single mode)', () => {
     expect(toggles[1].el.getAttribute('aria-checked')).toBe('true');
   });
 
+  it('shows an aria-hidden check only on the checked toggle, outside its name', () => {
+    const { fixture, host, toggles } = setup();
+    const indicator = (el: HTMLElement) =>
+      el.querySelector<HTMLElement>(':scope > .cngx-button-toggle__indicator');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    toggles.forEach(({ el }) => expect(indicator(el)).toBeNull());
+
+    host.v.set('list');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    const checked = indicator(toggles[1].el);
+    expect(toggles[1].el.firstElementChild).toBe(checked);
+    expect(checked?.getAttribute('aria-hidden')).toBe('true');
+    expect(checked?.querySelector('svg.cngx-button-toggle__indicator-svg')).not.toBeNull();
+    expect(toggles[1].el.textContent?.trim()).toBe('List');
+    expect(indicator(toggles[0].el)).toBeNull();
+
+    host.v.set('grid');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    expect(indicator(toggles[1].el)).toBeNull();
+    expect(indicator(toggles[0].el)).not.toBeNull();
+  });
+
   it('Space and Enter keydown alone change nothing: the native button click carries the pick', () => {
     const { fixture, host, toggles } = setup();
     // jsdom does not synthesize the click a real button fires for Space / Enter.

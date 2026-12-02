@@ -1,4 +1,4 @@
-import { Component, ViewEncapsulation, type Type } from '@angular/core';
+import { Component, ViewEncapsulation, signal, type Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { computedValue } from '@cngx/testing/geometry';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -75,6 +75,23 @@ class MultiSegmentHost {
   orientation: Orientation = 'horizontal';
 }
 
+@Component({
+  selector: 'btg-geometry-checked',
+  standalone: true,
+  imports: [CngxButtonToggleGroup, CngxButtonToggle],
+  styleUrls: ['../../theming/components/cngx-button-toggle.css'],
+  encapsulation: ViewEncapsulation.None,
+  template: `
+    <cngx-button-toggle-group [(value)]="value">
+      <button cngxButtonToggle value="a">Alpha</button>
+      <button cngxButtonToggle value="b">Beta</button>
+    </cngx-button-toggle-group>
+  `,
+})
+class CheckedHost {
+  readonly value = signal<string | undefined>(undefined);
+}
+
 function render(host: Type<{ orientation: Orientation }>, orientation: Orientation): HTMLElement {
   const fixture = TestBed.createComponent(host);
   fixture.componentInstance.orientation = orientation;
@@ -140,5 +157,36 @@ describe.each([
   it('keeps both inline edges on a column segment', () => {
     const [, second] = segments('vertical');
     expect(computedValue(second, 'border-left-width')).toBe('1px');
+  });
+});
+
+// mat-button-toggle reserves no space for its checkmark and grows the checked
+// segment by it; the cngx segment does the same, by the glyph box (1rem) plus
+// the segment gap (4px from --cngx-space-xs, the registered initial here).
+describe('cngxButtonToggle check indicator geometry', () => {
+  it('grows the checked segment by the 16px glyph and the gap', () => {
+    const fixture = TestBed.createComponent(CheckedHost);
+    mountedRoot = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(mountedRoot);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    const [alpha] = Array.from(
+      mountedRoot.querySelectorAll<HTMLElement>('button.cngx-button-toggle'),
+    );
+    const restWidth = alpha.getBoundingClientRect().width;
+    expect(alpha.querySelector('.cngx-button-toggle__indicator')).toBeNull();
+
+    fixture.componentInstance.value.set('a');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    const svg = alpha.querySelector<SVGElement>(
+      ':scope > .cngx-button-toggle__indicator > .cngx-button-toggle__indicator-svg',
+    );
+    expect(svg).not.toBeNull();
+    const box = svg!.getBoundingClientRect();
+    expect(box.width).toBe(16);
+    expect(box.height).toBe(16);
+    expect(computedValue(alpha, 'column-gap')).toBe('4px');
+    expect(alpha.getBoundingClientRect().width - restWidth).toBeCloseTo(20, 1);
   });
 });
