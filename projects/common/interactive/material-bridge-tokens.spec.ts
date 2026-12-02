@@ -263,6 +263,8 @@ describe('button-toggle Material bridge', () => {
   // the --cngx-radius-md knob, read by the first and last segment corners
   // and by the group radius derivation.
   const CONSUMED = [
+    '--cngx-button-toggle-gap',
+    '--cngx-button-toggle-indicator-size',
     '--cngx-button-toggle-padding-block',
     '--cngx-button-toggle-padding-inline',
     '--cngx-color-border',
@@ -309,6 +311,15 @@ $theme: mat.define-theme((
     expect(segment![0]).toContain('line-height: var(--mat-sys-label-large-line-height, 1.25rem)');
     expect(segment![0]).not.toContain('letter-spacing');
     expect(css).not.toMatch(/--cngx-button-toggle-padding-(block|inline): \d+px/);
+  });
+
+  it('sizes the check indicator to the mat checkmark box and its gap to the label (M3)', () => {
+    // 12px inset + 18px box + 12px gap: the label of a checked segment starts
+    // 42px in, as in mat-button-toggle. Only the gap is a density rung.
+    const css = bridgeCss('button-toggle-theme');
+    const segment = css.match(/\n\s*button\.cngx-button-toggle\s*\{[^}]*\}/);
+    expect(segment![0]).toContain('--cngx-button-toggle-gap: calc(var(--cngx-space-sm, 8px) * 1.5)');
+    expect(segment![0]).toContain('--cngx-button-toggle-indicator-size: 18px');
   });
 
   it('rests the unchecked segment transparent and lays the on-surface hover layer over both states (M3)', () => {
