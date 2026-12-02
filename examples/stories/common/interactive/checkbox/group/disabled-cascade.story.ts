@@ -39,10 +39,12 @@ export const STORY: DemoSpec = {
       next ? [...curr, value] : curr.filter((v) => v !== value),
     );
   };`,
+  templateChromeBefore: `<div class="button-row" style="margin-bottom: 16px">
+    <button type="button" (click)="groupDisabled.set(!groupDisabled())">
+      {{ groupDisabled() ? 'Enable group' : 'Disable group' }}
+    </button>
+  </div>`,
   template: `
-  <button type="button" [style.margin-bottom.px]="16" (click)="groupDisabled.set(!groupDisabled())">
-    {{ groupDisabled() ? 'Enable group' : 'Disable group' }}
-  </button>
   <cngx-checkbox-group
     label="Disabled-cascade demo"
     [allValues]="options"
