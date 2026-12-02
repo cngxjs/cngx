@@ -3,8 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 // Selection-control pairs of /material-lab/controls: only the axes that
 // measure equal against the Material twin are pinned. Every other axis is a
 // numbered row in the material-fixes roadmap and stays unpinned until fixed:
-// disabled button-toggle segments (41), the disabled toggle thumb and track
-// (43), the disabled slider thumb (an oklab mix against mat-slider's sRGB
+// the disabled slider thumb (an oklab mix against mat-slider's sRGB
 // opacity), the unchecked checkbox and radio outline, and the checkbox and
 // toggle box metrics.
 //
@@ -246,7 +245,35 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
-    test('button-toggle: the checked segment and the disabled unchecked ink match mat-button-toggle', async ({
+    test('toggle: the disabled track and thumb paint the mat-slide-toggle disabled colours', async ({
+      page,
+    }) => {
+      await expectSamePaint(
+        page,
+        `${probe('toggle', 'mat', 'disabled-off', '.mdc-switch__track')}|::before`,
+        'background-color',
+        probe('toggle', 'cngx', 'disabled-off', '.cngx-toggle__track'),
+        'background-color',
+      );
+      await expectSamePaint(
+        page,
+        `${probe('toggle', 'mat', 'disabled-on', '.mdc-switch__track')}|::after`,
+        'background-color',
+        probe('toggle', 'cngx', 'disabled-on', '.cngx-toggle__track'),
+        'background-color',
+      );
+      for (const state of ['disabled-off', 'disabled-on'] as const) {
+        await expectSamePaint(
+          page,
+          `${probe('toggle', 'mat', state, '.mdc-switch__handle')}|::after`,
+          'background-color',
+          probe('toggle', 'cngx', state, '.cngx-toggle__thumb'),
+          'background-color',
+        );
+      }
+    });
+
+    test('button-toggle: the checked and the disabled segments match mat-button-toggle', async ({
       page,
     }) => {
       const mat = (state: State): string =>
@@ -255,12 +282,22 @@ for (const scheme of ['light', 'dark'] as const) {
         `[data-pair=button-toggle] .probe-cngx [data-state=${state}]`;
       await expectSamePaint(page, mat('on'), 'background-color', cngx('on'), 'background-color');
       await expectSamePaint(page, `${mat('on')} button`, 'color', cngx('on'), 'color');
+      for (const state of ['disabled-off', 'disabled-on'] as const) {
+        await expectSamePaint(
+          page,
+          mat(state),
+          'background-color',
+          cngx(state),
+          'background-color',
+        );
+        await expectSamePaint(page, `${mat(state)} button`, 'color', cngx(state), 'color');
+      }
       await expectSamePaint(
         page,
-        `${mat('disabled-off')} button`,
-        'color',
-        cngx('disabled-off'),
-        'color',
+        mat('disabled-on'),
+        'border-left-color',
+        cngx('disabled-on'),
+        'border-left-color',
       );
     });
   });

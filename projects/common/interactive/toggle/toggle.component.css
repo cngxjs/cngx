@@ -196,6 +196,30 @@
   }
 
   /**
+   * Background of the off-state track while disabled. Unset by default,
+   * so the track paints a faint 12% tint of `--cngx-color-text`.
+   * @group State / Disabled
+   * @see [[--cngx-color-text]]
+   * @default color-mix(in oklab, var(--cngx-color-text) 12%, transparent)
+   */
+  @property --cngx-toggle-track-bg-disabled-off {
+    syntax: '*';
+    inherits: true;
+  }
+
+  /**
+   * Background of the on-state track while disabled. Unset by default,
+   * so the track paints the 38% disabled recipe of `--cngx-color-text`.
+   * @group State / Disabled
+   * @see [[--cngx-color-text]]
+   * @default color-mix(in oklab, var(--cngx-color-text) 38%, transparent)
+   */
+  @property --cngx-toggle-track-bg-disabled-on {
+    syntax: '*';
+    inherits: true;
+  }
+
+  /**
    * Inset of the thumb inside the track (resting position).
    * @group Layout
    */
@@ -377,14 +401,21 @@
     }
 
     /* Disabled track and thumb: the off-track takes a faint text tint, the
-     * on-track the disabled colour, and the thumb drops its lift. After the
-     * checked rules so they win on source order. */
+     * on-track the disabled colour (both overridable through the disabled
+     * track tokens), and the thumb drops its lift. After the checked rules so
+     * they win on source order. */
     :scope.cngx-toggle--disabled .cngx-toggle__track {
-      background: color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 12%, transparent);
+      background: var(
+        --cngx-toggle-track-bg-disabled-off,
+        color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 12%, transparent)
+      );
     }
 
     :scope.cngx-toggle--disabled.cngx-toggle--checked .cngx-toggle__track {
-      background: color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 38%, transparent);
+      background: var(
+        --cngx-toggle-track-bg-disabled-on,
+        color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 38%, transparent)
+      );
     }
 
     :scope.cngx-toggle--disabled .cngx-toggle__thumb {

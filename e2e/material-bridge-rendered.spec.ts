@@ -302,6 +302,74 @@ test.describe('material-bridge rendered values: disabled slider thumb', () => {
   });
 });
 
+test.describe('material-bridge rendered values: disabled toggle', () => {
+  // The bridge paints the resting thumb outline and the checked one
+  // on-primary; the disabled arms after them fade the thumb to the
+  // mat-slide-toggle disabled handle, and the disabled track tokens replace
+  // the component's text-tint recipe.
+  const TOGGLE_CSS = ['projects/common/interactive/toggle/toggle.component.css'] as const;
+  const part = (id: string, classes: string): string => `
+<cngx-toggle id="${id}" class="cngx-toggle ${classes}">
+  <span class="cngx-toggle__track" aria-hidden="true"><span class="cngx-toggle__thumb"></span></span>
+</cngx-toggle>`;
+  const TOGGLE_HTML =
+    part('toggle-off', 'cngx-toggle--disabled') +
+    part('toggle-on', 'cngx-toggle--disabled cngx-toggle--checked') +
+    part('toggle-enabled-on', 'cngx-toggle--checked');
+
+  test.beforeEach(async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: TOGGLE_CSS,
+      bridgeCss: compileBridge('interactive-controls-theme'),
+      html: TOGGLE_HTML,
+    });
+  });
+
+  test('the disabled thumb paints the M3 disabled handle, off and on', async ({ page }) => {
+    const faded = await resolvedColor(
+      page,
+      `color-mix(in srgb, ${matSys('on-surface')} 38%, ${matSys('surface')})`,
+    );
+    expect(await computedValue(page, '#toggle-off .cngx-toggle__thumb', 'background-color')).toBe(
+      faded,
+    );
+    expect(await computedValue(page, '#toggle-on .cngx-toggle__thumb', 'background-color')).toBe(
+      matSys('surface'),
+    );
+    expect(
+      await computedValue(page, '#toggle-enabled-on .cngx-toggle__thumb', 'background-color'),
+    ).toBe(matSys('on-primary'));
+  });
+
+  test('the disabled tracks paint the M3 12% roles', async ({ page }) => {
+    const off = await resolvedColor(
+      page,
+      `color-mix(in srgb, ${matSys('surface-variant')} 12%, transparent)`,
+    );
+    const on = await resolvedColor(page, `color-mix(in srgb, ${matSys('on-surface')} 12%, transparent)`);
+    expect(await computedValue(page, '#toggle-off .cngx-toggle__track', 'background-color')).toBe(
+      off,
+    );
+    expect(await computedValue(page, '#toggle-on .cngx-toggle__track', 'background-color')).toBe(on);
+  });
+
+  test('without the bridge the disabled toggle keeps the component recipe', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: TOGGLE_CSS,
+      bridgeCss: '/* no bridge */',
+      html: TOGGLE_HTML,
+    });
+    // The registered initial-value of the thumb token, and the 38% text mix
+    // on the checked track rather than the 12% bridge role.
+    expect(await computedValue(page, '#toggle-on .cngx-toggle__thumb', 'background-color')).toBe(
+      await resolvedColor(page, 'oklch(1 0 0)'),
+    );
+    expect(
+      await computedValue(page, '#toggle-on .cngx-toggle__track', 'background-color'),
+    ).not.toBe(await resolvedColor(page, `color-mix(in srgb, ${matSys('on-surface')} 12%, transparent)`));
+  });
+});
+
 test.describe('material-bridge rendered values: button-toggle', () => {
   const BUTTON_TOGGLE_CSS = [
     'projects/common/theming/components/cngx-button-toggle.css',
@@ -329,7 +397,11 @@ html { @include cngx-density.density($theme); }
 <cngx-button-toggle-group class="cngx-button-toggle-group cngx-button-toggle-group--horizontal" role="radiogroup">
   <button id="toggle-checked" type="button" cngxbuttontoggle class="cngx-button-toggle cngx-button-toggle--checked" role="radio" aria-checked="true">Day</button>
   <button id="toggle-idle" type="button" cngxbuttontoggle class="cngx-button-toggle" role="radio" aria-checked="false">Week</button>
-</cngx-button-toggle-group>`;
+</cngx-button-toggle-group>
+<cngx-button-multi-toggle-group class="cngx-button-multi-toggle-group cngx-button-multi-toggle-group--horizontal" role="toolbar">
+  <button id="toggle-disabled-checked" type="button" cngxbuttontoggle class="cngx-button-toggle cngx-button-toggle--checked cngx-button-toggle--disabled" aria-pressed="true" aria-disabled="true">Month</button>
+  <button id="toggle-disabled" type="button" cngxbuttontoggle class="cngx-button-toggle cngx-button-toggle--disabled" aria-pressed="false" aria-disabled="true">Year</button>
+</cngx-button-multi-toggle-group>`;
 
   test.beforeEach(async ({ page }) => {
     await renderFixture(page, {
@@ -370,6 +442,20 @@ html { @include cngx-density.density($theme); }
     expect(await computedValue(page, '#toggle-idle', 'background-color')).toBe(expected);
   });
 
+  test('the disabled segments paint the M3 on-surface disabled roles', async ({ page }) => {
+    const ink = await resolvedColor(page, `color-mix(in srgb, ${matSys('on-surface')} 38%, transparent)`);
+    const fill = await resolvedColor(page, `color-mix(in srgb, ${matSys('on-surface')} 12%, transparent)`);
+    expect(await computedValue(page, '#toggle-disabled', 'background-color')).toBe(
+      'rgba(0, 0, 0, 0)',
+    );
+    expect(await computedValue(page, '#toggle-disabled', 'color')).toBe(ink);
+    expect(await computedValue(page, '#toggle-disabled-checked', 'background-color')).toBe(fill);
+    expect(await computedValue(page, '#toggle-disabled-checked', 'color')).toBe(ink);
+    expect(await computedValue(page, '#toggle-disabled-checked', 'border-top-color')).toBe(
+      matSys('outline'),
+    );
+  });
+
   test('a hovered checked segment keeps the outline edge', async ({ page }) => {
     await page.hover('#toggle-checked');
     expect(await computedValue(page, '#toggle-checked', 'border-top-color')).toBe(matSys('outline'));
@@ -393,6 +479,20 @@ html { @include cngx-density.density($theme); }
     // carries them.
     expect(await computedValue(page, '#toggle-idle', 'padding-top')).toBe('7.5px');
     expect(await computedValue(page, '#toggle-idle', 'padding-left')).toBe('9px');
+  });
+
+  test('without the bridge the disabled segments keep the component recipe', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: BUTTON_TOGGLE_CSS,
+      bridgeCss: '/* no bridge */',
+      html: BUTTON_TOGGLE_HTML,
+    });
+    expect(await computedValue(page, '#toggle-disabled', 'background-color')).not.toBe(
+      'rgba(0, 0, 0, 0)',
+    );
+    expect(await computedValue(page, '#toggle-disabled-checked', 'border-top-color')).toBe(
+      'rgba(0, 0, 0, 0)',
+    );
   });
 });
 

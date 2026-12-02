@@ -41,8 +41,11 @@
 // the outline divider, so the strong pair is routed to the secondary roles
 // and the checked border rules (0,2,1) / hover (0,4,1) put the outline back.
 // Unchecked: M3 leaves the segment transparent (`button-toggle-background-color`),
-// written as a background in a raw rule (0,3,1); the disabled segment keeps
-// its own fill. Hover: an on-surface state layer at 8% over that transparent
+// written as a background in a raw rule (0,3,1). Disabled: M3 paints the
+// on-surface roles (`_m3-button-toggle.scss`), an unchecked segment
+// transparent and a checked one on-surface at 12%, both with on-surface
+// ink at 38%, in raw rules one element above the component's disabled
+// recipe ((0,2,1) over (0,2,0), (0,3,1) over (0,3,0)). Hover: an on-surface state layer at 8% over that transparent
 // rest and over the checked fill, in raw rules (0,4,1). Keyboard focus: the
 // same layer at 12%, in raw rules after the hover ones (0,4,1).
 // The shape is routed through the --cngx-radius-md knob for the same
@@ -113,6 +116,19 @@ $_checked: '#{$_segment}.cngx-button-toggle--checked';
       }
       #{$_checked}:focus-visible:not(.cngx-button-toggle--disabled) {
         background: color-mix(in srgb, var(--mat-sys-on-surface) 12%, var(--mat-sys-secondary-container));
+      }
+      // M3 disabled: the component's opaque 4% text tint (unchecked) and its
+      // 38% fill with a surface label (checked) give way to the on-surface
+      // disabled roles of mat-button-toggle. The checked rule outranks the
+      // unchecked one and puts back the outline the component clears.
+      #{$_segment}.cngx-button-toggle--disabled {
+        background: transparent;
+        color: color-mix(in srgb, var(--mat-sys-on-surface) 38%, transparent);
+      }
+      #{$_checked}.cngx-button-toggle--disabled {
+        background: color-mix(in srgb, var(--mat-sys-on-surface) 12%, transparent);
+        color: color-mix(in srgb, var(--mat-sys-on-surface) 38%, transparent);
+        border-color: var(--mat-sys-outline);
       }
     }
   }
