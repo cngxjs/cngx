@@ -317,17 +317,6 @@ test.describe('material-bridge rendered values: disabled toggle', () => {
     part('toggle-on', 'cngx-toggle--disabled cngx-toggle--checked') +
     part('toggle-enabled-on', 'cngx-toggle--checked');
 
-  /** `value` as the browser computes it on a throwaway probe. */
-  const resolved = (page: Page, value: string): Promise<string> =>
-    page.evaluate((background) => {
-      const probe = document.createElement('div');
-      probe.style.background = background;
-      document.body.append(probe);
-      const computed = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return computed;
-    }, value);
-
   test.beforeEach(async ({ page }) => {
     await renderFixture(page, {
       componentCss: TOGGLE_CSS,
@@ -337,7 +326,7 @@ test.describe('material-bridge rendered values: disabled toggle', () => {
   });
 
   test('the disabled thumb paints the M3 disabled handle, off and on', async ({ page }) => {
-    const faded = await resolved(
+    const faded = await resolvedColor(
       page,
       `color-mix(in srgb, ${matSys('on-surface')} 38%, ${matSys('surface')})`,
     );
@@ -353,11 +342,11 @@ test.describe('material-bridge rendered values: disabled toggle', () => {
   });
 
   test('the disabled tracks paint the M3 12% roles', async ({ page }) => {
-    const off = await resolved(
+    const off = await resolvedColor(
       page,
       `color-mix(in srgb, ${matSys('surface-variant')} 12%, transparent)`,
     );
-    const on = await resolved(page, `color-mix(in srgb, ${matSys('on-surface')} 12%, transparent)`);
+    const on = await resolvedColor(page, `color-mix(in srgb, ${matSys('on-surface')} 12%, transparent)`);
     expect(await computedValue(page, '#toggle-off .cngx-toggle__track', 'background-color')).toBe(
       off,
     );
@@ -373,11 +362,11 @@ test.describe('material-bridge rendered values: disabled toggle', () => {
     // The registered initial-value of the thumb token, and the 38% text mix
     // on the checked track rather than the 12% bridge role.
     expect(await computedValue(page, '#toggle-on .cngx-toggle__thumb', 'background-color')).toBe(
-      'oklch(1 0 0)',
+      await resolvedColor(page, 'oklch(1 0 0)'),
     );
     expect(
       await computedValue(page, '#toggle-on .cngx-toggle__track', 'background-color'),
-    ).not.toBe(await resolved(page, `color-mix(in srgb, ${matSys('on-surface')} 12%, transparent)`));
+    ).not.toBe(await resolvedColor(page, `color-mix(in srgb, ${matSys('on-surface')} 12%, transparent)`));
   });
 });
 
@@ -409,21 +398,10 @@ html { @include cngx-density.density($theme); }
   <button id="toggle-checked" type="button" cngxbuttontoggle class="cngx-button-toggle cngx-button-toggle--checked" role="radio" aria-checked="true">Day</button>
   <button id="toggle-idle" type="button" cngxbuttontoggle class="cngx-button-toggle" role="radio" aria-checked="false">Week</button>
 </cngx-button-toggle-group>
-<cngx-button-multi-toggle-group class="cngx-button-toggle-group cngx-button-toggle-group--horizontal" role="group">
-  <button id="toggle-disabled-checked" type="button" cngxbuttontoggle class="cngx-button-toggle cngx-button-toggle--checked cngx-button-toggle--disabled" aria-pressed="true" disabled>Month</button>
-  <button id="toggle-disabled" type="button" cngxbuttontoggle class="cngx-button-toggle cngx-button-toggle--disabled" aria-pressed="false" disabled>Year</button>
+<cngx-button-multi-toggle-group class="cngx-button-multi-toggle-group cngx-button-multi-toggle-group--horizontal" role="toolbar">
+  <button id="toggle-disabled-checked" type="button" cngxbuttontoggle class="cngx-button-toggle cngx-button-toggle--checked cngx-button-toggle--disabled" aria-pressed="true" aria-disabled="true">Month</button>
+  <button id="toggle-disabled" type="button" cngxbuttontoggle class="cngx-button-toggle cngx-button-toggle--disabled" aria-pressed="false" aria-disabled="true">Year</button>
 </cngx-button-multi-toggle-group>`;
-
-  /** `value` as the browser computes it on a throwaway probe. */
-  const resolved = (page: Page, value: string): Promise<string> =>
-    page.evaluate((background) => {
-      const probe = document.createElement('div');
-      probe.style.background = background;
-      document.body.append(probe);
-      const computed = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return computed;
-    }, value);
 
   test.beforeEach(async ({ page }) => {
     await renderFixture(page, {
@@ -465,8 +443,8 @@ html { @include cngx-density.density($theme); }
   });
 
   test('the disabled segments paint the M3 on-surface disabled roles', async ({ page }) => {
-    const ink = await resolved(page, `color-mix(in srgb, ${matSys('on-surface')} 38%, transparent)`);
-    const fill = await resolved(page, `color-mix(in srgb, ${matSys('on-surface')} 12%, transparent)`);
+    const ink = await resolvedColor(page, `color-mix(in srgb, ${matSys('on-surface')} 38%, transparent)`);
+    const fill = await resolvedColor(page, `color-mix(in srgb, ${matSys('on-surface')} 12%, transparent)`);
     expect(await computedValue(page, '#toggle-disabled', 'background-color')).toBe(
       'rgba(0, 0, 0, 0)',
     );
