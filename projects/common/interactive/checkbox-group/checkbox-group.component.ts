@@ -66,6 +66,9 @@ import { CNGX_CHECKBOX_GROUP } from './checkbox-group.token';
  * `CNGX_STATEFUL` provider as fallback - the input always wins when
  * both are present.
  *
+ * The example below uses string options, so `includes()` membership is
+ * exact. With object values, bind `[keyFn]` and compare by key instead.
+ *
  * ```html
  * <cngx-checkbox-group
  *   label="Notifications"
