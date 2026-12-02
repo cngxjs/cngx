@@ -329,7 +329,22 @@ html { @include cngx-density.density($theme); }
 <cngx-button-toggle-group class="cngx-button-toggle-group cngx-button-toggle-group--horizontal" role="radiogroup">
   <button id="toggle-checked" type="button" cngxbuttontoggle class="cngx-button-toggle cngx-button-toggle--checked" role="radio" aria-checked="true">Day</button>
   <button id="toggle-idle" type="button" cngxbuttontoggle class="cngx-button-toggle" role="radio" aria-checked="false">Week</button>
-</cngx-button-toggle-group>`;
+</cngx-button-toggle-group>
+<cngx-button-multi-toggle-group class="cngx-button-toggle-group cngx-button-toggle-group--horizontal" role="group">
+  <button id="toggle-disabled-checked" type="button" cngxbuttontoggle class="cngx-button-toggle cngx-button-toggle--checked cngx-button-toggle--disabled" aria-pressed="true" disabled>Month</button>
+  <button id="toggle-disabled" type="button" cngxbuttontoggle class="cngx-button-toggle cngx-button-toggle--disabled" aria-pressed="false" disabled>Year</button>
+</cngx-button-multi-toggle-group>`;
+
+  /** `value` as the browser computes it on a throwaway probe. */
+  const resolved = (page: Page, value: string): Promise<string> =>
+    page.evaluate((background) => {
+      const probe = document.createElement('div');
+      probe.style.background = background;
+      document.body.append(probe);
+      const computed = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return computed;
+    }, value);
 
   test.beforeEach(async ({ page }) => {
     await renderFixture(page, {
@@ -370,6 +385,20 @@ html { @include cngx-density.density($theme); }
     expect(await computedValue(page, '#toggle-idle', 'background-color')).toBe(expected);
   });
 
+  test('the disabled segments paint the M3 on-surface disabled roles', async ({ page }) => {
+    const ink = await resolved(page, `color-mix(in srgb, ${matSys('on-surface')} 38%, transparent)`);
+    const fill = await resolved(page, `color-mix(in srgb, ${matSys('on-surface')} 12%, transparent)`);
+    expect(await computedValue(page, '#toggle-disabled', 'background-color')).toBe(
+      'rgba(0, 0, 0, 0)',
+    );
+    expect(await computedValue(page, '#toggle-disabled', 'color')).toBe(ink);
+    expect(await computedValue(page, '#toggle-disabled-checked', 'background-color')).toBe(fill);
+    expect(await computedValue(page, '#toggle-disabled-checked', 'color')).toBe(ink);
+    expect(await computedValue(page, '#toggle-disabled-checked', 'border-top-color')).toBe(
+      matSys('outline'),
+    );
+  });
+
   test('a hovered checked segment keeps the outline edge', async ({ page }) => {
     await page.hover('#toggle-checked');
     expect(await computedValue(page, '#toggle-checked', 'border-top-color')).toBe(matSys('outline'));
@@ -393,6 +422,20 @@ html { @include cngx-density.density($theme); }
     // carries them.
     expect(await computedValue(page, '#toggle-idle', 'padding-top')).toBe('7.5px');
     expect(await computedValue(page, '#toggle-idle', 'padding-left')).toBe('9px');
+  });
+
+  test('without the bridge the disabled segments keep the component recipe', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: BUTTON_TOGGLE_CSS,
+      bridgeCss: '/* no bridge */',
+      html: BUTTON_TOGGLE_HTML,
+    });
+    expect(await computedValue(page, '#toggle-disabled', 'background-color')).not.toBe(
+      'rgba(0, 0, 0, 0)',
+    );
+    expect(await computedValue(page, '#toggle-disabled-checked', 'border-top-color')).toBe(
+      'rgba(0, 0, 0, 0)',
+    );
   });
 });
 

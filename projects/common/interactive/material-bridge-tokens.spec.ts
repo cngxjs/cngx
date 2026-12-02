@@ -319,6 +319,23 @@ $theme: mat.define-theme((
     );
   });
 
+  it('paints the disabled segments in the M3 on-surface disabled roles', () => {
+    // One element above the component's disabled recipe: (0,2,1) over
+    // `:scope.cngx-button-toggle--disabled` (0,2,0), (0,3,1) over its checked
+    // twin (0,3,0), which also clears the border.
+    const css = bridgeCss('button-toggle-theme');
+    const ink = 'color: color-mix(in srgb, var(--mat-sys-on-surface) 38%, transparent);';
+    expect(css).toContain(
+      `button.cngx-button-toggle.cngx-button-toggle--disabled {\n    background: transparent;\n    ${ink}`,
+    );
+    expect(css).toContain(
+      'button.cngx-button-toggle.cngx-button-toggle--checked.cngx-button-toggle--disabled {\n' +
+        '    background: color-mix(in srgb, var(--mat-sys-on-surface) 12%, transparent);\n' +
+        `    ${ink}\n` +
+        '    border-color: var(--mat-sys-outline);',
+    );
+  });
+
   it('routes the Material group corner through the radius knob on hosts and segments', () => {
     // The segments paint the visible corners from --cngx-radius-md; the
     // group radius token is inherits:false and never reaches them.
