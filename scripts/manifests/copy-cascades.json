@@ -54,7 +54,7 @@
     {
       "class": "CngxChip",
       "file": "projects/common/display/chip/chip.component.ts",
-      "line": 126,
+      "line": 144,
       "member": "resolvedRemoveAriaLabel",
       "enclosing": "computed",
       "tiers": [
