@@ -74,6 +74,21 @@ class RemovableChipsHost {}
 })
 class SelectedHoverHost {}
 
+@Component({
+  standalone: true,
+  imports: [CngxChip],
+  styleUrls: ['../../../core/theming/layers.css', '../../../core/theming/system-tokens.css'],
+  encapsulation: ViewEncapsulation.None,
+  template: `
+    <cngx-chip class="chip-selected" aria-selected="true">Selected</cngx-chip>
+    <cngx-chip class="chip-danger" data-color="danger">Danger</cngx-chip>
+    <cngx-chip class="chip-danger-selected" data-color="danger" aria-selected="true"
+      >Danger selected</cngx-chip
+    >
+  `,
+})
+class VariantSelectedHost {}
+
 function mount(): HTMLElement {
   const fixture = TestBed.createComponent(ChipHost);
   mountedRoot = fixture.nativeElement as HTMLElement;
@@ -244,6 +259,30 @@ describe('CngxChip geometry', () => {
     await userEvent.hover(token);
     expect(computedValue(token, 'background-color')).toBe('rgb(10, 20, 30)');
     await userEvent.unhover(token);
+  });
+
+  // The variant rules share the selected rule's specificity (0,2,0) and sit
+  // before it, so a selected variant chip paints the selected fill.
+  it('paints the selected fill over a colour variant', () => {
+    const fixture = TestBed.createComponent(VariantSelectedHost);
+    mountedRoot = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(mountedRoot);
+    fixture.detectChanges();
+    const danger = query(mountedRoot, '.chip-danger');
+    const dangerSelected = query(mountedRoot, '.chip-danger-selected');
+    const selected = query(mountedRoot, '.chip-selected');
+    for (const chip of [danger, dangerSelected, selected]) {
+      chip.style.transition = 'none';
+    }
+    expect(rasterise(computedValue(danger, 'background-color'))).toEqual(
+      rasterise(computedValue(danger, '--cngx-chip-danger-bg')),
+    );
+    expect(computedValue(dangerSelected, 'background-color')).toBe(
+      computedValue(selected, 'background-color'),
+    );
+    expect(computedValue(dangerSelected, 'background-color')).not.toBe(
+      computedValue(danger, 'background-color'),
+    );
   });
 
   // The remove focus ring falls back to the primary at the use site; a

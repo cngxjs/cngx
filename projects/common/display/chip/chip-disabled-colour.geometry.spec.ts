@@ -31,6 +31,15 @@ const SCHEMES = ['light', 'dark'] as const;
         <span class="cngx-chip chip-off-danger" data-color="danger" aria-disabled="true">
           <span class="cngx-chip__label">Danger</span>
         </span>
+        <span
+          class="cngx-chip chip-off-danger-selected"
+          role="option"
+          data-color="danger"
+          aria-disabled="true"
+          aria-selected="true"
+        >
+          <span class="cngx-chip__label">Danger selected</span>
+        </span>
         <span class="cngx-chip chip-on-selected" role="option" aria-selected="true">
           <span class="cngx-chip__label">Selected</span>
         </span>
@@ -120,6 +129,15 @@ describe.each(SCHEMES)('disabled chip, %s', (scheme) => {
     const root = mount();
     expect(computedValue(at(root, '.chip-off-danger'), 'color')).toBe(
       computedValue(at(root, '.probe-disabled'), 'color'),
+    );
+  });
+
+  it('keeps the disabled-selected tint on a selected colour variant', () => {
+    const root = mount();
+    const chip = at(root, '.chip-off-danger-selected');
+    expect(computedValue(chip, 'color')).toBe(computedValue(at(root, '.probe-disabled'), 'color'));
+    expect(computedValue(chip, 'background-color')).toBe(
+      computedValue(at(root, '.probe-tint-selected'), 'background-color'),
     );
   });
 
