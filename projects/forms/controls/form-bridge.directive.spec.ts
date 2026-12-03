@@ -23,6 +23,7 @@ import {
   CngxButtonToggleGroup,
   CngxCheckbox,
   CngxCheckboxGroup,
+  CngxChipGroup,
   CngxChipInGroup,
   CngxMultiChipGroup,
   CngxRadioGroup,
@@ -72,6 +73,21 @@ class RadioHost {
 class ButtonToggleGroupHost {
   readonly ctrl = new FormControl<string | null>('grid');
   @ViewChild('host', { read: CngxButtonToggleGroup }) group!: CngxButtonToggleGroup<string>;
+}
+
+@Component({
+  template: `
+    <cngx-chip-group [formControl]="ctrl" #host>
+      <cngx-chip cngxChipInGroup [value]="'a'">a</cngx-chip>
+      <cngx-chip cngxChipInGroup [value]="'b'">b</cngx-chip>
+    </cngx-chip-group>
+  `,
+  imports: [CngxChipGroup, CngxChip, CngxChipInGroup, ReactiveFormsModule, CngxFormBridge],
+})
+class ChipGroupHost {
+  readonly ctrl = new FormControl<string | null>('a');
+  readonly form = new FormGroup({ size: this.ctrl });
+  @ViewChild('host', { read: CngxChipGroup }) group!: CngxChipGroup<string>;
 }
 
 // ── Array atom (CngxCheckboxGroup) ────────────────────────────────────
@@ -303,6 +319,39 @@ describe('CngxFormBridge', () => {
 
       expect(host.group.value()).toBeNull();
       expect(host.group.empty()).toBe(true);
+    });
+
+    it('a chip group deselect reaches the control as null and keeps the key (I57)', () => {
+      TestBed.configureTestingModule({ imports: [ChipGroupHost] });
+      const fixture = TestBed.createComponent(ChipGroupHost);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      const host = fixture.componentInstance;
+      expect(host.group.value()).toBe('a');
+
+      host.group.toggle('a');
+      fixture.detectChanges();
+      TestBed.flushEffects();
+
+      expect(host.group.value()).toBeUndefined();
+      expect(host.ctrl.value).toBeNull();
+      expect(host.ctrl.dirty).toBe(true);
+      expect(JSON.stringify(host.form.value)).toBe('{"size":null}');
+    });
+
+    it('drops the echo of a written null on a chip group', () => {
+      TestBed.configureTestingModule({ imports: [ChipGroupHost] });
+      const fixture = TestBed.createComponent(ChipGroupHost);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      const host = fixture.componentInstance;
+
+      host.ctrl.setValue(null);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+
+      expect(host.group.value()).toBeNull();
+      expect(host.ctrl.pristine).toBe(true);
     });
   });
 

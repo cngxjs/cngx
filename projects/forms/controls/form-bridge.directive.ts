@@ -50,6 +50,8 @@ const parentBoundWarned = new WeakSet<object>();
  * - `writeValue` drops the model's synchronous echo of the value it writes, so
  *   the RF→atom→RF round-trip never re-emits; a re-entrant write of a different
  *   value still forwards.
+ * - An atom value of `undefined` (a chip group with nothing selected) reaches
+ *   the control as `null`, so the key stays in `FormGroup.value`.
  *
  * ```html
  * <!-- No bridge directive to add: it auto-attaches via selector to each atom below. -->
@@ -136,7 +138,9 @@ export class CngxFormBridge<T = unknown> implements ControlValueAccessor {
    * dirties the control. The model emits only on a real change, and the
    * `writeValue` echo is dropped, so every forward is a write the atom or its
    * consumer made: a user change, or a `(valueChange)` handler normalising a
-   * written value, which dirties the control like any view change.
+   * written value, which dirties the control like any view change. An atom
+   * value of `undefined` (a chip group with nothing selected) reaches the
+   * control as `null`, so the key stays in `FormGroup.value`.
    */
   registerOnChange(fn: (value: T) => void): void {
     this.onChange = fn;
@@ -157,7 +161,7 @@ export class CngxFormBridge<T = unknown> implements ControlValueAccessor {
     if (callback === null) {
       return;
     }
-    callback(value);
+    callback((value ?? null) as T);
   }
 
   // Dev mode only. Every write the model makes itself emits through `subscribe`
