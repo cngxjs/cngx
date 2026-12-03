@@ -464,3 +464,89 @@ describe('CngxChipInGroup on a removable chip (CNGX1087)', () => {
     }
   });
 });
+
+@Component({
+  template: `
+    <button class="before">Before</button>
+    <cngx-chip-group label="Size" [(selected)]="single">
+      @for (v of values; track v) {
+        <cngx-chip cngxChipInGroup [value]="v" [disabled]="v === off()">{{ v }}</cngx-chip>
+      }
+    </cngx-chip-group>
+  `,
+  imports: [CngxChip, CngxChipGroup, CngxChipInGroup],
+})
+class SingleAnchorHost {
+  readonly values = ['sm', 'md', 'lg'];
+  single = signal<string | undefined>('lg');
+  off = signal<string | null>(null);
+}
+
+@Component({
+  template: `
+    <cngx-multi-chip-group label="Tags" [(selectedValues)]="multi">
+      @for (v of values; track v) {
+        <cngx-chip cngxChipInGroup [value]="v">{{ v }}</cngx-chip>
+      }
+    </cngx-multi-chip-group>
+  `,
+  imports: [CngxChip, CngxMultiChipGroup, CngxChipInGroup],
+})
+class MultiAnchorHost {
+  readonly values = ['a', 'b', 'c'];
+  multi = signal<string[]>(['b', 'c']);
+}
+
+describe('CngxChipInGroup as the tab-stop anchor', () => {
+  const attached: HTMLElement[] = [];
+  afterEach(() => attached.splice(0).forEach((el) => el.remove()));
+
+  function render<C>(cmp: new () => C) {
+    const fixture = TestBed.createComponent(cmp);
+    attached.push(document.body.appendChild(fixture.nativeElement as HTMLElement));
+    const settle = (): void => {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+    };
+    settle();
+    const chips = (): HTMLElement[] =>
+      fixture.debugElement
+        .queryAll(By.directive(CngxChipInGroup))
+        .map((d) => d.nativeElement as HTMLElement);
+    const stops = (): string =>
+      chips()
+        .map((c) => c.getAttribute('tabindex'))
+        .join(',');
+    return { fixture, settle, chips, stops };
+  }
+
+  it('puts the tab stop on the selected chip of a single group, without NG0950 in @for', () => {
+    const { stops, chips } = render(SingleAnchorHost);
+    expect(stops()).toBe('-1,-1,0');
+    expect(
+      chips()
+        .find((c) => c.getAttribute('tabindex') === '0')
+        ?.textContent?.trim(),
+    ).toBe('lg');
+  });
+
+  it('moves the tab stop with the selection while focus is outside', () => {
+    const { fixture, settle, stops } = render(SingleAnchorHost);
+    fixture.componentInstance.single.set('md');
+    settle();
+    expect(stops()).toBe('-1,0,-1');
+  });
+
+  it('puts the tab stop on the first selected chip of a multi group', () => {
+    const { stops } = render(MultiAnchorHost);
+    expect(stops()).toBe('-1,0,-1');
+  });
+
+  it('falls back to the first enabled chip when the selected chip is disabled', () => {
+    const { fixture, settle, stops } = render(SingleAnchorHost);
+    fixture.componentInstance.off.set('lg');
+    settle();
+    expect(stops()).toBe('0,-1,-1');
+  });
+});

@@ -54,15 +54,13 @@ import { injectInteractiveGroupHost } from '../group-host/group-host';
  * chip-group follows that precedent for cross-family consistency
  * (plan deviation 2026-05-01: see `CngxChipGroup` JSDoc).
  *
- * **Roving strategy (accepted-debt §5).** This molecule uses
- * `CngxRovingTabindex` (per the harmonized Phase 3-4 group precedent),
- * NOT `createChipStripRoving`. The strip-roving controller would solve
- * clamp-on-removal automatically but its tabindex contract requires
- * the parent to bind `[attr.tabindex]` per chip wrapper at the
- * template level - which a content-projected `CngxChipInGroup` leaf
- * model does not allow. Tracked in `form-primitives-accepted-debt §5`;
- * UX consequence is a one-shot focus reset to index 0 after
- * mid-strip removal, instead of clamping to the next valid sibling.
+ * **Roving strategy.** This molecule uses `CngxRovingTabindex` (per the
+ * harmonized Phase 3-4 group precedent), not `createChipStripRoving`:
+ * the strip-roving controller needs the parent to bind `[attr.tabindex]`
+ * per chip wrapper in its template, which a content-projected
+ * `CngxChipInGroup` leaf does not allow. Removing a chip clamps the tab
+ * stop, and when the removed chip held focus, focus moves to the next
+ * chip (the previous one at the end) through `CngxRovingTabindex`.
  *
  * **Removal flow (plan deviation).** Plan revision claimed
  * `createChipRemovalHandler` from `@cngx/forms/select` would drive
@@ -121,6 +119,7 @@ import { injectInteractiveGroupHost } from '../group-host/group-host';
     '[attr.aria-errormessage]': 'errorMessageId() ?? groupHost.fieldErrorMessage()',
     '[attr.aria-describedby]': 'groupHost.fieldDescribedBy()',
     '[attr.aria-busy]': 'ariaBusy() ? "true" : null',
+    '[attr.aria-orientation]': 'orientation()',
     '[class.cngx-multi-chip-group--horizontal]': 'orientation() === "horizontal"',
     '(focusin)': 'handleFocusIn()',
     '(focusout)': 'handleFocusOut()',
@@ -180,8 +179,9 @@ export class CngxMultiChipGroup<T = unknown>
   /**
    * Layout and arrow-key axis of the group: `'horizontal'` (default)
    * adds the `cngx-multi-chip-group--horizontal` class, `'vertical'`
-   * omits it. The value is forwarded to the host `CngxRovingTabindex`,
-   * which decides which arrow keys move focus between chips.
+   * omits it. The value is reflected as `aria-orientation` and forwarded
+   * to the host `CngxRovingTabindex`, which decides which arrow keys move
+   * focus between chips.
    */
   readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
   /**

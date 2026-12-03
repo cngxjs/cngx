@@ -27,7 +27,7 @@ The host carries the listbox semantics; the leaves carry the options.
 
 | Surface | Attributes |
 |-|-|
-| `<cngx-chip-group>` | `role="listbox"`, `aria-label`, `aria-disabled`, `aria-required`, `aria-invalid`, `aria-errormessage`, `aria-busy` |
+| `<cngx-chip-group>` | `role="listbox"`, `aria-orientation`, `aria-label`, `aria-disabled`, `aria-required`, `aria-invalid`, `aria-errormessage`, `aria-busy` |
 | `<cngx-chip cngxChipInGroup>` | `role="option"`, `aria-selected`, `aria-disabled`, `aria-describedby` |
 
 Keyboard contract (composed `CngxRovingTabindex` + `CngxRovingItem`):
@@ -37,7 +37,7 @@ Keyboard contract (composed `CngxRovingTabindex` + `CngxRovingItem`):
 | Arrow keys | Move roving focus across chips. Per-chip `[disabled]` leaves are skipped. |
 | Space / Enter | `parent.toggle(value())` on the focused chip. |
 | Delete / Backspace | `parent.remove(value())` on the focused chip. |
-| Tab | Enters at the active chip; subsequent Tab leaves the group. |
+| Tab | Enters on the selected chip, else on the active one; the next Tab leaves the group. |
 
 A fully-disabled group still lets roving focus transit through its chips, but every selection and remove pathway short-circuits silently. Tracked in `form-primitives-accepted-debt §4`; the gate is `CngxRovingItem.disabled` becoming a writable surface in `@cngx/common/a11y`.
 

@@ -46,14 +46,14 @@ Drops into `<cngx-form-field [field]="f.tags">` without a value binding; see [Bi
 
 ## Accessibility
 
-- Host emits `role="listbox"` plus `aria-multiselectable="true"`. Chips emit `role="option"` and derive `aria-selected` from `parent.isSelected(value)` via `CngxChipInGroup`, never from local state.
-- Keyboard navigation comes from `CngxRovingTabindex` composed as a host directive. Arrow keys move focus across chips. Only the focused chip carries `tabindex="0"`; the rest are `-1`.
+- Host emits `role="listbox"` plus `aria-multiselectable="true"` and `aria-orientation`. Chips emit `role="option"` and derive `aria-selected` from `parent.isSelected(value)` via `CngxChipInGroup`, never from local state.
+- Keyboard navigation comes from `CngxRovingTabindex` composed as a host directive. Arrow keys move focus across chips. Tab enters on the first selected chip, else the active one; only that chip carries `tabindex="0"`.
 - Activation: Space and Enter call `parent.toggle(value)`. Independent toggle, no group-wide reset, no radio semantics.
 - Removal: Delete and Backspace call `parent.remove(value)` on the focused chip. Close-button clicks bubbling out of `<cngx-chip>` are filtered by `CngxChipInGroup` so the chip's own `(remove)` output does not double-fire alongside the leaf's toggle handler.
 - `aria-busy` is a `computed()` from `state.status() === 'loading'`. AT announces the busy moment without consumer wiring.
 - `aria-disabled`, `aria-required`, `aria-invalid`, `aria-errormessage` track their inputs reactively. `errorMessageId` may be emitted unconditionally; AT ignores it when `aria-invalid` is absent or `"false"`.
 - Accepted debt: a fully group-disabled multi-chip-group still lets visual focus transit through its chips via Arrow keys. Every toggle and remove pathway short-circuits silently. Tracked in `form-primitives-accepted-debt §4`; gated on `CngxRovingItem.disabled` becoming writable.
-- Accepted debt: focus resets to index 0 after mid-strip removal instead of clamping to the next valid sibling. The strip-roving controller solves this but its tabindex contract is incompatible with content-projected leaves. Tracked in `form-primitives-accepted-debt §5`.
+- Removing the focused chip moves focus to the next chip (the previous one at the end).
 
 ## See also
 
