@@ -156,21 +156,20 @@ export class CngxChipInGroup<T = unknown> implements CngxChipLeaf {
   readonly removeLocked = this.interactionLocked;
 
   constructor() {
-    if (!(typeof ngDevMode !== 'undefined' && ngDevMode)) {
-      return;
+    if (typeof ngDevMode !== 'undefined' && ngDevMode) {
+      // Looked up after the first render: the chip injects this leaf through
+      // CNGX_CHIP_LEAF while it is constructed, a constructor inject would cycle.
+      const injector = inject(Injector);
+      afterNextRender(() => {
+        if (injector.get(CngxChip, null, { self: true })?.removable()) {
+          cngxDevWarn(
+            'CNGX1087',
+            '[cngxChipInGroup] does not support [removable]: a chip in a selection group deselects with Delete or Backspace, so the remove button has no meaning there. Drop [removable], or edit the collection with cngxChipInput or the CngxMultiSelect chip strip.',
+            this.host,
+          );
+        }
+      });
     }
-    // Looked up after the first render: the chip injects this leaf through
-    // CNGX_CHIP_LEAF while it is constructed, a constructor inject would cycle.
-    const injector = inject(Injector);
-    afterNextRender(() => {
-      if (injector.get(CngxChip, null, { self: true })?.removable()) {
-        cngxDevWarn(
-          'CNGX1087',
-          '[cngxChipInGroup] does not support [removable]: a chip in a selection group deselects with Delete or Backspace, so the remove button has no meaning there. Drop [removable], or edit the collection with cngxChipInput or the CngxMultiSelect chip strip.',
-          this.host,
-        );
-      }
-    });
   }
 
   protected handleClick(event: MouseEvent): void {
