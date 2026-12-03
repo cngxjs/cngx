@@ -1059,8 +1059,32 @@ class VirtualRemovalHost {
   readonly rendered = signal([0, 1, 2, 3]);
 }
 
+@Component({
+  template: `
+    <div cngxRovingTabindex>
+      @for (label of labels(); track label) {
+        <div cngxRovingItem tabindex="-1">
+          {{ label }}
+          @if (label === 'Two' && showChild()) {
+            <button class="child">Edit</button>
+          }
+        </div>
+      }
+    </div>
+  `,
+  imports: [CngxRovingTabindex, CngxRovingItem],
+})
+class ChildRemovalHost {
+  readonly labels = signal(['One', 'Two', 'Three']);
+  readonly showChild = signal(true);
+}
+
 describe('CngxRovingTabindex - focus after removal', () => {
-  beforeEach(() => TestBed.configureTestingModule({ imports: [RemovalHost, VirtualRemovalHost] }));
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      imports: [RemovalHost, VirtualRemovalHost, ChildRemovalHost],
+    }),
+  );
 
   const attached: HTMLElement[] = [];
   afterEach(() => attached.splice(0).forEach((el) => el.remove()));
@@ -1210,6 +1234,33 @@ describe('CngxRovingTabindex - focus after removal', () => {
     await flush();
     expect(active()).toBe('One');
     expect(item('One').getAttribute('tabindex')).toBe('0');
+  });
+
+  it('forgets the item when only a focused child inside a live item is removed', async () => {
+    const fixture = TestBed.createComponent(ChildRemovalHost);
+    const root = fixture.nativeElement as HTMLElement;
+    attached.push(document.body.appendChild(root));
+    const settle = (): void => {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+    };
+    settle();
+    const child = root.querySelector<HTMLButtonElement>('.child')!;
+    child.focus();
+    settle();
+    // Chromium shape: focusout with a null relatedTarget, then the child leaves.
+    child.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+    fixture.componentInstance.showChild.set(false);
+    settle();
+    await Promise.resolve();
+    expect(document.activeElement).toBe(document.body);
+
+    fixture.componentInstance.labels.set(['One', 'Three']);
+    settle();
+    await fixture.whenStable();
+    settle();
+    expect(document.activeElement).toBe(document.body);
   });
 
   it('moves no focus in virtual mode', async () => {
