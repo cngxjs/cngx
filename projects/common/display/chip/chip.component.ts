@@ -15,7 +15,7 @@ import { injectDisplayI18n } from '../i18n/display-i18n';
 import { CngxIconSvg } from '../icon/icon-svg.component';
 import { CNGX_CHIP_LEAF } from './chip-leaf.token';
 
-const REMOVE_KEYSHORTCUTS = ['Delete', 'Backspace'].join(' ');
+const REMOVE_KEYSHORTCUTS = 'Delete Backspace';
 
 /**
  * Chip / tag molecule - a small, self-contained pill rendering projected

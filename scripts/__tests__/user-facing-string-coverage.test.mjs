@@ -146,6 +146,17 @@ const BOUNDED_WORD = /(?:^|\s)[A-Za-z]{2,}(?=\s|$|[,;!?])/;
 const COMPARISON_BEFORE = /(?:===|!==|\.includes\(|\.startsWith\(|\.endsWith\(|indexOf\()\s*$/;
 
 /**
+ * One key name, or several separated by single spaces: the `aria-keyshortcuts`
+ * syntax (`'Delete Backspace'`). Spec values, not copy.
+ *
+ * @param {string} value
+ * @returns {boolean}
+ */
+function isKeyNameList(value) {
+  return value.split(' ').every((token) => KEY_NAMES.has(token));
+}
+
+/**
  * Does this literal read as copy a user could be shown?
  *
  * @param {string} value
@@ -155,7 +166,7 @@ export function isUserFacingPhrase(value) {
   if (value.length < 3 || value.length > 120) {
     return false;
   }
-  if (KEY_NAMES.has(value) || CAMEL_WORD.test(value) || SVG_PATH_DATA.test(value)) {
+  if (isKeyNameList(value) || CAMEL_WORD.test(value) || SVG_PATH_DATA.test(value)) {
     return false;
   }
   if (!/^[A-Z]/.test(value) || !/[a-z]/.test(value)) {
@@ -1100,6 +1111,13 @@ describe('user-facing string scanner', () => {
   it('treats a config coalesce as covered', () => {
     const source = "const label = this.config.ariaLabels?.clearButton ?? 'Clear selection';";
     expect(scanSource(source, 'select.component.ts')[0].coverage).toBe('config-fallback');
+  });
+
+  it('treats a space-separated aria-keyshortcuts value as key names, not copy', () => {
+    expect(scanSource("const KEYS = 'Delete Backspace';", 'chip.component.ts')).toEqual([]);
+    expect(scanSource("const LABEL = 'Delete item';", 'chip.component.ts')).toEqual([
+      { line: 1, value: 'Delete item', coverage: 'uncovered' },
+    ]);
   });
 
   it('reports a bare input default', () => {
