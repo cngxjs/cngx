@@ -270,7 +270,19 @@ export class CngxChipInteraction<T = unknown>
   /** @internal - read by `CngxChip` to silence its remove button. */
   readonly removeLocked = this.interactionLocked;
 
-  readonly id = this.groupHost.id;
+  /**
+   * Element id of the chip, from a static `id` attribute or an `[id]`
+   * binding. Written to the host and read by a surrounding
+   * `<cngx-form-field>`; unset, `null` or empty falls back to the generated
+   * `cngx-chip-` id.
+   */
+  readonly idInput = input<string | null | undefined>(null, { alias: 'id' });
+
+  /** Resolved element id: the consumer id, else the generated one. */
+  readonly id = computed(() => {
+    const bound = this.idInput();
+    return bound === null || bound === undefined || bound === '' ? this.groupHost.id() : bound;
+  });
 
   readonly focused = this.groupHost.focused;
 
