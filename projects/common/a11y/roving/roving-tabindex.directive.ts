@@ -224,6 +224,7 @@ export class CngxRovingItem implements OnInit {
  * @relatedTo CngxRovingItem, CngxActiveDescendant
  * <example-url>/#/common/a11y/roving-tabindex/horizontal-toolbar</example-url>
  * <example-url>/#/common/a11y/roving-tabindex/vertical-menu</example-url>
+ * <example-url>/#/common/a11y/roving-tabindex/remove-focused-item</example-url>
  * @axis level atom
  */
 @Directive({
