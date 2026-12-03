@@ -2,6 +2,7 @@ import {
   DestroyRef,
   Directive,
   ElementRef,
+  Injector,
   Renderer2,
   afterNextRender,
   computed,
@@ -12,7 +13,7 @@ import {
   output,
   untracked,
 } from '@angular/core';
-import { CNGX_CHIP_LEAF, type CngxChipLeaf } from '@cngx/common/display';
+import { CNGX_CHIP_LEAF, CngxChip, type CngxChipLeaf } from '@cngx/common/display';
 import { CNGX_FORM_FIELD_CONTROL, type CngxFormFieldControl } from '@cngx/core/tokens';
 import { nextUid } from '@cngx/core/utils';
 import { CngxRuntimeError } from '@cngx/utils';
@@ -120,8 +121,10 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
     '[attr.aria-disabled]': 'effectiveDisabled() ? "true" : null',
     '[attr.aria-readonly]': 'groupHost.fieldReadonly() ? "true" : null',
     '[attr.aria-invalid]': '(invalid() || errorState()) ? "true" : null',
-    '[attr.aria-errormessage]': 'errorMessageId()',
-    '[attr.aria-describedby]': 'resolvedDescribedBy()',
+    '[attr.aria-labelledby]': 'ariaLabelledBy()',
+    '[attr.aria-required]': 'groupHost.fieldRequired() ? "true" : null',
+    '[attr.aria-errormessage]': 'errorMessageId() ?? groupHost.fieldErrorMessage()',
+    '[attr.aria-describedby]': 'ariaDescribedBy()',
     '[attr.tabindex]': 'effectiveDisabled() ? -1 : 0',
     '[class.cngx-chip-interaction--selected]': 'value()',
     '[class.cngx-chip-interaction--disabled]': 'effectiveDisabled()',
@@ -183,7 +186,9 @@ export class CngxChipInteraction<T = unknown>
    * AT reference. Default `null` skips the attribute entirely.
    * Note: WAI-ARIA dictates that AT ignores this attribute when
    * `aria-invalid` is absent or `"false"`, so a stable always-emitted
-   * id is harmless when the field is valid.
+   * id is harmless when the field is valid. When unset and the chip is
+   * the control of a `cngx-form-field`, the field's error id applies
+   * while the field shows its error.
    */
   readonly errorMessageId = input<string | null>(null);
   /**
@@ -222,6 +227,29 @@ export class CngxChipInteraction<T = unknown>
     }
     return this.describedBy();
   });
+
+  private readonly injector = inject(Injector);
+
+  // Resolved lazily: CngxChip injects this directive through CNGX_CHIP_LEAF
+  // while it is constructed, a constructor inject would cycle.
+  private readonly chip = computed(() => this.injector.get(CngxChip, null, { self: true }));
+
+  /**
+   * Inside a field whose control this chip is: the field label, then the
+   * chip's label span (not the host, which also holds the disabled reason).
+   * `null` otherwise, the name comes from the content.
+   */
+  protected readonly ariaLabelledBy = computed(() => {
+    const field = this.groupHost.fieldLabelledBy();
+    return field ? `${field} ${this.chip()?.labelId() ?? this.id()}` : null;
+  });
+
+  /** Field description ids, then the gated disabled reason or `cngxDescribedBy`. */
+  protected readonly ariaDescribedBy = computed(
+    () =>
+      [this.groupHost.fieldDescribedBy(), this.resolvedDescribedBy()].filter(Boolean).join(' ') ||
+      null,
+  );
 
   protected readonly groupHost = injectInteractiveGroupHost({
     uidPrefix: 'cngx-chip-',

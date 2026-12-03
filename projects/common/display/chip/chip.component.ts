@@ -81,7 +81,7 @@ const REMOVE_KEYSHORTCUTS = 'Delete Backspace';
   },
   template: `
     <svg class="cngx-chip__check" [cngxIconSvg]="checkIcon"></svg>
-    <span class="cngx-chip__label">
+    <span class="cngx-chip__label" [attr.id]="labelId()">
       <ng-content />
     </span>
     @if (removable()) {
@@ -161,6 +161,12 @@ export class CngxChip {
 
   /** @internal - resolved DOM id for host binding. */
   protected readonly resolvedId = computed<string>(() => this.id() ?? this.autoId);
+
+  /**
+   * Id of the label span, so a leaf directive can name the chip by its label
+   * without the disabled-reason span it appends to the host.
+   */
+  readonly labelId = computed<string>(() => `${this.resolvedId()}-label`);
 
   /** @internal - `Delete Backspace` while a leaf can remove this chip by keyboard, else `null`. */
   protected readonly removeKeys = computed<string | null>(() =>
