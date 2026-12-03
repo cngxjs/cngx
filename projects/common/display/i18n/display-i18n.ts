@@ -90,14 +90,14 @@ function displayBundleFrom(section: CngxDisplayLanguageSection, locale: string):
 }
 
 /** @internal The display section of the active pack over English. */
-const injectDisplaySection = createNestedLanguageSection(
+const injectDisplaySection = /*@__PURE__*/ createNestedLanguageSection(
   'display',
   CNGX_DISPLAY_LANGUAGE_EN,
   'avatarStatus',
 );
 
 /** @internal Builds and reads the token, formatted for the reading locale. */
-const displayBundle = createSectionBundle<CngxDisplayLanguageSection, CngxDisplayI18n>({
+const displayBundle = /*@__PURE__*/ createSectionBundle<CngxDisplayLanguageSection, CngxDisplayI18n>({
   section: injectDisplaySection,
   toBundle: displayBundleFrom,
 });
