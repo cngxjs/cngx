@@ -963,7 +963,7 @@ class RemovableAnchorHost {
 describe('CngxRovingTabindex - anchor after the focused item is removed', () => {
   beforeEach(() => TestBed.configureTestingModule({ imports: [RemovableAnchorHost] }));
 
-  it('hands the tab stop to the anchor when the removal fires no focusout', () => {
+  it('moves focus to the successor when the focused item is removed without a focusout', async () => {
     const fixture = TestBed.createComponent(RemovableAnchorHost);
     const settle = (): void => {
       fixture.detectChanges();
@@ -984,9 +984,252 @@ describe('CngxRovingTabindex - anchor after the focused item is removed', () => 
       expect(stops()).toBe('0,-1,-1');
       fixture.componentInstance.labels.set(['Two', 'Three']);
       settle();
-      expect(stops()).toBe('-1,0');
+      await fixture.whenStable();
+      settle();
+      expect(document.activeElement?.textContent?.trim()).toBe('Two');
+      expect(stops()).toBe('0,-1');
     } finally {
       root.remove();
     }
+  });
+
+  it('resets focus tracking when the list empties, so arrows follow the stop again', async () => {
+    const fixture = TestBed.createComponent(RemovableAnchorHost);
+    const settle = (): void => {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+    };
+    const root = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(root);
+    const buttons = (): HTMLButtonElement[] => Array.from(root.querySelectorAll('button'));
+    try {
+      settle();
+      buttons()[0].focus();
+      settle();
+      fixture.componentInstance.labels.set([]);
+      settle();
+      await fixture.whenStable();
+      settle();
+      fixture.componentInstance.labels.set(['One', 'Two', 'Three']);
+      settle();
+      buttons()[0].focus();
+      settle();
+      root
+        .querySelector('[cngxRovingTabindex]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      settle();
+      expect(document.activeElement?.textContent?.trim()).toBe('Two');
+      expect(buttons().map((b) => b.getAttribute('tabindex'))).toEqual(['-1', '0', '-1']);
+    } finally {
+      root.remove();
+    }
+  });
+});
+
+@Component({
+  template: `
+    <button class="outside">Outside</button>
+    <input class="outside-input" />
+    <div cngxRovingTabindex orientation="horizontal" #rv="cngxRovingTabindex">
+      @for (item of items(); track item.label) {
+        <button cngxRovingItem [cngxRovingItemDisabled]="item.disabled">{{ item.label }}</button>
+      }
+    </div>
+  `,
+  imports: [CngxRovingTabindex, CngxRovingItem],
+})
+class RemovalHost {
+  readonly items = signal(
+    ['One', 'Two', 'Three', 'Four'].map((label) => ({ label, disabled: false })),
+  );
+}
+
+@Component({
+  template: `
+    <div cngxRovingTabindex orientation="vertical" [virtualCount]="20">
+      @for (i of rendered(); track i) {
+        <button cngxRovingItem [attr.data-cngx-recycle-index]="i">Item {{ i }}</button>
+      }
+    </div>
+  `,
+  imports: [CngxRovingTabindex, CngxRovingItem],
+})
+class VirtualRemovalHost {
+  readonly rendered = signal([0, 1, 2, 3]);
+}
+
+describe('CngxRovingTabindex - focus after removal', () => {
+  beforeEach(() => TestBed.configureTestingModule({ imports: [RemovalHost, VirtualRemovalHost] }));
+
+  const attached: HTMLElement[] = [];
+  afterEach(() => attached.splice(0).forEach((el) => el.remove()));
+
+  function setup() {
+    const fixture = TestBed.createComponent(RemovalHost);
+    const root = fixture.nativeElement as HTMLElement;
+    attached.push(document.body.appendChild(root));
+    const settle = (): void => {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+    };
+    const flush = async (): Promise<void> => {
+      settle();
+      await fixture.whenStable();
+      settle();
+    };
+    settle();
+    const dir = fixture.debugElement
+      .query(By.directive(CngxRovingTabindex))
+      .injector.get(CngxRovingTabindex);
+    const item = (label: string): HTMLButtonElement =>
+      Array.from(root.querySelectorAll<HTMLButtonElement>('[cngxRovingItem]')).find(
+        (b) => b.textContent?.trim() === label,
+      )!;
+    const focus = (label: string): void => {
+      item(label).focus();
+      settle();
+    };
+    const remove = (...labels: string[]): void =>
+      fixture.componentInstance.items.update((list) =>
+        list.filter((i) => !labels.includes(i.label)),
+      );
+    const disable = (label: string): void =>
+      fixture.componentInstance.items.update((list) =>
+        list.map((i) => (i.label === label ? { ...i, disabled: true } : i)),
+      );
+    const active = (): string | undefined => document.activeElement?.textContent?.trim();
+    const outside = root.querySelector<HTMLButtonElement>('.outside')!;
+    const outsideInput = root.querySelector<HTMLInputElement>('.outside-input')!;
+    return {
+      fixture,
+      dir,
+      settle,
+      flush,
+      item,
+      focus,
+      remove,
+      disable,
+      active,
+      outside,
+      outsideInput,
+    };
+  }
+
+  it('moves focus to the next item when the focused item is removed', async () => {
+    const { dir, flush, focus, remove, active } = setup();
+    focus('Two');
+    remove('Two');
+    await flush();
+    expect(active()).toBe('Three');
+    expect(dir.activeIndex()).toBe(1);
+  });
+
+  it('moves focus to the new last item when the last item is removed', async () => {
+    const { flush, focus, remove, active } = setup();
+    focus('Four');
+    remove('Four');
+    await flush();
+    expect(active()).toBe('Three');
+  });
+
+  it('keeps the removed item when the focusout of the removal (Chromium) sees a detached node', async () => {
+    const { flush, focus, remove, active, item, settle } = setup();
+    focus('Two');
+    const two = item('Two');
+    two.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null }));
+    remove('Two');
+    settle();
+    await flush();
+    expect(active()).toBe('Three');
+  });
+
+  it('moves no focus when focus already left for an outside element', async () => {
+    const { flush, focus, remove, outside, settle } = setup();
+    focus('Two');
+    outside.focus();
+    settle();
+    await Promise.resolve();
+    remove('Two');
+    await flush();
+    expect(document.activeElement).toBe(outside);
+  });
+
+  it('moves no focus when another item than the focused one is removed', async () => {
+    const { flush, focus, remove, active } = setup();
+    focus('Two');
+    const spy = vi.spyOn(HTMLElement.prototype, 'focus');
+    try {
+      remove('One');
+      await flush();
+      expect(active()).toBe('Two');
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('moves focus to the first enabled item when the successor is disabled', async () => {
+    const { flush, focus, remove, disable, active, settle } = setup();
+    disable('Three');
+    settle();
+    focus('Two');
+    remove('Two');
+    await flush();
+    expect(active()).toBe('One');
+  });
+
+  it('leaves focus on body when every item is removed', async () => {
+    const { fixture, flush, focus } = setup();
+    focus('Two');
+    fixture.componentInstance.items.set([]);
+    await expect(flush()).resolves.toBeUndefined();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('keeps focus a consumer moved outside after the removal', async () => {
+    const { fixture, focus, remove, outsideInput } = setup();
+    focus('Two');
+    remove('Two');
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    outsideInput.focus();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(outsideInput);
+  });
+
+  it('hands focus back to the tab stop when a focused disabled item is removed', async () => {
+    const { flush, focus, remove, disable, active, item, settle } = setup();
+    disable('Two');
+    settle();
+    focus('Two');
+    expect(item('One').getAttribute('tabindex')).toBe('0');
+    remove('Two');
+    await flush();
+    expect(active()).toBe('One');
+    expect(item('One').getAttribute('tabindex')).toBe('0');
+  });
+
+  it('moves no focus in virtual mode', async () => {
+    const fixture = TestBed.createComponent(VirtualRemovalHost);
+    const root = fixture.nativeElement as HTMLElement;
+    attached.push(document.body.appendChild(root));
+    const settle = (): void => {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+    };
+    settle();
+    await fixture.whenStable();
+    settle();
+    root.querySelector<HTMLButtonElement>('[data-cngx-recycle-index="1"]')!.focus();
+    settle();
+    fixture.componentInstance.rendered.set([0, 2, 3]);
+    settle();
+    await fixture.whenStable();
+    settle();
+    expect(document.activeElement).toBe(document.body);
   });
 });
