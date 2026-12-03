@@ -94,10 +94,13 @@
         font-family: var(--mat-sys-label-large-font, Roboto, sans-serif);
       }
       // M3 selected filter chip has no outline (selected outline width 0).
-      // The edge token is `inherits: false` and set on the chip, so the
-      // selected chip gets its own raw rule (0,2,1).
+      // The edge stays 1px but transparent: the padding above already
+      // subtracts 1px, so a 0 edge would drop the selected chip to 30px. The
+      // fill paints under the transparent edge (border-box background). The
+      // edge token is `inherits: false` and set on the chip, so the selected
+      // chip gets its own raw rule (0,2,1).
       cngx-chip.cngx-chip:is([aria-selected='true'], [aria-pressed='true']) {
-        --cngx-chip-border: 0 solid transparent;
+        --cngx-chip-border: 1px solid transparent;
       }
     }
   }

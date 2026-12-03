@@ -182,13 +182,13 @@ $theme: mat.define-theme((
     expect(css).toContain('--cngx-chip-hover-color: var(--mat-sys-on-surface-variant)');
   });
 
-  it('mixes the twin hover layer over the selected fill and drops the selected edge (M3)', () => {
+  it('mixes the twin hover layer over the selected fill and clears the selected edge (M3)', () => {
     const css = compileChipBridge();
     expect(css).toMatch(
       /--cngx-chip-selected-hover-bg: color-mix\(\s*in srgb,\s*var\(--mat-sys-on-surface-variant\) 8%,\s*var\(--mat-sys-secondary-container\)\s*\)/,
     );
     expect(css).toMatch(
-      /cngx-chip\.cngx-chip:is\(\[aria-selected=["']?true["']?\], \[aria-pressed=["']?true["']?\]\)\s*\{\s*--cngx-chip-border: 0 solid transparent;\s*\}/,
+      /cngx-chip\.cngx-chip:is\(\[aria-selected=["']?true["']?\], \[aria-pressed=["']?true["']?\]\)\s*\{\s*--cngx-chip-border: 1px solid transparent;\s*\}/,
     );
   });
 

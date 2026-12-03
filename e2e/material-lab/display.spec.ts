@@ -423,13 +423,17 @@ for (const scheme of ['light', 'dark'] as const) {
         `[data-pair=chip-option] .probe-cngx${selected}`,
         ['height', 'background-color'],
       );
-      // ::before carries the mat outline; the selected width is 0.
+      // ::before carries the mat outline; the selected width is 0. The cngx
+      // chip keeps a 1px edge for its box (the padding subtracts it), so the
+      // edge must paint nothing.
       const outlineWidth = await page
         .locator(`[data-pair=chip-option] .probe-mat${selected} .mdc-evolution-chip__action--primary`)
         .evaluate((el) => getComputedStyle(el, '::before').borderTopWidth);
-      expect(await computedValue(page, `[data-pair=chip-option] .probe-cngx${selected}`, 'border-top-width')).toBe(
-        outlineWidth,
+      expect(outlineWidth).toBe('0px');
+      const edge = rgba(
+        await computedValue(page, `[data-pair=chip-option] .probe-cngx${selected}`, 'border-top-color'),
       );
+      expect(edge[3]).toBe(0);
       await expectSame(
         page,
         `[data-pair=chip-option] .probe-mat${selected} .mdc-evolution-chip__text-label`,

@@ -1,0 +1,24 @@
+// Test-only entry for chip-bridge.geometry.spec.ts: compiles the working-tree
+// chip bridge for an M3 azure theme typed light and one typed dark, each
+// scoped to a wrapper that carries its system tokens and paints the M3
+// surface, so the bridge cannot leak into the other geometry specs that share
+// the environment. Not shipped.
+@use '@angular/material' as mat;
+@use '../../../themes/material/chip-theme' as chip;
+
+$light: mat.define-theme((color: (theme-type: light, primary: mat.$azure-palette)));
+$dark: mat.define-theme((color: (theme-type: dark, primary: mat.$azure-palette)));
+
+.m3-light {
+  @include mat.theme((color: (theme-type: light, primary: mat.$azure-palette)));
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  @include chip.theme($light);
+}
+
+.m3-dark {
+  @include mat.theme((color: (theme-type: dark, primary: mat.$azure-palette)));
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  @include chip.theme($dark);
+}
