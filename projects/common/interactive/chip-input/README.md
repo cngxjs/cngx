@@ -74,7 +74,7 @@ The directive provides `CNGX_STATEFUL` via `useExisting`. Its `state.status()` f
 | State | Host attribute |
 |-|-|
 | `pending` | `aria-busy="true"` |
-| `error` | `aria-invalid="true"` |
+| `error` | `aria-invalid="true"`, plus `aria-errormessage` when `[errorMessageId]` is bound |
 | `idle` / `success` | neither attribute set |
 
 Drop a bridge next to the input and it picks up the slot through DI:
@@ -93,7 +93,7 @@ Batch contract:
 - The text stays in the input until every fragment of the batch has settled. A separator key while pending does nothing.
 - Paste fragments validate in parallel. Every success emits `tokenCreated`; every rejection emits `validationError`. Rejected fragments go back into the input, joined by the first separator, and the status ends in `error`.
 - The resolved value is checked for duplicates again: a validator that maps `TypeScript` to an existing `typescript` emits nothing. A batch whose results were all dropped this way settles to `idle`.
-- Typing (any `input` event) cancels a pending batch and resets the status to `idle`. Switching `[validateToken]` mid-batch drops the batch the same way. Destroying the host unsubscribes the pending validation.
+- Typing (any `input` event) cancels a pending batch and resets the status to `idle`. Switching `[validateToken]` mid-batch drops the batch when its next result arrives; until then the status stays `pending`, and typing still cancels at once. Destroying the host unsubscribes the pending validation.
 
 ## Accessibility
 
@@ -105,6 +105,6 @@ Batch contract:
 ## See also
 
 - [API on compodocx](https://cngxjs.github.io/cngx/main/common/interactive/chip-input/) for the full signature and the `CngxStateful` slot type.
-- Stories: `examples/stories/common/interactive/chip-input/`.
+- Stories: `examples/stories/common/interactive/chip/input/`.
 - `CngxChip` (`@cngx/common/display`) for the chip atom that renders each token.
 - `CngxChipGroup` / `CngxMultiChipGroup` (`@cngx/common/interactive`) when the chip strip needs roving tabindex and group-level keyboard semantics.
