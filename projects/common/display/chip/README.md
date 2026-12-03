@@ -37,6 +37,8 @@ The strip's layout (gap, wrap) belongs to the container, not the chip.
 
 A bare chip is a static pill - no role, no tabstop. The interaction surface is the inline remove button, which is a real `<button type="button">` with its own focus ring. Screen readers announce it as a button labelled by `removeAriaLabel`.
 
+Inside `cngxChipInteraction` or `cngxChipInGroup` the remove button is pointer-only (out of the tab order, hidden from screen readers; keyboard removal is the leaf's Delete / Backspace) and stays silent while the leaf is disabled or readonly.
+
 `removeAriaLabel` defaults to `"Remove"`. Pass the option name in for screen readers that need to know which chip the button removes:
 
 ```html

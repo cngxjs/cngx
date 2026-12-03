@@ -1,5 +1,6 @@
 import { Directive, ElementRef, computed, inject, input } from '@angular/core';
 import { CngxRovingItem } from '@cngx/common/a11y';
+import { CNGX_CHIP_LEAF, type CngxChipLeaf } from '@cngx/common/display';
 
 import { injectChipGroupHost } from '../chip-group/chip-group-host.token';
 import { createActivationKeyHandler } from '../keyboard/activation-key';
@@ -27,9 +28,6 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  * descendant. On a native `<button cngxChipInGroup>` the browser's click
  * is the only activation. Delete and Backspace call
  * `parent.remove(value())`, only when the chip itself has focus.
- * Close-button clicks bubbling from `<cngx-chip>`'s internal remove
- * button are filtered so the chip's `(click)` toggle does not
- * double-fire alongside the chip's own `(remove)` output.
  *
  * **Roving composition.** Composes `CngxRovingItem` as a host
  * directive with `disabled` forwarding so arrow-key navigation in
@@ -107,8 +105,9 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
     '(keydown.delete)': 'handleRemove($event)',
     '(keydown.backspace)': 'handleRemove($event)',
   },
+  providers: [{ provide: CNGX_CHIP_LEAF, useExisting: CngxChipInGroup }],
 })
-export class CngxChipInGroup<T = unknown> {
+export class CngxChipInGroup<T = unknown> implements CngxChipLeaf {
   protected readonly parent = injectChipGroupHost<T>();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
@@ -144,8 +143,12 @@ export class CngxChipInGroup<T = unknown> {
     () => this.chipDisabled() || this.parent.isReadonly(),
   );
 
+  /** @internal - read by `CngxChip` to silence its remove button. */
+  readonly removeLocked = this.interactionLocked;
+
   protected handleClick(event: MouseEvent): void {
-    if (isCloseButtonClick(event)) {
+    // CngxChip marks a click on its remove button handled.
+    if (event.defaultPrevented) {
       return;
     }
     this.toggleUnlessLocked();
@@ -175,13 +178,4 @@ export class CngxChipInGroup<T = unknown> {
     }
     this.parent.toggle(this.value());
   }
-}
-
-/** @internal */
-function isCloseButtonClick(event: Event): boolean {
-  const target = event.target;
-  if (!(target instanceof Element)) {
-    return false;
-  }
-  return target.closest('.cngx-chip__remove') !== null;
 }

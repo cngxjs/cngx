@@ -1,4 +1,5 @@
 import { Component, Directive, signal } from '@angular/core';
+import { CNGX_FORM_FIELD_HOST } from '@cngx/core/tokens';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { CngxChip } from '@cngx/common/display';
@@ -298,5 +299,100 @@ describe('CngxChipInGroup keys on the remove button', () => {
     button.click();
     fixture.detectChanges();
     expect(fixture.componentInstance.single()).toBe('a');
+  });
+});
+
+@Component({
+  template: `
+    <cngx-multi-chip-group label="Tags" [(selectedValues)]="multi" [disabled]="groupOff()">
+      <cngx-chip
+        cngxChipInGroup
+        [value]="'b'"
+        [removable]="true"
+        [disabled]="chipOff()"
+        (remove)="removed.set(removed() + 1)"
+        >B</cngx-chip
+      >
+    </cngx-multi-chip-group>
+  `,
+  imports: [CngxChip, CngxMultiChipGroup, CngxChipInGroup],
+})
+class RemoveClickHost {
+  multi = signal<string[]>(['b']);
+  groupOff = signal(false);
+  chipOff = signal(false);
+  removed = signal(0);
+}
+
+const readonlyControl = signal<object | undefined>(undefined);
+
+@Component({
+  template: `
+    <cngx-multi-chip-group label="Tags" [(selectedValues)]="multi">
+      <cngx-chip
+        cngxChipInGroup
+        [value]="'b'"
+        [removable]="true"
+        (remove)="removed.set(removed() + 1)"
+        >B</cngx-chip
+      >
+    </cngx-multi-chip-group>
+  `,
+  imports: [CngxChip, CngxMultiChipGroup, CngxChipInGroup],
+  providers: [
+    {
+      provide: CNGX_FORM_FIELD_HOST,
+      useValue: {
+        showError: () => false,
+        markAsTouched: () => undefined,
+        readonly: () => true,
+        control: readonlyControl,
+      },
+    },
+  ],
+})
+class ReadonlyRemoveClickHost {
+  multi = signal<string[]>(['b']);
+  removed = signal(0);
+}
+
+function clickRemove(fixture: { nativeElement: HTMLElement; detectChanges: () => void }): void {
+  const chip = fixture.nativeElement.querySelector('cngx-chip') as HTMLElement;
+  removeButton(chip).click();
+  fixture.detectChanges();
+}
+
+describe('CngxChipInGroup clicks on the remove button', () => {
+  it('neither toggles the selection nor stays unhandled while enabled', () => {
+    const fixture = TestBed.createComponent(RemoveClickHost);
+    fixture.detectChanges();
+    clickRemove(fixture);
+    expect(fixture.componentInstance.multi()).toEqual(['b']);
+    expect(fixture.componentInstance.removed()).toBe(1);
+  });
+
+  it.each([
+    ['the chip is disabled', (h: RemoveClickHost) => h.chipOff.set(true)],
+    ['the group is disabled', (h: RemoveClickHost) => h.groupOff.set(true)],
+  ])('emits no (remove) and keeps the selection while %s', (_, lock) => {
+    const fixture = TestBed.createComponent(RemoveClickHost);
+    fixture.detectChanges();
+    lock(fixture.componentInstance);
+    fixture.detectChanges();
+    clickRemove(fixture);
+    expect(fixture.componentInstance.removed()).toBe(0);
+    expect(fixture.componentInstance.multi()).toEqual(['b']);
+  });
+
+  it('emits no (remove) and keeps the selection while the group is readonly', () => {
+    const fixture = TestBed.createComponent(ReadonlyRemoveClickHost);
+    readonlyControl.set(
+      fixture.debugElement.query(By.directive(CngxMultiChipGroup)).injector.get(CngxMultiChipGroup),
+    );
+    fixture.detectChanges();
+    clickRemove(fixture);
+    expect(fixture.componentInstance.removed()).toBe(0);
+    expect(fixture.componentInstance.multi()).toEqual(['b']);
+    readonlyControl.set(undefined);
   });
 });

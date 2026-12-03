@@ -384,3 +384,102 @@ describe('CngxChipInteraction keys on the remove button', () => {
     expect(fixture.componentInstance.bound()).toBe(true);
   });
 });
+
+describe('CngxChipInteraction clicks on the remove button', () => {
+  function clickRemove(el: HTMLElement): MouseEvent {
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    (el.querySelector('.cngx-chip__remove') as HTMLButtonElement).dispatchEvent(event);
+    return event;
+  }
+
+  it('emits (remove) once without toggling while enabled', () => {
+    @Component({
+      template: `<cngx-chip
+        cngxChipInteraction
+        [value]="'a'"
+        [(selected)]="b"
+        [removable]="true"
+        (remove)="removed.set(removed() + 1)"
+        >A</cngx-chip
+      >`,
+      imports: [CngxChip, CngxChipInteraction],
+    })
+    class RemoveHost {
+      b = signal(false);
+      removed = signal(0);
+    }
+    const fixture = TestBed.createComponent(RemoveHost);
+    fixture.detectChanges();
+    const el = fixture.nativeElement.querySelector('cngx-chip') as HTMLElement;
+    expect(clickRemove(el).defaultPrevented).toBe(true);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.removed()).toBe(1);
+    expect(fixture.componentInstance.b()).toBe(false);
+  });
+
+  it('emits no (remove) and does not toggle while disabled', () => {
+    @Component({
+      template: `<cngx-chip
+        cngxChipInteraction
+        [value]="'a'"
+        [(selected)]="b"
+        [disabled]="true"
+        [removable]="true"
+        (remove)="removed.set(removed() + 1)"
+        >A</cngx-chip
+      >`,
+      imports: [CngxChip, CngxChipInteraction],
+    })
+    class DisabledRemoveHost {
+      b = signal(false);
+      removed = signal(0);
+    }
+    const fixture = TestBed.createComponent(DisabledRemoveHost);
+    fixture.detectChanges();
+    clickRemove(fixture.nativeElement.querySelector('cngx-chip') as HTMLElement);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.removed()).toBe(0);
+    expect(fixture.componentInstance.b()).toBe(false);
+  });
+
+  it('emits no (remove) and does not toggle as the control of a readonly field', () => {
+    const control = signal<object | undefined>(undefined);
+    @Component({
+      template: `<cngx-chip
+        cngxChipInteraction
+        [value]="'a'"
+        [(selected)]="b"
+        [removable]="true"
+        (remove)="removed.set(removed() + 1)"
+        >A</cngx-chip
+      >`,
+      imports: [CngxChip, CngxChipInteraction],
+      providers: [
+        {
+          provide: CNGX_FORM_FIELD_HOST,
+          useValue: {
+            showError: () => false,
+            markAsTouched: () => undefined,
+            readonly: () => true,
+            control,
+          },
+        },
+      ],
+    })
+    class ReadonlyRemoveHost {
+      b = signal(false);
+      removed = signal(0);
+    }
+    const fixture = TestBed.createComponent(ReadonlyRemoveHost);
+    control.set(
+      fixture.debugElement
+        .query(By.directive(CngxChipInteraction))
+        .injector.get(CngxChipInteraction),
+    );
+    fixture.detectChanges();
+    clickRemove(fixture.nativeElement.querySelector('cngx-chip') as HTMLElement);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.removed()).toBe(0);
+    expect(fixture.componentInstance.b()).toBe(false);
+  });
+});

@@ -12,6 +12,7 @@ import {
   output,
   untracked,
 } from '@angular/core';
+import { CNGX_CHIP_LEAF, type CngxChipLeaf } from '@cngx/common/display';
 import { CNGX_FORM_FIELD_CONTROL, type CngxFormFieldControl } from '@cngx/core/tokens';
 import { nextUid } from '@cngx/core/utils';
 import { CngxRuntimeError } from '@cngx/utils';
@@ -60,12 +61,12 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  * decides whether removing the chip means dropping it from a list,
  * deselecting, or something else.
  *
- * **Close-button click guard.** The display chip's own
- * `<button class="cngx-chip__remove">` is a child of the host; its
- * click event bubbles. `handleClick` short-circuits when the click
- * originates from inside that button so the chip's own `(click)`
- * toggle does not double-fire alongside the chip's `(remove)`
- * output.
+ * **Remove button.** Inside this directive the display chip's remove
+ * button is pointer-only (`tabindex="-1"`, `aria-hidden="true"`);
+ * keyboard removal is Backspace / Delete. The chip marks a click on
+ * that button handled, so `handleClick` does not toggle alongside the
+ * chip's `(remove)` output, and keeps it silent while the chip is
+ * disabled or the control of a readonly field.
  *
  * **Disabled "why".** The directive appends a hidden span to the host
  * via `Renderer2` (always-in-DOM per Pillar 2 - the id stays stable
@@ -133,10 +134,11 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
   providers: [
     { provide: CNGX_CONTROL_VALUE, useExisting: CngxChipInteraction },
     { provide: CNGX_FORM_FIELD_CONTROL, useExisting: CngxChipInteraction },
+    { provide: CNGX_CHIP_LEAF, useExisting: CngxChipInteraction },
   ],
 })
 export class CngxChipInteraction<T = unknown>
-  implements CngxControlValue<boolean>, CngxFormFieldControl
+  implements CngxControlValue<boolean>, CngxFormFieldControl, CngxChipLeaf
 {
   /**
    * Chip payload - required identifier the consumer associates with
@@ -235,6 +237,9 @@ export class CngxChipInteraction<T = unknown>
     () => this.effectiveDisabled() || this.groupHost.fieldReadonly(),
   );
 
+  /** @internal - read by `CngxChip` to silence its remove button. */
+  readonly removeLocked = this.interactionLocked;
+
   readonly id = this.groupHost.id;
 
   readonly focused = this.groupHost.focused;
@@ -308,7 +313,8 @@ export class CngxChipInteraction<T = unknown>
   }
 
   protected handleClick(event: MouseEvent): void {
-    if (isCloseButtonClick(event)) {
+    // CngxChip marks a click on its remove button handled.
+    if (event.defaultPrevented) {
       return;
     }
     this.toggleUnlessLocked();
@@ -342,13 +348,4 @@ export class CngxChipInteraction<T = unknown>
     }
     this.value.update((v) => !v);
   }
-}
-
-/** @internal */
-function isCloseButtonClick(event: Event): boolean {
-  const target = event.target;
-  if (!(target instanceof Element)) {
-    return false;
-  }
-  return target.closest('.cngx-chip__remove') !== null;
 }

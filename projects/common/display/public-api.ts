@@ -24,6 +24,8 @@ export {
   type CngxBadgePosition,
 } from './badge/badge.directive';
 export { CngxChip } from './chip/chip.component';
+/** @internal */
+export { CNGX_CHIP_LEAF, type CngxChipLeaf } from './chip/chip-leaf.token';
 export { CngxStatus, type StatusTone } from './status/status.component';
 export { CngxMetaList } from './meta/meta-list.component';
 export { CngxMeta } from './meta/meta.component';

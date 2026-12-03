@@ -68,4 +68,34 @@ test.describe('common/interactive/chip-interaction', () => {
     await expect(counter).toHaveText('1');
 
   });
+
+  test('removable: the close button is pointer-only and never toggles the chip', async ({
+    page,
+  }) => {
+    await gotoDemo(
+      page,
+      'common/interactive/chip/interaction/removable-with-removerequest-on-backspace-delete',
+    );
+
+    const chip = page.locator('cngx-chip[cngxchipinteraction]').first();
+    const closeBtn = chip.locator('.cngx-chip__remove');
+    const counter = page
+      .locator('.event-row')
+      .filter({ has: page.getByText('remove fired', { exact: true }) })
+      .locator('.event-value');
+
+    await expect(chip).toHaveAttribute('aria-keyshortcuts', 'Delete Backspace');
+    await expect(closeBtn).toHaveAttribute('tabindex', '-1');
+    await expect(closeBtn).toHaveAttribute('aria-hidden', 'true');
+
+    await chip.focus();
+    await page.keyboard.press('Tab');
+    await expect(closeBtn).not.toBeFocused();
+    await expect(chip).not.toBeFocused();
+
+    const selectedBefore = await chip.getAttribute('aria-selected');
+    await closeBtn.click();
+    await expect(counter).toHaveText('1');
+    await expect(chip).toHaveAttribute('aria-selected', selectedBefore ?? 'false');
+  });
 });

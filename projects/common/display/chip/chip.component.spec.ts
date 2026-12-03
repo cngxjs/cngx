@@ -1,8 +1,9 @@
-import { Component, signal } from '@angular/core';
+import { Component, Directive, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CNGX_ICON_X } from '@cngx/utils';
 import { describe, expect, it } from 'vitest';
 
+import { CNGX_CHIP_LEAF } from './chip-leaf.token';
 import { CngxChip } from './chip.component';
 
 @Component({
@@ -51,9 +52,7 @@ describe('CngxChip', () => {
   it('emits (remove) when close button is clicked', () => {
     const fixture = TestBed.createComponent(Host);
     flush(fixture);
-    const btn: HTMLButtonElement = fixture.nativeElement.querySelector(
-      '.cngx-chip__remove',
-    );
+    const btn: HTMLButtonElement = fixture.nativeElement.querySelector('.cngx-chip__remove');
     btn.click();
     flush(fixture);
     expect(fixture.componentInstance.removeCount()).toBe(1);
@@ -62,9 +61,7 @@ describe('CngxChip', () => {
   it('passes removeAriaLabel through to the close button', () => {
     const fixture = TestBed.createComponent(Host);
     flush(fixture);
-    const btn: HTMLButtonElement = fixture.nativeElement.querySelector(
-      '.cngx-chip__remove',
-    );
+    const btn: HTMLButtonElement = fixture.nativeElement.querySelector('.cngx-chip__remove');
     expect(btn.getAttribute('aria-label')).toBe('Remove Red');
   });
 
@@ -112,5 +109,107 @@ describe('CngxChip', () => {
     // The default X fallback is not rendered when the slot is filled.
     expect(button.textContent).toContain('dismiss');
     expect(button.querySelector('.cngx-chip__remove-icon')).toBeNull();
+  });
+});
+
+@Directive({
+  selector: '[testChipLeaf]',
+  standalone: true,
+  providers: [{ provide: CNGX_CHIP_LEAF, useExisting: TestChipLeaf }],
+})
+class TestChipLeaf {
+  readonly removeLocked = signal(false);
+}
+
+@Component({
+  template: `
+    <cngx-chip testChipLeaf [removable]="removable()" (remove)="removeCount.set(removeCount() + 1)"
+      >Leaf</cngx-chip
+    >
+  `,
+  imports: [CngxChip, TestChipLeaf],
+})
+class LeafHost {
+  readonly removable = signal<boolean>(true);
+  readonly removeCount = signal<number>(0);
+}
+
+function setupLeaf() {
+  const fixture = TestBed.createComponent(LeafHost);
+  flush(fixture);
+  const chip: HTMLElement = fixture.nativeElement.querySelector('cngx-chip');
+  const leaf = fixture.debugElement.children[0].injector.get(TestChipLeaf);
+  return {
+    fixture,
+    chip,
+    leaf,
+    btn: () => chip.querySelector<HTMLButtonElement>('.cngx-chip__remove')!,
+  };
+}
+
+function clickEvent(type: 'click' | 'mousedown'): MouseEvent {
+  return new MouseEvent(type, { bubbles: true, cancelable: true });
+}
+
+describe('CngxChip inside an interactive leaf', () => {
+  it('a bare chip keeps a real, tabbable close button', () => {
+    const fixture = TestBed.createComponent(Host);
+    flush(fixture);
+    const chip: HTMLElement = fixture.nativeElement.querySelector('cngx-chip');
+    const btn = chip.querySelector<HTMLButtonElement>('.cngx-chip__remove')!;
+    expect(btn.hasAttribute('tabindex')).toBe(false);
+    expect(btn.hasAttribute('aria-hidden')).toBe(false);
+    expect(chip.hasAttribute('aria-keyshortcuts')).toBe(false);
+    const down = clickEvent('mousedown');
+    btn.dispatchEvent(down);
+    const click = clickEvent('click');
+    btn.dispatchEvent(click);
+    expect(down.defaultPrevented).toBe(false);
+    expect(click.defaultPrevented).toBe(false);
+  });
+
+  it('takes the close button out of the tab order and the accessibility tree', () => {
+    const { btn } = setupLeaf();
+    expect(btn().getAttribute('tabindex')).toBe('-1');
+    expect(btn().getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('prevents mousedown on the close button so focus stays on the chip', () => {
+    const { btn } = setupLeaf();
+    const down = clickEvent('mousedown');
+    btn().dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+  });
+
+  it('marks the close-button click handled and emits (remove) while unlocked', () => {
+    const { fixture, btn } = setupLeaf();
+    const click = clickEvent('click');
+    btn().dispatchEvent(click);
+    flush(fixture);
+    expect(click.defaultPrevented).toBe(true);
+    expect(fixture.componentInstance.removeCount()).toBe(1);
+  });
+
+  it('stays silent while the leaf is locked, the click still marked handled', () => {
+    const { fixture, leaf, btn } = setupLeaf();
+    leaf.removeLocked.set(true);
+    flush(fixture);
+    const click = clickEvent('click');
+    btn().dispatchEvent(click);
+    flush(fixture);
+    expect(click.defaultPrevented).toBe(true);
+    expect(fixture.componentInstance.removeCount()).toBe(0);
+  });
+
+  it('announces Delete Backspace only while removable and unlocked', () => {
+    const { fixture, chip, leaf } = setupLeaf();
+    expect(chip.getAttribute('aria-keyshortcuts')).toBe('Delete Backspace');
+    leaf.removeLocked.set(true);
+    flush(fixture);
+    expect(chip.hasAttribute('aria-keyshortcuts')).toBe(false);
+    leaf.removeLocked.set(false);
+    fixture.componentInstance.removable.set(false);
+    flush(fixture);
+    expect(chip.hasAttribute('aria-keyshortcuts')).toBe(false);
   });
 });
