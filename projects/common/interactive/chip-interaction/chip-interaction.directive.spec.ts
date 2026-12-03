@@ -483,3 +483,14 @@ describe('CngxChipInteraction clicks on the remove button', () => {
     expect(fixture.componentInstance.b()).toBe(false);
   });
 });
+
+describe('CngxChipInteraction and CNGX1087', () => {
+  it('a removable interaction chip does not warn CNGX1087', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { fixture } = setup();
+    await fixture.whenStable();
+    const warnings = warnSpy.mock.calls.filter((call) => /^CNGX1087:/.test(String(call[0])));
+    warnSpy.mockRestore();
+    expect(warnings.length).toBe(0);
+  });
+});

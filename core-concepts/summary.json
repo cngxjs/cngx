@@ -565,6 +565,11 @@
                 "file": "error-codes/cngx1086.md"
             },
             {
+                "title": "CNGX1087",
+                "label": "CNGX1087: Removable chip in a selection group",
+                "file": "error-codes/cngx1087.md"
+            },
+            {
                 "title": "CNGX2001",
                 "label": "CNGX2001: Unknown filter operator",
                 "file": "error-codes/cngx2001.md"

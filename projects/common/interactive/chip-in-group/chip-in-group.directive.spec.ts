@@ -3,7 +3,7 @@ import { CNGX_FORM_FIELD_HOST } from '@cngx/core/tokens';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { CngxChip } from '@cngx/common/display';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CNGX_CHIP_GROUP_HOST, type CngxChipGroupHost } from '../chip-group/chip-group-host.token';
 import { CngxChipGroup } from '../chip-group/chip-group.component';
@@ -178,6 +178,7 @@ describe('CngxChipInGroup', () => {
   });
 
   it('does NOT toggle when click originates inside the chip close button', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const fixture = TestBed.createComponent(RemovableHost);
     fixture.detectChanges();
     const fake = fixture.debugElement
@@ -189,6 +190,7 @@ describe('CngxChipInGroup', () => {
     expect(closeBtn).not.toBeNull();
     closeBtn.click();
     expect(fake.toggleCalls).toEqual([]);
+    warnSpy.mockRestore();
   });
 });
 
@@ -243,6 +245,14 @@ function removeButton(chip: HTMLElement): HTMLButtonElement {
 }
 
 describe('CngxChipInGroup keys on the remove button', () => {
+  // These chips are [removable] on purpose; CNGX1087 has its own cases.
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it.each([' ', 'Enter', 'Delete', 'Backspace'])(
     '%j bubbling from the remove button neither toggles nor removes, nor is cancelled',
     (k) => {
@@ -363,6 +373,14 @@ function clickRemove(fixture: { nativeElement: HTMLElement; detectChanges: () =>
 }
 
 describe('CngxChipInGroup clicks on the remove button', () => {
+  // These chips are [removable] on purpose; CNGX1087 has its own cases.
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('neither toggles the selection nor stays unhandled while enabled', () => {
     const fixture = TestBed.createComponent(RemoveClickHost);
     fixture.detectChanges();
@@ -394,5 +412,55 @@ describe('CngxChipInGroup clicks on the remove button', () => {
     expect(fixture.componentInstance.removed()).toBe(0);
     expect(fixture.componentInstance.multi()).toEqual(['b']);
     readonlyControl.set(undefined);
+  });
+});
+
+@Component({
+  template: `
+    <cngx-multi-chip-group label="Tags" [(selectedValues)]="multi">
+      <cngx-chip cngxChipInGroup [value]="'b'" [removable]="removable()">B</cngx-chip>
+    </cngx-multi-chip-group>
+  `,
+  imports: [CngxChip, CngxMultiChipGroup, CngxChipInGroup],
+})
+class WarnHost {
+  multi = signal<string[]>([]);
+  removable = signal(true);
+}
+
+describe('CngxChipInGroup on a removable chip (CNGX1087)', () => {
+  async function warningsFor(removable: boolean): Promise<unknown[][]> {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fixture = TestBed.createComponent(WarnHost);
+    fixture.componentInstance.removable.set(removable);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.componentInstance.multi.set(['b']);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const warnings = warnSpy.mock.calls.filter((call) => /^CNGX1087:/.test(String(call[0])));
+    warnSpy.mockRestore();
+    return warnings;
+  }
+
+  it('warns once for a removable chip', async () => {
+    const warnings = await warningsFor(true);
+    expect(warnings.length).toBe(1);
+    expect(String(warnings[0][0])).toMatch(
+      /^CNGX1087: \[cngxChipInGroup\] does not support \[removable\]/,
+    );
+  });
+
+  it('stays silent for a chip without [removable]', async () => {
+    expect((await warningsFor(false)).length).toBe(0);
+  });
+
+  it('stays silent when ngDevMode is off, as in a production build', async () => {
+    vi.stubGlobal('ngDevMode', false);
+    try {
+      expect((await warningsFor(true)).length).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

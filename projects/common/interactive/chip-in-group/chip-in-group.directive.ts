@@ -1,6 +1,15 @@
-import { Directive, ElementRef, computed, inject, input } from '@angular/core';
+import {
+  Directive,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import { CngxRovingItem } from '@cngx/common/a11y';
-import { CNGX_CHIP_LEAF, type CngxChipLeaf } from '@cngx/common/display';
+import { CNGX_CHIP_LEAF, CngxChip, type CngxChipLeaf } from '@cngx/common/display';
+import { cngxDevWarn } from '@cngx/utils';
 
 import { injectChipGroupHost } from '../chip-group/chip-group-host.token';
 import { createActivationKeyHandler } from '../keyboard/activation-key';
@@ -61,15 +70,15 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  * </cngx-chip-group>
  *
  * <cngx-multi-chip-group [(selectedValues)]="tags" label="Tags">
- *   @for (tag of tags(); track tag) {
- *     <cngx-chip
- *       cngxChipInGroup
- *       [value]="tag"
- *       [removable]="true"
- *     >{{ tag }}</cngx-chip>
+ *   @for (tag of allTags(); track tag) {
+ *     <cngx-chip cngxChipInGroup [value]="tag">{{ tag }}</cngx-chip>
  *   }
  * </cngx-multi-chip-group>
  * ```
+ *
+ * Removal is collection editing, not selection: a chip in a group has no
+ * remove button, and `[removable]` on it warns
+ * [`CNGX1087`](/error-codes/cngx1087.md) in development.
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/chip-in-group/chip-in-group.directive.ts
@@ -145,6 +154,24 @@ export class CngxChipInGroup<T = unknown> implements CngxChipLeaf {
 
   /** @internal - read by `CngxChip` to silence its remove button. */
   readonly removeLocked = this.interactionLocked;
+
+  constructor() {
+    if (!(typeof ngDevMode !== 'undefined' && ngDevMode)) {
+      return;
+    }
+    // Looked up after the first render: the chip injects this leaf through
+    // CNGX_CHIP_LEAF while it is constructed, a constructor inject would cycle.
+    const injector = inject(Injector);
+    afterNextRender(() => {
+      if (injector.get(CngxChip, null, { self: true })?.removable()) {
+        cngxDevWarn(
+          'CNGX1087',
+          '[cngxChipInGroup] does not support [removable]: a chip in a selection group deselects with Delete or Backspace, so the remove button has no meaning there. Drop [removable], or edit the collection with cngxChipInput or the CngxMultiSelect chip strip.',
+          this.host,
+        );
+      }
+    });
+  }
 
   protected handleClick(event: MouseEvent): void {
     // CngxChip marks a click on its remove button handled.

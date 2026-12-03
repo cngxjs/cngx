@@ -1741,6 +1741,23 @@
       ]
     },
     {
+      "code": "CNGX1087",
+      "lib": "common",
+      "severity": "warn",
+      "production": "stripped",
+      "title": "Removable chip in a selection group",
+      "page": "core-concepts/error-codes/cngx1087.md",
+      "url": "https://cngxjs.github.io/cngx/main/additional-documentation/error-codes/cngx1087.html",
+      "status": "active",
+      "files": ["projects/common/interactive/chip-in-group/chip-in-group.directive.ts"],
+      "messages": [
+        {
+          "file": "projects/common/interactive/chip-in-group/chip-in-group.directive.ts",
+          "text": "[cngxChipInGroup] does not support [removable]: a chip in a selection group deselects with Delete or Backspace, so the remove button has no meaning there. Drop [removable], or edit the collection with cngxChipInput or the CngxMultiSelect chip strip."
+        }
+      ]
+    },
+    {
       "code": "CNGX2001",
       "lib": "forms",
       "severity": "warn",
