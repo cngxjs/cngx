@@ -263,6 +263,43 @@ for (const scheme of ['light', 'dark'] as const) {
       );
     });
 
+    test('button-toggle: the checked segment draws the check and starts the label like mat-button-toggle', async ({
+      page,
+    }) => {
+      // Offsets from the inner edge of the segment: the shared seam is the
+      // start border of the mat segment and the end border of the cngx one.
+      const layout = (segment: string, check: string) =>
+        page.evaluate(
+          ([s, c]) => {
+            const host = document.querySelector(s)!;
+            const start = host.getBoundingClientRect().left + host.clientLeft;
+            const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT, {
+              acceptNode: (n) => (n.textContent?.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
+            });
+            const range = document.createRange();
+            range.selectNodeContents(walker.nextNode()!);
+            const mark = document.querySelector(c)!.getBoundingClientRect();
+            return {
+              check: Math.round(mark.left - start),
+              box: [mark.width, mark.height],
+              text: Math.round(range.getBoundingClientRect().left - start),
+              width: host.clientWidth,
+            };
+          },
+          [segment, check] as const,
+        );
+      const matChecked = mat('button-toggle', '.mat-button-toggle-checked');
+      const cngxChecked = cngx('button-toggle', 'button[aria-checked=true]');
+      expect(await layout(cngxChecked, `${cngxChecked} > .cngx-button-toggle__indicator svg`)).toEqual(
+        await layout(matChecked, `${matChecked} .mat-pseudo-checkbox`),
+      );
+      // The minimal pseudo-checkbox draws its mark with ::after borders.
+      const markColor = await page
+        .locator(`${matChecked} .mat-pseudo-checkbox`)
+        .evaluate((el) => getComputedStyle(el, '::after').borderBottomColor);
+      expect(await computedValue(page, `${cngxChecked} > .cngx-button-toggle__indicator`, 'color')).toBe(markColor);
+    });
+
     test('card: the surface, corner and body type match the raised mat-card', async ({ page }) => {
       await expectSame(page, mat('card'), cngx('card'), ['background-color', 'color', 'border-top-left-radius']);
       await expectSame(page, mat('card', '.mat-mdc-card-title'), cngx('card', '[cngxCardTitle]'), ['color']);

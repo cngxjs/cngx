@@ -395,13 +395,36 @@ html { @include cngx-density.density($theme); }
 
   const BUTTON_TOGGLE_HTML = `
 <cngx-button-toggle-group class="cngx-button-toggle-group cngx-button-toggle-group--horizontal" role="radiogroup">
-  <button id="toggle-checked" type="button" cngxbuttontoggle class="cngx-button-toggle cngx-button-toggle--checked" role="radio" aria-checked="true">Day</button>
+  <button id="toggle-checked" type="button" cngxbuttontoggle class="cngx-button-toggle cngx-button-toggle--checked" role="radio" aria-checked="true"><span class="cngx-button-toggle__indicator" aria-hidden="true"><svg class="cngx-button-toggle__indicator-svg cngx-icon-glyph cngx-button-toggle__indicator-svg--stroke" aria-hidden="true" focusable="false" overflow="visible" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="inline-size: round(nearest, var(--cngx-icon-svg-size, 1em), 1px); block-size: round(nearest, var(--cngx-icon-svg-size, 1em), 1px); stroke-width: var(--cngx-icon-svg-stroke-width, 2);"><path class="cngx-icon-svg__path" d="M5 12.5l4.5 4.5L19 7"></path></svg></span>Day</button>
   <button id="toggle-idle" type="button" cngxbuttontoggle class="cngx-button-toggle" role="radio" aria-checked="false">Week</button>
 </cngx-button-toggle-group>
 <cngx-button-multi-toggle-group class="cngx-button-multi-toggle-group cngx-button-multi-toggle-group--horizontal" role="toolbar">
-  <button id="toggle-disabled-checked" type="button" cngxbuttontoggle class="cngx-button-toggle cngx-button-toggle--checked cngx-button-toggle--disabled" aria-pressed="true" aria-disabled="true">Month</button>
+  <button id="toggle-disabled-checked" type="button" cngxbuttontoggle class="cngx-button-toggle cngx-button-toggle--checked cngx-button-toggle--disabled" aria-pressed="true" aria-disabled="true"><span class="cngx-button-toggle__indicator" aria-hidden="true"><svg class="cngx-button-toggle__indicator-svg cngx-icon-glyph cngx-button-toggle__indicator-svg--stroke" aria-hidden="true" focusable="false" overflow="visible" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="inline-size: round(nearest, var(--cngx-icon-svg-size, 1em), 1px); block-size: round(nearest, var(--cngx-icon-svg-size, 1em), 1px); stroke-width: var(--cngx-icon-svg-stroke-width, 2);"><path class="cngx-icon-svg__path" d="M5 12.5l4.5 4.5L19 7"></path></svg></span>Month</button>
   <button id="toggle-disabled" type="button" cngxbuttontoggle class="cngx-button-toggle cngx-button-toggle--disabled" aria-pressed="false" aria-disabled="true">Year</button>
 </cngx-button-multi-toggle-group>`;
+
+  // The check indicator the directive inserts into a checked segment
+  // (injectCheckedIndicator), measured from the inner edge of the segment.
+  const indicatorLayout = (page: Page, segment: string) =>
+    page.locator(segment).evaluate((host) => {
+      const box = host.getBoundingClientRect();
+      const mark = host.querySelector('.cngx-button-toggle__indicator-svg')!.getBoundingClientRect();
+      const label = document.createRange();
+      label.selectNodeContents(host.lastChild!);
+      const text = label.getBoundingClientRect();
+      const style = getComputedStyle(host);
+      const rtl = style.direction === 'rtl';
+      const innerStart = rtl
+        ? box.right - parseFloat(style.borderRightWidth)
+        : box.left + parseFloat(style.borderLeftWidth);
+      // WebKit reports text edges with a subpixel remainder.
+      const tenth = (n: number) => Math.round(n * 10) / 10;
+      return {
+        size: [mark.width, mark.height],
+        inset: tenth(rtl ? innerStart - mark.right : mark.left - innerStart),
+        gap: tenth(rtl ? mark.left - text.right : text.left - mark.right),
+      };
+    });
 
   test.beforeEach(async ({ page }) => {
     await renderFixture(page, {
@@ -409,6 +432,27 @@ html { @include cngx-density.density($theme); }
       bridgeCss: BRIDGE_CSS + DENSITY_CSS,
       html: BUTTON_TOGGLE_HTML,
     });
+  });
+
+  test('the check indicator takes the mat checkmark box, inset and gap in the segment ink', async ({
+    page,
+  }) => {
+    // 18px box at the 9px inline padding, 9px gap to the label: the inset and
+    // the gap are 1.5 sm rungs (6px at density -2), the box is not on the
+    // density scale (42px text start at density 0).
+    expect(await indicatorLayout(page, '#toggle-checked')).toEqual({ size: [18, 18], inset: 9, gap: 9 });
+    expect(await computedValue(page, '#toggle-checked .cngx-button-toggle__indicator', 'color')).toBe(
+      matSys('on-secondary-container'),
+    );
+  });
+
+  test('the check indicator sits at the inline start under dir=rtl', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: BUTTON_TOGGLE_CSS,
+      bridgeCss: BRIDGE_CSS + DENSITY_CSS,
+      html: `<div dir="rtl">${BUTTON_TOGGLE_HTML}</div>`,
+    });
+    expect(await indicatorLayout(page, '#toggle-checked')).toEqual({ size: [18, 18], inset: 9, gap: 9 });
   });
 
   test('the idle segment rests transparent in the routed ink and outline', async ({ page }) => {
@@ -493,6 +537,17 @@ html { @include cngx-density.density($theme); }
     expect(await computedValue(page, '#toggle-disabled-checked', 'border-top-color')).toBe(
       'rgba(0, 0, 0, 0)',
     );
+  });
+
+  test('without the bridge the check indicator keeps the component box and gap', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: BUTTON_TOGGLE_CSS,
+      bridgeCss: '/* no bridge */',
+      html: BUTTON_TOGGLE_HTML,
+    });
+    // 1rem box; the gap SET reads an undefined --cngx-space-xs here, so the
+    // registered 0.25rem initial shows; the inset is the 0.875rem padding.
+    expect(await indicatorLayout(page, '#toggle-checked')).toEqual({ size: [16, 16], inset: 14, gap: 4 });
   });
 });
 

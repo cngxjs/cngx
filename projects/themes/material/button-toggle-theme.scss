@@ -36,7 +36,12 @@
 // `font: inherit` and a literal font size and has no type tokens, so the
 // label-large size, line height and weight are PROPERTIES there; the
 // tracking stays `normal` like the text mat-button-toggle paints. Consumer
-// override: an unlayered property rule on the segment.
+// override: an unlayered property rule on the segment. The check indicator
+// of a checked segment reads --cngx-button-toggle-indicator-size and
+// --cngx-button-toggle-gap, set in the same rule: the 18px mat checkmark box
+// and a 12px gap (1.5 sm rungs), so the label starts 42px in at density 0,
+// as in mat-button-toggle; its colour is the segment ink (currentColor),
+// on-secondary-container like the twin's checkmark.
 // Checked: M3 fills the checked segment with secondary-container and keeps
 // the outline divider, so the strong pair is routed to the secondary roles
 // and the checked border rules (0,2,1) / hover (0,4,1) put the outline back.
@@ -84,6 +89,12 @@ $_checked: '#{$_segment}.cngx-button-toggle--checked';
       #{$_segment} {
         --cngx-button-toggle-padding-block: calc(var(--cngx-space-sm, 8px) * 1.25);
         --cngx-button-toggle-padding-inline: calc(var(--cngx-space-sm, 8px) * 1.5);
+        // The check of a checked segment takes the mat-button-toggle checkmark
+        // box (18px pseudo-checkbox, not on the density scale) and its 12px
+        // gap to the label, so the text starts 42px in like the twin's. The
+        // gap is a flex gap, so it mirrors under RTL with the segment.
+        --cngx-button-toggle-gap: calc(var(--cngx-space-sm, 8px) * 1.5);
+        --cngx-button-toggle-indicator-size: 18px;
         font-size: var(--mat-sys-label-large-size, 0.875rem);
         line-height: var(--mat-sys-label-large-line-height, 1.25rem);
         font-weight: var(--mat-sys-label-large-weight, 500);

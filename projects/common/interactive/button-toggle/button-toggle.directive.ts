@@ -1,7 +1,9 @@
 import { Directive, computed, inject, input } from '@angular/core';
 import { CNGX_ROVING_ANCHOR, CngxRovingItem, type CngxRovingAnchor } from '@cngx/common/a11y';
 import { injectActivationGuard } from '@cngx/core/utils';
-import { CngxRuntimeError } from '@cngx/utils';
+import { CNGX_ICON_CHECK, CngxRuntimeError } from '@cngx/utils';
+
+import { injectCheckedIndicator } from '../checked-indicator/checked-indicator';
 
 import {
   CNGX_BUTTON_MULTI_TOGGLE_GROUP,
@@ -36,6 +38,9 @@ type ParentResolution<T> = SingleResolution<T> | MultiResolution<T>;
  * stays focusable; `injectActivationGuard` swallows the click, Space and Enter change nothing.
  * Only its own `disabled` reaches the host `CngxRovingItem`, so arrow keys skip that toggle but
  * still reach one disabled by the group, whose `[cngxDescribedBy]` reason is then announced.
+ *
+ * A checked toggle gets an `aria-hidden` check as its first child, a selection cue besides the
+ * fill; `aria-checked` / `aria-pressed` carry the state, so the name stays the label.
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/button-toggle/button-toggle.directive.ts
@@ -107,6 +112,10 @@ export class CngxButtonToggle<T = unknown> implements CngxRovingAnchor {
 
   constructor() {
     injectActivationGuard(() => this.toggleDisabled());
+    injectCheckedIndicator(this.toggleChecked, CNGX_ICON_CHECK, {
+      className: 'cngx-button-toggle__indicator',
+      svgClassName: 'cngx-button-toggle__indicator-svg',
+    });
   }
 
   // Single leaves are radios in a radiogroup (aria-checked is valid there);

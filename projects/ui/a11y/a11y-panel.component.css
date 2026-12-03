@@ -62,6 +62,18 @@
     gap: var(--cngx-a11y-panel-axis-gap, 0.5rem);
   }
 
+  /*
+   * Let the segments shrink to the axis width. A segment does not shrink below
+   * its label by default, so on a narrow card (a 360px viewport at Spacious or
+   * Large text, or with the check of a checked segment) the row ran past the
+   * card and the page scrolled sideways. Flex items already shrink and never
+   * grow by default; lifting the min-content floor is enough, so wide panels
+   * keep the natural segment widths.
+   */
+  .cngx-a11y-panel__group > .cngx-button-toggle {
+    min-inline-size: 0;
+  }
+
   .cngx-a11y-panel__axis-label {
     font-weight: var(--cngx-a11y-panel-label-weight, 600);
     color: var(--cngx-a11y-panel-label-color, inherit);

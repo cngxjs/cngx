@@ -34,7 +34,7 @@ export const STARTER_ID = 'app-shell:starter';
 const STARTER_BUDGET_ID = 'app-shell:starter-budget';
 
 /** The initial bundle warning budget the starter sets; `ng new` sets 500kB. */
-export const STARTER_INITIAL_BUDGET = '550kB';
+export const STARTER_INITIAL_BUDGET = '560kB';
 
 interface StarterAt {
   /** The file the reason names. */

@@ -93,6 +93,25 @@ describe('CngxButtonMultiToggleGroup + CngxButtonToggle (multi mode)', () => {
     expect(toggles[0].el.getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('shows an aria-hidden check on every pressed toggle, outside its name', () => {
+    const { fixture, host, toggles } = setup();
+    const indicator = (el: HTMLElement) =>
+      el.querySelector<HTMLElement>(':scope > .cngx-button-toggle__indicator');
+
+    host.picked.set(['open', 'archived']);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    expect(toggles.map(({ el }) => indicator(el) !== null)).toEqual([true, false, true]);
+    expect(toggles[0].el.firstElementChild).toBe(indicator(toggles[0].el));
+    expect(indicator(toggles[0].el)?.getAttribute('aria-hidden')).toBe('true');
+    expect(toggles[2].el.textContent?.trim()).toBe('Archived');
+
+    host.picked.set(['closed']);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    expect(toggles.map(({ el }) => indicator(el) !== null)).toEqual([false, true, false]);
+  });
+
   it('Space and Enter keydown alone change nothing: the native button click toggles membership', () => {
     const { fixture, host, toggles } = setup();
     // jsdom does not synthesize the click a real button fires for Space / Enter.

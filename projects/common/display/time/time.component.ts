@@ -19,7 +19,7 @@ import { cngxDevWarn } from '@cngx/utils';
  * locale alone keys the instance. Constructing Intl formatters is the
  * expensive half of formatting; the cache makes recomputes allocation-free.
  */
-const relativeFormatterFor = memoize(
+const relativeFormatterFor = /*@__PURE__*/ memoize(
   (locale: string) => new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }),
 );
 
