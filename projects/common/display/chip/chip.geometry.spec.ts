@@ -145,6 +145,56 @@ class RemoveRingHost {
   readonly kinds = ['rest', 'selected', 'danger'] as const;
 }
 
+@Component({
+  standalone: true,
+  imports: [CngxChip],
+  styleUrls: ['../../../core/theming/layers.css', '../../../core/theming/system-tokens.css'],
+  encapsulation: ViewEncapsulation.None,
+  template: `
+    @for (scheme of schemes; track scheme) {
+      <div
+        [attr.data-color-scheme]="scheme"
+        [class]="'scheme-' + scheme"
+        style="background: var(--cngx-color-surface); color: var(--cngx-color-text)"
+      >
+        <span class="probe-edge" style="color: var(--cngx-color-danger-strong)"></span>
+        <div>
+          <cngx-chip class="chip-valid">Item</cngx-chip>
+          <cngx-chip class="chip-invalid" aria-invalid="true">Item</cngx-chip>
+          <cngx-chip class="chip-invalid-selected" role="option" aria-invalid="true" aria-selected="true"
+            >Item</cngx-chip
+          >
+        </div>
+        <div role="listbox" aria-invalid="true" aria-label="Invalid">
+          <cngx-chip class="chip-in-invalid" role="option">Item</cngx-chip>
+          <cngx-chip class="chip-in-invalid-selected" role="option" aria-selected="true">Item</cngx-chip>
+          <cngx-chip class="chip-in-invalid-disabled" role="option" aria-disabled="true">Item</cngx-chip>
+        </div>
+        <div role="listbox" aria-busy="true" aria-label="Busy">
+          <cngx-chip class="chip-busy" role="option">Item</cngx-chip>
+          <cngx-chip class="chip-busy-disabled" role="option" aria-disabled="true">Item</cngx-chip>
+        </div>
+      </div>
+    }
+    <span class="probe-highlight" style="color: Highlight"></span>
+    <span class="probe-highlight-text" style="color: HighlightText"></span>
+  `,
+})
+class InvalidBusyHost {
+  readonly schemes = SCHEMES;
+}
+
+function mountInvalidBusy(): HTMLElement {
+  const fixture = TestBed.createComponent(InvalidBusyHost);
+  mountedRoot = fixture.nativeElement as HTMLElement;
+  document.body.appendChild(mountedRoot);
+  fixture.detectChanges();
+  mountedRoot.querySelectorAll<HTMLElement>('.cngx-chip').forEach((chip) => {
+    chip.style.transition = 'none';
+  });
+  return mountedRoot;
+}
+
 async function tabOntoRemove(root: HTMLElement, scope: string, kind: string): Promise<HTMLElement> {
   query(root, `${scope} .start-${kind}`).focus();
   await userEvent.tab();
@@ -395,6 +445,66 @@ describe('CngxChip geometry', () => {
         const check = query(query(mountedRoot, selector), '.cngx-chip__check');
         expect(computedValue(check, 'stroke')).toBe(ink);
       }
+    } finally {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    }
+  });
+
+  // The invalid edge is an inset box-shadow, so it adds no layout; it reaches
+  // a chip through its own aria-invalid or its listbox parent's, never a
+  // disabled chip.
+  it.each(SCHEMES)('paints the invalid edge in danger-strong at 3:1 without a layout shift, %s', (scheme) => {
+    const root = mountInvalidBusy();
+    const at = (selector: string): HTMLElement => query(root, `.scheme-${scheme} ${selector}`);
+    const edge = computedValue(at('.probe-edge'), 'color');
+    const page = computedValue(at('.chip-valid').parentElement!.parentElement!, 'background-color');
+    expect(computedValue(at('.chip-valid'), 'box-shadow')).toBe('none');
+    for (const selector of [
+      '.chip-invalid',
+      '.chip-invalid-selected',
+      '.chip-in-invalid',
+      '.chip-in-invalid-selected',
+    ]) {
+      const chip = at(selector);
+      const shadow = computedValue(chip, 'box-shadow');
+      expect(shadow, selector).toContain(edge);
+      expect(shadow, selector).toMatch(/0px 0px 0px 2px inset/);
+      const fill = composite(page, computedValue(chip, 'background-color'));
+      expect(contrastRatio(edge, fill), selector).toBeGreaterThanOrEqual(3);
+    }
+    expect(contrastRatio(edge, composite(page, page))).toBeGreaterThanOrEqual(3);
+    const valid = at('.chip-valid').getBoundingClientRect();
+    const invalid = at('.chip-invalid').getBoundingClientRect();
+    expect(invalid.width).toBe(valid.width);
+    expect(invalid.height).toBe(valid.height);
+    expect(computedValue(at('.chip-in-invalid-disabled'), 'box-shadow')).toBe('none');
+  });
+
+  it('shows a progress cursor on the chips of a busy listbox, not on a disabled one', () => {
+    const root = mountInvalidBusy();
+    expect(computedValue(query(root, '.scheme-light .chip-busy'), 'cursor')).toBe('progress');
+    expect(computedValue(query(root, '.scheme-light .chip-busy-disabled'), 'cursor')).toBe('not-allowed');
+    expect(computedValue(query(root, '.scheme-light .chip-valid'), 'cursor')).not.toBe('progress');
+  });
+
+  it('dashes the invalid edge under forced colors, HighlightText over a selected fill', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    try {
+      const root = mountInvalidBusy();
+      const at = (selector: string): HTMLElement => query(root, `.scheme-light ${selector}`);
+      const highlightText = computedValue(query(root, '.probe-highlight-text'), 'color');
+      const highlight = computedValue(query(root, '.probe-highlight'), 'color');
+      expect(computedValue(at('.chip-valid'), 'border-top-style')).toBe('solid');
+      for (const selector of ['.chip-invalid', '.chip-in-invalid', '.chip-invalid-selected']) {
+        expect(computedValue(at(selector), 'border-top-style'), selector).toBe('dashed');
+      }
+      expect(computedValue(at('.chip-in-invalid-disabled'), 'border-top-style')).toBe('solid');
+      for (const selector of ['.chip-invalid-selected', '.chip-in-invalid-selected']) {
+        expect(computedValue(at(selector), 'border-top-color'), selector).toBe(highlightText);
+      }
+      expect(highlightText).not.toBe(highlight);
     } finally {
       await cdp().send('Emulation.setEmulatedMedia', { features: [] });
     }

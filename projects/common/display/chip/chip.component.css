@@ -21,6 +21,13 @@
  * - `[aria-disabled="true"]` / `:disabled` - painted by colour, never
  *   opacity: 38% text on a faint text tint (stronger when selected), no
  *   pointer events; GrayText under forced colors
+ * - `[aria-invalid="true"]` on the chip, or on its `[role="listbox"]`
+ *   parent - a 2px inset danger-strong edge (`box-shadow`, no layout
+ *   shift); a dashed border under forced colors
+ * - `[aria-busy="true"]` on the chip, or on its `[role="listbox"]` parent -
+ *   `cursor: progress`
+ *
+ * A disabled chip takes neither the invalid edge nor the busy cursor.
  *
  * **Color variants**
  *
@@ -644,6 +651,38 @@
       outline-offset: var(--cngx-chip-remove-focus-offset, -3px);
     }
   }
+
+  /* Invalid and busy paint, keyed on ARIA so a chip group, a multi chip group
+   * and filter chips all carry it without their own rules. Outside @scope: the
+   * listbox arm reaches the chip from its parent. The child combinator keeps a
+   * select-family chip (inside a slot wrapper of an invalid combobox) out. */
+  :is(.cngx-chip[aria-invalid='true'], [role='listbox'][aria-invalid='true'] > .cngx-chip):not(
+      [aria-disabled='true'],
+      :disabled
+    ) {
+    /**
+     * Inset edge colour of an invalid chip, and of every chip in an invalid
+     * chip listbox. Falls back to `--cngx-color-danger-strong`, which keeps
+     * at least 3:1 on the rest and selected fill.
+     * @cssprop {<color>} [--cngx-chip-invalid-color=var(--cngx-color-danger-strong)]
+     * @group State / Invalid
+     * @see [[--cngx-color-danger-strong]]
+     */
+    box-shadow: inset 0 0 0 2px
+      var(
+        --cngx-chip-invalid-color,
+        var(
+          --cngx-color-danger-strong,
+          oklch(from var(--cngx-color-danger, oklch(0.6 0.18 25)) 0.48 c h)
+        )
+      );
+  }
+  :is(.cngx-chip[aria-busy='true'], [role='listbox'][aria-busy='true'] > .cngx-chip):not(
+      [aria-disabled='true'],
+      :disabled
+    ) {
+    cursor: progress;
+  }
 }
 
 /* forced-colors (WHCM): a chip is a background tint with a zero-width border
@@ -673,6 +712,21 @@
      * indicators. */
     forced-color-adjust: none;
     --_cngx-forced-ink: HighlightText;
+  }
+  /* The invalid inset edge is a box-shadow, which forced colors drop; a
+   * dashed border carries it instead. Over the Highlight fill of a selected
+   * chip the edge takes HighlightText so the dashes stay visible. */
+  :is(.cngx-chip[aria-invalid='true'], [role='listbox'][aria-invalid='true'] > .cngx-chip):not(
+      [aria-disabled='true'],
+      :disabled
+    ) {
+    border-style: dashed;
+  }
+  :is(.cngx-chip[aria-invalid='true'], [role='listbox'][aria-invalid='true'] > .cngx-chip):not(
+      [aria-disabled='true'],
+      :disabled
+    ):is([aria-selected='true'], [aria-pressed='true']) {
+    border-color: HighlightText !important;
   }
   /* Disabled is painted by colour, which the forced palette overrides;
    * re-signal it with GrayText, as a GrayText fill when selected. */
