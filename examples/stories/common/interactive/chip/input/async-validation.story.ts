@@ -1,9 +1,9 @@
 import type { DemoSpec } from '../../../../dev-tools/demo-spec';
 
 export const STORY: DemoSpec = {
-  title: 'CngxChipInput: Async validation with supersede semantics',
-  subtitle: '<code>[validateToken]</code> runs on every separator-key creation. Concurrent validations supersede via a monotonic id; the last one wins. <code>aria-busy</code> reflects pending state and <code>aria-invalid</code> reflects rejection.',
-  description: 'Tokenizing input on a native <code>&lt;input&gt;</code>. The directive runs <code>[validateToken]</code> on every separator-key emission and drives an internal <code>CngxStateful</code> validation slot through the <code>idle</code> -&gt; <code>pending</code> -&gt; <code>success | error</code> state machine, with a monotonic <code>validationId</code> so a second submission supersedes the first. Host bindings reflect that slot reactively: <code>aria-busy="true"</code> while a validation is pending, <code>aria-invalid="true"</code> when it rejects. Keyboard: configured separator keys emit <code>(tokenCreated)</code>; <code>Backspace</code> at empty input emits <code>(tokenRemoved)</code> so the consumer can drop the last chip. Paste with embedded single-char separators emits one token per non-empty fragment. The slot is exposed via <code>CNGX_STATEFUL</code>, so bridge directives like <code>&lt;cngx-toast-on /&gt;</code> auto-discover it without an explicit <code>[state]</code> wiring.',
+  title: 'CngxChipInput: Async validation',
+  subtitle: '<code>[validateToken]</code> checks every commit before it becomes a chip. The text stays in the input until the check settles; a rejection keeps it there, sets <code>aria-invalid</code> and points <code>aria-errormessage</code> at the message below.',
+  description: 'Tokenizing input on a native <code>&lt;input&gt;</code>. The directive runs <code>[validateToken]</code> on every separator-key emission and drives an internal <code>CngxStateful</code> validation slot through the <code>idle</code> -&gt; <code>pending</code> -&gt; <code>success | error</code> state machine, one batch per commit. The text stays in the input while the batch is pending, and a separator key does nothing until it settles. Success clears the input and emits <code>(tokenCreated)</code>; a rejection keeps the text, and typing resets the status to <code>idle</code>. Host bindings reflect the slot reactively: <code>aria-busy="true"</code> while pending, <code>aria-invalid="true"</code> and <code>aria-errormessage</code> (from <code>[errorMessageId]</code>) after a rejection. Paste with embedded single-char separators validates the fragments in parallel: every valid fragment becomes a chip, rejected ones go back into the input. The validator lowercases its result, and the directive checks that result against the existing chips, so <code>TypeScript</code> adds nothing next to <code>typescript</code>. <code>Backspace</code> at empty input emits <code>(tokenRemoved)</code> so the consumer can drop the last chip. The slot is exposed via <code>CNGX_STATEFUL</code>, so bridge directives like <code>&lt;cngx-toast-on /&gt;</code> auto-discover it without an explicit <code>[state]</code> wiring.',
   level: 'molecule',
   audience: ['dev', 'design', 'a11y'],
   artifact: 'standalone',
@@ -39,7 +39,9 @@ export const STORY: DemoSpec = {
       throw new Error('Tokens must be at least 3 characters.');
     }
     return value.toLowerCase();
-  };`,
+  };
+  protected readonly errorText = (error: unknown): string =>
+    error instanceof Error ? error.message : '';`,
   template: `
   <div class="chip-strip">
     @for (token of tokens(); track token) {
@@ -47,12 +49,15 @@ export const STORY: DemoSpec = {
     }
     <input
       cngxChipInput
+      #tagInput="cngxChipInput"
       aria-label="Add a tag"
       placeholder="Min 3 chars; lowercase enforced"
       [existingTokens]="tokens()"
       [validateToken]="validateMinLen"
+      [errorMessageId]="'tag-input-error'"
       (tokenCreated)="addToken($event)"
       (tokenRemoved)="popToken()"
     />
-  </div>`,
+  </div>
+  <p id="tag-input-error" class="demo-error-message" aria-live="polite">{{ errorText(tagInput.state.error()) }}</p>`,
 };
