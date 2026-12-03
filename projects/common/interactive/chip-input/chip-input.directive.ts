@@ -2,6 +2,7 @@ import { Directive, ElementRef, computed, inject, input, output, signal } from '
 import {
   buildAsyncStateView,
   CNGX_STATEFUL,
+  isComposingKeydown,
   type AsyncStatus,
   type CngxAsyncState,
   type CngxStateful,
@@ -173,19 +174,28 @@ export class CngxChipInput implements CngxStateful<string> {
   protected readonly isInvalid = computed(() => this.state.status() === 'error');
 
   protected handleKeydown(event: KeyboardEvent): void {
+    if (isComposingKeydown(event) || this.isLocked()) {
+      return;
+    }
     if (this.separators().includes(event.key)) {
+      if (event.key === 'Enter' && this.effectiveValue() === '') {
+        return;
+      }
       event.preventDefault();
       const raw = this.hostEl.value;
       this.hostEl.value = '';
       this.createToken(raw);
       return;
     }
-    if (event.key === 'Backspace' && this.hostEl.value === '') {
+    if (event.key === 'Backspace' && !event.repeat && this.hostEl.value === '') {
       this.tokenRemoved.emit();
     }
   }
 
   protected handlePaste(event: ClipboardEvent): void {
+    if (this.isLocked()) {
+      return;
+    }
     const text = event.clipboardData?.getData('text');
     if (text === undefined || text === '') {
       return;
@@ -205,6 +215,14 @@ export class CngxChipInput implements CngxStateful<string> {
     for (const fragment of fragments) {
       this.createToken(fragment);
     }
+  }
+
+  private isLocked(): boolean {
+    return this.hostEl.readOnly || this.hostEl.disabled;
+  }
+
+  private effectiveValue(): string {
+    return this.trimWhitespace() ? this.hostEl.value.trim() : this.hostEl.value;
   }
 
   private createToken(rawValue: string): void {

@@ -124,6 +124,84 @@ describe('CngxChipInput', () => {
     expect(host.removed()).toBe(0);
   });
 
+  it('ignores Enter while an IME composition is active (isComposing)', () => {
+    const { fixture, host, el } = setup();
+    el.value = 'kan';
+    el.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, cancelable: true }),
+    );
+    fixture.detectChanges();
+    expect(host.created()).toEqual([]);
+    expect(el.value).toBe('kan');
+  });
+
+  it('ignores Enter with the Safari composition keyCode 229', () => {
+    const { fixture, host, el } = setup();
+    el.value = 'kan';
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229, cancelable: true }));
+    fixture.detectChanges();
+    expect(host.created()).toEqual([]);
+    expect(el.value).toBe('kan');
+  });
+
+  it('ignores Enter and Backspace on a readonly host', () => {
+    const { fixture, host, el } = setup();
+    el.readOnly = true;
+    el.value = 'red';
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    el.value = '';
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace' }));
+    el.dispatchEvent(makePasteEvent('a, b'));
+    fixture.detectChanges();
+    expect(host.created()).toEqual([]);
+    expect(host.removed()).toBe(0);
+  });
+
+  it('ignores Enter and Backspace on a disabled host', () => {
+    const { fixture, host, el } = setup();
+    el.disabled = true;
+    el.value = 'red';
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    el.value = '';
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace' }));
+    el.dispatchEvent(makePasteEvent('a, b'));
+    fixture.detectChanges();
+    expect(host.created()).toEqual([]);
+    expect(host.removed()).toBe(0);
+  });
+
+  it('a held Backspace (repeat) on an empty input removes nothing', () => {
+    const { fixture, host, el } = setup();
+    el.value = '';
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', repeat: true }));
+    fixture.detectChanges();
+    expect(host.removed()).toBe(0);
+  });
+
+  it('Enter on an empty input is not prevented so a surrounding form can submit', () => {
+    const { el } = setup();
+    el.value = '';
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+    el.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(false);
+
+    const comma = new KeyboardEvent('keydown', { key: ',', cancelable: true });
+    el.dispatchEvent(comma);
+    expect(comma.defaultPrevented).toBe(true);
+  });
+
+  it('Enter on whitespace with trimWhitespace=false is prevented and emits the whitespace token', () => {
+    const { fixture, host, el } = setup();
+    host.trim.set(false);
+    fixture.detectChanges();
+    el.value = '  ';
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+    el.dispatchEvent(enter);
+    fixture.detectChanges();
+    expect(enter.defaultPrevented).toBe(true);
+    expect(host.created()).toEqual(['  ']);
+  });
+
   it('paste with multiple comma-separated tokens emits one tokenCreated per fragment', () => {
     const { fixture, host, el } = setup();
     el.dispatchEvent(makePasteEvent('red, green, blue'));
