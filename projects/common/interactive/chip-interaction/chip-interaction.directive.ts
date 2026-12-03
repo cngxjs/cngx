@@ -245,7 +245,7 @@ export class CngxChipInteraction<T = unknown>
   readonly focused = this.groupHost.focused;
 
   /** Empty when the chip is unselected - boolean atom semantics. */
-  readonly empty = computed(() => this.value() === false);
+  readonly empty = computed(() => !this.value());
 
   readonly errorState = this.groupHost.errorState;
 

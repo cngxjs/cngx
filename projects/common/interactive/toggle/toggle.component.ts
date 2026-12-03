@@ -266,7 +266,7 @@ export class CngxToggle implements CngxControlValue<boolean>, CngxFormFieldContr
   readonly focused = this.groupHost.focused;
 
   /** True when the toggle is `false` (off) - boolean atom semantics. */
-  readonly empty = computed(() => this.value() === false);
+  readonly empty = computed(() => !this.value());
 
   /**
    * Field-host→aggregator cascade. Inside `<cngx-form-field>` the

@@ -245,7 +245,7 @@ export class CngxChipGroup<T = unknown>
   readonly focused = this.groupHost.focused;
 
   /** Empty when no chip is selected. */
-  readonly empty = computed(() => this.selected() === undefined);
+  readonly empty = computed(() => this.selected() == null);
 
   readonly errorState = this.groupHost.errorState;
 

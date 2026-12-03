@@ -107,6 +107,14 @@ describe('CngxChipGroup', () => {
     expect(group.isSelected('sm')).toBe(false);
   });
 
+  it('reports empty for a null selection (form reset)', () => {
+    const { group } = setup();
+    group.selected.set('sm');
+    expect(group.empty()).toBe(false);
+    group.selected.set(null as unknown as string);
+    expect(group.empty()).toBe(true);
+  });
+
   it('disabled cascades aria-disabled and blocks toggle/remove from leaves', () => {
     const { fixture, host, groupEl, chipEls } = setup();
     expect(groupEl.getAttribute('aria-disabled')).toBeNull();

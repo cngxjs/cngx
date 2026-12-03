@@ -302,7 +302,7 @@ export class CngxCheckbox implements CngxControlValue<boolean>, CngxFormFieldCon
    * indeterminate checkbox carries user-visible state, so it does not
    * count as empty for forms purposes.
    */
-  readonly empty = computed(() => this.value() === false && !this.indeterminate());
+  readonly empty = computed(() => !this.value() && !this.indeterminate());
 
   readonly errorState = this.groupHost.errorState;
 
