@@ -274,7 +274,11 @@ describe('CngxChipInteraction', () => {
         b = signal(false);
       }
       const fixture = TestBed.createComponent(FieldHost);
-      control.set(fixture.debugElement.query(By.directive(CngxChipInteraction)).injector.get(CngxChipInteraction));
+      control.set(
+        fixture.debugElement
+          .query(By.directive(CngxChipInteraction))
+          .injector.get(CngxChipInteraction),
+      );
       fixture.detectChanges();
       const el = fixture.debugElement.query(By.directive(CngxChipInteraction))
         .nativeElement as HTMLElement;
@@ -312,5 +316,71 @@ describe('CngxChipInteraction', () => {
       fixture.detectChanges();
       expect(el.getAttribute('aria-errormessage')).toBe('chip-err');
     });
+  });
+});
+
+@Component({
+  template: `
+    <button type="button" cngxChipInteraction [value]="'a'" [(selected)]="bound">A</button>
+  `,
+  imports: [CngxChipInteraction],
+})
+class NativeButtonHost {
+  bound = signal(false);
+}
+
+function key(target: HTMLElement, k: string, init: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init });
+  target.dispatchEvent(event);
+  return event;
+}
+
+describe('CngxChipInteraction keys on the remove button', () => {
+  it.each([' ', 'Enter', 'Delete', 'Backspace'])(
+    '%j bubbling from the remove button neither toggles nor requests removal, nor is cancelled',
+    (k) => {
+      const { fixture, el, host } = setup();
+      const closeBtn = el.querySelector('.cngx-chip__remove') as HTMLButtonElement;
+      expect(closeBtn).not.toBeNull();
+      const event = key(closeBtn, k);
+      fixture.detectChanges();
+      expect(event.defaultPrevented).toBe(false);
+      expect(host.bound()).toBe(false);
+      expect(host.removed()).toBe(0);
+    },
+  );
+
+  it('a held Space toggles once', () => {
+    const { fixture, el, host } = setup();
+    key(el, ' ');
+    const repeat = key(el, ' ', { repeat: true });
+    fixture.detectChanges();
+    expect(repeat.defaultPrevented).toBe(true);
+    expect(host.bound()).toBe(true);
+  });
+
+  it('a disabled chip cancels Space without toggling', () => {
+    const { fixture, el, host } = setup();
+    host.off.set(true);
+    fixture.detectChanges();
+    expect(key(el, ' ').defaultPrevented).toBe(true);
+    fixture.detectChanges();
+    expect(host.bound()).toBe(false);
+  });
+
+  it('a native button host activates once, through the browser click only', () => {
+    const fixture = TestBed.createComponent(NativeButtonHost);
+    fixture.detectChanges();
+    const button = fixture.debugElement.query(By.directive(CngxChipInteraction))
+      .nativeElement as HTMLButtonElement;
+    const enter = key(button, 'Enter');
+    const space = key(button, ' ');
+    fixture.detectChanges();
+    expect(enter.defaultPrevented).toBe(false);
+    expect(space.defaultPrevented).toBe(false);
+    expect(fixture.componentInstance.bound()).toBe(false);
+    button.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.bound()).toBe(true);
   });
 });

@@ -1,7 +1,8 @@
-import { Directive, computed, input } from '@angular/core';
+import { Directive, ElementRef, computed, inject, input } from '@angular/core';
 import { CngxRovingItem } from '@cngx/common/a11y';
 
 import { injectChipGroupHost } from '../chip-group/chip-group-host.token';
+import { createActivationKeyHandler } from '../keyboard/activation-key';
 
 /**
  * In-group chip leaf - applies onto `<cngx-chip>` from
@@ -19,11 +20,16 @@ import { injectChipGroupHost } from '../chip-group/chip-group-host.token';
  * single value-flow per directive: the parent's selection
  * controller is canonical, the leaf is a pure projection of it.
  *
- * **Activation.** Click + Space + Enter call `parent.toggle(value())`.
- * Delete + Backspace call `parent.remove(value())`. Close-button
- * clicks bubbling from `<cngx-chip>`'s internal remove button are
- * filtered so the chip's `(click)` toggle does not double-fire
- * alongside the chip's own `(remove)` output.
+ * **Activation.** Click, Space and Enter call `parent.toggle(value())`.
+ * Space and Enter go through `createActivationKeyHandler`: the key's
+ * default is cancelled also while the chip is disabled, a held key
+ * toggles once, and a key from a focused descendant is left to that
+ * descendant. On a native `<button cngxChipInGroup>` the browser's click
+ * is the only activation. Delete and Backspace call
+ * `parent.remove(value())`, only when the chip itself has focus.
+ * Close-button clicks bubbling from `<cngx-chip>`'s internal remove
+ * button are filtered so the chip's `(click)` toggle does not
+ * double-fire alongside the chip's own `(remove)` output.
  *
  * **Roving composition.** Composes `CngxRovingItem` as a host
  * directive with `disabled` forwarding so arrow-key navigation in
@@ -96,14 +102,15 @@ import { injectChipGroupHost } from '../chip-group/chip-group-host.token';
     '[class.cngx-chip-in-group--selected]': 'selected()',
     '[class.cngx-chip-in-group--disabled]': 'chipDisabled()',
     '(click)': 'handleClick($event)',
-    '(keydown.space)': 'handleKeydown($event)',
-    '(keydown.enter)': 'handleKeydown($event)',
+    '(keydown.space)': 'handleActivationKey($event)',
+    '(keydown.enter)': 'handleActivationKey($event)',
     '(keydown.delete)': 'handleRemove($event)',
     '(keydown.backspace)': 'handleRemove($event)',
   },
 })
 export class CngxChipInGroup<T = unknown> {
   protected readonly parent = injectChipGroupHost<T>();
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   /**
    * The payload this chip stands for, required. It is passed to the
@@ -138,24 +145,20 @@ export class CngxChipInGroup<T = unknown> {
   );
 
   protected handleClick(event: MouseEvent): void {
-    if (this.interactionLocked() || isCloseButtonClick(event)) {
+    if (isCloseButtonClick(event)) {
       return;
     }
-    this.parent.toggle(this.value());
+    this.toggleUnlessLocked();
   }
 
-  protected handleKeydown(event: Event): void {
-    if (this.chipDisabled()) {
-      return;
-    }
-    event.preventDefault();
-    if (this.interactionLocked()) {
-      return;
-    }
-    this.parent.toggle(this.value());
-  }
+  protected readonly handleActivationKey = createActivationKeyHandler(this.host, () =>
+    this.toggleUnlessLocked(),
+  );
 
   protected handleRemove(event: Event): void {
+    if (event.target !== null && event.target !== this.host) {
+      return;
+    }
     if (this.chipDisabled()) {
       return;
     }
@@ -164,6 +167,13 @@ export class CngxChipInGroup<T = unknown> {
       return;
     }
     this.parent.remove(this.value());
+  }
+
+  private toggleUnlessLocked(): void {
+    if (this.interactionLocked()) {
+      return;
+    }
+    this.parent.toggle(this.value());
   }
 }
 

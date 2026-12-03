@@ -4,20 +4,17 @@ import { By } from '@angular/platform-browser';
 import { CngxChip } from '@cngx/common/display';
 import { describe, expect, it } from 'vitest';
 
-import {
-  CNGX_CHIP_GROUP_HOST,
-  type CngxChipGroupHost,
-} from '../chip-group/chip-group-host.token';
+import { CNGX_CHIP_GROUP_HOST, type CngxChipGroupHost } from '../chip-group/chip-group-host.token';
+import { CngxChipGroup } from '../chip-group/chip-group.component';
 import { CNGX_CONTROL_VALUE } from '../control-value/control-value.token';
+import { CngxMultiChipGroup } from '../multi-chip-group/multi-chip-group.component';
 import { CngxChipInGroup } from './chip-in-group.directive';
 
 @Directive({
   selector: '[fakeChipGroupHost]',
   exportAs: 'fakeChipGroupHost',
   standalone: true,
-  providers: [
-    { provide: CNGX_CHIP_GROUP_HOST, useExisting: FakeChipGroupHost },
-  ],
+  providers: [{ provide: CNGX_CHIP_GROUP_HOST, useExisting: FakeChipGroupHost }],
 })
 class FakeChipGroupHost<T = string> implements CngxChipGroupHost<T> {
   readonly selectedValues = signal<readonly T[]>([]);
@@ -191,5 +188,115 @@ describe('CngxChipInGroup', () => {
     expect(closeBtn).not.toBeNull();
     closeBtn.click();
     expect(fake.toggleCalls).toEqual([]);
+  });
+});
+
+@Component({
+  template: `
+    <cngx-chip-group label="Size" [(selected)]="single">
+      <cngx-chip cngxChipInGroup [value]="'a'" [removable]="true" [disabled]="off()">A</cngx-chip>
+    </cngx-chip-group>
+    <cngx-multi-chip-group label="Tags" [(selectedValues)]="multi">
+      <cngx-chip cngxChipInGroup [value]="'b'" [removable]="true">B</cngx-chip>
+    </cngx-multi-chip-group>
+  `,
+  imports: [CngxChip, CngxChipGroup, CngxMultiChipGroup, CngxChipInGroup],
+})
+class RealGroupsHost {
+  single = signal<string | undefined>(undefined);
+  multi = signal<string[]>(['b']);
+  off = signal(false);
+}
+
+@Component({
+  template: `
+    <cngx-chip-group label="Size" [(selected)]="single">
+      <button type="button" cngxChipInGroup [value]="'a'">A</button>
+    </cngx-chip-group>
+  `,
+  imports: [CngxChipGroup, CngxChipInGroup],
+})
+class NativeButtonHost {
+  single = signal<string | undefined>(undefined);
+}
+
+function setupRealGroups() {
+  const fixture = TestBed.createComponent(RealGroupsHost);
+  fixture.detectChanges();
+  const chips = fixture.debugElement
+    .queryAll(By.directive(CngxChipInGroup))
+    .map((d) => d.nativeElement as HTMLElement);
+  return { fixture, host: fixture.componentInstance, singleChip: chips[0], multiChip: chips[1] };
+}
+
+function key(target: HTMLElement, k: string, init: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init });
+  target.dispatchEvent(event);
+  return event;
+}
+
+function removeButton(chip: HTMLElement): HTMLButtonElement {
+  const btn = chip.querySelector<HTMLButtonElement>('.cngx-chip__remove');
+  expect(btn).not.toBeNull();
+  return btn!;
+}
+
+describe('CngxChipInGroup keys on the remove button', () => {
+  it.each([' ', 'Enter', 'Delete', 'Backspace'])(
+    '%j bubbling from the remove button neither toggles nor removes, nor is cancelled',
+    (k) => {
+      const { fixture, host, singleChip, multiChip } = setupRealGroups();
+      const single = key(removeButton(singleChip), k);
+      const multi = key(removeButton(multiChip), k);
+      fixture.detectChanges();
+      expect(single.defaultPrevented).toBe(false);
+      expect(multi.defaultPrevented).toBe(false);
+      expect(host.single()).toBeUndefined();
+      expect(host.multi()).toEqual(['b']);
+    },
+  );
+
+  it('Space and Enter on the chip itself still toggle, Delete deselects', () => {
+    const { fixture, host, singleChip, multiChip } = setupRealGroups();
+    expect(key(singleChip, ' ').defaultPrevented).toBe(true);
+    fixture.detectChanges();
+    expect(host.single()).toBe('a');
+    key(multiChip, 'Delete');
+    fixture.detectChanges();
+    expect(host.multi()).toEqual([]);
+  });
+
+  it('a held Space toggles once', () => {
+    const { fixture, host, multiChip } = setupRealGroups();
+    key(multiChip, ' ');
+    const repeat = key(multiChip, ' ', { repeat: true });
+    fixture.detectChanges();
+    expect(repeat.defaultPrevented).toBe(true);
+    expect(host.multi()).toEqual([]);
+  });
+
+  it('a disabled chip cancels Space without toggling', () => {
+    const { fixture, host, singleChip } = setupRealGroups();
+    host.off.set(true);
+    fixture.detectChanges();
+    expect(key(singleChip, ' ').defaultPrevented).toBe(true);
+    fixture.detectChanges();
+    expect(host.single()).toBeUndefined();
+  });
+
+  it('a native button leaf activates once, through the browser click only', () => {
+    const fixture = TestBed.createComponent(NativeButtonHost);
+    fixture.detectChanges();
+    const button = fixture.debugElement.query(By.directive(CngxChipInGroup))
+      .nativeElement as HTMLButtonElement;
+    const enter = key(button, 'Enter');
+    const space = key(button, ' ');
+    fixture.detectChanges();
+    expect(enter.defaultPrevented).toBe(false);
+    expect(space.defaultPrevented).toBe(false);
+    expect(fixture.componentInstance.single()).toBeUndefined();
+    button.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.single()).toBe('a');
   });
 });
