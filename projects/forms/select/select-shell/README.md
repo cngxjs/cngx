@@ -1,16 +1,16 @@
-# Select Shell
+# CngxSelectShell
 
-`CngxSelectShell` is the projection variant of the select family. Single-value dropdown that takes `<cngx-option>` / `<cngx-optgroup>` / `<cngx-select-divider>` / `<cngx-select-search>` children projected by the consumer and derives the option model from the DOM. It shares core (`createSelectCore<T, T>`), trigger ARIA, slot cascade and commit machinery with `CngxSelect`; only the option source differs. Bridge between the raw-listbox compose-yourself path and the data-mode `[options]` path.
+Projection-mode single-value select (`T | undefined`). `<cngx-select-shell>` shares the combobox trigger ARIA, `[state]` panel views, slot cascade, and `[commitAction]` lifecycle with [`CngxSelect`](../single-select/README.md), while reading its options from projected `<cngx-option>`, `<cngx-optgroup>`, `<cngx-select-divider>`, and `<cngx-select-search>` children instead of an `[options]` array.
 
 ## Import
 
-```ts
+```typescript
 import {
-  CngxSelectShell,
-  CngxSelectOption,
-  CngxSelectOptgroup,
   CngxSelectDivider,
+  CngxSelectOptgroup,
+  CngxSelectOption,
   CngxSelectSearch,
+  CngxSelectShell,
 } from '@cngx/forms/select';
 ```
 
@@ -24,10 +24,11 @@ import {
 </cngx-select-shell>
 ```
 
-Inside a form field:
+Inside `<cngx-form-field>` (provides `CNGX_FORM_FIELD_CONTROL` directly):
 
 ```html
-<cngx-form-field label="Country" [field]="f.country">
+<cngx-form-field [field]="f.country">
+  <label cngxLabel>Country</label>
   <cngx-select-shell>
     <cngx-option value="at">Austria</cngx-option>
     <cngx-option value="de">Germany</cngx-option>
@@ -35,67 +36,32 @@ Inside a form field:
 </cngx-form-field>
 ```
 
-Provides `CNGX_FORM_FIELD_CONTROL` directly. No bridge directive.
-
 ## Projection contract
 
-Direct children of `<cngx-select-shell>` are read through `contentChildren(CNGX_OPTION_CONTAINER, { descendants: false })`. Top-level entries become the option model in DOM order:
+Top-level projected children are discovered via `contentChildren(CNGX_OPTION_CONTAINER, { descendants: false })` in DOM order:
 
 | Child | Role |
 |-|-|
-| `<cngx-option [value]>` | Leaf option. `value` typed `T`, label is the projected content. |
-| `<cngx-optgroup [label]>` | Group parent. Children are options of the group. |
-| `<cngx-select-divider>` | Visual divider inside the panel. |
-| `<cngx-select-search>` | Inline filter input. Forwards keyboard nav into the listbox via `CNGX_SELECT_SHELL_SEARCH_HOST`. |
+| `<cngx-option [value]>` | Leaf option (`T`), using projected text or `[label]` as its label. |
+| `<cngx-optgroup [label]>` | Group container wrapping projected `<cngx-option>` children. |
+| `<cngx-select-divider>` | Presentational divider (`role="presentation"`, `aria-hidden="true"`). |
+| `<cngx-select-search>` | Optional inline filter input pinned above the listbox (`CNGX_SELECT_SHELL_SEARCH_HOST`). |
 
-The shell flattens the projected tree into the same `CngxSelectOptionDef<T>` / `CngxSelectOptionGroupDef<T>` shape the data-mode `CngxSelect` consumes - downstream code (panel-shell, listbox, AD, commit machinery) sees one model, not two.
+Override `CNGX_PROJECTED_OPTION_MODEL_FACTORY` in `viewProviders` when custom value, label, or disabled extraction is needed.
 
-Custom value / label / disabled extraction (data-* attrs, signal-typed labels, async predicates) goes through `CNGX_PROJECTED_OPTION_MODEL_FACTORY`. Override the token in `viewProviders` instead of forking the component.
+## Search, async state, and commits
 
-## Search
-
-`[(searchTerm)]` is a two-way model. The shell wires it through `CngxOptionFilterHost` and hides non-matching options from both the visible list and the AD index, so keyboard nav skips filtered-out rows. Default match: case-insensitive substring on the label. Replace via `[searchMatchFn]` for fuzzy / server-hint matching.
-
-The projected `<cngx-select-search>` calls into the shell through `CNGX_SELECT_SHELL_SEARCH_HOST` - no ancestor injection. `(searchTermChange)` is the `searchTerm` model's own change output: it fires on every change and never for the seed `''`, so server-driven autocomplete consumers don't fire a blank search at hydrate time.
-
-The search input carries `CngxSearch`, the atom the input variants debounce through. It writes `searchTerm` after `[searchDebounceMs]`, else `CNGX_SELECT_CONFIG.searchDebounceMs` (`withSearchDebounce(ms)`), else 300 ms; `0` writes on every keystroke. Enter writes a pending term at once, Escape and every other panel close drop it. `typeaheadDebounceInterval` is the separate buffer window of the closed-trigger typeahead.
-
-## Async + commit
-
-`[state]` accepts a `CngxAsyncState<CngxSelectOptionsInput<T>>` - the shell drives the panel view machine (loading skeleton, refresh indicator, empty state, error state) off the status. `[retryFn]` and `(retry)` cover the error-recovery handshake.
-
-`[commitAction]` makes each pick a transactional dispatch through `CNGX_SCALAR_COMMIT_HANDLER_FACTORY`. `[commitMode]` is `'optimistic'` (default - close on `pending`) or `'pessimistic'` (hold open until success). Failed commits announce through `CNGX_COMMIT_ERROR_ANNOUNCER_FACTORY`; the policy is per-instance via `[commitErrorAnnouncePolicy]` or app-wide via `withCommitErrorAnnouncePolicy(...)` in `provideCngxSelect(...)`.
-
-Every variant - including the shell - provides `CNGX_STATEFUL`, so descendant `[cngxToastOn]` / `[cngxBannerOn]` / `[cngxAlertOn]` bridges auto-discover the commit state without explicit binding.
-
-## Mobile sheet
-
-On a touch screen narrower than 48rem the panel opens as a modal bottom sheet, or a fullscreen panel when a `<cngx-select-search>` leads it, named by the field label, with a close button and a decorative handle. Focus moves into the sheet and back to the trigger on close. Force a presentation with `[presentation]` (`'anchored'`, `'sheet'`, `'fullscreen'`), set the title with `[sheetLabel]`, or turn the sheet off with `withMobileSheet('off')`. Details: [Mobile sheet](../README.md#mobile-sheet).
+- **Search:** `[(searchTerm)]` filters visible options and active-descendant navigation (case-insensitive substring by default; override via `[searchMatchFn]`). `<cngx-select-search>` debounces through `[searchDebounceMs]` (`withSearchDebounce`, default `300`), flushes on `Enter`, cancels pending text on close, and never fires `(searchTermChange)` for the initial `''` seed.
+- **Async + commit:** `[state]` drives the panel view machine (`[retryFn]` / `(retry)` handle recovery); `[commitAction]` dispatches optimistic or pessimistic scalar writes and exposes commit state through `CNGX_STATEFUL`.
+- **Mobile sheet:** Opens as a bottom sheet on coarse pointers below `48rem`, or fullscreen when led by `<cngx-select-search>`. See [Mobile sheet](../README.md#mobile-sheet).
 
 ## Template slots
 
-The shell uses the same slot cascade as the rest of the family. Project a slot directive as a direct child to override:
-
-```html
-<cngx-select-shell label="Country" [(value)]="country">
-  <ng-template cngxSelectCaret let-open="open">
-    <cngx-icon>{{ open ? 'expand_less' : 'expand_more' }}</cngx-icon>
-  </ng-template>
-  <ng-template cngxSelectEmpty>No countries match.</ng-template>
-
-  <cngx-option value="at">Austria</cngx-option>
-  <cngx-option value="de">Germany</cngx-option>
-</cngx-select-shell>
-```
-
-Cascade per slot: instance `contentChild` &rarr; `CNGX_SELECT_CONFIG.templates.<key>` &rarr; fallback. The shell queries these slot directives: `*cngxSelectCaret`, `*cngxSelectPlaceholder`, `*cngxSelectEmpty`, `*cngxSelectLoading`, `*cngxSelectLoadingGlyph`, `*cngxSelectTriggerLabel`, `*cngxSelectError`, `*cngxSelectRetryButton`, `*cngxSelectRefreshing`, `*cngxSelectCommitError`, `*cngxSelectClearButton`, `*cngxSelectOptionPending`, `*cngxSelectOptionError` and `*cngxSelectSheetHandle`. It does not query `*cngxSelectCheck`, `*cngxSelectOptgroup` or `*cngxSelectOptionLabel`. See the `shared/` README for the full slot list.
-
-## A11y
-
-Trigger carries `role="combobox"` with `aria-expanded`, `aria-controls`, `aria-haspopup="listbox"`, `aria-busy`, `aria-invalid`, `aria-required`, `aria-disabled` - all reactive, all in the `computed` graph. `aria-describedby` IDs are always rendered; visibility flips via `aria-hidden` on the message nodes. Focus restores to the trigger after panel close (configurable via `withRestoreFocus(...)`). Selection changes announce through `CngxSelectAnnouncer`.
+Slots resolve through `contentChild -> withTemplates(...) -> built-in default`. The shell queries `*cngxSelectTriggerLabel`, `*cngxSelectPlaceholder`, `*cngxSelectCaret`, `*cngxSelectClearButton`, `*cngxSelectEmpty`, `*cngxSelectLoading`, `*cngxSelectLoadingGlyph`, `*cngxSelectRefreshing`, `*cngxSelectError`, `*cngxSelectCommitError`, `*cngxSelectRetryButton`, `*cngxSelectOptionPending`, `*cngxSelectOptionError`, and `*cngxSelectSheetHandle` (row markup belongs directly inside `<cngx-option>` rather than `*cngxSelectCheck` / `*cngxSelectOptionLabel` / `*cngxSelectOptgroup`).
 
 ## See also
 
-- [API on compodocx](https://cngxjs.github.io/cngx/main/forms/select/select-shell/) for inputs, outputs, slot directives, and the 18 DI factory tokens.
-- The eight data-driven sibling variants in `@cngx/forms/select`: `CngxSelect`, `CngxMultiSelect`, `CngxCombobox`, `CngxTypeahead`, `CngxTreeSelect`, `CngxReorderableMultiSelect`, `CngxActionSelect`, `CngxActionMultiSelect`.
-- [`@cngx/forms/select/shared`](../shared/README.md) for the core factory, commit machinery, panel infrastructure, and configuration cascade.
+- [API on compodocx](https://cngxjs.github.io/cngx/main/forms/select/select-shell/) for inputs, outputs, and methods.
+- [`declarative/README.md`](../declarative/README.md) for the four projected option/search elements.
+- [`shared/README.md`](../shared/README.md) for `provideCngxSelect`, shared slots, and DI factory tokens.
+- Stories: `examples/stories/forms/select/select-shell/`.

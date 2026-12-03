@@ -1,13 +1,15 @@
 # CngxReorderableMultiSelect
 
-Multi-value select where the chip strip is reorderable.
-Same surface as [`CngxMultiSelect`](../multi-select/README.md) plus pointer-drag and keyboard reorder (modifier + arrow keys).
-Reorder commits flow through the same `[commitAction]` machinery - useful for ranked lists that persist their order to the server.
+Ordered multi-value select (`T[]`) whose selected chips support pointer drag and keyboard reordering (`Alt` + arrow keys), persisting sequence changes through the same `[commitAction]` pipeline as [`CngxMultiSelect`](../multi-select/README.md).
 
-## When to use
+- **Ordered selection:** Use `<cngx-reorderable-multi-select>` for ranked priorities, route stops, recipient sequences, or playlist tracks.
+- **Unordered multi-select:** Reach for [`CngxMultiSelect`](../multi-select/README.md).
 
-- Ordered selection lists (priorities, route stops, recipient sequences, playlist tracks).
-- Need both selection and ordering in one widget without dropping into a custom drag-and-drop component.
+## Import
+
+```typescript
+import { CngxReorderableMultiSelect, type CngxSelectOptionDef } from '@cngx/forms/select';
+```
 
 ## Quick start
 
@@ -23,7 +25,7 @@ import { CngxReorderableMultiSelect, type CngxSelectOptionDef } from '@cngx/form
       [label]="'Recipients'"
       [options]="people"
       [(values)]="values"
-      placeholder="Pick recipients…"
+      placeholder="Pick recipients..."
     />
   `,
 })
@@ -37,152 +39,75 @@ export class RankPicker {
 }
 ```
 
-## Forms integration
+## Forms
 
-Identical to [`CngxMultiSelect`](../multi-select/README.md#forms-integration). The `Field<T[]>` syncs both membership and order - your form model is the source of truth for sequence.
+Same `<cngx-form-field [field]="...">` integration as [`CngxMultiSelect`](../multi-select/README.md#forms), syncing both membership and item order with `Field<T[]>`.
 
 ## Common patterns
 
-### Reorder commits to the server
+### Order-sensitive `[commitAction]`
 
 ```typescript
 import { type CngxSelectCommitAction } from '@cngx/forms/select';
 
 protected readonly commitAction: CngxSelectCommitAction<string[]> = (intended) =>
-  this.api.savePriorities(intended).pipe(map(() => intended));
+  this.api.savePriorities(intended ?? []).pipe(map(() => intended));
 ```
 
-```html
-<cngx-reorderable-multi-select
-  [options]="people"
-  [(values)]="values"
-  [commitAction]="commitAction"
-  commitMode="optimistic"
-/>
-```
+Position moves dispatch through `CNGX_REORDER_COMMIT_HANDLER_FACTORY` with order-sensitive equality. `(reordered)` emits after `(selectionChange)` on settled position changes only; the chip strip freezes (`withReorderStripFreeze(true)`) while a commit is in flight.
 
-Reorder paths bypass `ArrayCommitHandler.beginToggle` (whose `sameArrayContents` guard would skip same-membership changes) and record kind `reorder` on the commit ledger with order-sensitive equality.
-`(reordered)` fires after `selectionChange` with the same payload for position changes only; with `commitAction` bound it fires on commit success only.
-The chip strip freezes during a commit in flight (`reorderDisabled = disabled() || isCommitting()`) to prevent racing moves.
+### Custom chips, drag handles, and move glyphs
 
-### Chip drag-handle override
-
-No grip renders by default - the whole chip is the drag surface. Two-stage cascade when you want one: the directive wins over the `[chipDragHandle]` Input, whose app-wide default comes from `withDefaultDragHandle`:
+The whole chip is draggable by default (no grip icon). Project `*cngxMultiSelectChipHandle` (or pass `[chipDragHandle]` / `withDefaultDragHandle`) to render a handle, `*cngxMultiSelectMoveGlyph` (or `[moveGlyph]` / `withDefaultMoveGlyph`) for touch move buttons, and `*cngxMultiSelectChip` (`let-i="index"`) for rank badges:
 
 ```html
 <cngx-reorderable-multi-select [options]="people" [(values)]="values">
-  <ng-template cngxMultiSelectChipHandle>
-    <svg viewBox="0 0 8 12" width="8" height="12" aria-hidden="true">
-      <!-- six dots -->
-    </svg>
+  <ng-template cngxMultiSelectChip let-opt let-i="index" let-remove="remove">
+    <span class="rank-pill">#{{ i + 1 }} {{ opt.label }} <button type="button" (click)="remove()">x</button></span>
   </ng-template>
-</cngx-reorderable-multi-select>
-```
-
-The handle wrapper stays `aria-hidden="true"` - drag affordance is exposed to AT via `[reorderAriaLabel]`.
-
-### Move-glyph override
-
-The move-up / move-down buttons of the reorder list the panel shows under the touch floor draw triangles by default. Same cascade as the drag handle: the directive wins over the `[moveGlyph]` Input, whose app-wide default comes from `withDefaultMoveGlyph`. The context carries the `direction` (`'up'` or `'down'`, also `$implicit`):
-
-```html
-<cngx-reorderable-multi-select [options]="people" [(values)]="values">
   <ng-template cngxMultiSelectMoveGlyph let-direction>
     <my-arrow [direction]="direction" />
   </ng-template>
 </cngx-reorderable-multi-select>
 ```
 
-The glyph renders inside the move button in an `aria-hidden="true"` wrapper; the button keeps its accessible name (`moveUp` / `moveDown` copy). `--cngx-select-reorder-move-size` (default `0.75em`) sizes the default triangles and is the font size of the projected wrapper. The triangles never drop below the 12px micro floor; set `--cngx-icon-svg-micro-floor: 0px` as well for a smaller box.
+## Touch reorder list and mobile sheet
 
-### Custom chip rendering with positional labels
-
-```html
-<cngx-reorderable-multi-select [options]="people" [(values)]="values">
-  <ng-template cngxMultiSelectChip let-opt let-i="index" let-remove="remove">
-    <span class="rank-pill">
-      <span class="rank-pill__num">#{{ i + 1 }}</span>
-      <span class="rank-pill__name">{{ opt.label }}</span>
-      <button type="button" (click)="remove()">×</button>
-    </span>
-  </ng-template>
-</cngx-reorderable-multi-select>
-```
-
-Context includes `index` so consumer markup can render position-aware UI.
-
-## Mobile sheet
-
-On a touch screen narrower than 48rem the panel opens as a modal bottom sheet, named by the field label, with a close button, Done and a decorative handle. Focus moves into the sheet and back to the trigger on close. Force a presentation with `[presentation]` (`'anchored'`, `'sheet'`, `'fullscreen'`), set the title with `[sheetLabel]`, or turn the sheet off with `withMobileSheet('off')`. Details: [Mobile sheet](../README.md#mobile-sheet).
-
-## Touch
-
-Under the touch floor the trigger shows the summary (placeholder, label, or label plus `+N`) instead of the reorderable chip strip, and the sorting moves into a list above the options in the panel or sheet (`cngx-select-reorder-list`). The list appears while at least one value is selected. Full behaviour and opt-out: [Summary trigger under the touch floor](../README.md#summary-trigger-under-the-touch-floor).
-
-Each row moves in one of three ways, all reporting the same reorder:
-
-- Drag the row handle with a pointer.
-- Hold the keyboard modifier (Alt by default, the `keyboardModifier` config) and press an arrow key on a focused row button.
-- Press the move-up or move-down button. These are the single-pointer alternative. The first row's up button and the last row's down button stay focusable with `aria-disabled` and say why.
-
-While a commit is pending every path is frozen. The move buttons are `aria-disabled` and reference the `commitPending` reason, and the list is `aria-busy`. In a pessimistic commit the sheet header X and Done reference the same reason. In a sheet or fullscreen panel the list scrolls past `--cngx-select-reorder-list-max-block-size` (default `40dvh`).
-
-- `*cngxMultiSelectChip`, `*cngxMultiSelectChipHandle` and `chipOverflow` apply on a fine pointer only, or with the opt-out.
-- `*cngxMultiSelectMoveGlyph` (and `[moveGlyph]`) applies under the touch floor only, where the panel list shows.
-- `*cngxSelectChipOverflow` is not rendered by this variant. The summary badge is always the built-in `+N`.
-- `*cngxMultiSelectTriggerLabel` replaces the summary once a value is selected. The panel list still shows the values.
-- `[cngxTouchTarget]="'off'"` (or `data-touch="off"`) brings the reorderable chip strip back on a touch screen, and the panel list is not shown.
+- **Touch sorting in panel:** Under the 44px touch floor, the trigger shows the one-line [touch summary](../README.md#summary-trigger-under-the-touch-floor) (with the built-in `+N` badge) and sorting moves into `<cngx-select-reorder-list>` above the options inside the panel or sheet. Users reorder via row drag, `Alt` + arrow keys, or accessible move-up / move-down buttons (boundary buttons stay focusable with `aria-disabled` and a reason). `[cngxTouchTarget]="'off'"` restores the inline draggable chip strip.
+- **Mobile sheet:** Opens as a bottom sheet below `48rem`; the reorder list scrolls past `--cngx-select-reorder-list-max-block-size` (default `40dvh`). See [Mobile sheet](../README.md#mobile-sheet).
 
 ## Template slots
 
-All [`CngxMultiSelect` slots](../multi-select/README.md#template-slots) except `*cngxSelectChipOverflow`, which this variant does not query, plus:
+Queries all [`CngxMultiSelect` slots](../multi-select/README.md#template-slots) except `*cngxSelectChipOverflow`, plus:
 
 | Slot | Replaces |
 |-|-|
-| `*cngxMultiSelectChipHandle` | Drag-handle glyph inside each chip (highest precedence in the three-stage cascade) |
-| `*cngxMultiSelectMoveGlyph` | Glyph of the move-up / move-down buttons in the touch reorder list (wins over `[moveGlyph]`); context `{ $implicit, direction }` |
+| `*cngxMultiSelectChipHandle` | Drag-handle glyph inside each chip (`aria-hidden` wrapper) |
+| `*cngxMultiSelectMoveGlyph` | Up / down button glyph in the touch reorder list (`{ $implicit, direction }`) |
 
-## Keyboard
+## Keyboard and configuration
 
 | Key | Behaviour |
 |-|-|
-| Modifier + `Arrow Left` / `Up`    | Move focused chip backward by 1        |
-| Modifier + `Arrow Right` / `Down` | Move focused chip forward by 1         |
-| Modifier + `Home`                 | Move focused chip to position 0        |
-| Modifier + `End`                  | Move focused chip to last position     |
-| Plain `Arrow Left` / `Right`      | Roving focus across chips (no reorder) |
-| Backspace on chip                 | Remove (commit-aware, single deselect) |
+| `Alt` + `ArrowLeft` / `ArrowUp` | Moves focused chip backward by one position. |
+| `Alt` + `ArrowRight` / `ArrowDown` | Moves focused chip forward by one position. |
+| `Alt` + `Home` / `End` | Moves focused chip to first or last position. |
+| `ArrowLeft` / `ArrowRight` | Moves roving focus across chips without reordering. |
+| `Backspace` (focused chip) | Removes the chip (commit-aware). |
+| `Escape` (during pointer drag) | Cancels the drag without committing. |
 
-Modifier defaults to `Alt`; configurable via
-`provideReorderableSelectConfig(withReorderKeyboardModifier('alt'))`.
-
-Pointer drag works regardless of keyboard modifier - drag a chip (or
-its custom handle, when one is configured) to reorder. Escape during a
-drag cancels without commit; pointer release commits.
-
-## Configuration
+Configure reorder defaults via `provideCngxSelect(...)`:
 
 ```typescript
-import {
-  provideCngxSelect,
-  withReorderAriaLabel,
-  withReorderKeyboardModifier,
-  withReorderListLabels,
-  withReorderStripFreeze,
-  withDefaultDragHandle,
-  withDefaultMoveGlyph,
-} from '@cngx/forms/select';
-
-bootstrapApplication(App, {
-  providers: [
-    provideCngxSelect(
-      withReorderKeyboardModifier('meta'),
-      withReorderAriaLabel('Sort the selected tags'), // chip-strip name
-      withReorderListLabels({ listLabel: 'Order of the selected tags' }), // touch reorder list copy
-      withReorderStripFreeze(true),
-      withDefaultDragHandle(myDragHandleTemplate),
-      withDefaultMoveGlyph(myMoveGlyphTemplate),
-    ),
-  ],
-});
+provideCngxSelect(
+  withReorderKeyboardModifier('meta'),
+  withReorderAriaLabel('Sort selected recipients'),
+  withReorderListLabels({ listLabel: 'Order of selected recipients' }),
+  withReorderStripFreeze(true),
+);
 ```
+
+## See also
+
+- [API on compodocx](https://cngxjs.github.io/cngx/main/forms/select/reorderable-multi-select/) for inputs, outputs, and methods.
+- Stories: `examples/stories/forms/select/reorderable-multi-select/`.

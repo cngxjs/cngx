@@ -1,15 +1,16 @@
 # CngxActionSelect
 
-Single-value variant of [`CngxTypeahead`](../typeahead/README.md) that hosts an inline action workflow inside the panel.
-The `*cngxSelectAction` slot lets consumers render a quick-create form, a filter bar, or a "manage tags" pop-out without closing the panel; the slot context is listed under [Action slot context](#action-slot-context).
+Single-value autocomplete (`T | undefined`) extending [`CngxTypeahead`](../typeahead/README.md) with an inline `*cngxSelectAction` panel region for quick-create, filter, or management workflows without leaving the dropdown.
 
-## When to use
+- **Single-value + inline panel action:** Use `<cngx-action-select>` when users can create a missing option or run an inline workflow inside the panel.
+- **Multi-value + inline panel action:** Reach for [`CngxActionMultiSelect`](../action-multi-select/README.md).
+- **Pure single-value autocomplete:** Reach for [`CngxTypeahead`](../typeahead/README.md).
 
-- Pickers that need an inline "create a new option" affordance.
-- Workflows where the user should be able to act on the option list without losing panel context (filter, manage, bulk-edit).
-- Single-value selection - the multi-value sibling is [`CngxActionMultiSelect`](../action-multi-select/README.md).
+## Import
 
-For pure single-value autocomplete reach for [`CngxTypeahead`](../typeahead/README.md).
+```typescript
+import { CngxActionSelect, CngxSelectAction, type CngxSelectOptionDef } from '@cngx/forms/select';
+```
 
 ## Quick start
 
@@ -34,15 +35,11 @@ interface Tag {
       [displayWith]="display"
       [quickCreateAction]="create"
       [(value)]="value"
-      placeholder="Pick or create a tag…"
+      placeholder="Pick or create a tag..."
     >
       <ng-template cngxSelectAction let-term let-commit="commit" let-pending="isPending">
         <button type="button" [disabled]="!term || pending" (click)="commit()">
-          @if (pending) {
-            Creating…
-          } @else {
-            + Create tag "{{ term }}"
-          }
+          @if (pending) { Creating... } @else { + Create "{{ term }}" }
         </button>
       </ng-template>
     </cngx-action-select>
@@ -61,42 +58,29 @@ export class TagPicker {
 }
 ```
 
-## Forms integration
+## Forms and input text
 
-Identical to [`CngxTypeahead`](../typeahead/README.md#forms-integration). The bound `Field<T>` syncs with `(value)`.
-
-## Input text
-
-Unfocused, the input shows the committed value as text:
-
-- a bound `displayWith` formats it;
-- unbound, the input shows the label last resolved for the value. A refetch that renames the option updates the text, a result set that no longer contains the option keeps it;
-- a value no option has matched yet shows `String(value)`.
-
-Bind `displayWith` when the value is a server id or object the current options may not contain, for example a server-driven search that drops the selected entry.
+Forms integration and unfocused `<input>` formatting (`[displayWith]`, `[clearOnBlur]`, `[searchDebounceMs]`) match [`CngxTypeahead`](../typeahead/README.md#input-text).
 
 ## Action slot context
 
-The `*cngxSelectAction` template receives a context object with:
+`*cngxSelectAction` receives `CngxSelectActionContext`:
 
 | Field | Type | Purpose |
 |-|-|-|
-| `$implicit` / `searchTerm` | `string`     | Current input text                                                          |
-| `commit()`                 | `() => void` | Invoke the bound `quickCreateAction`                                        |
-| `close()`                  | `() => void` | Force-close the panel                                                       |
-| `isPending`                | `boolean`    | `true` while `quickCreateAction` is in flight                               |
-| `dirty`                    | `boolean`    | `true` after the template called `setDirty(true)`, see below                |
-| `retry()`                  | `() => void` | Replay the last failed `commit()`                                           |
-| `error`                    | `unknown`    | Last `commit()` error (or `null`)                                           |
-| `hasError`                 | `boolean`    | Convenience flag                                                            |
-| `value`                    | `T`          | Current `value()` (type-erased)                                             |
-| `setDirty(dirty: boolean)` | `(dirty: boolean) => void` | Marks the action workflow dirty or clean |
-
-`dirty` is `false` until the action template calls `setDirty(true)`; `cancel()` (Escape under the focus-trap policy) and a successful create reset it. Nothing else writes it, typing included.
+| `$implicit` / `searchTerm` | `string` | Current search input text. |
+| `commit(draft?)` | `(draft?: { label: string }) => void` | Invokes `[quickCreateAction]` and selects + emits `(created)` on success. |
+| `close()` | `() => void` | Closes the panel. |
+| `isPending` | `boolean` | `true` while `quickCreateAction` is in flight. |
+| `dirty` | `boolean` | `true` only after the slot calls `setDirty(true)` (never flipped automatically by typing or `commit()`). |
+| `setDirty(dirty)` | `(dirty: boolean) => void` | Marks a multi-field action form dirty or clean; resets on Escape cancel or successful create. |
+| `retry()` | `() => void` | Replays the last failed `commit()` with its captured term. |
+| `error` / `hasError` | `unknown` / `boolean` | Last `commit()` error (or `null`) and boolean convenience flag. |
+| `value` | `unknown` | Current `value()` snapshot. |
 
 ## Common patterns
 
-### Fail-and-retry
+### Error recovery and dirty dismiss guard
 
 ```html
 <ng-template
@@ -108,109 +92,41 @@ The `*cngxSelectAction` template receives a context object with:
   let-pending="isPending"
 >
   @if (error) {
-  <div role="alert">
-    Couldn't create - {{ error?.message }}
-    <button type="button" (click)="retry()">Try again</button>
-  </div>
+    <div role="alert">
+      Could not create "{{ term }}"
+      <button type="button" (click)="retry()">Try again</button>
+    </div>
   } @else {
-  <button type="button" [disabled]="!term || pending" (click)="commit()">
-    @if (pending) { Creating... } @else { + Create "{{ term }}" }
-  </button>
+    <button type="button" [disabled]="!term || pending" (click)="commit()">
+      @if (pending) { Creating... } @else { + Create "{{ term }}" }
+    </button>
   }
 </ng-template>
 ```
 
-The retry replays with the same term that failed, no need to re-type.
+When a custom mini-form inside `*cngxSelectAction` calls `setDirty(true)`, `withFocusTrapBehavior('dirty')` (the default; `'never' | 'always' | 'dirty'`) traps Tab inside the panel and intercepts Escape and outside clicks so unsaved input is not discarded.
 
-### Use the shared OK/Cancel fixture
+### Local-items buffer
 
-For demos that just need a canonical button pair, drop in the demo fixture from `examples/src/app/_fixtures/demo-action-buttons.component.ts`:
-
-```html
-<ng-template
-  cngxSelectAction
-  let-commit="commit"
-  let-close="close"
-  let-pending="isPending"
-  let-dirty="dirty"
->
-  <demo-action-buttons
-    [commitLabel]="'Create'"
-    [requireDirty]="true"
-    [context]="{ commit, close, isPending: pending, dirty }"
-  />
-</ng-template>
-```
-
-Demo fixture only - not part of the published `@cngx/forms/select` API.
-
-### Dismiss-guard during a dirty workflow
-
-When the action slot is `dirty` (per the bridge - typically tracked automatically while `quickCreateAction` is mid-flight), Escape and click-outside are intercepted so the user can't accidentally dump unsaved input.
-Configurable via:
-
-```typescript
-import { provideCngxSelect, withFocusTrapBehavior } from '@cngx/forms/select';
-
-provideCngxSelect(
-  withFocusTrapBehavior('dirty'), // 'never' | 'always' | 'dirty' (default)
-);
-```
-
-### Persistent local-items buffer
-
-Just-created items survive a server `[state]` refetch - useful when the consumer creates an option locally before the next list refresh sees it. The component owns the buffer and patches every quick-created item into it; there is no `[localItems]` input. Entries drop out once the server-side list contains the same value (deduped via `compareWith`). To change the buffer, override `CNGX_LOCAL_ITEMS_BUFFER_FACTORY`; `createLocalItemsBuffer` takes the component's `compareWith` as a `Signal<CngxSelectCompareFn<T>>`:
-
-```typescript
-import {
-  CNGX_LOCAL_ITEMS_BUFFER_FACTORY,
-  createLocalItemsBuffer,
-  type CngxLocalItemsBufferFactory,
-} from '@cngx/forms/select';
-
-const persistedBuffer: CngxLocalItemsBufferFactory = (compareWith) => {
-  const buffer = createLocalItemsBuffer(compareWith);
-  return {
-    items: buffer.items,
-    patch(item) {
-      buffer.patch(item);
-      persist(buffer.items());
-    },
-    clear() {
-      buffer.clear();
-      persist([]);
-    },
-  };
-};
-```
-
-```typescript
-providers: [{ provide: CNGX_LOCAL_ITEMS_BUFFER_FACTORY, useValue: persistedBuffer }],
-```
+Quick-created options are patched into an internal buffer and merged over `[options]` across `[state]` refetches until the server list contains a matching value (`compareWith`). Customize persistence by overriding `CNGX_LOCAL_ITEMS_BUFFER_FACTORY` (see [DI factory tokens](../shared/README.md#di-factory-tokens)).
 
 ## Mobile sheet
 
-On a touch screen narrower than 48rem the panel opens as a modal fullscreen panel with the search input in its header, named by the field label, with a close button, Done and a decorative handle. Focus moves into the sheet and back to the trigger on close. Force a presentation with `[presentation]` (`'anchored'`, `'sheet'`, `'fullscreen'`), set the title with `[sheetLabel]`, or turn the sheet off with `withMobileSheet('off')`. Details: [Mobile sheet](../README.md#mobile-sheet).
+Opens as a **fullscreen** modal dialog with the search input in the sheet header on coarse pointers below `48rem`. See [Mobile sheet](../README.md#mobile-sheet).
 
 ## Template slots
 
-All [`CngxTypeahead` slots](../typeahead/README.md#template-slots) plus:
+Queries all [`CngxTypeahead` slots](../typeahead/README.md#template-slots) plus `*cngxSelectAction` (positioned via `[actionPosition]` or `withActionPosition`: `'bottom'` default, `'top'`, `'both'`, or `'none'`).
 
-| Slot | Replaces |
-|-|-|
-| `*cngxSelectAction` | Inline action workflow inside the panel-shell stack |
+## Keyboard and configuration
 
-## Keyboard
-
-Same as `CngxTypeahead` plus:
+Inherits [`CngxTypeahead` keyboard navigation](../typeahead/README.md#keyboard) with three action-host rules:
 
 | Key | Behaviour |
 |-|-|
-| `Enter` on the input | With an option highlighted it picks that option. With none highlighted, a bound `quickCreateAction` and a non-empty term it runs the create flow. While the typed term is still debouncing, the trigger settles it and defers the key to after the next render; the create check then runs once, only while the panel is still open. The Enter that confirms an IME composition never creates |
-| `Enter` inside the action slot | Whatever the action template wires up, typically `commit()` |
-| `Escape` (action workflow dirty)                    | Intercepted per `focusTrapBehavior` - the consumer's `close()` callback owns the cancel decision |
-
-## Configuration
+| `Enter` (option highlighted) | Commits the highlighted option and closes the panel. |
+| `Enter` (no highlight, `[quickCreateAction]` bound) | Flushes any debouncing search term and dispatches quick-create when non-empty (ignored during IME composition). |
+| `Escape` (`dirty === true`) | Intercepted under `focusTrapBehavior: 'dirty' \| 'always'`; resets `dirty` without dumping the panel blindly. |
 
 ```typescript
 import {
@@ -221,10 +137,15 @@ import {
 } from '@cngx/forms/select';
 
 provideCngxSelect(
-  withActionPosition('bottom'), // 'top' | 'bottom' | 'both' | 'none'
-  withCloseOnCreate(true), // close panel after successful create
-  withFocusTrapBehavior('dirty'), // intercept Escape only when dirty
+  withActionPosition('bottom'),
+  withCloseOnCreate(true), // default true on CngxActionSelect
+  withFocusTrapBehavior('dirty'),
 );
 ```
 
-Per-instance inputs win over the config: `[closeOnCreate]` (`withCloseOnCreate`; `true` when neither is set), `[liveInputFallback]` (`withLiveInputFallback`), `[actionPosition]` (`withActionPosition`), `[popoverPlacement]` (`withActionPopoverPlacement`). `[clearOnBlur]` (default `true`) rewrites the input from the committed value when focus leaves and drops unfinished search text. `(created)` emits the created option after a successful quick-create.
+Per-instance `[closeOnCreate]`, `[actionPosition]`, `[liveInputFallback]`, and `[popoverPlacement]` (`withActionPopoverPlacement`) override the config.
+
+## See also
+
+- [API on compodocx](https://cngxjs.github.io/cngx/main/forms/select/action-select/) for inputs, outputs, and methods.
+- Stories: `examples/stories/forms/select/action-select/`.

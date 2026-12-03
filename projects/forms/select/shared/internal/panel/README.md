@@ -1,48 +1,43 @@
 # Select Panel
 
-Internal panel body shared by the flat (non-tree) select variants. Wraps `<cngx-select-panel-shell>` and contributes the grouped / flat option loop with `viewChildren(CngxOption)`, the renderer-windowed `renderItems` computed, the AD-driven `isHighlighted(opt)` predicate, and the default checkbox / radio indicator. Loading, empty, error, refreshing, and commit-error surfaces stay on the shell. Tree-select uses its own panel body (`tree-select/tree-select-panel.component.ts`) because the loop is a recursive `role="tree"` structure, not a flat option list.
+Internal option-loop body (`@internal`, not exported from `@cngx/forms/select`) shared by the seven flat variants (`CngxSelect`, `CngxMultiSelect`, `CngxCombobox`, `CngxTypeahead`, `CngxReorderableMultiSelect`, `CngxActionSelect`, `CngxActionMultiSelect`).
 
-The component itself is `@internal` and not exported from `@cngx/forms/select`. Variants compose it via the `imports` array of their own `@Component`. The public extension surface is the set of DI tokens it consumes: host contract, renderer factory, selection-indicator atoms.
+`CngxSelectPanel` renders only the flat or grouped `<cngx-option>` rows inside `<div cngxListbox>`, exposing `viewChildren(CngxOption)` and the renderer-windowed `items()` signal to `CngxActiveDescendant`. Loading, empty, error, refreshing, and action chrome sit outside `<div cngxListbox>` on [`<cngx-select-panel-shell>`](../panel-shell/README.md) so non-option chrome stays a sibling of the ARIA listbox. `CngxTreeSelect` uses its own recursive `role="tree"` panel (`tree-select/tree-select-panel.component.ts`).
 
 ## Import
 
-Internal. Variant components add it to their own template:
-
-```ts
-import { CngxSelectPanel } from '../shared/panel/panel.component';
+```typescript
+import { CngxSelectPanel } from '../shared/internal/panel/panel.component';
 ```
 
-## Quick start
-
-Composition inside a variant component (single-select shape):
+## Variant composition
 
 ```html
-<div
-  cngxPopover
-  [popoverOpen]="open()"
-  [style.--cngx-select-panel-min-width]="panelWidthCss()"
->
-  <div cngxListbox [items]="panelRef.items()" [explicitOptions]="panelRef.options()">
-    <cngx-select-panel #panelRef="cngxSelectPanel" />
-  </div>
+<div cngxPopover #pop="cngxPopover" class="cngx-select__panel">
+  <cngx-select-panel-shell>
+    <div
+      cngxListbox
+      #lb="cngxListbox"
+      [explicitOptions]="panelRef.options()"
+      [items]="panelRef.items()"
+    >
+      <cngx-select-panel #panelRef="cngxSelectPanel" />
+    </div>
+  </cngx-select-panel-shell>
 </div>
 ```
 
-The outer `cngxPopover` and `cngxListbox` stay on the variant so the trigger's `[popover]` and `[cngxListboxTrigger]` references resolve. The panel renders only the listbox children, forwards `viewChildren(CngxOption)` to `[explicitOptions]`, and projects an AD-item bundle through `[items]` so `CngxActiveDescendant` can see options that live inside the panel view rather than the listbox's projected content.
-
-The variant must provide `CNGX_SELECT_PANEL_HOST` (the family builds it with `core.createPanelHost(...)` and provides it via `useFactory`) so the panel can resolve `host.activeView()`, `host.flatOptions()`, `host.isSelected(opt)`, the resolved slot templates, the indicator config, and the commit-error context.
+The outer `cngxPopover` and `cngxListbox` stay in the variant template so the trigger's `[popover]` and `[cngxListboxTrigger]` bindings resolve directly.
 
 ## DI tokens consumed
 
 | Token | Purpose |
 |-|-|
-| `CNGX_SELECT_PANEL_HOST` | Full option-loop host contract (`CngxSelectPanelHost<T>`). Provided by every flat variant from `core.createPanelHost(...)`. |
-| `CNGX_PANEL_RENDERER_FACTORY` | Pluggable renderer factory. Default identity returns `flatOptions()` verbatim. Recycler renderer (built via `createRecyclerPanelRendererFactory(recycler)`) slices a contiguous window and exposes `offsetBefore` / `offsetAfter` / `setsize` for virtualisation. Grouped lists bypass the renderer. |
-
-The host contract itself is the broader extension point - see `../panel-host.ts` (`CngxSelectPanelHost<T>`, `CngxSelectPanelViewHost<T>`, `CngxSelectPanelShellTemplates<T>`).
+| `CNGX_SELECT_PANEL_HOST` | Option-loop host contract (`CngxSelectPanelHost<T>`), built via `core.createPanelHost(...)`. |
+| `CNGX_PANEL_RENDERER_FACTORY` | Row windowing strategy: identity by default, or recycler-windowed for virtualized flat lists (grouped lists bypass recycling). |
 
 ## See also
 
 - [API on compodocx](../../../../../../README.md)
-- `@cngx/forms/select/shared` for the rest of the family infrastructure (commit machinery, lifecycle helpers, template registry, configuration cascade).
-- Variants composing this panel: `CngxSelect`, `CngxMultiSelect`, `CngxCombobox`, `CngxTypeahead`, `CngxActionSelect`, `CngxActionMultiSelect`, `CngxReorderableMultiSelect`. `CngxTreeSelect` ships its own panel body.
+- [`panel-shell/README.md`](../panel-shell/README.md) for the surrounding `activeView` frame.
+- [`shared/README.md`](../../README.md) for public tokens and slots.
