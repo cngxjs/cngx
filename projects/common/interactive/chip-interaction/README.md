@@ -1,6 +1,6 @@
 # Chip Interaction
 
-Behavioural sibling of `CngxChip`. The display atom in `@cngx/common/display` paints the pill; `CngxChipInteraction` adds the `role="option"` selection semantics, keyboard handling, and remove dispatch on top of that same element. The two split cleanly: `<cngx-chip>` knows nothing about selection, `[cngxChipInteraction]` knows nothing about the visual. Stays standalone (does not need a chip-group ancestor); for chips inside a group use `[cngxChipInGroup]` instead.
+Behavioural sibling of `CngxChip`. The display atom in `@cngx/common/display` paints the pill; `CngxChipInteraction` adds the `role="checkbox"` selection semantics, keyboard handling, and remove dispatch on top of that same element. The two split cleanly: `<cngx-chip>` knows nothing about selection, `[cngxChipInteraction]` knows nothing about the visual. Stays standalone (does not need a chip-group ancestor); for chips inside a group use `[cngxChipInGroup]` instead.
 
 ## Import
 
@@ -39,13 +39,14 @@ All handlers no-op while `disabled()` is true. Space and Enter from a focused de
 
 ## Accessibility
 
-The host carries `role="option"` plus a reactive ARIA set computed from inputs:
+The host carries `role="checkbox"` plus a reactive ARIA set computed from inputs:
 
 | Input state | Host attributes |
 |-|-|
-| `selected()` true | `aria-selected="true"`, class `cngx-chip-interaction--selected` |
-| `selected()` false | `aria-selected="false"` |
+| `selected()` true | `aria-checked="true"`, class `cngx-chip-interaction--selected` |
+| `selected()` false | `aria-checked="false"` |
 | `disabled()` true | `aria-disabled="true"`, `tabindex="-1"` |
+| control of a readonly `cngx-form-field` | `aria-readonly="true"` |
 | `invalid()` or aggregated error | `aria-invalid="true"` |
 | `errorMessageId` set | `aria-errormessage="<id>"` |
 | `disabledReason` set | `aria-describedby` points at an always-in-DOM sibling span carrying the reason |

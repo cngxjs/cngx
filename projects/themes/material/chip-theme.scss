@@ -119,7 +119,7 @@
       // chip gets its own raw rule (0,2,1). The start inset of the check is
       // 7px + the 1px edge = 8px; with the 20px check and the 8px inner gap
       // the label starts at 36px, like <mat-chip-option>.
-      cngx-chip.cngx-chip:is([aria-selected='true'], [aria-pressed='true']) {
+      cngx-chip.cngx-chip:is([aria-selected='true'], [aria-checked='true']) {
         --cngx-chip-border: 1px solid transparent;
         padding-inline-start: calc(var(--cngx-space-sm, 8px) - 1px);
       }

@@ -24,7 +24,7 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
 
 /**
  * Standalone interactive chip - applies onto `<cngx-chip>` from
- * `@cngx/common/display` and wires `role="option"` selection
+ * `@cngx/common/display` and wires `role="checkbox"` selection
  * semantics with a local-owned form-bound boolean. Provides
  * `CNGX_CONTROL_VALUE` so `CngxFormBridge` (Phase 7) can adapt it
  * to Reactive Forms and `<cngx-form-field [field]>` paths can drive
@@ -49,9 +49,10 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  * `<cngx-chip cngxChipInteraction [value]="x" [(selected)]="b">`
  * unchanged.
  *
- * **A11y.** `role="option"` + reactive `aria-selected`,
- * `aria-disabled`, and `tabindex` (-1 when disabled, 0 otherwise).
- * Click, Space and Enter toggle. Space and Enter go through
+ * **A11y.** `role="checkbox"` + reactive `aria-checked`,
+ * `aria-disabled`, and `tabindex` (-1 when disabled, 0 otherwise);
+ * `aria-readonly="true"` while the chip is the control of a readonly
+ * field. Click, Space and Enter toggle. Space and Enter go through
  * `createActivationKeyHandler`: the key's default is cancelled also
  * while the chip is disabled, a held key toggles once, and a key from a
  * focused descendant is left to that descendant. On a native
@@ -113,10 +114,11 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
   standalone: true,
   host: {
     class: 'cngx-chip-interaction',
-    role: 'option',
+    role: 'checkbox',
     '[attr.id]': 'id()',
-    '[attr.aria-selected]': 'value() ? "true" : "false"',
+    '[attr.aria-checked]': 'value() ? "true" : "false"',
     '[attr.aria-disabled]': 'effectiveDisabled() ? "true" : null',
+    '[attr.aria-readonly]': 'groupHost.fieldReadonly() ? "true" : null',
     '[attr.aria-invalid]': '(invalid() || errorState()) ? "true" : null',
     '[attr.aria-errormessage]': 'errorMessageId()',
     '[attr.aria-describedby]': 'resolvedDescribedBy()',
@@ -221,7 +223,7 @@ export class CngxChipInteraction<T = unknown>
     return this.describedBy();
   });
 
-  private readonly groupHost = injectInteractiveGroupHost({
+  protected readonly groupHost = injectInteractiveGroupHost({
     uidPrefix: 'cngx-chip-',
     invalid: this.invalid,
     control: this,

@@ -193,7 +193,7 @@ $theme: mat.define-theme((
       /--cngx-chip-selected-hover-bg: color-mix\(\s*in srgb,\s*var\(--mat-sys-on-surface-variant\) 8%,\s*var\(--mat-sys-secondary-container\)\s*\)/,
     );
     expect(css).toMatch(
-      /cngx-chip\.cngx-chip:is\(\[aria-selected=["']?true["']?\], \[aria-pressed=["']?true["']?\]\)\s*\{\s*--cngx-chip-border: 1px solid transparent;\s*padding-inline-start: calc\(var\(--cngx-space-sm, 8px\) - 1px\);\s*\}/,
+      /cngx-chip\.cngx-chip:is\(\[aria-selected=["']?true["']?\], \[aria-checked=["']?true["']?\]\)\s*\{\s*--cngx-chip-border: 1px solid transparent;\s*padding-inline-start: calc\(var\(--cngx-space-sm, 8px\) - 1px\);\s*\}/,
     );
   });
 

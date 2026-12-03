@@ -90,7 +90,7 @@ The chip styles three states from host attributes - the parent owns the truth, t
 
 | Attribute | Effect |
 |-|-|
-| `aria-selected="true"` / `aria-pressed="true"` | Selected surface (`--cngx-chip-selected-bg` / `--cngx-chip-selected-color`) |
+| `aria-selected="true"` / `aria-checked="true"` | Selected surface (`--cngx-chip-selected-bg` / `--cngx-chip-selected-color`) |
 | `aria-disabled="true"` / `:disabled` | Disabled opacity, `pointer-events: none`, `cursor: not-allowed` |
 | `role="button"` / `[tabindex]` / `:has(.cngx-chip__remove)` | Hover surface, `cursor: pointer` |
 

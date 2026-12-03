@@ -15,7 +15,7 @@
  * - `[role="button"]` / `[tabindex]` / `:has(.cngx-chip__remove)`
  *   - hover wash, cursor: pointer
  * - `:focus-visible` - brand-primary outline ring
- * - `[aria-selected="true"]` / `[aria-pressed="true"]` - darker
+ * - `[aria-selected="true"]` / `[aria-checked="true"]` - darker
  *   primary-tinted fill plus a leading check glyph (`.cngx-chip__check`,
  *   `aria-hidden`, hidden on an unselected chip)
  * - `[aria-disabled="true"]` / `:disabled` - painted by colour, never
@@ -245,7 +245,7 @@
 
   /**
    * Background of the selected state (`[aria-selected=true]` /
-   * `[aria-pressed=true]`): the primary mixed with `transparent` at
+   * `[aria-checked=true]`): the primary mixed with `transparent` at
    * 32%, assigned like `--cngx-chip-bg`.
    * @group State / Selected
    * @see [[--cngx-color-primary]]
@@ -537,7 +537,7 @@
       color: var(--cngx-chip-danger-color);
     }
     :scope[aria-selected='true'],
-    :scope[aria-pressed='true'] {
+    :scope[aria-checked='true'] {
       background: var(--cngx-chip-selected-bg);
       color: var(--cngx-chip-selected-color, inherit);
     }
@@ -545,7 +545,7 @@
      * (0,3,0) outranks the selected rule (0,2,0), so without this rule the
      * selection would vanish under the pointer. */
     :scope[aria-selected='true']:hover,
-    :scope[aria-pressed='true']:hover {
+    :scope[aria-checked='true']:hover {
       /**
        * Fill of a selected chip under the pointer. Falls back to the selected
        * fill, so the selection stays visible on hover.
@@ -585,7 +585,7 @@
       pointer-events: none;
     }
 
-    :scope:is([aria-disabled='true'], :disabled):is([aria-selected='true'], [aria-pressed='true']) {
+    :scope:is([aria-disabled='true'], :disabled):is([aria-selected='true'], [aria-checked='true']) {
       /**
        * Fill of a disabled selected chip. Falls back to the text colour at
        * 16%, so the selection stays readable.
@@ -611,7 +611,7 @@
       --cngx-icon-svg-size: var(--cngx-chip-check-size, 1rem);
       display: none;
     }
-    :scope:is([aria-selected='true'], [aria-pressed='true']) > .cngx-chip__check {
+    :scope:is([aria-selected='true'], [aria-checked='true']) > .cngx-chip__check {
       display: block;
     }
 
@@ -724,12 +724,11 @@
     border: 1px solid ButtonBorder;
   }
   .cngx-chip[aria-selected='true'],
-  .cngx-chip[aria-pressed='true'] {
+  .cngx-chip[aria-checked='true'] {
     /* The base selected rule is `:scope[aria-selected='true']`; a `:scope`
      * compound wins the scope-proximity tiebreak against this same-specificity
      * unlayered rule, so !important is required for the Highlight selection to
-     * take. The chip is a role=button element (not a form control), so no
-     * forced-color-adjust is needed. */
+     * take. */
     background: Highlight !important;
     color: HighlightText !important;
     border-color: Highlight !important;
@@ -755,7 +754,7 @@
   :is(.cngx-chip[aria-invalid='true'], [role='listbox'][aria-invalid='true'] > .cngx-chip):not(
       [aria-disabled='true'],
       :disabled
-    ):is([aria-selected='true'], [aria-pressed='true']) {
+    ):is([aria-selected='true'], [aria-checked='true']) {
     border-color: HighlightText !important;
   }
   /* Disabled is painted by colour, which the forced palette overrides;
@@ -764,7 +763,7 @@
     color: GrayText;
     border-color: GrayText;
   }
-  .cngx-chip:is([aria-disabled='true'], :disabled):is([aria-selected='true'], [aria-pressed='true']) {
+  .cngx-chip:is([aria-disabled='true'], :disabled):is([aria-selected='true'], [aria-checked='true']) {
     background: GrayText !important;
     color: Canvas !important;
     border-color: GrayText !important;

@@ -42,7 +42,7 @@ const REMOVE_KEYSHORTCUTS = 'Delete Backspace';
  *   `aria-keyshortcuts` on the chip. While the leaf is disabled or
  *   readonly the button stays silent.
  * - Show a leading, `aria-hidden` check glyph while the host carries
- *   `aria-selected="true"` or `aria-pressed="true"` (CSS only, the ARIA
+ *   `aria-selected="true"` or `aria-checked="true"` (CSS only, the ARIA
  *   state is the single truth).
  *
  * **Non-responsibilities.**
