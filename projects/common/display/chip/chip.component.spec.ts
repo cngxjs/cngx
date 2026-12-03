@@ -73,11 +73,11 @@ describe('CngxChip', () => {
     expect(host.id).not.toBe('');
     expect(label.id).toBe(`${host.id}-label`);
 
-    fixture.componentInstance.chipId = 'my-chip';
-    fixture.changeDetectorRef.markForCheck();
-    flush(fixture);
-    expect(host.id).toBe('my-chip');
-    expect(label.id).toBe('my-chip-label');
+    const consumer = TestBed.createComponent(Host);
+    consumer.componentInstance.chipId = 'my-chip';
+    flush(consumer);
+    expect(consumer.nativeElement.querySelector('cngx-chip').id).toBe('my-chip');
+    expect(consumer.nativeElement.querySelector('.cngx-chip__label').id).toBe('my-chip-label');
   });
 
   it('host element receives an auto-generated id when none is supplied', () => {
