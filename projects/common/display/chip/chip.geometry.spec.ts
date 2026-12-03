@@ -497,8 +497,14 @@ describe('CngxChip geometry', () => {
       const highlightText = computedValue(query(root, '.probe-highlight-text'), 'color');
       const highlight = computedValue(query(root, '.probe-highlight'), 'color');
       expect(computedValue(at('.chip-valid'), 'border-top-style')).toBe('solid');
-      for (const selector of ['.chip-invalid', '.chip-in-invalid', '.chip-invalid-selected']) {
+      for (const selector of [
+        '.chip-invalid',
+        '.chip-in-invalid',
+        '.chip-invalid-selected',
+        '.chip-in-invalid-selected',
+      ]) {
         expect(computedValue(at(selector), 'border-top-style'), selector).toBe('dashed');
+        expect(computedValue(at(selector), 'box-shadow'), selector).toBe('none');
       }
       expect(computedValue(at('.chip-in-invalid-disabled'), 'border-top-style')).toBe('solid');
       for (const selector of ['.chip-invalid-selected', '.chip-in-invalid-selected']) {

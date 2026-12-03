@@ -740,14 +740,17 @@
     forced-color-adjust: none;
     --_cngx-forced-ink: HighlightText;
   }
-  /* The invalid inset edge is a box-shadow, which forced colors drop; a
-   * dashed border carries it instead. Over the Highlight fill of a selected
-   * chip the edge takes HighlightText so the dashes stay visible. */
+  /* The invalid inset edge is a box-shadow, which forced colors drop on auto
+   * elements but keep on a selected chip (forced-color-adjust: none above).
+   * Clear the shadow explicitly and carry invalid with a dashed border instead;
+   * over the Highlight fill of a selected chip the edge takes HighlightText so
+   * the dashes stay visible. */
   :is(.cngx-chip[aria-invalid='true'], [role='listbox'][aria-invalid='true'] > .cngx-chip):not(
       [aria-disabled='true'],
       :disabled
     ) {
     border-style: dashed;
+    box-shadow: none;
   }
   :is(.cngx-chip[aria-invalid='true'], [role='listbox'][aria-invalid='true'] > .cngx-chip):not(
       [aria-disabled='true'],
