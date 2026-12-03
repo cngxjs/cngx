@@ -1,9 +1,9 @@
 # CngxTreeSelect
 
-Hierarchical multi-value select (`T[]`) backed by a WAI-ARIA `role="tree"` panel with optional subtree cascade selection, tri-state parent checkboxes, parent counts, and a clear-all panel footer.
+Hierarchical multi-value select (`T[]`) whose panel is a WAI-ARIA `role="tree"`. Parents show tri-state checkboxes and can cascade selection to their subtree.
 
-- **Hierarchical multi-select:** Use `<cngx-tree-select>` for category trees, org charts, folder pickers, and permission hierarchies.
-- **Flat multi-select:** Reach for [`CngxMultiSelect`](../multi-select/README.md).
+- **Hierarchical multi-select:** Use `<cngx-tree-select>` when the options form a tree, such as categories or folders.
+- **Flat multi-select:** Use [`CngxMultiSelect`](../multi-select/README.md).
 
 ## Import
 
@@ -55,7 +55,7 @@ export class StackPicker {
 }
 ```
 
-`[labelFn]` customizes node labels (`node.label ?? String(value)` by default). Bind `[keyFn]` when `T` is an object recreated across refetches.
+`[labelFn]` customizes node labels (`node.label ?? String(value)` by default). Bind `[keyFn]` when `T` is an object recreated across refetches. `[chipRemoveAriaLabel]` names the remove button on each chip (default `ariaLabels.chipRemove`).
 
 ## Forms
 
@@ -78,7 +78,7 @@ On fine pointers, the trigger stays on one line: the first `maxVisibleChips` dis
 ### Parent counts, footer, and instance-prefixed node IDs
 
 - **Parent counts:** Each parent row displays an `aria-hidden` selected-of-total badge (`2/3`) once any descendant is selected (`*cngxTreeSelectNodeCount` overrides it for all parents, including zero).
-- **Panel footer:** Displays the selected count and a commit-aware Clear-all button (`aria-disabled` when empty; replaced via `*cngxTreeSelectFooter`).
+- **Panel footer:** Displays the selected count and a commit-aware Clear-all button (`aria-disabled` when empty; replaced via `*cngxTreeSelectFooter`). Clear-all shows regardless of `[clearable]`, which governs only the trigger clear button. Its label falls back from `clearButtonAriaLabel` to `ariaLabels.clearButton` to the `select.resetSelection` copy.
 - **Instance-prefixed IDs:** `node.id`, `node.parentIds`, and `treeController` IDs carry a per-instance prefix so multiple trees on one page never collide on `aria-activedescendant`. Pass `[initiallyExpanded]` raw `nodeIdFn` strings; look up live controller IDs via `tree.treeController.findByValue(value)?.id`.
 
 ### Custom node rows
@@ -88,7 +88,11 @@ On fine pointers, the trigger stays on one line: the first `maxVisibleChips` dis
   <ng-template
     cngxTreeSelectNode
     let-node
+    let-hasChildren="hasChildren"
+    let-expanded="expanded"
+    let-selected="selected"
     let-indeterminate="indeterminate"
+    let-disabled="disabled"
     let-toggleExpand="toggleExpand"
     let-handleSelect="handleSelect"
   >
@@ -96,18 +100,26 @@ On fine pointers, the trigger stays on one line: the first `maxVisibleChips` dis
       role="treeitem"
       [attr.id]="node.id"
       [attr.aria-level]="node.depth + 1"
-      [attr.aria-expanded]="node.children?.length ? node.expanded : null"
-      [attr.aria-checked]="indeterminate ? 'mixed' : node.selected"
+      [attr.aria-posinset]="node.posinset"
+      [attr.aria-setsize]="node.setsize"
+      [attr.aria-expanded]="hasChildren ? expanded : null"
+      [attr.aria-checked]="indeterminate ? 'mixed' : selected"
+      [attr.aria-disabled]="disabled ? 'true' : null"
       [style.padding-inline-start.rem]="node.depth"
       (click)="handleSelect()"
     >
+      @if (hasChildren) {
+        <span aria-hidden="true" (click)="$event.stopPropagation(); toggleExpand()">
+          {{ expanded ? '-' : '+' }}
+        </span>
+      }
       {{ node.label }}
     </div>
   </ng-template>
 </cngx-tree-select>
 ```
 
-Context shape: `{ node, depth, expanded, hasChildren, selected, indeterminate, disabled, selectedCount, descendantCount, toggleExpand, handleSelect }`. Default rows also accept `[twistyGlyph]`, `[twistyOpenGlyph]`, `[checkGlyph]`, and `[dashGlyph]`.
+Context shape: `{ node, depth, expanded, hasChildren, selected, indeterminate, disabled, selectedCount, descendantCount, toggleExpand, handleSelect }`. `node` is a `FlatTreeNode<T>`; read state from the context, not from `node`. The projected row owns the whole `role="treeitem"` ARIA (id, level, posinset, setsize, expanded, checked). Default rows also accept `[twistyGlyph]`, `[twistyOpenGlyph]`, `[checkGlyph]`, and `[dashGlyph]`.
 
 ## Touch and mobile sheet
 
@@ -128,18 +140,25 @@ Queries `*cngxSelectPlaceholder`, `*cngxSelectCaret`, `*cngxSelectClearButton`, 
 | `*cngxTreeSelectFooter` | Panel / sheet footer (`withTemplates({ treeFooter })`) |
 | `*cngxSelectSheetCount` | Sheet header count (`withTemplates({ sheetCount })`) |
 
+Copy: the node count uses `select.treeNodeCount` (`{selected}/{total}`), the footer and sheet count `select.selectedCount` (`{count} selected`).
+
 ## Theming
 
 Key `--cngx-tree-select-*` tokens (full catalog in the **Theming** tab):
 
 | Token | Default | Purpose |
 |-|-|-|
-| `--cngx-tree-select-panel-min-inline-size` / `-max-block-size` | `16rem` / `20rem` | Anchored panel dimensions |
-| `--cngx-tree-select-guide-width` / `-guide-color` | `1px` / `--cngx-color-border` | Depth guide lines (`0px` hides them) |
-| `--cngx-tree-select-node-selected-font-weight` / `-selected-bg` | `600` / `transparent` | Checked row typography and opt-in fill |
+| `--cngx-tree-select-panel-min-inline-size` | `16rem` | Anchored panel minimum width |
+| `--cngx-tree-select-panel-max-block-size` | `20rem` | Anchored panel maximum height |
+| `--cngx-tree-select-guide-width` | `1px` | Depth guide line width (`0px` hides them) |
+| `--cngx-tree-select-guide-color` | `--cngx-color-border` | Depth guide line color |
+| `--cngx-tree-select-node-selected-font-weight` | `600` | Checked row font weight |
+| `--cngx-tree-select-node-selected-bg` | `transparent` | Opt-in checked row fill |
 | `--cngx-tree-select-twisty-size` | `1.25rem` | Chevron box (floored by `--cngx-target-min`) |
 
 ## Keyboard and limitations
+
+Follows the W3C APG treeview pattern with active-descendant navigation. On open, focus moves to the `role="tree"` container, which carries `aria-activedescendant`.
 
 | Key | Behaviour |
 |-|-|
@@ -150,7 +169,7 @@ Key `--cngx-tree-select-*` tokens (full catalog in the **Theming** tab):
 | Printable key | Typeahead jump inside the open panel (`[expandToReveal]` includes collapsed nodes). |
 | `Escape` | Closes the panel. |
 
-Tree virtualization is not implemented (expand mutations conflict with fixed-window recycling), and `CngxTreeSelect` ignores `showSelectionIndicator`, `selectionIndicatorVariant`, `typeaheadDebounceInterval`, `typeaheadWhileClosed`, `searchDebounceMs`, `searchMatchFn`, and `chipOverflow`.
+Tree virtualization is not implemented (expand mutations conflict with fixed-window recycling), and `CngxTreeSelect` ignores `showSelectionIndicator`, `selectionIndicatorPosition`, `selectionIndicatorVariant`, `typeaheadDebounceInterval`, `typeaheadWhileClosed`, `searchDebounceMs`, `searchMatchFn`, and `chipOverflow`.
 
 ## See also
 

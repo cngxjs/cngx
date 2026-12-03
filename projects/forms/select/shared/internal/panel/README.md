@@ -2,7 +2,7 @@
 
 Internal option-loop body (`@internal`, not exported from `@cngx/forms/select`) shared by the seven flat variants (`CngxSelect`, `CngxMultiSelect`, `CngxCombobox`, `CngxTypeahead`, `CngxReorderableMultiSelect`, `CngxActionSelect`, `CngxActionMultiSelect`).
 
-`CngxSelectPanel` renders only the flat or grouped `<cngx-option>` rows inside `<div cngxListbox>`, exposing `viewChildren(CngxOption)` and the renderer-windowed `items()` signal to `CngxActiveDescendant`. Loading, empty, error, refreshing, and action chrome sit outside `<div cngxListbox>` on [`<cngx-select-panel-shell>`](../panel-shell/README.md) so non-option chrome stays a sibling of the ARIA listbox. `CngxTreeSelect` uses its own recursive `role="tree"` panel (`tree-select/tree-select-panel.component.ts`).
+`CngxSelectPanel` renders only the flat or grouped `<div cngxOption>` rows inside `<div cngxListbox>`, exposing `viewChildren(CngxOption)` and the renderer-windowed `items()` signal to `CngxActiveDescendant`. Loading, empty, error, refreshing, and action chrome sit outside `<div cngxListbox>` on [`<cngx-select-panel-shell>`](../panel-shell/README.md) so non-option chrome stays a sibling of the ARIA listbox. `CngxTreeSelect` uses its own recursive `role="tree"` panel (`tree-select/tree-select-panel.component.ts`).
 
 ## Import
 

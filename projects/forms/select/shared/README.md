@@ -1,10 +1,10 @@
 # Select Shared Surface
 
-Public configuration providers, template-slot directives, option helpers, commit types, and DI factory override tokens shared by all nine `@cngx/forms/select` composites. Import every symbol below directly from `@cngx/forms/select`.
+Public configuration providers, template-slot directives, option helpers, commit types, and DI factory override tokens shared by all nine `@cngx/forms/select` composites. Every symbol below is imported from `@cngx/forms/select`, except the internal library defaults in tier 5.
 
 ## Configuration cascade
 
-`provideCngxSelect(...features)` (application root) and `provideCngxSelectAt(...features)` (component `viewProviders`) configure the entire select family through one unified aggregator. Each `with*` feature routes automatically to `CNGX_SELECT_CONFIG`, `CNGX_ACTION_SELECT_CONFIG`, or `CNGX_REORDERABLE_SELECT_CONFIG`.
+`provideCngxSelect(...features)` (application root) and `provideCngxSelectAt(...features)` (component `viewProviders`) configure the whole select family. Each `with*` feature routes to `CNGX_SELECT_CONFIG`, `CNGX_ACTION_SELECT_CONFIG`, or `CNGX_REORDERABLE_SELECT_CONFIG`.
 
 ```typescript
 import {
@@ -33,7 +33,7 @@ Settings resolve in five tiers (highest wins):
 2. **Component scope:** `provideCngxSelectAt(...)` in `viewProviders` (merges onto ancestor config via `skipSelf`).
 3. **Application root:** `provideCngxSelect(...)` (or `provideSelectConfig`, `provideActionSelectConfig`, `provideReorderableSelectConfig`).
 4. **Language pack:** `provideCngxI18n(withPack(...))` for copy keys (`ariaLabels`, `fallbackLabels`).
-5. **Library default:** `CNGX_SELECT_DEFAULTS` and `CNGX_SELECT_LANGUAGE_EN`.
+5. **Library default:** the internal `CNGX_SELECT_DEFAULTS` in `shared/config.ts` (not exported) and `CNGX_SELECT_LANGUAGE_EN`.
 
 ### Feature catalog
 
@@ -71,26 +71,33 @@ Shared slots resolve through a three-stage cascade: projected instance `contentC
 | `*cngxSelectOptionLabel` | `CngxSelectOptionLabel<T>` | `CngxSelectOptionLabelContext<T>` |
 | `*cngxSelectOptionPending` | `CngxSelectOptionPending<T>` | `CngxSelectOptionPendingContext<T>` |
 | `*cngxSelectOptionError` | `CngxSelectOptionError<T>` | `CngxSelectOptionErrorContext<T>` |
-| `*cngxSelectAction` | `CngxSelectAction` | `CngxSelectActionContext` |
+| `*cngxSelectAction` (action variants only: `CngxActionSelect`, `CngxActionMultiSelect`) | `CngxSelectAction` | `CngxSelectActionContext` |
 | `*cngxSelectSheetHandle` | `CngxSelectSheetHandle` | `CngxSelectSheetHandleContext` |
 | `*cngxSelectSheetCount` | `CngxSelectSheetCount` | `CngxSelectSheetCountContext` |
 
 ### Variant-specific slots
 
-Variant-specific trigger, chip, affix, and tree slots are projected per instance (`withDefaultDragHandle` and `withDefaultMoveGlyph` provide app-wide defaults for reorderable glyphs; `withTemplates({ treeNodeCount, treeFooter })` covers the tree count and footer):
+Variant-specific trigger, chip, affix, and tree slots are projected per instance. App-wide defaults exist for some: `withTemplates({ triggerLabel })` for `*cngxSelectTriggerLabel`, `withTemplates({ treeNodeCount, treeFooter })` for the tree count and footer, `withDefaultDragHandle` and `withDefaultMoveGlyph` for the reorderable glyphs.
 
-| Slot | Directive | Host variants |
-|-|-|-|
-| `*cngxSelectTriggerLabel` | `CngxSelectTriggerLabel<T>` | `CngxSelect`, `CngxSelectShell` |
-| `*cngxMultiSelectChip` | `CngxMultiSelectChip<T>` | `CngxMultiSelect`, `CngxReorderableMultiSelect`, `CngxActionMultiSelect` |
-| `*cngxMultiSelectTriggerLabel` | `CngxMultiSelectTriggerLabel<T>` | `CngxMultiSelect`, `CngxReorderableMultiSelect` |
-| `*cngxMultiSelectChipHandle` | `CngxMultiSelectChipHandle` | `CngxReorderableMultiSelect` |
-| `*cngxMultiSelectMoveGlyph` | `CngxMultiSelectMoveGlyph` | `CngxReorderableMultiSelect` |
-| `*cngxComboboxChip` | `CngxComboboxChip<T>` | `CngxCombobox` |
-| `*cngxComboboxTriggerLabel` | `CngxComboboxTriggerLabel<T>` | `CngxCombobox`, `CngxActionMultiSelect` |
-| `*cngxSelectChipOverflow` | `CngxSelectChipOverflow<T>` | `CngxMultiSelect`, `CngxCombobox`, `CngxActionMultiSelect`, `CngxTreeSelect` |
-| `*cngxSelectInputPrefix` / `*cngxSelectInputSuffix` | `CngxSelectInputPrefix` / `CngxSelectInputSuffix` | `CngxCombobox`, `CngxTypeahead`, `CngxActionSelect`, `CngxActionMultiSelect` |
-| `*cngxTreeSelectNode` / `Chip` / `TriggerLabel` / `NodeCount` / `Footer` | `CngxTreeSelect*` | `CngxTreeSelect` (see [`tree-select/README.md`](../tree-select/README.md#template-slots)) |
+| Slot | Directive | Context type | Host variants |
+|-|-|-|-|
+| `*cngxSelectTriggerLabel` | `CngxSelectTriggerLabel<T>` | `CngxSelectTriggerLabelContext<T>` | `CngxSelect`, `CngxSelectShell` |
+| `*cngxMultiSelectChip` | `CngxMultiSelectChip<T>` | `CngxMultiSelectChipContext<T>` | `CngxMultiSelect`, `CngxReorderableMultiSelect`, `CngxActionMultiSelect` |
+| `*cngxMultiSelectTriggerLabel` | `CngxMultiSelectTriggerLabel<T>` | `CngxMultiSelectTriggerLabelContext<T>` | `CngxMultiSelect`, `CngxReorderableMultiSelect` |
+| `*cngxMultiSelectChipHandle` | `CngxMultiSelectChipHandle` | none (`TemplateRef<void>`) | `CngxReorderableMultiSelect` |
+| `*cngxMultiSelectMoveGlyph` | `CngxMultiSelectMoveGlyph` | `CngxMultiSelectMoveGlyphContext` | `CngxReorderableMultiSelect` |
+| `*cngxComboboxChip` | `CngxComboboxChip<T>` | `CngxComboboxChipContext<T>` | `CngxCombobox` |
+| `*cngxComboboxTriggerLabel` | `CngxComboboxTriggerLabel<T>` | `CngxComboboxTriggerLabelContext<T>` | `CngxCombobox`, `CngxActionMultiSelect` |
+| `*cngxSelectChipOverflow` | `CngxSelectChipOverflow<T>` | `CngxSelectChipOverflowContext<T>` | `CngxMultiSelect`, `CngxCombobox`, `CngxActionMultiSelect`, `CngxTreeSelect` |
+| `*cngxSelectInputPrefix` | `CngxSelectInputPrefix` | `CngxSelectInputSlotContext` | `CngxCombobox`, `CngxTypeahead`, `CngxActionSelect`, `CngxActionMultiSelect` |
+| `*cngxSelectInputSuffix` | `CngxSelectInputSuffix` | `CngxSelectInputSlotContext` | `CngxCombobox`, `CngxTypeahead`, `CngxActionSelect`, `CngxActionMultiSelect` |
+| `*cngxTreeSelectNode` | `CngxTreeSelectNode<T>` | `CngxTreeSelectNodeContext<T>` | `CngxTreeSelect` |
+| `*cngxTreeSelectChip` | `CngxTreeSelectChip<T>` | `CngxTreeSelectChipContext<T>` | `CngxTreeSelect` |
+| `*cngxTreeSelectTriggerLabel` | `CngxTreeSelectTriggerLabel<T>` | `CngxTreeSelectTriggerLabelContext<T>` | `CngxTreeSelect` |
+| `*cngxTreeSelectNodeCount` | `CngxTreeSelectNodeCount<T>` | `CngxTreeSelectNodeCountContext<T>` | `CngxTreeSelect` |
+| `*cngxTreeSelectFooter` | `CngxTreeSelectFooter` | `CngxTreeSelectFooterContext` | `CngxTreeSelect` |
+
+Tree slot details: [`tree-select/README.md`](../tree-select/README.md#template-slots).
 
 ## Option model and helpers
 
@@ -104,7 +111,7 @@ Variant-specific trigger, chip, affix, and tree slots are projected per instance
 | `isOptionDisabled(opt)` | Normalizes boolean and signal-getter `disabled` shapes. |
 | `flattenSelectOptions(input)` | Flattens grouped options into `CngxSelectOptionDef<T>[]`. |
 | `filterSelectOptions(input, term, matchFn)` | Filters options while preserving non-empty groups. |
-| `mergeLocalItems(input, localItems, compareWith)` | Prepends quick-created local options, deduplicated via `compareWith`. |
+| `mergeLocalItems(input, localItems, compareWith)` | Appends quick-created local options after the provided ones and drops any whose value `compareWith` finds in `input`. |
 
 ## Commit and field-sync primitives
 
@@ -114,19 +121,19 @@ Variant-specific trigger, chip, affix, and tree slots are projected per instance
 | `CngxSelectCreateAction<T>` | `(searchTerm: string, draft: { readonly label: string }) => Observable<T> \| Promise<T> \| T`. |
 | `CngxSelectCommitMode` | `'optimistic' \| 'pessimistic'`. |
 | `CngxSelectCommitErrorDisplay` | `'banner' \| 'inline' \| 'none'`. |
-| `createCommitBaseline<T>(controller)` | Tracks the last confirmed value so superseding commits roll back cleanly. |
+| `createCommitBaseline<T>(controller)` | Tracks the last confirmed value so superseding commits roll back cleanly. Returns `CngxCommitBaseline<T>`. |
 | `createFieldSync<V>(options)` | Bidirectional `model <-> field.value()` sync inside `<cngx-form-field>`. |
 | `CNGX_SELECT_DISABLE_FIELD_SYNC` | Provide `true` on a composite form-field control so inner selects keep ARIA/disabled bridging without syncing the outer object value. |
 
 ## DI factory tokens
 
-Every shared controller and policy resolves through a `providedIn: 'root'` factory token. Override a token in application `providers` or a host component's `viewProviders` to wrap telemetry, persistence, or custom policies without forking any component:
+Every shared controller and policy resolves through a `providedIn: 'root'` factory token. Override a token in application `providers` or in a host component's `viewProviders` to replace one concern for that scope.
 
 | Token | Default factory | Concern |
 |-|-|-|
 | `CNGX_SELECT_COMMIT_CONTROLLER_FACTORY` | `createSelectCommitController` | Async commit state machine and supersede tracking |
 | `CNGX_ARRAY_COMMIT_HANDLER_FACTORY` | `createArrayCommitHandler` | Multi-value per-toggle and clear-all commits |
-| `CNGX_SCALAR_COMMIT_HANDLER_FACTORY` | `createScalarCommitHandler` | Single-value commits (`CngxActionSelect`, `CngxSelectShell`) |
+| `CNGX_SCALAR_COMMIT_HANDLER_FACTORY` | `createScalarCommitHandler` | Single-value commits (`CngxSelect`, `CngxSelectShell`, `CngxTypeahead`, `CngxActionSelect`) |
 | `CNGX_REORDER_COMMIT_HANDLER_FACTORY` | `createReorderCommitHandler` | Order-sensitive move commits (`CngxReorderableMultiSelect`) |
 | `CNGX_CREATE_COMMIT_HANDLER_FACTORY` | `createCreateCommitHandler` | Quick-create dispatch and `(created)` emission |
 | `CNGX_COMMIT_ERROR_ANNOUNCER_FACTORY` | `createCommitErrorAnnouncer` | Commit-error live-region announce policy (`verbose` / `soft`) |
@@ -143,7 +150,9 @@ Every shared controller and policy resolves through a `providedIn: 'root'` facto
 | `CNGX_PROJECTED_OPTION_MODEL_FACTORY` | `createProjectedOptionModel` | DOM-projected option extraction (`CngxSelectShell`) |
 | `CNGX_FLAT_NAV_STRATEGY` | `createDefaultFlatNavStrategy` | `PageUp` / `PageDown` jumps and closed-trigger typeahead policy |
 
-Example override persisting locally created options across reloads:
+A replacement array, scalar or reorder commit handler that calls the controller's `begin` itself reports each commit through `createCommitBaseline(core.commitController)`: `begin(previous)` returns the rollback target, `confirm(final)` runs on success. That keeps its rollback target in step with the default handlers on the same controller. `CngxCommitHandlerCore<T, TCommit>` is the core slice `ArrayCommitHandlerOptions.core` and `ScalarCommitHandlerOptions.core` are typed to, so a replacement compiles against what the default handlers use.
+
+Example override that restores locally created options on creation and saves them on every change. `patch` already skips values `compareWith` finds in the buffer, so restoring needs no own dedup:
 
 ```typescript
 import {
@@ -154,6 +163,9 @@ import {
 
 const persistedBuffer: CngxLocalItemsBufferFactory = (compareWith) => {
   const buffer = createLocalItemsBuffer(compareWith);
+  for (const item of loadDraftOptions()) {
+    buffer.patch(item);
+  }
   return {
     items: buffer.items,
     patch(item) {
@@ -170,6 +182,21 @@ const persistedBuffer: CngxLocalItemsBufferFactory = (compareWith) => {
 // In providers or viewProviders:
 // { provide: CNGX_LOCAL_ITEMS_BUFFER_FACTORY, useValue: persistedBuffer }
 ```
+
+## Lower-level exports
+
+| Symbol | Purpose |
+|-|-|
+| `createADActivationDispatcher` | Wires listbox `activated` events into a variant's commit and non-commit callbacks. |
+| `createTypeaheadController` | Closed-trigger typeahead buffer with debounced reset and disabled-skip walk. |
+| `resolvePageJumpTarget` | Disabled-aware, clamped `PageUp` / `PageDown` target index, or `null`. |
+| `CngxFlatNavStrategy`, `CngxFlatNavContext`, `CngxFlatNavAction`, `CngxFlatNavListboxItem` | Contract of `CNGX_FLAT_NAV_STRATEGY`: `onPageJump`, `onTypeaheadWhileClosed`, their input and result shapes. |
+| `CngxCommitHandlerCore` | Core slice a replacement array or scalar commit handler compiles against. |
+| `CngxCommitBeginHandlers` | `{ onSuccess, onError, onRefused? }` passed to the commit controller's `begin`. |
+| `CngxSelectActionCallbacks` | Callback bundle `createActionHostBridge` builds for the `*cngxSelectAction` slot. |
+| `CngxSelectAnnouncer` | Root service owning the select live region; read it with `injectSelectAnnouncer()`. |
+| `provideCngxSelectAt`, `provideSelectConfigAt`, `provideActionSelectConfigAt`, `provideReorderableSelectConfigAt` | Component-scoped variants of the root providers; merge onto the ancestor config. |
+| `createCommitController` | Deprecated alias of `createSelectCommitController`, removed at 1.0. |
 
 ## See also
 

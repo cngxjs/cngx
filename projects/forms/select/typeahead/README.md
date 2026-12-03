@@ -3,9 +3,9 @@
 Single-value autocomplete (`T | undefined`) with an inline `<input role="combobox">` and `[displayWith]` formatting - the text-input counterpart to [`CngxSelect`](../single-select/README.md).
 
 - **Single value + typing:** Use `<cngx-typeahead>` when typing narrows a long or server-backed option list and the committed value displays as text inside the `<input>`.
-- **Multi-value tag autocomplete:** Reach for [`CngxCombobox`](../combobox/README.md).
-- **Single-value + inline quick-create:** Reach for [`CngxActionSelect`](../action-select/README.md).
-- **Button trigger:** Reach for [`CngxSelect`](../single-select/README.md).
+- **Multi-value tag autocomplete:** Use [`CngxCombobox`](../combobox/README.md).
+- **Single-value + inline quick-create:** See [`CngxActionSelect`](../action-select/README.md).
+- **Button trigger:** Pick [`CngxSelect`](../single-select/README.md).
 
 ## Import
 
@@ -125,7 +125,7 @@ Queries all [`CngxSelect` slots](../single-select/README.md#template-slots) exce
 | Printable key | Filters options and auto-opens the panel. |
 | `ArrowDown` / `ArrowUp` | Moves the active option highlight (`PageDown` / `PageUp` jumps +/-10). |
 | `Enter` | Commits the highlighted option and closes the panel. |
-| `Escape` | Closes the panel; clears pending input text on a second press. |
+| `Escape` | Closes the panel and cancels a pending debounced open. The input text stays; with `[clearOnBlur]` (default `true`) a blur without a pick resets it to the committed value's text. |
 
 ## See also
 

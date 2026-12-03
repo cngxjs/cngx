@@ -60,7 +60,7 @@ export class TagPicker {
 
 ## Forms and input text
 
-Forms integration and unfocused `<input>` formatting (`[displayWith]`, `[clearOnBlur]`, `[searchDebounceMs]`) match [`CngxTypeahead`](../typeahead/README.md#input-text).
+Forms integration matches [`CngxTypeahead`](../typeahead/README.md#forms). Unfocused `<input>` formatting (`[displayWith]`, `[clearOnBlur]`, `[searchDebounceMs]`) matches [`CngxTypeahead` input text](../typeahead/README.md#input-text).
 
 ## Action slot context
 
@@ -104,7 +104,7 @@ Forms integration and unfocused `<input>` formatting (`[displayWith]`, `[clearOn
 </ng-template>
 ```
 
-When a custom mini-form inside `*cngxSelectAction` calls `setDirty(true)`, `withFocusTrapBehavior('dirty')` (the default; `'never' | 'always' | 'dirty'`) traps Tab inside the panel and intercepts Escape and outside clicks so unsaved input is not discarded.
+When a custom mini-form inside `*cngxSelectAction` calls `setDirty(true)`, Escape and outside clicks no longer close the panel. Both checks read only `dirty`. `withFocusTrapBehavior` (`'never' | 'always' | 'dirty'`, default `'dirty'`) governs only the Tab focus trap: `'dirty'` traps Tab while `dirty` is `true`.
 
 ### Local-items buffer
 
@@ -126,7 +126,7 @@ Inherits [`CngxTypeahead` keyboard navigation](../typeahead/README.md#keyboard) 
 |-|-|
 | `Enter` (option highlighted) | Commits the highlighted option and closes the panel. |
 | `Enter` (no highlight, `[quickCreateAction]` bound) | Flushes any debouncing search term and dispatches quick-create when non-empty (ignored during IME composition). |
-| `Escape` (`dirty === true`) | Intercepted under `focusTrapBehavior: 'dirty' \| 'always'`; resets `dirty` without dumping the panel blindly. |
+| `Escape` (`dirty === true`) | Runs the cancel callback (resets `dirty` to `false`), stops propagation, and keeps the panel open. Independent of `focusTrapBehavior`. |
 
 ```typescript
 import {

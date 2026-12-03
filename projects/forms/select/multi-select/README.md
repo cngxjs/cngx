@@ -3,9 +3,9 @@
 Multi-value dropdown (`T[]`) with a button-style trigger and selected-value chip strip, sharing the async `[state]`, slot, and `[commitAction]` pipeline with [`CngxSelect`](../single-select/README.md).
 
 - **Flat multi-select, button trigger:** Use `<cngx-multi-select>` when users pick multiple items without typing to filter.
-- **Filterable tag input:** Reach for [`CngxCombobox`](../combobox/README.md).
-- **Ordered / drag-sortable selection:** Reach for [`CngxReorderableMultiSelect`](../reorderable-multi-select/README.md).
-- **Hierarchical tree selection:** Reach for [`CngxTreeSelect`](../tree-select/README.md).
+- **Filterable tag input:** Use [`CngxCombobox`](../combobox/README.md).
+- **Ordered / drag-sortable selection:** See [`CngxReorderableMultiSelect`](../reorderable-multi-select/README.md).
+- **Hierarchical tree selection:** Switch to [`CngxTreeSelect`](../tree-select/README.md).
 
 ## Import
 
@@ -85,22 +85,22 @@ Project `*cngxMultiSelectChip` to customize individual chips, or `*cngxMultiSele
 ## Chip overflow, touch summary, and mobile sheet
 
 - **Chip overflow (fine pointer):** Supports `'wrap'` (default), `'scroll-x'`, `'truncate'`, and `'fit'` (`--cngx-select-chip-fit-badge-reserve` sizes the `'fit'` badge slot). See [Chip overflow](../README.md#chip-overflow).
-- **Touch summary:** Under the 44px touch floor, chips collapse into a one-line summary (`label + +N`) with full screen-reader text inside the trigger (`*cngxMultiSelectTriggerLabel` replaces it once non-empty; `[cngxTouchTarget]="'off'"` restores chips). See [Summary trigger under the touch floor](../README.md#summary-trigger-under-the-touch-floor).
+- **Touch summary:** Under the 44px touch floor, chips collapse into a one-line summary (the first selected label, then a `+N` badge for the rest) with full screen-reader text inside the trigger (`*cngxMultiSelectTriggerLabel` replaces it once non-empty; `[cngxTouchTarget]="'off'"` restores chips). See [Summary trigger under the touch floor](../README.md#summary-trigger-under-the-touch-floor).
 - **Mobile sheet:** Opens as a bottom sheet with Close and Done actions on coarse viewports below `48rem`. See [Mobile sheet](../README.md#mobile-sheet).
 
 ## Template slots
 
-Queries all [`CngxSelect` slots](../single-select/README.md#template-slots) except `*cngxSelectTriggerLabel` (`*cngxSelectOptionLabel` also renders inside default chips), plus:
+Queries all [`CngxSelect` slots](../single-select/README.md#template-slots) except `*cngxSelectTriggerLabel`. Default chips render the plain `option.label`; `*cngxSelectOptionLabel` applies to panel rows only. Additional slots:
 
 | Slot | Replaces |
 |-|-|
-| `*cngxMultiSelectChip` | Individual chip markup (`{ $implicit, option, remove, index, disabled }`) |
+| `*cngxMultiSelectChip` | Individual chip markup (`{ $implicit, option, remove }`) |
 | `*cngxMultiSelectTriggerLabel` | Entire chip strip / touch summary when at least one value is selected |
-| `*cngxSelectChipOverflow` | `+N` overflow badge under `'truncate'`, `'fit'`, and the touch summary |
+| `*cngxSelectChipOverflow` | `+N` overflow badge under `'truncate'`, `'fit'`, and the touch summary (`{ $implicit, count, label, hidden }`: hidden-chip count, badge text, the hidden selected options) |
 
 ## Keyboard
 
-Inherits [`CngxSelect` keyboard navigation](../single-select/README.md#keyboard); typing a printable character while closed toggles the first matching option (`withTypeaheadWhileClosed(false)` disables it), and `Enter` / `Space` inside the open panel toggles without closing (`[closeOnSelect]="true"` overrides).
+Inherits [`CngxSelect` keyboard navigation](../single-select/README.md#keyboard); typing a printable character while closed toggles the first matching option (`withTypeaheadWhileClosed(false)` disables it). The buffer clears after each toggle, so typing the same key again toggles that option back. `Enter` / `Space` inside the open panel toggles without closing; the panel stays open on every toggle.
 
 ## See also
 

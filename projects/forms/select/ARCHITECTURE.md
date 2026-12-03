@@ -8,7 +8,7 @@ The select family implements nine focused components against the three cngx engi
 
 1. **Derive over manage:** Every ARIA attribute, panel view, and selection flag is a `computed()` derived from a single signal source of truth.
 2. **Communication is architecture:** Visual DOM state, reactive ARIA attributes, and `CngxSelectAnnouncer` live-region announcements update from the same signal graph.
-3. **Composition over configuration:** Nine purpose-built composites replace a flag-Soup monolith; 18 DI factory tokens and 28+ template slots allow behaviour and markup overrides without forking.
+3. **Composition over configuration:** Nine purpose-built composites replace a flag soup monolith; 18 DI factory tokens and 28+ template slots allow behaviour and markup overrides without forking.
 
 ## The nine composites
 
@@ -98,7 +98,7 @@ graph LR
   Core --> Options["Option model (effectiveOptions, flatOptions, valueToOptionMap)"]
   Core --> Panel["Panel view (activeView, skeletonIndices, panelClassList, panelWidthCss)"]
   Core --> Aria["Trigger ARIA (resolvedId, triggerAria, describedBy, writeBlocked)"]
-  Core --> Selection["Selection (isSelected, isIndeterminate, indicatorVariant)"]
+  Core --> Selection["Selection (isSelected, isIndeterminate, resolvedSelectionIndicatorVariant)"]
   Core --> Commit["Commit (commitController, commitState, isCommitting, togglingOption)"]
   Core --> Annc["Announcer hook"]
 ```
@@ -110,7 +110,7 @@ What stays inside each variant `@Component` body:
 
 ### DI factory tokens (18)
 
-All 18 tokens (`CNGX_SELECT_COMMIT_CONTROLLER_FACTORY`, `CNGX_ARRAY_COMMIT_HANDLER_FACTORY`, `CNGX_SCALAR_COMMIT_HANDLER_FACTORY`, `CNGX_REORDER_COMMIT_HANDLER_FACTORY`, `CNGX_CREATE_COMMIT_HANDLER_FACTORY`, `CNGX_DISPLAY_BINDING_FACTORY`, `CNGX_COMMIT_ERROR_ANNOUNCER_FACTORY`, `CNGX_TRIGGER_FOCUS_FACTORY`, `CNGX_TEMPLATE_REGISTRY_FACTORY`, `CNGX_PANEL_LIFECYCLE_EMITTER_FACTORY`, `CNGX_SEARCH_EFFECTS_FACTORY`, `CNGX_DISMISS_HANDLER_FACTORY`, `CNGX_ACTION_HOST_BRIDGE_FACTORY`, `CNGX_LOCAL_ITEMS_BUFFER_FACTORY`, `CNGX_PANEL_RENDERER_FACTORY`, `CNGX_PROJECTED_OPTION_MODEL_FACTORY`, `CNGX_CHIP_REMOVAL_HANDLER_FACTORY`, `CNGX_FLAT_NAV_STRATEGY`) are `providedIn: 'root'` and documented in [`shared/README.md`](./shared/README.md#di-factory-tokens). Multi-mode membership additionally delegates to `CNGX_SELECTION_CONTROLLER_FACTORY` from `@cngx/core/utils`.
+The 18 tokens cover commit handling, commit-error announcing, display binding, trigger focus, search effects, dismissal, panel lifecycle, template resolution, panel rendering, projected options, chip removal, the local items buffer, the action bridge, and flat navigation. All are `providedIn: 'root'`; the full table lives in [`shared/README.md`](./shared/README.md#di-factory-tokens). Multi-mode membership additionally delegates to `CNGX_SELECTION_CONTROLLER_FACTORY` from `@cngx/core/utils`.
 
 ## Template slot system
 
@@ -118,7 +118,7 @@ Variants declare their `contentChild(...)` queries inline as class fields (requi
 
 `Instance contentChild -> CNGX_SELECT_CONFIG.templates.<key> -> null (built-in fallback)`
 
-- **Action slot:** `*cngxSelectAction` receives `{ $implicit, searchTerm, commit, close, isPending, dirty, setDirty, retry, error, hasError, value }`. `CngxActionSelect` and `CngxActionMultiSelect` wire `commit`, `retry`, and `isPending` to their quick-create handler; flat variants without quick-create wire `close` only.
+- **Action slot:** `*cngxSelectAction` receives `{ $implicit, searchTerm, commit, close, isPending, dirty, setDirty, retry, error, hasError, value }`. Only `CngxActionSelect` and `CngxActionMultiSelect` query the slot. Every other variant passes `NO_TEMPLATE` (`shared/template-registry.ts`), so an app-wide `templates.action` never renders in their panels.
 - **Retry button:** `*cngxSelectRetryButton` receives `{ retry, error, disabled, label }`; `disabled` turns `true` on the commit-error surface while a retried commit is in flight so custom buttons can set `aria-disabled`.
 - **Default glyphs:** Clear, caret, twisty, and reorder-list icons render SVGs from `@cngx/utils` via `svg[cngxIconSvg]`. Precedence: slot directive (`*cngxSelectCaret` / `*cngxSelectClearButton`) -> glyph input (`[caretGlyph]` / `[clearGlyph]`) -> default SVG icon.
 
@@ -158,6 +158,7 @@ stateDiagram-v2
 
 - **Trigger element:** Chip-bearing and button variants use `<div role="combobox">` because WAI-ARIA 1.2 forbids interactive chip-remove `<button>` children inside a `<button>`. Input-led variants use `<input role="combobox" aria-autocomplete="list">`.
 - **Two typing timers:** `typeaheadDebounceInterval` buffers closed-trigger keystrokes on button triggers; `searchDebounceMs` debounces `CngxSearch` / `CngxListboxSearch` input updates (`flush()` on `Enter`, `cancel()` on close).
+- **Popup ARIA:** `aria-expanded`, `aria-haspopup`, and `aria-controls` have one writer, `CngxPopoverTrigger`. Composites bind `[haspopup]="sheetWiring.triggerHaspopup()"` and `[controls]="sheetWiring.triggerControls()"`. While anchored, `haspopup` is the popup role and `controls` the listbox or tree id; while modal, `haspopup` is `'dialog'` and `controls` is `null`, so `CngxPopoverTrigger` points at the sheet itself. Never set these attributes with `[attr.*]` on the trigger.
 - **Readonly gate:** `writeBlocked = disabled() || readonly()` blocks every mutation and hides clear/remove buttons while leaving panel open and keyboard navigation active.
 - **Focus invariants:** `(focusin)` / `(focusout)` across the whole host (including its internal `cngxPopover`) drive field focus and `touched`. Option `mousedown` is cancelled so pointer picks keep DOM focus on the combobox trigger; buttons that vanish on click (clear, chip remove, retry) refocus the owner first so focus never drops to `document.body`.
 
@@ -167,22 +168,24 @@ Every variant provides `CNGX_FORM_FIELD_CONTROL` and syncs its `value` / `values
 
 ### Why the select family has no ControlValueAccessor
 
-`ControlValueAccessor` is imperative by construction: `writeValue` -> `registerOnChange` -> `registerOnTouched` callbacks sit outside the Signal graph and duplicate synchronization boilerplate on every control. Select composites hold a single reactive source of truth - their `value` or `values` `model()` - and bridge to `<cngx-form-field>` through `CNGX_FORM_FIELD_CONTROL` and `createFieldSync`, so value, disabled, readonly, focused, and error states all derive in one `computed()` graph. Foreign CVA widgets still integrate via `[cngxBindField]`, and Reactive Forms controls adapt via `adaptFormControl`; cngx simply never authors CVA on its own controls.
+`ControlValueAccessor` is imperative by construction: `writeValue` -> `registerOnChange` -> `registerOnTouched` callbacks sit outside the Signal graph and duplicate synchronization boilerplate on every control. Select composites hold a single reactive source of truth - their `value` or `values` `model()` - and bridge to `<cngx-form-field>` through `CNGX_FORM_FIELD_CONTROL` and `createFieldSync`, so value, disabled, readonly, focused, and error states all derive in one `computed()` graph. No select composite implements `ControlValueAccessor`; the only CVA in cngx is the `CngxFormBridge` directive. Foreign CVA widgets integrate via `[cngxBindField]`; Reactive Forms controls adapt via `adaptFormControl`.
 
 ## Panel-shell + panel split
 
-`CngxSelectPanelShell` wraps `<div cngxListbox>` on flat variants (and `<cngx-tree-select-panel>` on `CngxTreeSelect`) so loading, empty, error, refresh, and `*cngxSelectAction` regions stay siblings of the ARIA `listbox` / `tree` rather than invalid descendants:
+`CngxSelectPanelShell` wraps `<div cngxListbox>` on flat variants and the shell variant. On `CngxTreeSelect` the nesting flips: `<cngx-tree-select-panel>` renders the shell itself and projects its `role="tree"` element into it. Either way loading, empty, error, refresh, and `*cngxSelectAction` regions stay siblings of the ARIA `listbox` / `tree`, never descendants:
 
 ```mermaid
 graph TD
   Variant[Variant component] -->|provides| HOST[CNGX_SELECT_PANEL_HOST + CNGX_SELECT_PANEL_VIEW_HOST]
   Variant -->|renders| Popover["&lt;div cngxPopover&gt;"]
   Popover --> Header["&lt;cngx-select-sheet-header&gt;"]
-  Popover --> Shell["&lt;cngx-select-panel-shell&gt; (activeView + chrome)"]
+  Popover -->|flat + shell variants| Shell["&lt;cngx-select-panel-shell&gt; (activeView + chrome)"]
   Shell -->|flat variants| Listbox["&lt;div cngxListbox&gt;"]
   Listbox --> FlatPanel["&lt;cngx-select-panel&gt; (option loop)"]
-  Shell -->|tree variant| TreePanel["&lt;cngx-tree-select-panel&gt; (role='tree')"]
   Shell -->|shell variant| Projected["&lt;div cngxListbox&gt; (&lt;ng-content&gt;)"]
+  Popover -->|tree variant| TreePanel["&lt;cngx-tree-select-panel&gt;"]
+  TreePanel --> TreeShell["&lt;cngx-select-panel-shell&gt;"]
+  TreeShell --> Tree["&lt;div role='tree'&gt;"]
 ```
 
 `core.createPanelHost(extras)` (or `core.createPanelViewHost(extras)` on `CngxTreeSelect`) merges core-owned panel keys with the variant's remaining `extras`, provided via `useFactory: () => inject(Variant).panelHost`. Shared trigger handlers live in `createButtonTriggerHandlers` and `createInputHostHandlers` (`shared/internal/`).
@@ -196,11 +199,27 @@ graph TD
 
 ## Class size and decompose strategy
 
-Composite `*.component.ts` files stay thin on logic by delegating behaviour to `createSelectCore` and the 18 DI factory tokens while keeping `contentChild` queries, host bindings, and value-shape adapters explicit (no class inheritance). Structural panel CSS lives in `shared/select-base.css`; trigger chrome lives in `<variant>.component.css`; `hostDirectives` carries `CngxFieldSkinHost` (`[skin]`).
+Composites delegate behaviour to `createSelectCore` and the 18 DI factory tokens and use no class inheritance. They still run past a thousand lines each (1155 to 1476 in `*.component.ts`), because `contentChild` queries, inputs with JSDoc, host bindings, and value-shape adapters stay explicit per variant. Structural panel CSS lives in `shared/select-base.css`; trigger chrome lives in `<variant>.component.css`; `hostDirectives` carries `CngxFieldSkinHost` (`[skin]`).
 
 ## How to extend
 
-1. **Add a shared template slot:** Declare the directive and context interface in `shared/template-slots.ts`, add the key to `CngxSelectConfig['templates']`, `CNGX_SELECT_DEFAULTS.templates`, and the `CngxSelectTemplateContexts` JSDoc table in `shared/config.ts`, wire `injectResolvedTemplate` in `shared/template-registry.ts`, query `contentChild` on each host variant, and re-export from `public-api.ts`.
-2. **Add a copy label key:** Add the field on `ariaLabels` or `fallbackLabels` in `shared/config.ts`, add the English string to `CNGX_SELECT_LANGUAGE_EN` (`i18n/select-language-section.ts`) and all locale packs, map it in `selectCopyFrom` (`i18n/select-i18n.ts`), and read it from `config.ariaLabels` / `config.fallbackLabels`.
+1. **Add a shared template slot:**
+   1. Declare the directive and its context interface in `shared/template-slots.ts`.
+   2. Add the key to `CngxSelectConfig['templates']`, `CNGX_SELECT_DEFAULTS.templates`, and the `CngxSelectTemplateContexts` JSDoc table in `shared/config.ts`.
+   3. Wire `injectResolvedTemplate` in `shared/template-registry.ts`.
+   4. Query `contentChild` on each host variant.
+   5. Re-export from `public-api.ts`.
+2. **Add a copy label key:**
+   1. Add the field on `ariaLabels` or `fallbackLabels` in `shared/config.ts`.
+   2. Add the English string to `CNGX_SELECT_LANGUAGE_EN` (`i18n/select-language-section.ts`) and every locale pack.
+   3. Map it in `selectCopyFrom` (`i18n/select-i18n.ts`).
+   4. Read it from `config.ariaLabels` / `config.fallbackLabels`.
 3. **Override a controller app-wide:** Provide the matching `CNGX_*_FACTORY` token typed against `Cngx<Name>Factory` in root `providers` or component `viewProviders`.
-4. **Add a new composite:** Instantiate `createSelectCore` in a field initialiser, provide `CNGX_FORM_FIELD_CONTROL` and `CNGX_STATEFUL`, build `panelHost` via `core.createPanelHost({...})`, wire `createButtonTriggerHandlers` or `createInputHostHandlers`, connect `CNGX_PANEL_LIFECYCLE_EMITTER_FACTORY` + `CNGX_TEMPLATE_REGISTRY_FACTORY` + the matching commit handler, and export from `public-api.ts` (and register in `.compodocrc.json` `features` + `select-config-reader-matrix.test.mjs`).
+4. **Add a new composite:**
+   1. Instantiate `createSelectCore` in a field initialiser.
+   2. Provide `CNGX_FORM_FIELD_CONTROL` and `CNGX_STATEFUL`.
+   3. Build `panelHost` via `core.createPanelHost({...})`.
+   4. Wire `createButtonTriggerHandlers` or `createInputHostHandlers`.
+   5. Bind `[haspopup]` and `[controls]` on the trigger from `sheetWiring`; leave `aria-expanded`, `aria-haspopup`, and `aria-controls` to `CngxPopoverTrigger`.
+   6. Connect `CNGX_PANEL_LIFECYCLE_EMITTER_FACTORY`, `CNGX_TEMPLATE_REGISTRY_FACTORY`, and the matching commit handler.
+   7. Export from `public-api.ts`, then register it in `.compodocrc.json` `features` and `select-config-reader-matrix.test.mjs`.

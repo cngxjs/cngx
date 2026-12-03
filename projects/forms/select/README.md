@@ -27,7 +27,7 @@ Each variant is a thin shell over a shared reactive core:
 - **Async panel views:** Bind `[state]` (`CngxAsyncState`) and the panel switches between skeleton, content, refresh, empty, and error views automatically.
 - **Transactional writes:** Bind `[commitAction]` and each user pick dispatches an optimistic or pessimistic write with automatic rollback on failure.
 - **Ambient state discovery:** Every variant provides `CNGX_STATEFUL`, so `[cngxToastOn]`, `[cngxBannerOn]`, and `[cngxAlertOn]` discover the commit state without explicit wiring.
-- **Swap without forking:** Selection, commit, display binding, focus, chip removal, navigation, and template resolution sit behind 18 DI factory tokens; see [`shared/README.md`](./shared/README.md#di-factory-tokens).
+- **Swap without forking:** Commit, display binding, focus, chip removal, navigation, and template resolution sit behind 18 DI factory tokens; see [`shared/README.md`](./shared/README.md#di-factory-tokens). Selection state comes from `CNGX_SELECTION_CONTROLLER_FACTORY` in `@cngx/core/utils`.
 
 ## Accessibility
 
@@ -46,13 +46,13 @@ On coarse pointers narrower than `48rem`, every variant opens its panel as a mod
 Focus moves into the sheet on open (onto the list so a tap raises no soft keyboard, or onto the search input when opened via keyboard) and restores to the trigger on close while holding the soft keyboard down. Background content becomes `inert` and announcements route through the sheet's internal live region. Swipe down on the header, tap outside, press Close / Done, or trigger Android Back to dismiss; a pending pessimistic `[commitAction]` holds the sheet open.
 
 - **Global opt-out:** `provideCngxSelect(withMobileSheet('off'))` keeps every select in scope anchored on mobile.
-- **Per-instance mode:** `[presentation]="'anchored' | 'sheet' | 'fullscreen'"` overrides the config.
+- **Per-instance mode:** `[presentation]="'auto' | 'anchored' | 'sheet' | 'fullscreen'"` overrides the config.
 - **Custom title:** `[sheetLabel]` overrides the field label used as the dialog title.
 - **Custom handle:** `*cngxSelectSheetHandle` replaces the decorative drag handle.
 
 ## Chip overflow
 
-On fine pointers, `chipOverflow` (per-instance input or `withChipOverflow(...)` on `CngxMultiSelect`, `CngxCombobox`, and `CngxActionMultiSelect`) controls how the chip strip behaves when selections outgrow the trigger:
+On fine pointers, `chipOverflow` (per-instance input or `withChipOverflow(...)` on `CngxMultiSelect`, `CngxCombobox`, `CngxActionMultiSelect`, and `CngxReorderableMultiSelect`) controls how the chip strip behaves when selections outgrow the trigger:
 
 | Mode | Behaviour |
 |-|-|

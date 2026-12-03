@@ -3,9 +3,9 @@
 Single-value dropdown with a button-style combobox trigger, `[state]` async panel views, and `[commitAction]` transactional writes.
 
 - **Single value, button trigger:** Use `<cngx-select>` when the bound value is `T | undefined` and typing inside an `<input>` is unnecessary.
-- **Inline autocomplete:** Reach for [`CngxTypeahead`](../typeahead/README.md) instead.
-- **Multi-value selection:** Reach for [`CngxMultiSelect`](../multi-select/README.md).
-- **DOM-projected options:** Reach for [`CngxSelectShell`](../select-shell/README.md).
+- **Inline autocomplete:** Use [`CngxTypeahead`](../typeahead/README.md) instead.
+- **Multi-value selection:** See [`CngxMultiSelect`](../multi-select/README.md).
+- **DOM-projected options:** Pick [`CngxSelectShell`](../select-shell/README.md).
 
 ## Import
 
@@ -51,7 +51,9 @@ export class ColorPicker {
 import { DestroyRef, inject, signal } from '@angular/core';
 import { FormControl, Validators } from '@angular/forms';
 import { form, required, schema } from '@angular/forms/signals';
-import { adaptFormControl, CngxFormField } from '@cngx/forms/field';
+import { adaptFormControl, CngxFieldErrors, CngxFormField, CngxLabel } from '@cngx/forms/field';
+
+// imports: [CngxFormField, CngxLabel, CngxFieldErrors, CngxSelect]
 
 // Signal Forms
 protected readonly model = signal({ color: '' });
@@ -66,7 +68,15 @@ protected readonly rfField = adaptFormControl(this.rfControl, 'color', inject(De
 ```
 
 ```html
+<!-- Signal Forms -->
 <cngx-form-field [field]="userForm.color">
+  <label cngxLabel>Color</label>
+  <cngx-select [options]="colors" />
+  <cngx-field-errors />
+</cngx-form-field>
+
+<!-- Reactive Forms -->
+<cngx-form-field [field]="rfField">
   <label cngxLabel>Color</label>
   <cngx-select [options]="colors" />
   <cngx-field-errors />
@@ -87,7 +97,7 @@ protected readonly state = createManualState<CngxSelectOptionDef<string>[]>();
 <cngx-select [options]="[]" [state]="state" [retryFn]="reload" [(value)]="value" />
 ```
 
-The panel switches automatically across `loading -> success -> empty / error -> refreshing` views (`loadingVariant` and `refreshingVariant` customize the indicators).
+The panel switches automatically across `loading -> success -> empty / error -> refreshing` views (`loadingVariant`: `'skeleton' | 'spinner' | 'bar' | 'text'`; `refreshingVariant`: `'bar' | 'spinner' | 'dots' | 'none'`).
 
 ### Transactional writes with `[commitAction]`
 
@@ -147,13 +157,27 @@ Project an `<ng-template>` carrying one of these structural directives inside `<
 | `*cngxSelectOptionPending` / `*cngxSelectOptionError` | Per-row commit spinner / inline error glyph |
 | `*cngxSelectSheetHandle` | Mobile sheet drag handle |
 
+`*cngxSelectOptionLabel` gets `{ $implicit, option, selected, highlighted }`. Its text becomes the row's accessible name; typeahead still matches `option.label`.
+
+```html
+<cngx-select [options]="colors" [(value)]="value">
+  <ng-template cngxSelectOptionLabel let-option let-selected="selected">
+    <span class="swatch" [style.background]="option.value"></span>
+    {{ option.label }}
+    @if (selected) {
+      <small>(current)</small>
+    }
+  </ng-template>
+</cngx-select>
+```
+
 ## Keyboard
 
 | Key | Behaviour |
 |-|-|
 | `Space` / `Enter` (trigger) | Toggle the panel open or pick the highlighted option. |
 | `ArrowDown` / `ArrowUp` | Open the panel and move the active option highlight. |
-| `PageDown` / `PageUp` | Open and jump +/-10 enabled options. |
+| `PageDown` / `PageUp` | Open and jump +/-10 rows; a disabled target moves to the nearest enabled row. |
 | Printable key (panel closed) | Native `<select>` typeahead pick (`withTypeaheadWhileClosed(false)` disables it). |
 | `Escape` | Close the panel and keep focus on the trigger. |
 

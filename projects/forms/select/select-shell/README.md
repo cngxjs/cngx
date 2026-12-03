@@ -17,7 +17,7 @@ import {
 ## Quick start
 
 ```html
-<cngx-select-shell label="Country" [(value)]="country" clearable>
+<cngx-select-shell label="Country" [(value)]="country" [clearable]="true">
   <cngx-option value="at">Austria</cngx-option>
   <cngx-option value="de">Germany</cngx-option>
   <cngx-option value="ch">Switzerland</cngx-option>
@@ -38,7 +38,7 @@ Inside `<cngx-form-field>` (provides `CNGX_FORM_FIELD_CONTROL` directly):
 
 ## Projection contract
 
-Top-level projected children are discovered via `contentChildren(CNGX_OPTION_CONTAINER, { descendants: false })` in DOM order:
+Only `<cngx-option>` and `<cngx-optgroup>` register through `contentChildren(CNGX_OPTION_CONTAINER, { descendants: false })`, in DOM order. The shell finds `<cngx-select-search>` via `contentChild(CngxSelectSearch)` and projects it into its own slot; `<cngx-select-divider>` is plain projected content.
 
 | Child | Role |
 |-|-|

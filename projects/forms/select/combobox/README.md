@@ -3,9 +3,9 @@
 Multi-value tag picker (`T[]`) combining a chip strip with an inline `<input role="combobox">` for live client-side or server-driven filtering.
 
 - **Multi-value + live filter:** Use `<cngx-combobox>` when users search long or remote lists to assemble multiple selections.
-- **Single-value autocomplete:** Reach for [`CngxTypeahead`](../typeahead/README.md).
-- **Multi-value + inline create/action:** Reach for [`CngxActionMultiSelect`](../action-multi-select/README.md).
-- **Button trigger without typing:** Reach for [`CngxMultiSelect`](../multi-select/README.md).
+- **Single-value autocomplete:** Use [`CngxTypeahead`](../typeahead/README.md).
+- **Multi-value + inline create/action:** See [`CngxActionMultiSelect`](../action-multi-select/README.md).
+- **Button trigger without typing:** Pick [`CngxMultiSelect`](../multi-select/README.md).
 
 ## Import
 
@@ -108,7 +108,7 @@ Queries all [`CngxMultiSelect` slots](../multi-select/README.md#template-slots) 
 
 | Slot | Replaces |
 |-|-|
-| `*cngxComboboxChip` | Individual chip markup (same context shape as `*cngxMultiSelectChip`) |
+| `*cngxComboboxChip` | Individual chip markup (`{ $implicit, option, remove, index }`, `index` = position in the strip) |
 | `*cngxComboboxTriggerLabel` | Chip strip -> inline summary ahead of the search `<input>` |
 | `*cngxSelectInputPrefix` | Adornment before `<input>` (`{ disabled, focused, panelOpen }`) |
 | `*cngxSelectInputSuffix` | Adornment after `<input>`, before clear and caret |

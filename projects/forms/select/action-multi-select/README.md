@@ -67,8 +67,12 @@ export class TagMultiPicker {
 ## Forms and action slot
 
 - **Forms:** Same `<cngx-form-field [field]="...">` integration as [`CngxCombobox`](../combobox/README.md#forms), syncing `Field<T[]>` with `[(values)]`.
-- **Action slot context:** Identical `CngxSelectActionContext` shape and explicit `setDirty(true)` semantics as [`CngxActionSelect`](../action-select/README.md#action-slot-context).
+- **Action slot context:** Same `CngxSelectActionContext` shape and explicit `setDirty(true)` semantics as [`CngxActionSelect`](../action-select/README.md#action-slot-context). Here `value` carries `values()` (`T[]`).
 - **Create + append lifecycle:** When `quickCreateAction` resolves a new `T`, the component appends it to `values()`, emits `(created)`, patches the local-items buffer (see [DI factory tokens](../shared/README.md#di-factory-tokens)), clears the search input, and **keeps the panel open** by default (`[closeOnCreate]="false"` unless overridden via input or `withCloseOnCreate(true)`).
+
+## Configuration
+
+`[actionPosition]`, `[liveInputFallback]`, and `[popoverPlacement]` override the `provideCngxSelect` action config as on [`CngxActionSelect`](../action-select/README.md#keyboard-and-configuration). `[closeOnCreate]` defaults to `false` here (`true` on `CngxActionSelect`). `[enterKeyHint]` defaults to `'enter'` so Enter appends a chip; `CngxActionSelect` uses `'go'`. There is no `[localItems]` input: the component owns the local-items buffer.
 
 ## Chip overflow, touch summary, and mobile sheet
 
@@ -78,9 +82,9 @@ export class TagMultiPicker {
 
 ## Template slots and keyboard
 
-Queries all [`CngxCombobox` slots](../combobox/README.md#template-slots) except `*cngxComboboxChip` (uses `*cngxMultiSelectChip` with the same context shape instead), plus `*cngxSelectAction`.
+Queries all [`CngxCombobox` slots](../combobox/README.md#template-slots) except `*cngxComboboxChip`, plus `*cngxSelectAction`. Chips use `*cngxMultiSelectChip` with `$implicit`/`option` and `remove`; unlike the combobox chip context there is no `index`.
 
-Keyboard navigation combines [`CngxCombobox`](../combobox/README.md#keyboard) (`Backspace` removes trailing chip, `Enter` toggles highlighted option) with [`CngxActionSelect`](../action-select/README.md#keyboard-and-configuration) (`Enter` with no highlight triggers `quickCreateAction`; `Escape` respects `focusTrapBehavior` when `dirty`).
+Keyboard navigation combines [`CngxCombobox`](../combobox/README.md#keyboard) (`Backspace` removes trailing chip, `Enter` toggles highlighted option) with [`CngxActionSelect`](../action-select/README.md#keyboard-and-configuration) (`Enter` with no highlight triggers `quickCreateAction`; `Escape` while `dirty` resets `dirty` and keeps the panel open, independent of `focusTrapBehavior`).
 
 ## See also
 
