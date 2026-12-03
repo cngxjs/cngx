@@ -1,6 +1,6 @@
 # @cngx/forms/controls
 
-Reactive Forms helpers for cngx interactive atoms and value inputs. Keeps `@cngx/common/interactive` free of `@angular/forms` imports while making `[formControl]` and `formControlName` work out of the box.
+Reactive Forms helpers for cngx interactive atoms and value inputs. Keeps `@cngx/common/interactive` free of `@angular/forms` imports while making `[formControl]` and `formControlName` work on them.
 
 ## Import
 
@@ -17,7 +17,7 @@ import { CngxFormBridge, CngxTypedControl } from '@cngx/forms/controls';
 
 `CngxFormBridge` is the only directive in cngx that implements `ControlValueAccessor` for cngx controls, talking to every value-bearing atom through `CNGX_CONTROL_VALUE`.
 
-### Supported hosts (15)
+### Supported host shapes (15)
 
 | Host | Selector(s) | Control value shape |
 |-|-|-|
@@ -37,7 +37,9 @@ import { CngxFormBridge, CngxTypedControl } from '@cngx/forms/controls';
 | `CngxInputFormat` | `input[cngxInputFormat]` | `string` (raw value, never formatted text) |
 | `CngxPhoneInput` | `cngx-phone-input` | `string` (dial-code-prefixed digits, `''` when empty) |
 
-`CngxChipInput` is excluded intentionally because it emits discrete `tokenCreated` events rather than owning a scalar/array `value` model; template-driven `[(ngModel)]` is out of scope.
+`CngxChipInput` is excluded intentionally because it emits discrete `tokenCreated` events rather than owning a scalar/array `value` model. Template-driven `[(ngModel)]` is out of scope.
+
+Signal Forms (`<cngx-form-field [field]>` / `[formField]`) and the select composites bypass the bridge: atoms and selects connect through `CNGX_FORM_FIELD_CONTROL`, value directives bind `[formField]` to their `value` model.
 
 ### Usage
 
@@ -96,12 +98,20 @@ export class Settings {
 ### Behavioural contract
 
 - **Single value owner:** Do not bind `[value]` / `[(value)]` / `[selected]` / `[selectedValues]` alongside `[formControl]` or `formControlName`. Parent bindings update the atom without notifying the `FormControl` (dev mode warns [`CNGX2033`](../../../core-concepts/error-codes/cngx2033.md)); drive mutations via `setValue` / `patchValue` / `reset` on the control.
-- **Echo-free programmatic writes:** `writeValue(v)` drops the synchronous echo from `control.value.set(v)` so programmatic writes keep the `FormControl` pristine while forwarding genuine user edits synchronously on keystroke or click.
+- **Echo-free programmatic writes:** `writeValue(v)` drops the synchronous echo from `control.value.set(v)`, so `writeValue` (the initial one included) never calls the registered `onChange` and the `FormControl` stays pristine. User edits forward synchronously on keystroke or click.
+- **Null on array atoms:** `writeValue(null | undefined)` on an array-valued atom (checkbox group, multi toggle group, multi chip group) sets the atom to `[]`; the `FormControl` keeps `null`.
+- **Disabled:** `setDisabledState` forwards into the atom's `disabled` signal.
+- **Untracked:** `writeValue`, `setDisabledState` and the touched callback run inside `untracked()`, so a calling effect never tracks the atom's signals.
 - **Host-level blur:** Fires `onTouched` when `(focusout)` leaves the atom host as a whole (moving between radios or chips inside a group does not mark it touched prematurely).
 
 ## `CngxTypedControl`
 
 Looks up a control by name on the enclosing `FormGroupDirective` (`[formGroup]`), exposes `control()` (`Signal<AbstractControl<T> | null>`), and throws [`CNGX2007`](../../../core-concepts/error-codes/cngx2007.md) if the control name does not exist:
+
+- **Outside a form group:** without `[formGroup]` Angular throws `NullInjectorError` (the `FormGroupDirective` injection is not optional), not [`CNGX2007`](../../../core-concepts/error-codes/cngx2007.md).
+- **Nested groups:** The lookup runs on the root `[formGroup]`, so a control inside `formGroupName` needs the dotted path (`address.street`).
+- **Late controls:** The control must exist before the directive's first change-detection pass; a control added later with `addControl()` is not reflected in `control()`.
+- **Template typing:** a `#ref="cngxTypedControl"` template ref does not narrow `T`; inject `CngxTypedControl<T>` in TypeScript for a typed control.
 
 ```html
 <form [formGroup]="form">
@@ -115,5 +125,5 @@ Looks up a control by name on the enclosing `FormGroupDirective` (`[formGroup]`)
 ## See also
 
 - [API on compodocx](https://cngxjs.github.io/cngx/main/forms/controls/)
-- [`@cngx/forms/field`](../field/README.md) for `CngxFormField`, `adaptFormControl`, and `[cngxBindField]`.
+- [`@cngx/forms/field`](../field/README.md) for `CngxFormField`, `adaptFormControl`, and `cngxBindField`.
 - Stories: `examples/stories/forms/controls/`.

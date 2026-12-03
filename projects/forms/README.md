@@ -17,17 +17,19 @@ The primary `@cngx/forms` entry exports only `VERSION`; import from the secondar
 
 ## Quick start
 
+Peer dependencies: `@angular/core`, `@angular/common` and `@angular/forms` `>=21.1.0 <23.0.0`.
+
 ### Signal Forms (primary path)
 
 ```typescript
 import { Component, signal } from '@angular/core';
-import { email, form, required, schema } from '@angular/forms/signals';
+import { email, form, FormField, required, schema } from '@angular/forms/signals';
 import { CngxFieldErrors, CngxFormField, CngxHint, CngxLabel } from '@cngx/forms/field';
 import { CngxInput } from '@cngx/forms/input';
 
 @Component({
   selector: 'app-contact-field',
-  imports: [CngxFormField, CngxLabel, CngxInput, CngxHint, CngxFieldErrors],
+  imports: [FormField, CngxFormField, CngxLabel, CngxInput, CngxHint, CngxFieldErrors],
   template: `
     <cngx-form-field [field]="contactForm.email">
       <label cngxLabel>Email</label>
