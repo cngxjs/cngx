@@ -183,8 +183,8 @@ const CASES: readonly AtomCase[] = [
     key: 'chip',
     click: '[cngxChipInteraction]',
     clicked: true,
-    seeded: ['[cngxChipInteraction]', 'aria-selected'],
-    shown: ['[cngxChipInteraction]', 'aria-selected'],
+    seeded: ['[cngxChipInteraction]', 'aria-checked'],
+    shown: ['[cngxChipInteraction]', 'aria-checked'],
   },
   {
     key: 'radio',

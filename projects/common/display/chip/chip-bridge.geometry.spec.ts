@@ -43,7 +43,7 @@ const THEMES = ['light', 'dark'] as const;
           <button type="button" class="start-removable">start</button>
           <cngx-chip class="chip-removable" [removable]="true">Tag</cngx-chip>
           <button type="button" class="start-removable-selected">start</button>
-          <cngx-chip class="chip-removable-selected" aria-pressed="true" [removable]="true">Tag</cngx-chip>
+          <cngx-chip class="chip-removable-selected" role="checkbox" aria-checked="true" [removable]="true">Tag</cngx-chip>
         </div>
         <div>
           <cngx-chip class="chip-invalid" aria-invalid="true">Bad</cngx-chip>

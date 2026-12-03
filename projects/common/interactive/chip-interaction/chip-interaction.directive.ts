@@ -2,6 +2,7 @@ import {
   DestroyRef,
   Directive,
   ElementRef,
+  Injector,
   Renderer2,
   afterNextRender,
   computed,
@@ -12,7 +13,7 @@ import {
   output,
   untracked,
 } from '@angular/core';
-import { CNGX_CHIP_LEAF, type CngxChipLeaf } from '@cngx/common/display';
+import { CNGX_CHIP_LEAF, CngxChip, type CngxChipLeaf } from '@cngx/common/display';
 import { CNGX_FORM_FIELD_CONTROL, type CngxFormFieldControl } from '@cngx/core/tokens';
 import { nextUid } from '@cngx/core/utils';
 import { CngxRuntimeError } from '@cngx/utils';
@@ -24,7 +25,7 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
 
 /**
  * Standalone interactive chip - applies onto `<cngx-chip>` from
- * `@cngx/common/display` and wires `role="option"` selection
+ * `@cngx/common/display` and wires `role="checkbox"` selection
  * semantics with a local-owned form-bound boolean. Provides
  * `CNGX_CONTROL_VALUE` so `CngxFormBridge` (Phase 7) can adapt it
  * to Reactive Forms and `<cngx-form-field [field]>` paths can drive
@@ -49,9 +50,10 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  * `<cngx-chip cngxChipInteraction [value]="x" [(selected)]="b">`
  * unchanged.
  *
- * **A11y.** `role="option"` + reactive `aria-selected`,
- * `aria-disabled`, and `tabindex` (-1 when disabled, 0 otherwise).
- * Click, Space and Enter toggle. Space and Enter go through
+ * **A11y.** `role="checkbox"` + reactive `aria-checked`,
+ * `aria-disabled`, and `tabindex` (-1 when disabled, 0 otherwise);
+ * `aria-readonly="true"` while the chip is the control of a readonly
+ * field. Click, Space and Enter toggle. Space and Enter go through
  * `createActivationKeyHandler`: the key's default is cancelled also
  * while the chip is disabled, a held key toggles once, and a key from a
  * focused descendant is left to that descendant. On a native
@@ -113,13 +115,16 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
   standalone: true,
   host: {
     class: 'cngx-chip-interaction',
-    role: 'option',
+    role: 'checkbox',
     '[attr.id]': 'id()',
-    '[attr.aria-selected]': 'value() ? "true" : "false"',
+    '[attr.aria-checked]': 'value() ? "true" : "false"',
     '[attr.aria-disabled]': 'effectiveDisabled() ? "true" : null',
+    '[attr.aria-readonly]': 'groupHost.fieldReadonly() ? "true" : null',
     '[attr.aria-invalid]': '(invalid() || errorState()) ? "true" : null',
-    '[attr.aria-errormessage]': 'errorMessageId()',
-    '[attr.aria-describedby]': 'resolvedDescribedBy()',
+    '[attr.aria-labelledby]': 'ariaLabelledBy()',
+    '[attr.aria-required]': 'groupHost.fieldRequired() ? "true" : null',
+    '[attr.aria-errormessage]': 'errorMessageId() ?? groupHost.fieldErrorMessage()',
+    '[attr.aria-describedby]': 'ariaDescribedBy()',
     '[attr.tabindex]': 'effectiveDisabled() ? -1 : 0',
     '[class.cngx-chip-interaction--selected]': 'value()',
     '[class.cngx-chip-interaction--disabled]': 'effectiveDisabled()',
@@ -181,7 +186,9 @@ export class CngxChipInteraction<T = unknown>
    * AT reference. Default `null` skips the attribute entirely.
    * Note: WAI-ARIA dictates that AT ignores this attribute when
    * `aria-invalid` is absent or `"false"`, so a stable always-emitted
-   * id is harmless when the field is valid.
+   * id is harmless when the field is valid. When unset and the chip is
+   * the control of a `cngx-form-field`, the field's error id applies
+   * while the field shows its error.
    */
   readonly errorMessageId = input<string | null>(null);
   /**
@@ -221,7 +228,30 @@ export class CngxChipInteraction<T = unknown>
     return this.describedBy();
   });
 
-  private readonly groupHost = injectInteractiveGroupHost({
+  private readonly injector = inject(Injector);
+
+  // Resolved lazily: CngxChip injects this directive through CNGX_CHIP_LEAF
+  // while it is constructed, a constructor inject would cycle.
+  private readonly chip = computed(() => this.injector.get(CngxChip, null, { self: true }));
+
+  /**
+   * Inside a field whose control this chip is: the field label, then the
+   * chip's label span (not the host, which also holds the disabled reason).
+   * `null` otherwise, the name comes from the content.
+   */
+  protected readonly ariaLabelledBy = computed(() => {
+    const field = this.groupHost.fieldLabelledBy();
+    return field ? `${field} ${this.chip()?.labelId() ?? this.id()}` : null;
+  });
+
+  /** Field description ids, then the gated disabled reason or `cngxDescribedBy`. */
+  protected readonly ariaDescribedBy = computed(
+    () =>
+      [this.groupHost.fieldDescribedBy(), this.resolvedDescribedBy()].filter(Boolean).join(' ') ||
+      null,
+  );
+
+  protected readonly groupHost = injectInteractiveGroupHost({
     uidPrefix: 'cngx-chip-',
     invalid: this.invalid,
     control: this,
@@ -245,7 +275,7 @@ export class CngxChipInteraction<T = unknown>
   readonly focused = this.groupHost.focused;
 
   /** Empty when the chip is unselected - boolean atom semantics. */
-  readonly empty = computed(() => this.value() === false);
+  readonly empty = computed(() => !this.value());
 
   readonly errorState = this.groupHost.errorState;
 

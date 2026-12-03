@@ -23,7 +23,9 @@ import {
   CngxButtonToggleGroup,
   CngxCheckbox,
   CngxCheckboxGroup,
+  CngxChipGroup,
   CngxChipInGroup,
+  CngxChipInteraction,
   CngxMultiChipGroup,
   CngxRadioGroup,
   CngxToggle,
@@ -72,6 +74,21 @@ class RadioHost {
 class ButtonToggleGroupHost {
   readonly ctrl = new FormControl<string | null>('grid');
   @ViewChild('host', { read: CngxButtonToggleGroup }) group!: CngxButtonToggleGroup<string>;
+}
+
+@Component({
+  template: `
+    <cngx-chip-group [formControl]="ctrl" #host>
+      <cngx-chip cngxChipInGroup [value]="'a'">a</cngx-chip>
+      <cngx-chip cngxChipInGroup [value]="'b'">b</cngx-chip>
+    </cngx-chip-group>
+  `,
+  imports: [CngxChipGroup, CngxChip, CngxChipInGroup, ReactiveFormsModule, CngxFormBridge],
+})
+class ChipGroupHost {
+  readonly ctrl = new FormControl<string | null>('a');
+  readonly form = new FormGroup({ size: this.ctrl });
+  @ViewChild('host', { read: CngxChipGroup }) group!: CngxChipGroup<string>;
 }
 
 // ── Array atom (CngxCheckboxGroup) ────────────────────────────────────
@@ -146,7 +163,41 @@ class NullableMultiChipGroupHost {
 
 interface NullableArrayHost {
   readonly ctrl: FormControl<string[] | null>;
-  readonly group: { readonly selectedValues: Signal<string[]> };
+  readonly group: { readonly selectedValues: Signal<string[]>; readonly empty: Signal<boolean> };
+}
+
+// ── Boolean atoms behind a nullable FormControl (reset writes null) ────
+
+@Component({
+  template: `<cngx-toggle [formControl]="ctrl" #host>t</cngx-toggle>`,
+  imports: [CngxToggle, ReactiveFormsModule, CngxFormBridge],
+})
+class NullableToggleHost {
+  readonly ctrl = new FormControl<boolean | null>(true);
+  @ViewChild('host', { read: CngxToggle }) atom!: CngxToggle;
+}
+
+@Component({
+  template: `<cngx-checkbox [formControl]="ctrl" #host>c</cngx-checkbox>`,
+  imports: [CngxCheckbox, ReactiveFormsModule, CngxFormBridge],
+})
+class NullableCheckboxHost {
+  readonly ctrl = new FormControl<boolean | null>(true);
+  @ViewChild('host', { read: CngxCheckbox }) atom!: CngxCheckbox;
+}
+
+@Component({
+  template: `<cngx-chip cngxChipInteraction [value]="'a'" [formControl]="ctrl" #host>a</cngx-chip>`,
+  imports: [CngxChip, CngxChipInteraction, ReactiveFormsModule, CngxFormBridge],
+})
+class NullableChipInteractionHost {
+  readonly ctrl = new FormControl<boolean | null>(true);
+  @ViewChild('host', { read: CngxChipInteraction }) atom!: CngxChipInteraction<string>;
+}
+
+interface NullableBooleanHost {
+  readonly ctrl: FormControl<boolean | null>;
+  readonly atom: { readonly value: Signal<boolean>; readonly empty: Signal<boolean> };
 }
 
 describe('CngxFormBridge', () => {
@@ -304,6 +355,81 @@ describe('CngxFormBridge', () => {
       expect(host.group.value()).toBeNull();
       expect(host.group.empty()).toBe(true);
     });
+
+    it('a chip group deselect reaches the control as null and keeps the key (I57)', () => {
+      TestBed.configureTestingModule({ imports: [ChipGroupHost] });
+      const fixture = TestBed.createComponent(ChipGroupHost);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      const host = fixture.componentInstance;
+      expect(host.group.value()).toBe('a');
+
+      host.group.toggle('a');
+      fixture.detectChanges();
+      TestBed.flushEffects();
+
+      expect(host.group.value()).toBeUndefined();
+      expect(host.ctrl.value).toBeNull();
+      expect(host.ctrl.dirty).toBe(true);
+      expect(JSON.stringify(host.form.value)).toBe('{"size":null}');
+    });
+
+    it('drops the echo of a written null on a chip group', () => {
+      TestBed.configureTestingModule({ imports: [ChipGroupHost] });
+      const fixture = TestBed.createComponent(ChipGroupHost);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      const host = fixture.componentInstance;
+
+      host.ctrl.setValue(null);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+
+      expect(host.group.value()).toBeNull();
+      expect(host.ctrl.pristine).toBe(true);
+    });
+
+    it('reset() reports empty on CngxChipGroup (P9b)', () => {
+      TestBed.configureTestingModule({ imports: [ChipGroupHost] });
+      const fixture = TestBed.createComponent(ChipGroupHost);
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      const host = fixture.componentInstance;
+      expect(host.group.empty()).toBe(false);
+
+      host.ctrl.reset();
+      fixture.detectChanges();
+      TestBed.flushEffects();
+
+      expect(host.group.value()).toBeNull();
+      expect(host.group.empty()).toBe(true);
+    });
+  });
+
+  describe('boolean shape behind a nullable FormControl', () => {
+    const cases: readonly (readonly [string, Type<NullableBooleanHost>])[] = [
+      ['CngxToggle', NullableToggleHost],
+      ['CngxCheckbox', NullableCheckboxHost],
+      ['CngxChipInteraction', NullableChipInteractionHost],
+    ];
+
+    for (const [name, hostType] of cases) {
+      it(`reset() reports empty on ${name}`, () => {
+        TestBed.configureTestingModule({ imports: [hostType] });
+        const fixture = TestBed.createComponent(hostType);
+        fixture.detectChanges();
+        TestBed.flushEffects();
+        const host = fixture.componentInstance;
+        expect(host.atom.empty()).toBe(false);
+
+        host.ctrl.reset();
+        fixture.detectChanges();
+        TestBed.flushEffects();
+
+        expect(host.ctrl.value).toBeNull();
+        expect(host.atom.empty()).toBe(true);
+      });
+    }
   });
 
   // ── Array shape ──────────────────────────────────────────────────────
@@ -371,6 +497,7 @@ describe('CngxFormBridge', () => {
         }).not.toThrow();
 
         expect(host.group.selectedValues()).toEqual([]);
+        expect(host.group.empty()).toBe(true);
         expect(host.ctrl.value).toBeNull();
         expect(host.ctrl.pristine).toBe(true);
       });

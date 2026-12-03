@@ -38,7 +38,7 @@ class ChipHost {}
   encapsulation: ViewEncapsulation.None,
   template: `
     <cngx-chip class="chip-default">Default</cngx-chip>
-    <cngx-chip class="chip-selected" aria-pressed="true">Selected</cngx-chip>
+    <cngx-chip class="chip-selected" role="checkbox" aria-checked="true">Selected</cngx-chip>
     <div class="island" data-color-scheme="dark">
       <cngx-chip class="chip-island">Island</cngx-chip>
     </div>
@@ -64,11 +64,12 @@ class RemovableChipsHost {}
   styleUrls: ['../../../core/theming/layers.css'],
   encapsulation: ViewEncapsulation.None,
   template: `
-    <cngx-chip class="chip-selected" tabindex="0" aria-pressed="true">Selected</cngx-chip>
+    <cngx-chip class="chip-selected" tabindex="0" role="checkbox" aria-checked="true">Selected</cngx-chip>
     <cngx-chip
       class="chip-hover-token"
       tabindex="0"
-      aria-pressed="true"
+      role="checkbox"
+      aria-checked="true"
       style="--cngx-chip-selected-hover-bg: rgb(10, 20, 30)"
       >Token</cngx-chip
     >
@@ -99,7 +100,7 @@ class VariantSelectedHost {}
   template: `
     <cngx-chip class="chip-plain">Plain</cngx-chip>
     <cngx-chip class="chip-option" role="option" aria-selected="true">Option</cngx-chip>
-    <cngx-chip class="chip-pressed" role="button" aria-pressed="true">Pressed</cngx-chip>
+    <cngx-chip class="chip-pressed" role="checkbox" aria-checked="true">Pressed</cngx-chip>
     <span class="probe-highlight-text" style="color: HighlightText"></span>
   `,
 })
@@ -124,7 +125,8 @@ const SCHEMES = ['light', 'dark'] as const;
           <cngx-chip
             [class]="'chip-' + kind"
             [removable]="true"
-            [attr.aria-pressed]="kind === 'selected' ? 'true' : null"
+            [attr.role]="kind === 'selected' ? 'checkbox' : null"
+            [attr.aria-checked]="kind === 'selected' ? 'true' : null"
             [attr.data-color]="kind === 'danger' ? 'danger' : null"
             >{{ kind }}</cngx-chip
           >

@@ -176,8 +176,8 @@ const CASES: readonly AtomCase[] = [
     name: 'chip-interaction',
     host: '[cngxChipInteraction]',
     target: '[cngxChipInteraction]',
-    ariaReadonly: false,
-    state: attr('[cngxChipInteraction]', 'aria-selected'),
+    ariaReadonly: true,
+    state: attr('[cngxChipInteraction]', 'aria-checked'),
   },
   {
     name: 'radio-group',

@@ -80,6 +80,19 @@ describe('CngxMultiChipGroup', () => {
     expect(group.selectedCount()).toBe(2);
   });
 
+  it('a null model renders without throwing and reports empty (P9)', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.componentInstance.picked.set(null as unknown as string[]);
+
+    expect(() => fixture.detectChanges()).not.toThrow();
+
+    const group = fixture.debugElement
+      .query(By.directive(CngxMultiChipGroup))
+      .injector.get(CngxMultiChipGroup) as CngxMultiChipGroup<string>;
+    expect(group.empty()).toBe(true);
+    expect(group.selectedCount()).toBe(0);
+  });
+
   it('CngxChipGroupHost.toggle/remove from the contract round-trip through the controller', () => {
     const { fixture, group, host } = setup();
     group.toggle('a');

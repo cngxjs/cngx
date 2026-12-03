@@ -65,6 +65,21 @@ describe('CngxChip', () => {
     expect(btn.getAttribute('aria-label')).toBe('Remove Red');
   });
 
+  it('gives the label span the host id plus "-label", auto id and consumer id', () => {
+    const fixture = TestBed.createComponent(Host);
+    flush(fixture);
+    const host: HTMLElement = fixture.nativeElement.querySelector('cngx-chip');
+    const label: HTMLElement = fixture.nativeElement.querySelector('.cngx-chip__label');
+    expect(host.id).not.toBe('');
+    expect(label.id).toBe(`${host.id}-label`);
+
+    const consumer = TestBed.createComponent(Host);
+    consumer.componentInstance.chipId = 'my-chip';
+    flush(consumer);
+    expect(consumer.nativeElement.querySelector('cngx-chip').id).toBe('my-chip');
+    expect(consumer.nativeElement.querySelector('.cngx-chip__label').id).toBe('my-chip-label');
+  });
+
   it('host element receives an auto-generated id when none is supplied', () => {
     const fixture = TestBed.createComponent(Host);
     flush(fixture);
