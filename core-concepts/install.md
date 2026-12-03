@@ -111,7 +111,7 @@ Removing the MCP entry or block is remembered across re-runs until re-enabled vi
 |`cngx-layers.css`|theme chosen, app already uses Tailwind v4|Declares `@layer theme, base, cngx, components, utilities;` before `@import 'tailwindcss'`. See [Tailwind](#tailwind).|
 |`src/cngx-theme.css`|`cngx` theme|Commented-out `--cngx-*` system token overrides.|
 |`src/cngx-theme.scss`|`material` theme|Maps Material M3 `--mat-sys-*` tokens onto `--cngx-*` tokens.|
-|`angular.json`|theme / starter|Adds theme stylesheet (and raises initial budget `500 kB -> 550 kB` with starter).|
+|`angular.json`|theme / starter|Adds theme stylesheet (and raises initial budget `500 kB -> 560 kB` with starter).|
 |App config / `NgModule` / `main.ts`|per answer|Registers selected `provide*` root installers.|
 |Root component & `app.spec.ts`|feedback|Inserts `<cngx-banner-outlet />` and `<cngx-toast-outlet />` on safe scaffolds (see [Outlets left to you](#outlets-left-to-you)).|
 |Starter files & `public/favicon.svg`|`full` / `--starter`|Replaces untouched `ng new` standalone welcome page (see [The starter page](#the-starter-page)).|
