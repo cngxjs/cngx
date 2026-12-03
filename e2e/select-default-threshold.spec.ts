@@ -54,6 +54,26 @@ interface SettledScroll {
   readonly rowsInView: number;
 }
 
+/** Geometry and sheet state around a jump; read three times, never compared. */
+interface JumpDiagnostic extends SettledScroll {
+  readonly clientWidth: number;
+  readonly scrollWidth: number;
+  readonly translate: string;
+  readonly opacity: string;
+  readonly settling: boolean;
+  readonly spacers: readonly number[];
+  /** Rendered row heights as `<height>x<count>`, e.g. `44.000x37`. */
+  readonly rowHeights: string;
+}
+
+interface JumpDiagnostics {
+  readonly before: JumpDiagnostic;
+  readonly afterSet: JumpDiagnostic;
+  readonly settled: JumpDiagnostic;
+}
+
+type SettledJump = SettledScroll & { readonly diagnostic: JumpDiagnostics };
+
 /**
  * Sets the position, then waits until position, extent and rendered window have
  * not moved for 400 ms. A one-shot read after the jump can catch the short lived
@@ -66,10 +86,10 @@ interface SettledScroll {
  * comes to rest changes on many frames, so more than 20 changes reject; a
  * settle takes 2.
  */
-async function jumpAndSettle(panel: Locator, top: number): Promise<SettledScroll> {
+async function jumpAndSettle(panel: Locator, top: number): Promise<SettledJump> {
   return panel.evaluate(
     (el, value) =>
-      new Promise<SettledScroll>((resolve, reject) => {
+      new Promise<SettledJump>((resolve, reject) => {
         const shell = el.querySelector(':scope > cngx-select-panel-shell');
         const scroller = shell && getComputedStyle(el).overflowY === 'hidden' ? shell : el;
         const read = (): SettledScroll => {
@@ -87,7 +107,29 @@ async function jumpAndSettle(panel: Locator, top: number): Promise<SettledScroll
             }).length,
           };
         };
+        const describe = (): JumpDiagnostic => {
+          const style = getComputedStyle(el);
+          const heights = new Map<string, number>();
+          for (const row of el.querySelectorAll('[role="option"]')) {
+            const height = row.getBoundingClientRect().height.toFixed(3);
+            heights.set(height, (heights.get(height) ?? 0) + 1);
+          }
+          return {
+            ...read(),
+            clientWidth: scroller.clientWidth,
+            scrollWidth: scroller.scrollWidth,
+            translate: style.translate,
+            opacity: style.opacity,
+            settling: el.hasAttribute('data-cngx-sheet-settling'),
+            spacers: [...el.querySelectorAll('.cngx-select__virtual-spacer')].map(
+              (spacer) => spacer.getBoundingClientRect().height,
+            ),
+            rowHeights: [...heights].map(([height, count]) => `${height}x${count}`).join(','),
+          };
+        };
+        const before = describe();
         scroller.scrollTop = value;
+        const afterSet = describe();
         let last = JSON.stringify(read());
         let quietSince: number | null = null;
         let changes = 0;
@@ -103,9 +145,14 @@ async function jumpAndSettle(panel: Locator, top: number): Promise<SettledScroll
             quietSince ??= now;
           }
           if (changes > 20) {
-            reject(new Error(`scroll kept changing: ${changes} state changes, last ${current}`));
+            reject(
+              new Error(
+                `scroll kept changing: ${changes} state changes, last ${current}, ` +
+                  `jump ${JSON.stringify({ before, afterSet })}`,
+              ),
+            );
           } else if (quietSince !== null && now - quietSince >= 400) {
-            resolve(snapshot);
+            resolve({ ...snapshot, diagnostic: { before, afterSet, settled: describe() } });
           } else {
             requestAnimationFrame(sample);
           }
@@ -122,10 +169,12 @@ async function jumpAndSettle(panel: Locator, top: number): Promise<SettledScroll
  */
 async function expectJumpReachesEnd(panel: Locator): Promise<void> {
   const settled = await jumpAndSettle(panel, 1_000_000);
-  expect(settled.lastRow).toContain('Item 999');
-  expect(settled.rowsInView).toBeGreaterThan(0);
+  const diagnostic = JSON.stringify(settled.diagnostic);
+  expect(settled.lastRow, diagnostic).toContain('Item 999');
+  expect(settled.rowsInView, diagnostic).toBeGreaterThan(0);
   expect(
     Math.abs(settled.scrollTop + settled.clientHeight - settled.scrollHeight),
+    diagnostic,
   ).toBeLessThanOrEqual(1);
 }
 
