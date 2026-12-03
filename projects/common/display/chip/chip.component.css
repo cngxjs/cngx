@@ -16,10 +16,20 @@
  *   - hover wash, cursor: pointer
  * - `:focus-visible` - brand-primary outline ring
  * - `[aria-selected="true"]` / `[aria-pressed="true"]` - darker
- *   primary-tinted fill
+ *   primary-tinted fill plus a leading check glyph (`.cngx-chip__check`,
+ *   `aria-hidden`, hidden on an unselected chip)
  * - `[aria-disabled="true"]` / `:disabled` - painted by colour, never
  *   opacity: 38% text on a faint text tint (stronger when selected), no
- *   pointer events; GrayText under forced colors
+ *   pointer events; GrayText under forced colors. `--cngx-chip-disabled-bg`,
+ *   `--cngx-chip-disabled-color` and `--cngx-chip-disabled-selected-bg`
+ *   replace the tints; the edge stays whatever `--cngx-chip-border` says
+ * - `[aria-invalid="true"]` on the chip, or on its `[role="listbox"]`
+ *   parent - a 2px inset danger-strong edge (`box-shadow`, no layout
+ *   shift); a dashed border under forced colors
+ * - `[aria-busy="true"]` on the chip, or on its `[role="listbox"]` parent -
+ *   `cursor: progress`
+ *
+ * A disabled chip takes neither the invalid edge nor the busy cursor.
  *
  * **Color variants**
  *
@@ -31,8 +41,13 @@
  * - `[data-color="warning"]` - warning-coded
  * - `[data-color="danger"]` - danger-coded
  *
+ * Selection paints over a variant: a selected variant chip takes the
+ * selected fill and text colour.
+ *
  * **Slots**
  *
+ * - `.cngx-chip__check` - leading check glyph, shown only while selected,
+ *   sized by `--cngx-chip-check-size` (default `1rem`), painted in the chip ink
  * - `.cngx-chip__label` - the text, ellipsis-truncates
  * - `.cngx-chip__remove` - inline button, quieter than the label at rest
  *   (70% of the chip colour) and full strength on hover, plus a
@@ -48,7 +63,8 @@
  * - `--cngx-chip-font-size` -> `--cngx-font-size-sm`
  * - `--cngx-chip-focus-outline` color -> `--cngx-color-primary`
  * - `--cngx-chip-remove-radius` -> `--cngx-radius-pill`
- * - `--cngx-chip-remove-focus-color` -> `--cngx-color-primary`
+ * - `--cngx-chip-remove-focus-color` -> `currentColor` (the chip ink, at
+ *   full strength while the button is focused)
  * - Variant surfaces use alpha-tints that mix correctly on either
  *   light or dark backgrounds; only the text colors swap in dark
  *
@@ -357,9 +373,11 @@
 
   /**
    * Focus-ring color of the inline remove button. Falls back to
-   * `--cngx-color-primary`.
+   * `currentColor`: the focused button takes the full chip ink, which keeps
+   * at least 3:1 on the chip fill at rest, selected and on a variant (the
+   * ring sits on the fill, where the primary drops below 3:1).
    * @group State / Remove
-   * @default var(--cngx-color-primary)
+   * @default currentColor
    */
   @property --cngx-chip-remove-focus-color {
     syntax: '*';
@@ -498,6 +516,26 @@
       );
       outline-offset: var(--cngx-chip-focus-outline-offset, 2px);
     }
+    /* Variant palette via [data-color] attribute (open-string so consumers
+     * can add their own families on top of the four built-in ones). Before
+     * the selected rules: same specificity (0,2,0), so source order lets the
+     * selected fill paint over a variant. */
+    :scope[data-color='info'] {
+      background: var(--cngx-chip-info-bg);
+      color: var(--cngx-chip-info-color);
+    }
+    :scope[data-color='success'] {
+      background: var(--cngx-chip-success-bg);
+      color: var(--cngx-chip-success-color);
+    }
+    :scope[data-color='warning'] {
+      background: var(--cngx-chip-warning-bg);
+      color: var(--cngx-chip-warning-color);
+    }
+    :scope[data-color='danger'] {
+      background: var(--cngx-chip-danger-bg);
+      color: var(--cngx-chip-danger-color);
+    }
     :scope[aria-selected='true'],
     :scope[aria-pressed='true'] {
       background: var(--cngx-chip-selected-bg);
@@ -517,39 +555,64 @@
       background: var(--cngx-chip-selected-hover-bg, var(--cngx-chip-selected-bg));
       color: var(--cngx-chip-selected-color, inherit);
     }
-    /* Variant palette via [data-color] attribute (open-string so consumers
-     * can add their own families on top of the four built-in ones). */
-    :scope[data-color='info'] {
-      background: var(--cngx-chip-info-bg);
-      color: var(--cngx-chip-info-color);
-    }
-    :scope[data-color='success'] {
-      background: var(--cngx-chip-success-bg);
-      color: var(--cngx-chip-success-color);
-    }
-    :scope[data-color='warning'] {
-      background: var(--cngx-chip-warning-bg);
-      color: var(--cngx-chip-warning-color);
-    }
-    :scope[data-color='danger'] {
-      background: var(--cngx-chip-danger-bg);
-      color: var(--cngx-chip-danger-color);
-    }
 
     /* Disabled by colour, never opacity (the field recipe): 38% text on a
      * faint text tint, a stronger tint when selected so the selection stays
-     * readable. After the colour variants so a disabled variant chip fades
-     * too (same specificity, source order decides). */
+     * readable. After the colour variants and the selected rule so a disabled
+     * variant or selected chip fades too (same specificity, source order
+     * decides). */
     :scope[aria-disabled='true'],
     :scope:disabled {
-      background: color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 6%, transparent);
-      color: color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 38%, transparent);
+      /**
+       * Fill of a disabled chip. Falls back to the text colour at 6%.
+       * @cssprop {<color>} [--cngx-chip-disabled-bg=color-mix(in oklab, var(--cngx-color-text) 6%, transparent)]
+       * @group State / Disabled
+       */
+      background: var(
+        --cngx-chip-disabled-bg,
+        color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 6%, transparent)
+      );
+      /**
+       * Text colour of a disabled chip. Falls back to the text colour at 38%.
+       * @cssprop {<color>} [--cngx-chip-disabled-color=color-mix(in oklab, var(--cngx-color-text) 38%, transparent)]
+       * @group State / Disabled
+       */
+      color: var(
+        --cngx-chip-disabled-color,
+        color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 38%, transparent)
+      );
       cursor: not-allowed;
       pointer-events: none;
     }
 
     :scope:is([aria-disabled='true'], :disabled):is([aria-selected='true'], [aria-pressed='true']) {
-      background: color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 16%, transparent);
+      /**
+       * Fill of a disabled selected chip. Falls back to the text colour at
+       * 16%, so the selection stays readable.
+       * @cssprop {<color>} [--cngx-chip-disabled-selected-bg=color-mix(in oklab, var(--cngx-color-text) 16%, transparent)]
+       * @group State / Disabled
+       */
+      background: var(
+        --cngx-chip-disabled-selected-bg,
+        color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 16%, transparent)
+      );
+    }
+
+    /* Hidden unless the host is selected. (0,2,0) beats the icon's own
+     * `:scope { display: inline-block }` (0,1,0); a bare class would lose
+     * the @scope proximity tiebreak and stay visible. Sized through the icon
+     * token like the remove X, so the rounded icon box still applies. */
+    :scope > .cngx-chip__check {
+      /**
+       * Size of the leading check glyph of a selected chip.
+       * @cssprop {<length>} [--cngx-chip-check-size=1rem]
+       * @group State / Selected
+       */
+      --cngx-icon-svg-size: var(--cngx-chip-check-size, 1rem);
+      display: none;
+    }
+    :scope:is([aria-selected='true'], [aria-pressed='true']) > .cngx-chip__check {
+      display: block;
     }
 
     .cngx-chip__label {
@@ -609,10 +672,43 @@
       color: inherit;
     }
     .cngx-chip__remove:focus-visible {
+      color: inherit;
       outline: var(--cngx-chip-remove-focus-width, 2px) solid
-        var(--cngx-chip-remove-focus-color, var(--cngx-color-primary, oklch(0.66 0.19 50)));
+        var(--cngx-chip-remove-focus-color, currentColor);
       outline-offset: var(--cngx-chip-remove-focus-offset, -3px);
     }
+  }
+
+  /* Invalid and busy paint, keyed on ARIA so a chip group, a multi chip group
+   * and filter chips all carry it without their own rules. Outside @scope: the
+   * listbox arm reaches the chip from its parent. The child combinator keeps a
+   * select-family chip (inside a slot wrapper of an invalid combobox) out. */
+  :is(.cngx-chip[aria-invalid='true'], [role='listbox'][aria-invalid='true'] > .cngx-chip):not(
+      [aria-disabled='true'],
+      :disabled
+    ) {
+    /**
+     * Inset edge colour of an invalid chip, and of every chip in an invalid
+     * chip listbox. Falls back to `--cngx-color-danger-strong`, which keeps
+     * at least 3:1 on the rest and selected fill.
+     * @cssprop {<color>} [--cngx-chip-invalid-color=var(--cngx-color-danger-strong)]
+     * @group State / Invalid
+     * @see [[--cngx-color-danger-strong]]
+     */
+    box-shadow: inset 0 0 0 2px
+      var(
+        --cngx-chip-invalid-color,
+        var(
+          --cngx-color-danger-strong,
+          oklch(from var(--cngx-color-danger, oklch(0.6 0.18 25)) 0.48 c h)
+        )
+      );
+  }
+  :is(.cngx-chip[aria-busy='true'], [role='listbox'][aria-busy='true'] > .cngx-chip):not(
+      [aria-disabled='true'],
+      :disabled
+    ) {
+    cursor: progress;
   }
 }
 
@@ -643,6 +739,24 @@
      * indicators. */
     forced-color-adjust: none;
     --_cngx-forced-ink: HighlightText;
+  }
+  /* The invalid inset edge is a box-shadow, which forced colors drop on auto
+   * elements but keep on a selected chip (forced-color-adjust: none above).
+   * Clear the shadow explicitly and carry invalid with a dashed border instead;
+   * over the Highlight fill of a selected chip the edge takes HighlightText so
+   * the dashes stay visible. */
+  :is(.cngx-chip[aria-invalid='true'], [role='listbox'][aria-invalid='true'] > .cngx-chip):not(
+      [aria-disabled='true'],
+      :disabled
+    ) {
+    border-style: dashed;
+    box-shadow: none;
+  }
+  :is(.cngx-chip[aria-invalid='true'], [role='listbox'][aria-invalid='true'] > .cngx-chip):not(
+      [aria-disabled='true'],
+      :disabled
+    ):is([aria-selected='true'], [aria-pressed='true']) {
+    border-color: HighlightText !important;
   }
   /* Disabled is painted by colour, which the forced palette overrides;
    * re-signal it with GrayText, as a GrayText fill when selected. */

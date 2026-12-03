@@ -176,6 +176,24 @@ import { LabPages } from '../lab-pages';
         </div>
       </section>
 
+      <section class="lab-wide" data-pair="chip-option-disabled">
+        <h3>disabled selectable chip (Material left, cngx right; the second is selected)</h3>
+        <div class="lab-row">
+          <mat-chip-listbox aria-label="Material disabled" value="sel">
+            <mat-chip-option class="probe-mat probe-disabled" value="off" [disabled]="true">Off</mat-chip-option>
+            <mat-chip-option class="probe-mat probe-disabled-selected" value="sel" [disabled]="true"
+              >On</mat-chip-option
+            >
+          </mat-chip-listbox>
+          <cngx-chip-group label="cngx disabled" [(selected)]="chipDisabledSelected">
+            <cngx-chip class="probe-cngx probe-disabled" cngxChipInGroup value="off" [disabled]="true">Off</cngx-chip>
+            <cngx-chip class="probe-cngx probe-disabled-selected" cngxChipInGroup value="sel" [disabled]="true"
+              >On</cngx-chip
+            >
+          </cngx-chip-group>
+        </div>
+      </section>
+
       <section class="lab-wide" data-pair="ripple">
         <h3>ripple (Material left, cngx right; press to see the wave)</h3>
         <div class="lab-row">
@@ -273,6 +291,7 @@ export class LabDisplay {
   protected readonly matView = signal('list');
   protected readonly cngxView = signal<string | undefined>('list');
   protected readonly chipSize = signal<string | undefined>('lg');
+  protected readonly chipDisabledSelected = signal<string | undefined>('sel');
   protected readonly segments = ['done', 'done', 'active', 'todo', 'error'] as const;
   protected readonly speakText = 'Read this line aloud.';
   protected readonly succeed = (): Promise<void> => Promise.resolve();

@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 
 import { nextUid } from '@cngx/core/utils';
-import { CNGX_ICON_X } from '@cngx/utils';
+import { CNGX_ICON_CHECK, CNGX_ICON_X } from '@cngx/utils';
 
 import { injectDisplayI18n } from '../i18n/display-i18n';
 import { CngxIconSvg } from '../icon/icon-svg.component';
@@ -41,6 +41,9 @@ const REMOVE_KEYSHORTCUTS = 'Delete Backspace';
  *   removal is the leaf's Delete / Backspace, announced through
  *   `aria-keyshortcuts` on the chip. While the leaf is disabled or
  *   readonly the button stays silent.
+ * - Show a leading, `aria-hidden` check glyph while the host carries
+ *   `aria-selected="true"` or `aria-pressed="true"` (CSS only, the ARIA
+ *   state is the single truth).
  *
  * **Non-responsibilities.**
  * - Selection state - parent tracks which value(s) are picked.
@@ -77,6 +80,7 @@ const REMOVE_KEYSHORTCUTS = 'Delete Backspace';
     '[attr.aria-keyshortcuts]': 'removeKeys()',
   },
   template: `
+    <svg class="cngx-chip__check" [cngxIconSvg]="checkIcon"></svg>
     <span class="cngx-chip__label">
       <ng-content />
     </span>
@@ -143,6 +147,9 @@ export class CngxChip {
   protected readonly resolvedRemoveAriaLabel = computed(
     () => this.removeAriaLabel() ?? this.i18n().chipRemove,
   );
+
+  /** @internal - leading check glyph of a selected chip, from the shared icon set. */
+  protected readonly checkIcon = CNGX_ICON_CHECK;
 
   /** @internal - default X glyph of the close button, from the shared icon set. */
   protected readonly removeIcon = CNGX_ICON_X;

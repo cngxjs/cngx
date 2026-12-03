@@ -4,10 +4,12 @@
 // Material bridge for CngxChip + CngxChipGroup + CngxMultiChipGroup +
 // CngxFilterChips. Maps the chip token surface onto Material 3 system tokens
 // so an interactive chip reads like an M3 assist / filter chip:
-//   - color: idle / hover / focus / selected / disabled / variants
+//   - color: idle / hover / focus / selected / disabled / invalid / variants
 //   - typography: label-large (matches M3 chip text scale), also on the
 //     CngxFilterChips group label
-//   - metrics: 32px height and 12px label inset on the density rungs
+//   - metrics: 32px height and 12px label inset on the density rungs; a
+//     selected chip shows a 20px check at 8px with the label at 36px, like
+//     the <mat-chip-option> checkmark; the disabled outline
 //   - base: corner radius via corner-small (M3 chips are rounded
 //     squares, not pills)
 //
@@ -55,6 +57,15 @@
 
     // Remove-button focus ring follows the chip palette.
     --cngx-chip-remove-focus-color: var(--mat-sys-primary);
+
+    // Disabled - M3 chip disabled roles: no fill, on-surface 38% label,
+    // on-surface 12% fill when selected (the outline is set in metrics()).
+    --cngx-chip-disabled-bg: transparent;
+    --cngx-chip-disabled-color: color-mix(in srgb, var(--mat-sys-on-surface) 38%, transparent);
+    --cngx-chip-disabled-selected-bg: color-mix(in srgb, var(--mat-sys-on-surface) 12%, transparent);
+
+    // Invalid - the M3 error role for the inset edge.
+    --cngx-chip-invalid-color: var(--mat-sys-error);
   }
 }
 
@@ -92,12 +103,25 @@
         font-weight: var(--mat-sys-label-large-weight, 500);
         letter-spacing: var(--mat-sys-label-large-tracking, 0.0063rem);
         font-family: var(--mat-sys-label-large-font, Roboto, sans-serif);
+        --cngx-chip-check-size: 20px;
+      }
+      // M3 disabled outline: on-surface at 12%. Before the selected rule
+      // (same specificity), so a disabled selected chip keeps the transparent
+      // selected edge, like <mat-chip-option>.
+      cngx-chip.cngx-chip:is([aria-disabled='true'], :disabled) {
+        --cngx-chip-border: 1px solid color-mix(in srgb, var(--mat-sys-on-surface) 12%, transparent);
       }
       // M3 selected filter chip has no outline (selected outline width 0).
-      // The edge token is `inherits: false` and set on the chip, so the
-      // selected chip gets its own raw rule (0,2,1).
+      // The edge stays 1px but transparent: the padding above already
+      // subtracts 1px, so a 0 edge would drop the selected chip to 30px. The
+      // fill paints under the transparent edge (border-box background). The
+      // edge token is `inherits: false` and set on the chip, so the selected
+      // chip gets its own raw rule (0,2,1). The start inset of the check is
+      // 7px + the 1px edge = 8px; with the 20px check and the 8px inner gap
+      // the label starts at 36px, like <mat-chip-option>.
       cngx-chip.cngx-chip:is([aria-selected='true'], [aria-pressed='true']) {
-        --cngx-chip-border: 0 solid transparent;
+        --cngx-chip-border: 1px solid transparent;
+        padding-inline-start: calc(var(--cngx-space-sm, 8px) - 1px);
       }
     }
   }

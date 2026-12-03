@@ -1,8 +1,10 @@
+/// <reference types="@vitest/browser-playwright" />
+
 import { Component, ViewEncapsulation } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { computedValue, rasterise } from '@cngx/testing/geometry';
+import { composite, computedValue, contrastRatio, rasterise } from '@cngx/testing/geometry';
 import { afterEach, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { cdp, userEvent } from 'vitest/browser';
 
 import { CngxChip } from './chip.component';
 
@@ -73,6 +75,134 @@ class RemovableChipsHost {}
   `,
 })
 class SelectedHoverHost {}
+
+@Component({
+  standalone: true,
+  imports: [CngxChip],
+  styleUrls: ['../../../core/theming/layers.css', '../../../core/theming/system-tokens.css'],
+  encapsulation: ViewEncapsulation.None,
+  template: `
+    <cngx-chip class="chip-selected" aria-selected="true">Selected</cngx-chip>
+    <cngx-chip class="chip-danger" data-color="danger">Danger</cngx-chip>
+    <cngx-chip class="chip-danger-selected" data-color="danger" aria-selected="true"
+      >Danger selected</cngx-chip
+    >
+  `,
+})
+class VariantSelectedHost {}
+
+@Component({
+  standalone: true,
+  imports: [CngxChip],
+  styleUrls: ['../../../core/theming/layers.css', '../../../core/theming/system-tokens.css'],
+  encapsulation: ViewEncapsulation.None,
+  template: `
+    <cngx-chip class="chip-plain">Plain</cngx-chip>
+    <cngx-chip class="chip-option" role="option" aria-selected="true">Option</cngx-chip>
+    <cngx-chip class="chip-pressed" role="button" aria-pressed="true">Pressed</cngx-chip>
+    <span class="probe-highlight-text" style="color: HighlightText"></span>
+  `,
+})
+class CheckHost {}
+
+const SCHEMES = ['light', 'dark'] as const;
+
+@Component({
+  standalone: true,
+  imports: [CngxChip],
+  styleUrls: ['../../../core/theming/layers.css', '../../../core/theming/system-tokens.css'],
+  encapsulation: ViewEncapsulation.None,
+  template: `
+    @for (scheme of schemes; track scheme) {
+      <div
+        [attr.data-color-scheme]="scheme"
+        [class]="'scheme-' + scheme"
+        style="background: var(--cngx-color-surface); color: var(--cngx-color-text)"
+      >
+        @for (kind of kinds; track kind) {
+          <button type="button" [class]="'start-' + kind">start</button>
+          <cngx-chip
+            [class]="'chip-' + kind"
+            [removable]="true"
+            [attr.aria-pressed]="kind === 'selected' ? 'true' : null"
+            [attr.data-color]="kind === 'danger' ? 'danger' : null"
+            >{{ kind }}</cngx-chip
+          >
+        }
+      </div>
+    }
+    <button type="button" class="start-token">start</button>
+    <cngx-chip
+      class="chip-token"
+      [removable]="true"
+      style="--cngx-chip-remove-focus-color: rgb(10, 20, 30)"
+      >Token</cngx-chip
+    >
+  `,
+})
+class RemoveRingHost {
+  readonly schemes = SCHEMES;
+  readonly kinds = ['rest', 'selected', 'danger'] as const;
+}
+
+@Component({
+  standalone: true,
+  imports: [CngxChip],
+  styleUrls: ['../../../core/theming/layers.css', '../../../core/theming/system-tokens.css'],
+  encapsulation: ViewEncapsulation.None,
+  template: `
+    @for (scheme of schemes; track scheme) {
+      <div
+        [attr.data-color-scheme]="scheme"
+        [class]="'scheme-' + scheme"
+        style="background: var(--cngx-color-surface); color: var(--cngx-color-text)"
+      >
+        <span class="probe-edge" style="color: var(--cngx-color-danger-strong)"></span>
+        <div>
+          <cngx-chip class="chip-valid">Item</cngx-chip>
+          <cngx-chip class="chip-invalid" aria-invalid="true">Item</cngx-chip>
+          <cngx-chip class="chip-invalid-selected" role="option" aria-invalid="true" aria-selected="true"
+            >Item</cngx-chip
+          >
+        </div>
+        <div role="listbox" aria-invalid="true" aria-label="Invalid">
+          <cngx-chip class="chip-in-invalid" role="option">Item</cngx-chip>
+          <cngx-chip class="chip-in-invalid-selected" role="option" aria-selected="true">Item</cngx-chip>
+          <cngx-chip class="chip-in-invalid-disabled" role="option" aria-disabled="true">Item</cngx-chip>
+        </div>
+        <div role="listbox" aria-busy="true" aria-label="Busy">
+          <cngx-chip class="chip-busy" role="option">Item</cngx-chip>
+          <cngx-chip class="chip-busy-disabled" role="option" aria-disabled="true">Item</cngx-chip>
+        </div>
+      </div>
+    }
+    <span class="probe-highlight" style="color: Highlight"></span>
+    <span class="probe-highlight-text" style="color: HighlightText"></span>
+  `,
+})
+class InvalidBusyHost {
+  readonly schemes = SCHEMES;
+}
+
+function mountInvalidBusy(): HTMLElement {
+  const fixture = TestBed.createComponent(InvalidBusyHost);
+  mountedRoot = fixture.nativeElement as HTMLElement;
+  document.body.appendChild(mountedRoot);
+  fixture.detectChanges();
+  mountedRoot.querySelectorAll<HTMLElement>('.cngx-chip').forEach((chip) => {
+    chip.style.transition = 'none';
+  });
+  return mountedRoot;
+}
+
+async function tabOntoRemove(root: HTMLElement, scope: string, kind: string): Promise<HTMLElement> {
+  query(root, `${scope} .start-${kind}`).focus();
+  await userEvent.tab();
+  const remove = query(root, `${scope} .chip-${kind} .cngx-chip__remove`);
+  expect(document.activeElement).toBe(remove);
+  expect(remove.matches(':focus-visible')).toBe(true);
+  return remove;
+}
 
 function mount(): HTMLElement {
   const fixture = TestBed.createComponent(ChipHost);
@@ -246,7 +376,147 @@ describe('CngxChip geometry', () => {
     await userEvent.unhover(token);
   });
 
-  // The remove focus ring falls back to the primary at the use site; a
+  // The variant rules share the selected rule's specificity (0,2,0) and sit
+  // before it, so a selected variant chip paints the selected fill.
+  it('paints the selected fill over a colour variant', () => {
+    const fixture = TestBed.createComponent(VariantSelectedHost);
+    mountedRoot = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(mountedRoot);
+    fixture.detectChanges();
+    const danger = query(mountedRoot, '.chip-danger');
+    const dangerSelected = query(mountedRoot, '.chip-danger-selected');
+    const selected = query(mountedRoot, '.chip-selected');
+    for (const chip of [danger, dangerSelected, selected]) {
+      chip.style.transition = 'none';
+    }
+    expect(rasterise(computedValue(danger, 'background-color'))).toEqual(
+      rasterise(computedValue(danger, '--cngx-chip-danger-bg')),
+    );
+    expect(computedValue(dangerSelected, 'background-color')).toBe(
+      computedValue(selected, 'background-color'),
+    );
+    expect(computedValue(dangerSelected, 'background-color')).not.toBe(
+      computedValue(danger, 'background-color'),
+    );
+  });
+
+  // The check glyph is shown by CSS on the host ARIA state alone: hidden and
+  // out of the flex row on an unselected chip, a 1rem box before the label
+  // (one inner gap apart) on a selected one.
+  it('shows the leading check only on a selected chip', () => {
+    const fixture = TestBed.createComponent(CheckHost);
+    mountedRoot = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(mountedRoot);
+    fixture.detectChanges();
+    const plain = query(mountedRoot, '.chip-plain');
+    const plainCheck = query(plain, '.cngx-chip__check');
+    expect(computedValue(plainCheck, 'display')).toBe('none');
+    const plainLabel = query(plain, '.cngx-chip__label');
+    expect(
+      plainLabel.getBoundingClientRect().left - plain.getBoundingClientRect().left,
+    ).toBeCloseTo(parseFloat(computedValue(plain, 'padding-left')), 1);
+    for (const selector of ['.chip-option', '.chip-pressed']) {
+      const chip = query(mountedRoot, selector);
+      const check = query(chip, '.cngx-chip__check');
+      const label = query(chip, '.cngx-chip__label');
+      expect(computedValue(check, 'display')).toBe('block');
+      const box = check.getBoundingClientRect();
+      expect(box.width).toBeCloseTo(16, 0);
+      expect(box.height).toBeCloseTo(16, 0);
+      const padding = parseFloat(computedValue(chip, 'padding-left'));
+      const gap = parseFloat(computedValue(chip, 'column-gap'));
+      const chipLeft = chip.getBoundingClientRect().left;
+      expect(box.left - chipLeft).toBeCloseTo(padding, 1);
+      expect(label.getBoundingClientRect().left - chipLeft).toBeCloseTo(padding + 16 + gap, 1);
+    }
+  });
+
+  it('paints the selected check in HighlightText under forced colors', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    try {
+      const fixture = TestBed.createComponent(CheckHost);
+      mountedRoot = fixture.nativeElement as HTMLElement;
+      document.body.appendChild(mountedRoot);
+      fixture.detectChanges();
+      const ink = computedValue(query(mountedRoot, '.probe-highlight-text'), 'color');
+      for (const selector of ['.chip-option', '.chip-pressed']) {
+        const check = query(query(mountedRoot, selector), '.cngx-chip__check');
+        expect(computedValue(check, 'stroke')).toBe(ink);
+      }
+    } finally {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    }
+  });
+
+  // The invalid edge is an inset box-shadow, so it adds no layout; it reaches
+  // a chip through its own aria-invalid or its listbox parent's, never a
+  // disabled chip.
+  it.each(SCHEMES)('paints the invalid edge in danger-strong at 3:1 without a layout shift, %s', (scheme) => {
+    const root = mountInvalidBusy();
+    const at = (selector: string): HTMLElement => query(root, `.scheme-${scheme} ${selector}`);
+    const edge = computedValue(at('.probe-edge'), 'color');
+    const page = computedValue(at('.chip-valid').parentElement!.parentElement!, 'background-color');
+    expect(computedValue(at('.chip-valid'), 'box-shadow')).toBe('none');
+    for (const selector of [
+      '.chip-invalid',
+      '.chip-invalid-selected',
+      '.chip-in-invalid',
+      '.chip-in-invalid-selected',
+    ]) {
+      const chip = at(selector);
+      const shadow = computedValue(chip, 'box-shadow');
+      expect(shadow, selector).toContain(edge);
+      expect(shadow, selector).toMatch(/0px 0px 0px 2px inset/);
+      const fill = composite(page, computedValue(chip, 'background-color'));
+      expect(contrastRatio(edge, fill), selector).toBeGreaterThanOrEqual(3);
+    }
+    expect(contrastRatio(edge, composite(page, page))).toBeGreaterThanOrEqual(3);
+    const valid = at('.chip-valid').getBoundingClientRect();
+    const invalid = at('.chip-invalid').getBoundingClientRect();
+    expect(invalid.width).toBe(valid.width);
+    expect(invalid.height).toBe(valid.height);
+    expect(computedValue(at('.chip-in-invalid-disabled'), 'box-shadow')).toBe('none');
+  });
+
+  it('shows a progress cursor on the chips of a busy listbox, not on a disabled one', () => {
+    const root = mountInvalidBusy();
+    expect(computedValue(query(root, '.scheme-light .chip-busy'), 'cursor')).toBe('progress');
+    expect(computedValue(query(root, '.scheme-light .chip-busy-disabled'), 'cursor')).toBe('not-allowed');
+    expect(computedValue(query(root, '.scheme-light .chip-valid'), 'cursor')).not.toBe('progress');
+  });
+
+  it('dashes the invalid edge under forced colors, HighlightText over a selected fill', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    try {
+      const root = mountInvalidBusy();
+      const at = (selector: string): HTMLElement => query(root, `.scheme-light ${selector}`);
+      const highlightText = computedValue(query(root, '.probe-highlight-text'), 'color');
+      const highlight = computedValue(query(root, '.probe-highlight'), 'color');
+      expect(computedValue(at('.chip-valid'), 'border-top-style')).toBe('solid');
+      for (const selector of [
+        '.chip-invalid',
+        '.chip-in-invalid',
+        '.chip-invalid-selected',
+        '.chip-in-invalid-selected',
+      ]) {
+        expect(computedValue(at(selector), 'border-top-style'), selector).toBe('dashed');
+        expect(computedValue(at(selector), 'box-shadow'), selector).toBe('none');
+      }
+      expect(computedValue(at('.chip-in-invalid-disabled'), 'border-top-style')).toBe('solid');
+      for (const selector of ['.chip-invalid-selected', '.chip-in-invalid-selected']) {
+        expect(computedValue(at(selector), 'border-top-color'), selector).toBe(highlightText);
+      }
+      expect(highlightText).not.toBe(highlight);
+    } finally {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    }
+  });
+
+  // The chip focus ring falls back to the primary at the use site; a
   // registered initial-value would shadow that fallback and paint Ember under
   // any brand.
   it('paints the chip focus ring with the primary in scope', () => {
@@ -266,18 +536,36 @@ describe('CngxChip geometry', () => {
     expect(rasterise(ring('.chip-default'))).toEqual(rasterise('oklch(0.66 0.19 50)'));
   });
 
-  it('paints the remove focus ring with the primary in scope', () => {
-    const fixture = TestBed.createComponent(RemovableChipsHost);
+  // The remove ring paints in the chip ink (full strength while focused), which
+  // carries the text contrast on the chip fill; the primary ring fell to 2.26:1
+  // on the selected fill.
+  it.each(SCHEMES)('rings the focused remove button at 3:1 on the chip fill, %s', async (scheme) => {
+    const fixture = TestBed.createComponent(RemoveRingHost);
     mountedRoot = fixture.nativeElement as HTMLElement;
     document.body.appendChild(mountedRoot);
     fixture.detectChanges();
-    const ring = (selector: string): string => {
-      const remove = query(mountedRoot as HTMLElement, `${selector} .cngx-chip__remove`);
-      remove.focus();
-      return computedValue(remove, 'outline-color');
-    };
-    expect(rasterise(ring('.chip-branded'))).toEqual(rasterise('oklch(0.55 0.15 250)'));
-    expect(rasterise(ring('.chip-default'))).toEqual(rasterise('oklch(0.66 0.19 50)'));
+    const scope = `.scheme-${scheme}`;
+    const page = computedValue(query(mountedRoot, scope), 'background-color');
+    for (const kind of ['rest', 'selected', 'danger']) {
+      const chip = query(mountedRoot, `${scope} .chip-${kind}`);
+      chip.style.transition = 'none';
+      const remove = await tabOntoRemove(mountedRoot, scope, kind);
+      remove.style.transition = 'none';
+      expect(computedValue(remove, 'outline-style'), kind).toBe('solid');
+      const ring = computedValue(remove, 'outline-color');
+      expect(ring, kind).toBe(computedValue(chip, 'color'));
+      const fill = composite(page, computedValue(chip, 'background-color'));
+      expect(contrastRatio(composite(page, ring), fill), kind).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('lets --cngx-chip-remove-focus-color win over the chip ink', async () => {
+    const fixture = TestBed.createComponent(RemoveRingHost);
+    mountedRoot = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(mountedRoot);
+    fixture.detectChanges();
+    const remove = await tabOntoRemove(mountedRoot, '', 'token');
+    expect(computedValue(remove, 'outline-color')).toBe('rgb(10, 20, 30)');
   });
 });
 
