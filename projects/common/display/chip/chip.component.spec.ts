@@ -1,6 +1,6 @@
 import { Component, Directive, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { CNGX_ICON_X } from '@cngx/utils';
+import { CNGX_ICON_CHECK, CNGX_ICON_X } from '@cngx/utils';
 import { describe, expect, it } from 'vitest';
 
 import { CNGX_CHIP_LEAF } from './chip-leaf.token';
@@ -87,6 +87,30 @@ describe('CngxChip', () => {
     expect(svg.classList.contains('cngx-chip__remove-icon')).toBe(true);
     expect(svg.getAttribute('aria-hidden')).toBe('true');
     expect(svg.querySelector('path')?.getAttribute('d')).toBe(CNGX_ICON_X.d);
+  });
+
+  it('renders one leading check glyph, hidden from AT, without touching the name', () => {
+    @Component({
+      template: `<cngx-chip aria-selected="true" role="option">Rot</cngx-chip>`,
+      imports: [CngxChip],
+    })
+    class SelectedHost {}
+    TestBed.configureTestingModule({ imports: [SelectedHost] });
+    const fixture = TestBed.createComponent(SelectedHost);
+    flush(fixture);
+    const host: HTMLElement = fixture.nativeElement.querySelector('.cngx-chip');
+    const checks = host.querySelectorAll('svg.cngx-chip__check');
+    expect(checks).toHaveLength(1);
+    const check = checks[0];
+    expect(check.getAttribute('aria-hidden')).toBe('true');
+    expect(check.getAttribute('focusable')).toBe('false');
+    expect(check.querySelector('path')?.getAttribute('d')).toBe(CNGX_ICON_CHECK.d);
+    expect(check.nextElementSibling?.classList.contains('cngx-chip__label')).toBe(true);
+    // The name from content skips aria-hidden subtrees; the glyph contributes nothing.
+    const named = host.cloneNode(true) as HTMLElement;
+    named.querySelectorAll('[aria-hidden="true"]').forEach((node) => node.remove());
+    expect(named.textContent!.trim()).toBe('Rot');
+    expect(check.textContent!.trim()).toBe('');
   });
 
   it('renders projected [cngxChipClose] content instead of the default X glyph', () => {

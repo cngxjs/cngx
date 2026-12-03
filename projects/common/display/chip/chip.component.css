@@ -16,7 +16,8 @@
  *   - hover wash, cursor: pointer
  * - `:focus-visible` - brand-primary outline ring
  * - `[aria-selected="true"]` / `[aria-pressed="true"]` - darker
- *   primary-tinted fill
+ *   primary-tinted fill plus a leading check glyph (`.cngx-chip__check`,
+ *   `aria-hidden`, hidden on an unselected chip)
  * - `[aria-disabled="true"]` / `:disabled` - painted by colour, never
  *   opacity: 38% text on a faint text tint (stronger when selected), no
  *   pointer events; GrayText under forced colors
@@ -36,6 +37,8 @@
  *
  * **Slots**
  *
+ * - `.cngx-chip__check` - leading check glyph, shown only while selected,
+ *   sized by `--cngx-chip-check-size` (default `1rem`), painted in the chip ink
  * - `.cngx-chip__label` - the text, ellipsis-truncates
  * - `.cngx-chip__remove` - inline button, quieter than the label at rest
  *   (70% of the chip colour) and full strength on hover, plus a
@@ -556,6 +559,23 @@
 
     :scope:is([aria-disabled='true'], :disabled):is([aria-selected='true'], [aria-pressed='true']) {
       background: color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 16%, transparent);
+    }
+
+    /* Hidden unless the host is selected. (0,2,0) beats the icon's own
+     * `:scope { display: inline-block }` (0,1,0); a bare class would lose
+     * the @scope proximity tiebreak and stay visible. Sized through the icon
+     * token like the remove X, so the rounded icon box still applies. */
+    :scope > .cngx-chip__check {
+      /**
+       * Size of the leading check glyph of a selected chip.
+       * @cssprop {<length>} [--cngx-chip-check-size=1rem]
+       * @group State / Selected
+       */
+      --cngx-icon-svg-size: var(--cngx-chip-check-size, 1rem);
+      display: none;
+    }
+    :scope:is([aria-selected='true'], [aria-pressed='true']) > .cngx-chip__check {
+      display: block;
     }
 
     .cngx-chip__label {

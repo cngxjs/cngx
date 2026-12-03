@@ -1,8 +1,10 @@
+/// <reference types="@vitest/browser-playwright" />
+
 import { Component, ViewEncapsulation } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { computedValue, rasterise } from '@cngx/testing/geometry';
 import { afterEach, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { cdp, userEvent } from 'vitest/browser';
 
 import { CngxChip } from './chip.component';
 
@@ -88,6 +90,20 @@ class SelectedHoverHost {}
   `,
 })
 class VariantSelectedHost {}
+
+@Component({
+  standalone: true,
+  imports: [CngxChip],
+  styleUrls: ['../../../core/theming/layers.css', '../../../core/theming/system-tokens.css'],
+  encapsulation: ViewEncapsulation.None,
+  template: `
+    <cngx-chip class="chip-plain">Plain</cngx-chip>
+    <cngx-chip class="chip-option" role="option" aria-selected="true">Option</cngx-chip>
+    <cngx-chip class="chip-pressed" role="button" aria-pressed="true">Pressed</cngx-chip>
+    <span class="probe-highlight-text" style="color: HighlightText"></span>
+  `,
+})
+class CheckHost {}
 
 function mount(): HTMLElement {
   const fixture = TestBed.createComponent(ChipHost);
@@ -283,6 +299,56 @@ describe('CngxChip geometry', () => {
     expect(computedValue(dangerSelected, 'background-color')).not.toBe(
       computedValue(danger, 'background-color'),
     );
+  });
+
+  // The check glyph is shown by CSS on the host ARIA state alone: hidden and
+  // out of the flex row on an unselected chip, a 1rem box before the label
+  // (one inner gap apart) on a selected one.
+  it('shows the leading check only on a selected chip', () => {
+    const fixture = TestBed.createComponent(CheckHost);
+    mountedRoot = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(mountedRoot);
+    fixture.detectChanges();
+    const plain = query(mountedRoot, '.chip-plain');
+    const plainCheck = query(plain, '.cngx-chip__check');
+    expect(computedValue(plainCheck, 'display')).toBe('none');
+    const plainLabel = query(plain, '.cngx-chip__label');
+    expect(
+      plainLabel.getBoundingClientRect().left - plain.getBoundingClientRect().left,
+    ).toBeCloseTo(parseFloat(computedValue(plain, 'padding-left')), 1);
+    for (const selector of ['.chip-option', '.chip-pressed']) {
+      const chip = query(mountedRoot, selector);
+      const check = query(chip, '.cngx-chip__check');
+      const label = query(chip, '.cngx-chip__label');
+      expect(computedValue(check, 'display')).toBe('block');
+      const box = check.getBoundingClientRect();
+      expect(box.width).toBeCloseTo(16, 0);
+      expect(box.height).toBeCloseTo(16, 0);
+      const padding = parseFloat(computedValue(chip, 'padding-left'));
+      const gap = parseFloat(computedValue(chip, 'column-gap'));
+      const chipLeft = chip.getBoundingClientRect().left;
+      expect(box.left - chipLeft).toBeCloseTo(padding, 1);
+      expect(label.getBoundingClientRect().left - chipLeft).toBeCloseTo(padding + 16 + gap, 1);
+    }
+  });
+
+  it('paints the selected check in HighlightText under forced colors', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    try {
+      const fixture = TestBed.createComponent(CheckHost);
+      mountedRoot = fixture.nativeElement as HTMLElement;
+      document.body.appendChild(mountedRoot);
+      fixture.detectChanges();
+      const ink = computedValue(query(mountedRoot, '.probe-highlight-text'), 'color');
+      for (const selector of ['.chip-option', '.chip-pressed']) {
+        const check = query(query(mountedRoot, selector), '.cngx-chip__check');
+        expect(computedValue(check, 'stroke')).toBe(ink);
+      }
+    } finally {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    }
   });
 
   // The remove focus ring falls back to the primary at the use site; a
