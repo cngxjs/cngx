@@ -46,7 +46,7 @@ export const STORY: DemoSpec = {
   </cngx-chip-group>
   <p id="lg-out-of-stock" style="margin-top:8px">Large is out of stock until next week.</p>`,
   templateChromeBefore: `
-  <p style="margin-bottom:12px">Tab into the group, then use Arrow keys to move between chips, Space or Enter to toggle, Delete or Backspace to remove. The disabled chip is skipped by activation but still receives focus.</p>`,
+  <p style="margin-bottom:12px">Tab into the group, then use Arrow keys to move between chips, Space or Enter to toggle, Delete or Backspace to deselect. Arrow keys skip the disabled chip; its reason is the visible text below the group (and <code>aria-describedby</code> for pointer and virtual-cursor users).</p>`,
   templateChrome: `
   <div class="event-grid" style="margin-top:12px">
     <div class="event-row">

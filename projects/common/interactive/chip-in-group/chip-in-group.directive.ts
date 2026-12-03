@@ -1,7 +1,18 @@
-import { Directive, computed, input } from '@angular/core';
+import {
+  Directive,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import { CngxRovingItem } from '@cngx/common/a11y';
+import { CNGX_CHIP_LEAF, CngxChip, type CngxChipLeaf } from '@cngx/common/display';
+import { cngxDevWarn } from '@cngx/utils';
 
 import { injectChipGroupHost } from '../chip-group/chip-group-host.token';
+import { createActivationKeyHandler } from '../keyboard/activation-key';
 
 /**
  * In-group chip leaf - applies onto `<cngx-chip>` from
@@ -19,11 +30,13 @@ import { injectChipGroupHost } from '../chip-group/chip-group-host.token';
  * single value-flow per directive: the parent's selection
  * controller is canonical, the leaf is a pure projection of it.
  *
- * **Activation.** Click + Space + Enter call `parent.toggle(value())`.
- * Delete + Backspace call `parent.remove(value())`. Close-button
- * clicks bubbling from `<cngx-chip>`'s internal remove button are
- * filtered so the chip's `(click)` toggle does not double-fire
- * alongside the chip's own `(remove)` output.
+ * **Activation.** Click, Space and Enter call `parent.toggle(value())`.
+ * Space and Enter go through `createActivationKeyHandler`: the key's
+ * default is cancelled also while the chip is disabled, a held key
+ * toggles once, and a key from a focused descendant is left to that
+ * descendant. On a native `<button cngxChipInGroup>` the browser's click
+ * is the only activation. Delete and Backspace call
+ * `parent.remove(value())`, only when the chip itself has focus.
  *
  * **Roving composition.** Composes `CngxRovingItem` as a host
  * directive with `disabled` forwarding so arrow-key navigation in
@@ -57,15 +70,15 @@ import { injectChipGroupHost } from '../chip-group/chip-group-host.token';
  * </cngx-chip-group>
  *
  * <cngx-multi-chip-group [(selectedValues)]="tags" label="Tags">
- *   @for (tag of tags(); track tag) {
- *     <cngx-chip
- *       cngxChipInGroup
- *       [value]="tag"
- *       [removable]="true"
- *     >{{ tag }}</cngx-chip>
+ *   @for (tag of allTags(); track tag) {
+ *     <cngx-chip cngxChipInGroup [value]="tag">{{ tag }}</cngx-chip>
  *   }
  * </cngx-multi-chip-group>
  * ```
+ *
+ * Removal is collection editing, not selection: a chip in a group has no
+ * remove button, and `[removable]` on it warns
+ * [`CNGX1087`](/error-codes/cngx1087.md) in development.
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/chip-in-group/chip-in-group.directive.ts
@@ -96,14 +109,16 @@ import { injectChipGroupHost } from '../chip-group/chip-group-host.token';
     '[class.cngx-chip-in-group--selected]': 'selected()',
     '[class.cngx-chip-in-group--disabled]': 'chipDisabled()',
     '(click)': 'handleClick($event)',
-    '(keydown.space)': 'handleKeydown($event)',
-    '(keydown.enter)': 'handleKeydown($event)',
+    '(keydown.space)': 'handleActivationKey($event)',
+    '(keydown.enter)': 'handleActivationKey($event)',
     '(keydown.delete)': 'handleRemove($event)',
     '(keydown.backspace)': 'handleRemove($event)',
   },
+  providers: [{ provide: CNGX_CHIP_LEAF, useExisting: CngxChipInGroup }],
 })
-export class CngxChipInGroup<T = unknown> {
+export class CngxChipInGroup<T = unknown> implements CngxChipLeaf {
   protected readonly parent = injectChipGroupHost<T>();
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   /**
    * The payload this chip stands for, required. It is passed to the
@@ -137,25 +152,42 @@ export class CngxChipInGroup<T = unknown> {
     () => this.chipDisabled() || this.parent.isReadonly(),
   );
 
-  protected handleClick(event: MouseEvent): void {
-    if (this.interactionLocked() || isCloseButtonClick(event)) {
-      return;
+  /** @internal - read by `CngxChip` to silence its remove button. */
+  readonly removeLocked = this.interactionLocked;
+
+  constructor() {
+    if (typeof ngDevMode !== 'undefined' && ngDevMode) {
+      // Looked up after the first render: the chip injects this leaf through
+      // CNGX_CHIP_LEAF while it is constructed, a constructor inject would cycle.
+      const injector = inject(Injector);
+      afterNextRender(() => {
+        if (injector.get(CngxChip, null, { self: true })?.removable()) {
+          cngxDevWarn(
+            'CNGX1087',
+            '[cngxChipInGroup] does not support [removable]: a chip in a selection group deselects with Delete or Backspace, so the remove button has no meaning there. Drop [removable], or edit the collection with cngxChipInput or the CngxMultiSelect chip strip.',
+            this.host,
+          );
+        }
+      });
     }
-    this.parent.toggle(this.value());
   }
 
-  protected handleKeydown(event: Event): void {
-    if (this.chipDisabled()) {
+  protected handleClick(event: MouseEvent): void {
+    // CngxChip marks a click on its remove button handled.
+    if (event.defaultPrevented) {
       return;
     }
-    event.preventDefault();
-    if (this.interactionLocked()) {
-      return;
-    }
-    this.parent.toggle(this.value());
+    this.toggleUnlessLocked();
   }
+
+  protected readonly handleActivationKey = createActivationKeyHandler(this.host, () =>
+    this.toggleUnlessLocked(),
+  );
 
   protected handleRemove(event: Event): void {
+    if (event.target !== null && event.target !== this.host) {
+      return;
+    }
     if (this.chipDisabled()) {
       return;
     }
@@ -165,13 +197,11 @@ export class CngxChipInGroup<T = unknown> {
     }
     this.parent.remove(this.value());
   }
-}
 
-/** @internal */
-function isCloseButtonClick(event: Event): boolean {
-  const target = event.target;
-  if (!(target instanceof Element)) {
-    return false;
+  private toggleUnlessLocked(): void {
+    if (this.interactionLocked()) {
+      return;
+    }
+    this.parent.toggle(this.value());
   }
-  return target.closest('.cngx-chip__remove') !== null;
 }

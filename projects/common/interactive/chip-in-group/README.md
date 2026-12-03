@@ -19,7 +19,7 @@ import { CngxChipInGroup } from '@cngx/common/interactive';
 
 <cngx-multi-chip-group label="Tags" [(selectedValues)]="tags">
   @for (tag of allTags(); track tag) {
-    <cngx-chip cngxChipInGroup [value]="tag" [removable]="true">{{ tag }}</cngx-chip>
+    <cngx-chip cngxChipInGroup [value]="tag">{{ tag }}</cngx-chip>
   }
 </cngx-multi-chip-group>
 ```
@@ -28,7 +28,7 @@ A `[cngxChipInGroup]` outside any chip-group throws [`CNGX1068`](../../../../cor
 
 ## Accessibility
 
-Host gets `role="option"`, `aria-selected` driven by the parent's selection controller, and `aria-disabled` reflecting the cascade. Composes `CngxRovingItem` so arrow-key navigation managed by the parent's `CngxRovingTabindex` skips disabled leaves. Click, Space, and Enter call `parent.toggle(value)`. Backspace and Delete call `parent.remove(value)`. Clicks bubbling from the chip's internal `.cngx-chip__remove` button are filtered so the chip's own `(remove)` output does not double-fire with the toggle.
+Host gets `role="option"`, `aria-selected` driven by the parent's selection controller, and `aria-disabled` reflecting the cascade. Composes `CngxRovingItem` so arrow-key navigation managed by the parent's `CngxRovingTabindex` skips disabled leaves. Click, Space, and Enter call `parent.toggle(value)`. Backspace and Delete deselect (`parent.remove(value)`). A chip in a selection group has no remove button: `[removable]` warns [`CNGX1087`](../../../../core-concepts/error-codes/cngx1087.md) in dev mode.
 
 Group-level disable short-circuits selection and removal but does not propagate into `CngxRovingItem.disabled` - a fully-disabled group still allows focus transit. Tracked as accepted debt; mirrors `CngxRadio` and `CngxButtonToggle`.
 

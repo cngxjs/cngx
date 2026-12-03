@@ -23,19 +23,19 @@ import { CngxChip } from '@cngx/common/display';
 <p>redOn: {{ redOn() }}</p>
 ```
 
-Click, Space, or Enter toggles `selected`. Backspace or Delete fires `(removeRequest)`. Clicking the chip's own close button fires `(remove)` from `<cngx-chip>` and the interaction directive short-circuits its toggle, so the two events never collide.
+Click, Space, or Enter toggles `selected`. Backspace or Delete fires `(removeRequest)`. The chip's own close button is a pointer affordance here (`tabindex="-1"`, `aria-hidden="true"`; the chip announces `aria-keyshortcuts="Delete Backspace"` instead): a click on it fires `(remove)` from `<cngx-chip>` and never toggles `selected`.
 
 ## Keyboard interaction
 
 | Key | Action |
 |-|-|
-| `Click` | Toggle `selected`. Suppressed when the click target is inside `.cngx-chip__remove` so the chip's own close button does not double-fire. |
+| `Click` | Toggle `selected`. A click on the chip's close button only fires `(remove)`: the chip marks it handled. |
 | `Space` | Toggle `selected`. `preventDefault` to suppress page scroll. |
 | `Enter` | Toggle `selected`. |
 | `Backspace` | Emit `(removeRequest)`. |
 | `Delete` | Emit `(removeRequest)`. |
 
-All handlers no-op while `disabled()` is true.
+All handlers no-op while `disabled()` is true. Space and Enter from a focused descendant, and on a native `<button cngxChipInteraction>` host, are left alone. The close button stays silent while the chip is disabled or the control of a readonly field.
 
 ## Accessibility
 

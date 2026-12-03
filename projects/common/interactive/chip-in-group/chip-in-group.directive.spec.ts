@@ -1,23 +1,21 @@
 import { Component, Directive, signal } from '@angular/core';
+import { CNGX_FORM_FIELD_HOST } from '@cngx/core/tokens';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { CngxChip } from '@cngx/common/display';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  CNGX_CHIP_GROUP_HOST,
-  type CngxChipGroupHost,
-} from '../chip-group/chip-group-host.token';
+import { CNGX_CHIP_GROUP_HOST, type CngxChipGroupHost } from '../chip-group/chip-group-host.token';
+import { CngxChipGroup } from '../chip-group/chip-group.component';
 import { CNGX_CONTROL_VALUE } from '../control-value/control-value.token';
+import { CngxMultiChipGroup } from '../multi-chip-group/multi-chip-group.component';
 import { CngxChipInGroup } from './chip-in-group.directive';
 
 @Directive({
   selector: '[fakeChipGroupHost]',
   exportAs: 'fakeChipGroupHost',
   standalone: true,
-  providers: [
-    { provide: CNGX_CHIP_GROUP_HOST, useExisting: FakeChipGroupHost },
-  ],
+  providers: [{ provide: CNGX_CHIP_GROUP_HOST, useExisting: FakeChipGroupHost }],
 })
 class FakeChipGroupHost<T = string> implements CngxChipGroupHost<T> {
   readonly selectedValues = signal<readonly T[]>([]);
@@ -180,6 +178,7 @@ describe('CngxChipInGroup', () => {
   });
 
   it('does NOT toggle when click originates inside the chip close button', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const fixture = TestBed.createComponent(RemovableHost);
     fixture.detectChanges();
     const fake = fixture.debugElement
@@ -191,5 +190,277 @@ describe('CngxChipInGroup', () => {
     expect(closeBtn).not.toBeNull();
     closeBtn.click();
     expect(fake.toggleCalls).toEqual([]);
+    warnSpy.mockRestore();
+  });
+});
+
+@Component({
+  template: `
+    <cngx-chip-group label="Size" [(selected)]="single">
+      <cngx-chip cngxChipInGroup [value]="'a'" [removable]="true" [disabled]="off()">A</cngx-chip>
+    </cngx-chip-group>
+    <cngx-multi-chip-group label="Tags" [(selectedValues)]="multi">
+      <cngx-chip cngxChipInGroup [value]="'b'" [removable]="true">B</cngx-chip>
+    </cngx-multi-chip-group>
+  `,
+  imports: [CngxChip, CngxChipGroup, CngxMultiChipGroup, CngxChipInGroup],
+})
+class RealGroupsHost {
+  single = signal<string | undefined>(undefined);
+  multi = signal<string[]>(['b']);
+  off = signal(false);
+}
+
+@Component({
+  template: `
+    <cngx-chip-group label="Size" [(selected)]="single">
+      <button type="button" cngxChipInGroup [value]="'a'">A</button>
+    </cngx-chip-group>
+  `,
+  imports: [CngxChipGroup, CngxChipInGroup],
+})
+class NativeButtonHost {
+  single = signal<string | undefined>(undefined);
+}
+
+function setupRealGroups() {
+  const fixture = TestBed.createComponent(RealGroupsHost);
+  fixture.detectChanges();
+  const chips = fixture.debugElement
+    .queryAll(By.directive(CngxChipInGroup))
+    .map((d) => d.nativeElement as HTMLElement);
+  return { fixture, host: fixture.componentInstance, singleChip: chips[0], multiChip: chips[1] };
+}
+
+function key(target: HTMLElement, k: string, init: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init });
+  target.dispatchEvent(event);
+  return event;
+}
+
+function removeButton(chip: HTMLElement): HTMLButtonElement {
+  const btn = chip.querySelector<HTMLButtonElement>('.cngx-chip__remove');
+  expect(btn).not.toBeNull();
+  return btn!;
+}
+
+describe('CngxChipInGroup keys on the remove button', () => {
+  // These chips are [removable] on purpose; CNGX1087 has its own cases.
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([' ', 'Enter', 'Delete', 'Backspace'])(
+    '%j bubbling from the remove button neither toggles nor removes, nor is cancelled',
+    (k) => {
+      const { fixture, host, singleChip, multiChip } = setupRealGroups();
+      const single = key(removeButton(singleChip), k);
+      const multi = key(removeButton(multiChip), k);
+      fixture.detectChanges();
+      expect(single.defaultPrevented).toBe(false);
+      expect(multi.defaultPrevented).toBe(false);
+      expect(host.single()).toBeUndefined();
+      expect(host.multi()).toEqual(['b']);
+    },
+  );
+
+  it('Space and Enter on the chip itself still toggle, Delete deselects', () => {
+    const { fixture, host, singleChip, multiChip } = setupRealGroups();
+    expect(key(singleChip, ' ').defaultPrevented).toBe(true);
+    fixture.detectChanges();
+    expect(host.single()).toBe('a');
+    key(multiChip, 'Delete');
+    fixture.detectChanges();
+    expect(host.multi()).toEqual([]);
+  });
+
+  it('a held Space toggles once', () => {
+    const { fixture, host, multiChip } = setupRealGroups();
+    key(multiChip, ' ');
+    const repeat = key(multiChip, ' ', { repeat: true });
+    fixture.detectChanges();
+    expect(repeat.defaultPrevented).toBe(true);
+    expect(host.multi()).toEqual([]);
+  });
+
+  it('a disabled chip cancels Space without toggling', () => {
+    const { fixture, host, singleChip } = setupRealGroups();
+    host.off.set(true);
+    fixture.detectChanges();
+    expect(key(singleChip, ' ').defaultPrevented).toBe(true);
+    fixture.detectChanges();
+    expect(host.single()).toBeUndefined();
+  });
+
+  it('a native button leaf activates once, through the browser click only', () => {
+    const fixture = TestBed.createComponent(NativeButtonHost);
+    fixture.detectChanges();
+    const button = fixture.debugElement.query(By.directive(CngxChipInGroup))
+      .nativeElement as HTMLButtonElement;
+    const enter = key(button, 'Enter');
+    const space = key(button, ' ');
+    fixture.detectChanges();
+    expect(enter.defaultPrevented).toBe(false);
+    expect(space.defaultPrevented).toBe(false);
+    expect(fixture.componentInstance.single()).toBeUndefined();
+    button.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.single()).toBe('a');
+  });
+});
+
+@Component({
+  template: `
+    <cngx-multi-chip-group label="Tags" [(selectedValues)]="multi" [disabled]="groupOff()">
+      <cngx-chip
+        cngxChipInGroup
+        [value]="'b'"
+        [removable]="true"
+        [disabled]="chipOff()"
+        (remove)="removed.set(removed() + 1)"
+        >B</cngx-chip
+      >
+    </cngx-multi-chip-group>
+  `,
+  imports: [CngxChip, CngxMultiChipGroup, CngxChipInGroup],
+})
+class RemoveClickHost {
+  multi = signal<string[]>(['b']);
+  groupOff = signal(false);
+  chipOff = signal(false);
+  removed = signal(0);
+}
+
+const readonlyControl = signal<object | undefined>(undefined);
+
+@Component({
+  template: `
+    <cngx-multi-chip-group label="Tags" [(selectedValues)]="multi">
+      <cngx-chip
+        cngxChipInGroup
+        [value]="'b'"
+        [removable]="true"
+        (remove)="removed.set(removed() + 1)"
+        >B</cngx-chip
+      >
+    </cngx-multi-chip-group>
+  `,
+  imports: [CngxChip, CngxMultiChipGroup, CngxChipInGroup],
+  providers: [
+    {
+      provide: CNGX_FORM_FIELD_HOST,
+      useValue: {
+        showError: () => false,
+        markAsTouched: () => undefined,
+        readonly: () => true,
+        control: readonlyControl,
+      },
+    },
+  ],
+})
+class ReadonlyRemoveClickHost {
+  multi = signal<string[]>(['b']);
+  removed = signal(0);
+}
+
+function clickRemove(fixture: { nativeElement: HTMLElement; detectChanges: () => void }): void {
+  const chip = fixture.nativeElement.querySelector('cngx-chip') as HTMLElement;
+  removeButton(chip).click();
+  fixture.detectChanges();
+}
+
+describe('CngxChipInGroup clicks on the remove button', () => {
+  // These chips are [removable] on purpose; CNGX1087 has its own cases.
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('neither toggles the selection nor stays unhandled while enabled', () => {
+    const fixture = TestBed.createComponent(RemoveClickHost);
+    fixture.detectChanges();
+    clickRemove(fixture);
+    expect(fixture.componentInstance.multi()).toEqual(['b']);
+    expect(fixture.componentInstance.removed()).toBe(1);
+  });
+
+  it.each([
+    ['the chip is disabled', (h: RemoveClickHost) => h.chipOff.set(true)],
+    ['the group is disabled', (h: RemoveClickHost) => h.groupOff.set(true)],
+  ])('emits no (remove) and keeps the selection while %s', (_, lock) => {
+    const fixture = TestBed.createComponent(RemoveClickHost);
+    fixture.detectChanges();
+    lock(fixture.componentInstance);
+    fixture.detectChanges();
+    clickRemove(fixture);
+    expect(fixture.componentInstance.removed()).toBe(0);
+    expect(fixture.componentInstance.multi()).toEqual(['b']);
+  });
+
+  it('emits no (remove) and keeps the selection while the group is readonly', () => {
+    const fixture = TestBed.createComponent(ReadonlyRemoveClickHost);
+    readonlyControl.set(
+      fixture.debugElement.query(By.directive(CngxMultiChipGroup)).injector.get(CngxMultiChipGroup),
+    );
+    fixture.detectChanges();
+    clickRemove(fixture);
+    expect(fixture.componentInstance.removed()).toBe(0);
+    expect(fixture.componentInstance.multi()).toEqual(['b']);
+    readonlyControl.set(undefined);
+  });
+});
+
+@Component({
+  template: `
+    <cngx-multi-chip-group label="Tags" [(selectedValues)]="multi">
+      <cngx-chip cngxChipInGroup [value]="'b'" [removable]="removable()">B</cngx-chip>
+    </cngx-multi-chip-group>
+  `,
+  imports: [CngxChip, CngxMultiChipGroup, CngxChipInGroup],
+})
+class WarnHost {
+  multi = signal<string[]>([]);
+  removable = signal(true);
+}
+
+describe('CngxChipInGroup on a removable chip (CNGX1087)', () => {
+  async function warningsFor(removable: boolean): Promise<unknown[][]> {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fixture = TestBed.createComponent(WarnHost);
+    fixture.componentInstance.removable.set(removable);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.componentInstance.multi.set(['b']);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const warnings = warnSpy.mock.calls.filter((call) => /^CNGX1087:/.test(String(call[0])));
+    warnSpy.mockRestore();
+    return warnings;
+  }
+
+  it('warns once for a removable chip', async () => {
+    const warnings = await warningsFor(true);
+    expect(warnings.length).toBe(1);
+    expect(String(warnings[0][0])).toMatch(
+      /^CNGX1087: \[cngxChipInGroup\] does not support \[removable\]/,
+    );
+  });
+
+  it('stays silent for a chip without [removable]', async () => {
+    expect((await warningsFor(false)).length).toBe(0);
+  });
+
+  it('stays silent when ngDevMode is off, as in a production build', async () => {
+    vi.stubGlobal('ngDevMode', false);
+    try {
+      expect((await warningsFor(true)).length).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

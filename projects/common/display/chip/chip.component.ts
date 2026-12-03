@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   output,
   ViewEncapsulation,
@@ -12,6 +13,9 @@ import { CNGX_ICON_X } from '@cngx/utils';
 
 import { injectDisplayI18n } from '../i18n/display-i18n';
 import { CngxIconSvg } from '../icon/icon-svg.component';
+import { CNGX_CHIP_LEAF } from './chip-leaf.token';
+
+const REMOVE_KEYSHORTCUTS = 'Delete Backspace';
 
 /**
  * Chip / tag molecule - a small, self-contained pill rendering projected
@@ -31,6 +35,12 @@ import { CngxIconSvg } from '../icon/icon-svg.component';
  *   on click.
  * - Provide a stable DOM id for ARIA wiring (auto-generated or
  *   consumer-supplied).
+ * - Inside an interactive leaf (`cngxChipInteraction`, `cngxChipInGroup`)
+ *   the close button is a pointer affordance: out of the tab order and
+ *   hidden from AT, its click never reaches the leaf's toggle. Keyboard
+ *   removal is the leaf's Delete / Backspace, announced through
+ *   `aria-keyshortcuts` on the chip. While the leaf is disabled or
+ *   readonly the button stays silent.
  *
  * **Non-responsibilities.**
  * - Selection state - parent tracks which value(s) are picked.
@@ -64,6 +74,7 @@ import { CngxIconSvg } from '../icon/icon-svg.component';
   host: {
     class: 'cngx-chip',
     '[attr.id]': 'resolvedId()',
+    '[attr.aria-keyshortcuts]': 'removeKeys()',
   },
   template: `
     <span class="cngx-chip__label">
@@ -74,6 +85,9 @@ import { CngxIconSvg } from '../icon/icon-svg.component';
         type="button"
         class="cngx-chip__remove"
         [attr.aria-label]="resolvedRemoveAriaLabel()"
+        [attr.tabindex]="leafHost ? -1 : null"
+        [attr.aria-hidden]="leafHost ? 'true' : null"
+        (mousedown)="handleRemoveMousedown($event)"
         (click)="handleRemoveClick($event)"
       >
         <!--
@@ -99,6 +113,10 @@ import { CngxIconSvg } from '../icon/icon-svg.component';
 })
 export class CngxChip {
   private readonly i18n = injectDisplayI18n();
+  private readonly leaf = inject(CNGX_CHIP_LEAF, { self: true, optional: true });
+
+  /** @internal - an interactive leaf sits on this chip: the close button is pointer-only. */
+  protected readonly leafHost = this.leaf !== null;
 
   /**
    * Whether the close button is rendered. Typed as `boolean` - bind a
@@ -137,8 +155,31 @@ export class CngxChip {
   /** @internal - resolved DOM id for host binding. */
   protected readonly resolvedId = computed<string>(() => this.id() ?? this.autoId);
 
-  /** @internal - delegates to the output; kept as a method so the click handler stays in the template. */
+  /** @internal - `Delete Backspace` while a leaf can remove this chip by keyboard, else `null`. */
+  protected readonly removeKeys = computed<string | null>(() =>
+    this.leaf !== null && this.removable() && !this.leaf.removeLocked()
+      ? REMOVE_KEYSHORTCUTS
+      : null,
+  );
+
+  /** @internal - keeps focus off the `aria-hidden` close button inside a leaf. */
+  protected handleRemoveMousedown(event: MouseEvent): void {
+    if (this.leafHost) {
+      event.preventDefault();
+    }
+  }
+
+  /**
+   * @internal - inside a leaf, marks the click handled first so the leaf's
+   * `(click)` skips its toggle, then stays silent while the leaf is locked.
+   */
   protected handleRemoveClick(event: MouseEvent): void {
+    if (this.leafHost) {
+      event.preventDefault();
+    }
+    if (this.leaf?.removeLocked()) {
+      return;
+    }
     this.remove.emit(event);
   }
 }
