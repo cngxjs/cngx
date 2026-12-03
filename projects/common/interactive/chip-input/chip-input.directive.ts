@@ -93,6 +93,7 @@ import { defer, first, Subscription, type Observable } from 'rxjs';
     class: 'cngx-chip-input',
     '[attr.aria-busy]': 'isPending() ? "true" : null',
     '[attr.aria-invalid]': 'isInvalid() ? "true" : null',
+    '[attr.aria-errormessage]': 'errorMessageRef()',
     '(keydown)': 'handleKeydown($event)',
     '(paste)': 'handlePaste($event)',
     '(input)': 'handleInput()',
@@ -141,6 +142,15 @@ export class CngxChipInput implements CngxStateful<string> {
   readonly validateToken = input<
     ((value: string) => Promise<string> | Observable<string>) | undefined
   >(undefined);
+  /**
+   * Id of the consumer-rendered element that shows the rejection
+   * message. Keep that element in the DOM; the input references it
+   * through `aria-errormessage` only while `state.status()` is
+   * `'error'`. Default `null`: no reference.
+   *
+   * @since 0.4.0
+   */
+  readonly errorMessageId = input<string | null>(null);
 
   /**
    * Emits the text of a new token: the trimmed input, or the value
@@ -196,6 +206,10 @@ export class CngxChipInput implements CngxStateful<string> {
 
   protected readonly isPending = computed(() => this.state.status() === 'pending');
   protected readonly isInvalid = computed(() => this.state.status() === 'error');
+  protected readonly errorMessageRef = computed(() => {
+    const id = this.errorMessageId();
+    return this.isInvalid() && id ? id : null;
+  });
 
   private readonly charSeparators = computed(() =>
     this.separators().filter((s) => s.length === 1),

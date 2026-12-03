@@ -15,6 +15,7 @@ import { CngxChipInput } from './chip-input.directive';
       [allowDuplicates]="allowDup()"
       [trimWhitespace]="trim()"
       [validateToken]="validator() ?? undefined"
+      [errorMessageId]="errorId()"
       (tokenCreated)="onCreated($event)"
       (tokenRemoved)="removed.set(removed() + 1)"
       (validationError)="errors.set([...errors(), $event])"
@@ -27,6 +28,7 @@ class Host {
   allowDup = signal(false);
   trim = signal(true);
   validator = signal<((v: string) => Promise<string> | Observable<string>) | null>(null);
+  errorId = signal<string | null>(null);
   removed = signal(0);
   errors = signal<unknown[]>([]);
   created = signal<string[]>([]);
@@ -138,7 +140,9 @@ describe('CngxChipInput', () => {
   it('ignores Enter with the Safari composition keyCode 229', () => {
     const { fixture, host, el } = setup();
     el.value = 'kan';
-    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229, cancelable: true }));
+    el.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229, cancelable: true }),
+    );
     fixture.detectChanges();
     expect(host.created()).toEqual([]);
     expect(el.value).toBe('kan');
@@ -211,7 +215,11 @@ describe('CngxChipInput', () => {
 
   it('escapeForCharClass handles dash separator inside paste-split character class', () => {
     @Component({
-      template: `<input cngxChipInput [separators]="seps" (tokenCreated)="created.set([...created(), $event])" />`,
+      template: `<input
+        cngxChipInput
+        [separators]="seps"
+        (tokenCreated)="created.set([...created(), $event])"
+      />`,
       imports: [CngxChipInput],
     })
     class DashHost {
@@ -237,9 +245,7 @@ describe('CngxChipInput', () => {
     expect(el.getAttribute('aria-busy')).toBeNull();
     expect(el.getAttribute('aria-invalid')).toBeNull();
 
-    host.validator.set(
-      () => new Promise<string>(() => undefined /* never resolves */),
-    );
+    host.validator.set(() => new Promise<string>(() => undefined /* never resolves */));
     fixture.detectChanges();
 
     el.value = 'in-flight';
@@ -496,7 +502,11 @@ describe('CngxChipInput', () => {
 
     it('[separators]="[\'Enter\']" commits without throwing', () => {
       @Component({
-        template: `<input cngxChipInput [separators]="['Enter']" (tokenCreated)="created.set([...created(), $event])" />`,
+        template: `<input
+          cngxChipInput
+          [separators]="['Enter']"
+          (tokenCreated)="created.set([...created(), $event])"
+        />`,
         imports: [CngxChipInput],
       })
       class EnterOnlyHost {
@@ -595,6 +605,58 @@ describe('CngxChipInput', () => {
       enter(el, 'abc');
       sub.unsubscribe();
       expect(seen).toEqual([{ status: 'success', value: '' }]);
+    });
+  });
+
+  describe('aria-errormessage', () => {
+    function enter(el: HTMLInputElement, value: string): void {
+      el.value = value;
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+    }
+
+    it('references the message only while the status is error', async () => {
+      const { fixture, host, el } = setup();
+      let settle!: { resolve: (v: string) => void; reject: (e: unknown) => void };
+      host.errorId.set('tag-error');
+      host.validator.set(
+        () => new Promise<string>((resolve, reject) => (settle = { resolve, reject })),
+      );
+      fixture.detectChanges();
+      expect(el.getAttribute('aria-errormessage')).toBeNull();
+
+      enter(el, 'abc');
+      fixture.detectChanges();
+      expect(el.getAttribute('aria-errormessage')).toBeNull();
+      settle.resolve('abc');
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(el.getAttribute('aria-errormessage')).toBeNull();
+
+      enter(el, 'ab');
+      settle.reject(new Error('too short'));
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(el.getAttribute('aria-errormessage')).toBe('tag-error');
+
+      el.value = 'abc';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+      expect(el.getAttribute('aria-errormessage')).toBeNull();
+    });
+
+    it('stays absent after a rejection when no id or an empty id is bound', async () => {
+      const { fixture, host, el } = setup();
+      host.validator.set(() => Promise.reject(new Error('no')));
+      fixture.detectChanges();
+      enter(el, 'ab');
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(el.getAttribute('aria-invalid')).toBe('true');
+      expect(el.getAttribute('aria-errormessage')).toBeNull();
+
+      host.errorId.set('');
+      fixture.detectChanges();
+      expect(el.getAttribute('aria-errormessage')).toBeNull();
     });
   });
 });
