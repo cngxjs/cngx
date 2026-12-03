@@ -1,14 +1,17 @@
 # CngxMultiSelect
 
-Multi-value select with the same button-style trigger as [`CngxSelect`](../single-select/README.md), plus a chip strip showing the selected options. Same async-state, slot, and commit machinery - the value is `T[]` instead of `T | undefined`.
+Multi-value dropdown (`T[]`) with a button-style trigger and selected-value chip strip, sharing the async `[state]`, slot, and `[commitAction]` pipeline with [`CngxSelect`](../single-select/README.md).
 
-## When to use
+- **Flat multi-select, button trigger:** Use `<cngx-multi-select>` when users pick multiple items without typing to filter.
+- **Filterable tag input:** Use [`CngxCombobox`](../combobox/README.md).
+- **Ordered / drag-sortable selection:** See [`CngxReorderableMultiSelect`](../reorderable-multi-select/README.md).
+- **Hierarchical tree selection:** Switch to [`CngxTreeSelect`](../tree-select/README.md).
 
-- Selecting multiple primitives or object refs from a flat list.
-- Trigger should look like the single-select (button + chip summary).
-- For a typeahead-filtered chip picker reach for [`CngxCombobox`](../combobox/README.md).
-- For drag-reorderable chips reach for [`CngxReorderableMultiSelect`](../reorderable-multi-select/README.md).
-- For a hierarchical option tree reach for [`CngxTreeSelect`](../tree-select/README.md).
+## Import
+
+```typescript
+import { CngxMultiSelect, type CngxSelectOptionDef } from '@cngx/forms/select';
+```
 
 ## Quick start
 
@@ -25,7 +28,7 @@ import { CngxMultiSelect, type CngxSelectOptionDef } from '@cngx/forms/select';
       [options]="tags"
       [(values)]="values"
       [clearable]="true"
-      placeholder="Pick tags…"
+      placeholder="Pick tags..."
     />
   `,
 })
@@ -40,120 +43,66 @@ export class TagPicker {
 }
 ```
 
-## Forms integration
+## Forms
 
-Identical to [`CngxSelect`](../single-select/README.md#forms-integration) but the field's `Field<T>` should be typed as `Field<T[]>` for Signal Forms and `FormControl<T[]>` for RF.
+Same `<cngx-form-field [field]="...">` integration as [`CngxSelect`](../single-select/README.md#forms), typed to `Field<T[]>` (Signal Forms) or `FormControl<T[]>` via `adaptFormControl`.
 
 ## Common patterns
 
-### Per-toggle commit
+### Per-toggle `[commitAction]`
 
 ```typescript
 import { type CngxSelectCommitAction } from '@cngx/forms/select';
 
 protected readonly commitAction: CngxSelectCommitAction<string[]> = (intended) =>
-  this.api.saveTags(intended).pipe(map(() => intended));
+  this.api.saveTags(intended ?? []).pipe(map(() => intended));
 ```
 
-```html
-<cngx-multi-select
-  [options]="tags"
-  [(values)]="values"
-  [commitAction]="commitAction"
-  commitMode="optimistic"
-/>
-```
+Each option toggle, chip removal, and clear-all dispatches one commit. `(optionToggled)` emits per individual toggle; `(selectionChange)` emits once the write settles (`(cleared)` accompanies clear-all).
 
-Each chip add/remove and the clear-all triggers one commit. `optionToggled` fires once per individual flip; `selectionChange` fires once per server-acknowledged values write.
+### Custom chips or text summary
 
-### Custom chip rendering
+Project `*cngxMultiSelectChip` to customize individual chips, or `*cngxMultiSelectTriggerLabel` (mutually exclusive) to replace the entire chip strip with a compact summary:
 
 ```html
+<!-- Custom chip -->
 <cngx-multi-select [options]="tags" [(values)]="values">
   <ng-template cngxMultiSelectChip let-opt let-remove="remove">
-    <my-tag [color]="opt.meta?.color" (close)="remove()"> {{ opt.label }} </my-tag>
+    <my-tag [color]="opt.meta?.color" (close)="remove()">{{ opt.label }}</my-tag>
   </ng-template>
 </cngx-multi-select>
-```
 
-### Text-summary trigger (no chips)
-
-```html
+<!-- Count summary instead of chips -->
 <cngx-multi-select [options]="tags" [(values)]="values">
   <ng-template cngxMultiSelectTriggerLabel let-count="count">
-    @if (count === 0) {
-    <!-- placeholder takes over -->
-    } @else if (count === 1) { 1 tag selected } @else { {{ count }} tags selected }
+    @if (count === 1) { 1 tag selected } @else if (count > 1) { {{ count }} tags selected }
   </ng-template>
 </cngx-multi-select>
 ```
 
-The chip strip is suppressed when this slot is projected.
-Mutually exclusive with `*cngxMultiSelectChip`.
+`[chipRemoveAriaLabel]` overrides `ariaLabels.chipRemove` on each chip's remove button.
 
-### Typeahead-while-closed (toggle on keystroke)
+## Chip overflow, touch summary, and mobile sheet
 
-Every printable key while the panel is closed toggles the first matching option (add/remove). On by default; turn it off with:
-
-```typescript
-provideCngxSelect(withTypeaheadWhileClosed(false));
-```
-
-### Chip remove name and clear event
-
-`[chipRemoveAriaLabel]` names the remove button on each chip, combined with the chip label; unset, it reads `ariaLabels.chipRemove`. `(cleared)` emits when the clear button empties the selection, together with `selectionChange`.
-
-## Mobile sheet
-
-On a touch screen narrower than 48rem the panel opens as a modal bottom sheet, named by the field label, with a close button, Done and a decorative handle. Focus moves into the sheet and back to the trigger on close. Force a presentation with `[presentation]` (`'anchored'`, `'sheet'`, `'fullscreen'`), set the title with `[sheetLabel]`, or turn the sheet off with `withMobileSheet('off')`. Details: [Mobile sheet](../README.md#mobile-sheet).
-
-## Chip overflow
-
-`chipOverflow` (input, `withChipOverflow(...)` or `CNGX_SELECT_CONFIG.chipOverflow`) decides what the chip strip does when the selection outgrows the trigger:
-
-| Mode | Behaviour |
-|-|-|
-| `'wrap'` (default) | Chips wrap, the trigger grows by whole rows |
-| `'scroll-x'` | One row, the strip scrolls horizontally |
-| `'truncate'` | One row, the first `maxVisibleChips` chips plus a `+N` badge |
-| `'fit'` | One row, as many chips as the trigger holds, the rest in the `+N` badge |
-
-`'fit'` measures the strip, so there is no count to pick per width. The chips past the fit stay out of the tab order and are hidden from assistive technology; the whole selection is still read through the control. Before the first measurement the strip caps at `maxVisibleChips`, so the first paint already shows a badge and the full selection for assistive technology.
-
-The space kept for the badge is `--cngx-select-chip-fit-badge-reserve` (default `5ch`, enough for `+99` at the default badge size). Set it on the select, a container or `:root` when a projected `*cngxSelectChipOverflow` or a custom `chipOverflowBadge` formatter is wider; the badge slot is exactly the reserve wide and clips a wider badge:
-
-```css
-.team-picker {
-  --cngx-select-chip-fit-badge-reserve: 8ch;
-}
-```
-
-The trade-off: a single chip that would just fit without a badge is shortened by the reserve. A label longer than the trigger ellipsizes inside its chip.
-
-## Touch
-
-Under the touch floor the chip strip becomes a one-line summary: the placeholder with no value, the label with one value, and the first label plus a `+N` badge with two or more. The row keeps its 44px height. Full behaviour and opt-out: [Summary trigger under the touch floor](../README.md#summary-trigger-under-the-touch-floor).
-
-- `*cngxMultiSelectTriggerLabel` replaces the summary once a value is selected. With no value the placeholder still shows first.
-- `*cngxSelectChipOverflow` replaces the summary's `+N` badge as well as the chip-strip badge.
-- `*cngxMultiSelectChip`, `chipOverflow` and `maxVisibleChips` apply on a fine pointer only. `[cngxTouchTarget]="'off'"` (or `data-touch="off"`) brings the chips back on a touch screen.
+- **Chip overflow (fine pointer):** Supports `'wrap'` (default), `'scroll-x'`, `'truncate'`, and `'fit'` (`--cngx-select-chip-fit-badge-reserve` sizes the `'fit'` badge slot). See [Chip overflow](../README.md#chip-overflow).
+- **Touch summary:** Under the 44px touch floor, chips collapse into a one-line summary (the first selected label, then a `+N` badge for the rest) with full screen-reader text inside the trigger (`*cngxMultiSelectTriggerLabel` replaces it once non-empty; `[cngxTouchTarget]="'off'"` restores chips). See [Summary trigger under the touch floor](../README.md#summary-trigger-under-the-touch-floor).
+- **Mobile sheet:** Opens as a bottom sheet with Close and Done actions on coarse viewports below `48rem`. See [Mobile sheet](../README.md#mobile-sheet).
 
 ## Template slots
 
-All [`CngxSelect` slots](../single-select/README.md#template-slots) except `*cngxSelectTriggerLabel` (single and shell), plus:
+Queries all [`CngxSelect` slots](../single-select/README.md#template-slots) except `*cngxSelectTriggerLabel`. Default chips render the plain `option.label`; `*cngxSelectOptionLabel` applies to panel rows only. Additional slots:
 
 | Slot | Replaces |
 |-|-|
-| `*cngxMultiSelectChip`         | Per-chip rendering                       |
-| `*cngxMultiSelectTriggerLabel` | Whole chip strip with text/badge summary |
-| `*cngxSelectChipOverflow` | `+N` badge after the visible chips under `chipOverflow: 'truncate'` or `'fit'`; gets `count`, `label`, `hidden` (the hidden selected options) |
-
-The selected-option label inside the default `<cngx-chip>` is also overridable via `*cngxSelectOptionLabel` - that template renders both in the panel rows AND in the default chip body.
+| `*cngxMultiSelectChip` | Individual chip markup (`{ $implicit, option, remove }`) |
+| `*cngxMultiSelectTriggerLabel` | Entire chip strip / touch summary when at least one value is selected |
+| `*cngxSelectChipOverflow` | `+N` overflow badge under `'truncate'`, `'fit'`, and the touch summary (`{ $implicit, count, label, hidden }`: hidden-chip count, badge text, the hidden selected options) |
 
 ## Keyboard
 
-Same as `CngxSelect` plus:
+Inherits [`CngxSelect` keyboard navigation](../single-select/README.md#keyboard); typing a printable character while closed toggles the first matching option (`withTypeaheadWhileClosed(false)` disables it). The buffer clears after each toggle, so typing the same key again toggles that option back. `Enter` / `Space` inside the open panel toggles without closing; the panel stays open on every toggle.
 
-| Key | Behaviour |
-|-|-|
-| Printable key (panel closed, `typeaheadWhileClosed: true`) | Toggle first matching option (add or remove); buffer auto-clears so repeat keys re-toggle |
+## See also
+
+- [API on compodocx](https://cngxjs.github.io/cngx/main/forms/select/multi-select/) for inputs, outputs, and methods.
+- Stories: `examples/stories/forms/select/multi-select/`.
