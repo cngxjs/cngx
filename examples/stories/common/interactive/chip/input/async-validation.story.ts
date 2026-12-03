@@ -59,5 +59,5 @@ export const STORY: DemoSpec = {
       (tokenRemoved)="popToken()"
     />
   </div>
-  <p id="tag-input-error" aria-live="polite">{{ errorText(tagInput.state.error()) }}</p>`,
+  <p id="tag-input-error" class="demo-error-message" aria-live="polite">{{ errorText(tagInput.state.error()) }}</p>`,
 };
