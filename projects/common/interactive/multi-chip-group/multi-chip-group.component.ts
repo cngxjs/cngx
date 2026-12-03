@@ -116,9 +116,10 @@ import { injectInteractiveGroupHost } from '../group-host/group-host';
     '[attr.aria-labelledby]': 'ariaLabelledBy()',
     '[attr.aria-disabled]': 'isDisabled() ? "true" : null',
     '[attr.aria-readonly]': 'isReadonly() ? "true" : null',
-    '[attr.aria-required]': 'required() ? "true" : null',
+    '[attr.aria-required]': 'required() || groupHost.fieldRequired() ? "true" : null',
     '[attr.aria-invalid]': '(invalid() || errorState()) ? "true" : null',
-    '[attr.aria-errormessage]': 'errorMessageId()',
+    '[attr.aria-errormessage]': 'errorMessageId() ?? groupHost.fieldErrorMessage()',
+    '[attr.aria-describedby]': 'groupHost.fieldDescribedBy()',
     '[attr.aria-busy]': 'ariaBusy() ? "true" : null',
     '[class.cngx-multi-chip-group--horizontal]': 'orientation() === "horizontal"',
     '(focusin)': 'handleFocusIn()',
@@ -154,6 +155,8 @@ export class CngxMultiChipGroup<T = unknown>
    * Marks the group as required, bound two-way as `[(required)]`.
    * Default `false`. While `true` the host sets `aria-required="true"`;
    * it adds no validation and does not block clearing the selection.
+   * Inside a `cngx-form-field` whose control the group is, a required
+   * field sets the attribute too.
    */
   readonly required = model<boolean>(false);
   /**
@@ -169,7 +172,9 @@ export class CngxMultiChipGroup<T = unknown>
    * element with that id. Default `null` skips the attribute.
    * Note: WAI-ARIA dictates that AT ignores this attribute when
    * `aria-invalid` is absent or `"false"`, so a stable always-emitted
-   * id is harmless when the field is valid.
+   * id is harmless when the field is valid. Unset inside a
+   * `cngx-form-field` whose control the group is, the field's error
+   * message id applies while the field shows its error.
    */
   readonly errorMessageId = input<string | null>(null);
   /**
@@ -226,7 +231,7 @@ export class CngxMultiChipGroup<T = unknown>
     keyFn: (v) => this.keyFn()(v),
   });
 
-  private readonly groupHost = injectInteractiveGroupHost({
+  protected readonly groupHost = injectInteractiveGroupHost({
     uidPrefix: 'cngx-multi-chip-group-',
     control: this,
     invalid: this.invalid,
