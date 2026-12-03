@@ -1,6 +1,6 @@
 import { Component, ViewEncapsulation } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { computedValue } from '@cngx/testing/geometry';
+import { composite, computedValue, contrastRatio } from '@cngx/testing/geometry';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { CngxRadioIndicator } from './radio-indicator.component';
@@ -82,34 +82,6 @@ function query(root: HTMLElement, selector: string): Element {
   return el;
 }
 
-// Paints `colour` over `backdrop` on a 1x1 canvas, so a translucent ring is
-// measured as it actually reads on the surface.
-function composite(backdrop: string, colour: string): [number, number, number] {
-  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  if (!ctx) {
-    throw new Error('2d canvas unavailable');
-  }
-  ctx.fillStyle = backdrop;
-  ctx.fillRect(0, 0, 1, 1);
-  ctx.fillStyle = colour;
-  ctx.fillRect(0, 0, 1, 1);
-  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-  return [r, g, b];
-}
-
-function luminance([r, g, b]: [number, number, number]): number {
-  const channel = (v: number): number => {
-    const c = v / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-}
-
-function contrast(a: [number, number, number], b: [number, number, number]): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
 function centre(rect: DOMRect): { x: number; y: number } {
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
@@ -165,7 +137,7 @@ describe('CngxRadioIndicator geometry', () => {
     const root = mount();
     const surface = computedValue(query(root, `.scheme-${scheme} .probe-surface`), 'color');
     const ring = computedValue(query(root, `.scheme-${scheme} .ring .cngx-radio-indicator__circle`), 'stroke');
-    expect(contrast(composite(surface, ring), composite(surface, surface))).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(composite(surface, ring), composite(surface, surface))).toBeGreaterThanOrEqual(3);
   });
 
   it('check skin: fills the checked disc with the checked colour and fades in a round-capped mark', () => {
