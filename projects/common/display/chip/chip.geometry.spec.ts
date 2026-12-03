@@ -2,7 +2,7 @@
 
 import { Component, ViewEncapsulation } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { computedValue, rasterise } from '@cngx/testing/geometry';
+import { composite, computedValue, contrastRatio, rasterise } from '@cngx/testing/geometry';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cdp, userEvent } from 'vitest/browser';
 
@@ -104,6 +104,55 @@ class VariantSelectedHost {}
   `,
 })
 class CheckHost {}
+
+const SCHEMES = ['light', 'dark'] as const;
+
+@Component({
+  standalone: true,
+  imports: [CngxChip],
+  styleUrls: ['../../../core/theming/layers.css', '../../../core/theming/system-tokens.css'],
+  encapsulation: ViewEncapsulation.None,
+  template: `
+    @for (scheme of schemes; track scheme) {
+      <div
+        [attr.data-color-scheme]="scheme"
+        [class]="'scheme-' + scheme"
+        style="background: var(--cngx-color-surface); color: var(--cngx-color-text)"
+      >
+        @for (kind of kinds; track kind) {
+          <button type="button" [class]="'start-' + kind">start</button>
+          <cngx-chip
+            [class]="'chip-' + kind"
+            [removable]="true"
+            [attr.aria-pressed]="kind === 'selected' ? 'true' : null"
+            [attr.data-color]="kind === 'danger' ? 'danger' : null"
+            >{{ kind }}</cngx-chip
+          >
+        }
+      </div>
+    }
+    <button type="button" class="start-token">start</button>
+    <cngx-chip
+      class="chip-token"
+      [removable]="true"
+      style="--cngx-chip-remove-focus-color: rgb(10, 20, 30)"
+      >Token</cngx-chip
+    >
+  `,
+})
+class RemoveRingHost {
+  readonly schemes = SCHEMES;
+  readonly kinds = ['rest', 'selected', 'danger'] as const;
+}
+
+async function tabOntoRemove(root: HTMLElement, scope: string, kind: string): Promise<HTMLElement> {
+  query(root, `${scope} .start-${kind}`).focus();
+  await userEvent.tab();
+  const remove = query(root, `${scope} .chip-${kind} .cngx-chip__remove`);
+  expect(document.activeElement).toBe(remove);
+  expect(remove.matches(':focus-visible')).toBe(true);
+  return remove;
+}
 
 function mount(): HTMLElement {
   const fixture = TestBed.createComponent(ChipHost);
@@ -351,7 +400,7 @@ describe('CngxChip geometry', () => {
     }
   });
 
-  // The remove focus ring falls back to the primary at the use site; a
+  // The chip focus ring falls back to the primary at the use site; a
   // registered initial-value would shadow that fallback and paint Ember under
   // any brand.
   it('paints the chip focus ring with the primary in scope', () => {
@@ -371,18 +420,36 @@ describe('CngxChip geometry', () => {
     expect(rasterise(ring('.chip-default'))).toEqual(rasterise('oklch(0.66 0.19 50)'));
   });
 
-  it('paints the remove focus ring with the primary in scope', () => {
-    const fixture = TestBed.createComponent(RemovableChipsHost);
+  // The remove ring paints in the chip ink (full strength while focused), which
+  // carries the text contrast on the chip fill; the primary ring fell to 2.26:1
+  // on the selected fill.
+  it.each(SCHEMES)('rings the focused remove button at 3:1 on the chip fill, %s', async (scheme) => {
+    const fixture = TestBed.createComponent(RemoveRingHost);
     mountedRoot = fixture.nativeElement as HTMLElement;
     document.body.appendChild(mountedRoot);
     fixture.detectChanges();
-    const ring = (selector: string): string => {
-      const remove = query(mountedRoot as HTMLElement, `${selector} .cngx-chip__remove`);
-      remove.focus();
-      return computedValue(remove, 'outline-color');
-    };
-    expect(rasterise(ring('.chip-branded'))).toEqual(rasterise('oklch(0.55 0.15 250)'));
-    expect(rasterise(ring('.chip-default'))).toEqual(rasterise('oklch(0.66 0.19 50)'));
+    const scope = `.scheme-${scheme}`;
+    const page = computedValue(query(mountedRoot, scope), 'background-color');
+    for (const kind of ['rest', 'selected', 'danger']) {
+      const chip = query(mountedRoot, `${scope} .chip-${kind}`);
+      chip.style.transition = 'none';
+      const remove = await tabOntoRemove(mountedRoot, scope, kind);
+      remove.style.transition = 'none';
+      expect(computedValue(remove, 'outline-style'), kind).toBe('solid');
+      const ring = computedValue(remove, 'outline-color');
+      expect(ring, kind).toBe(computedValue(chip, 'color'));
+      const fill = composite(page, computedValue(chip, 'background-color'));
+      expect(contrastRatio(composite(page, ring), fill), kind).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('lets --cngx-chip-remove-focus-color win over the chip ink', async () => {
+    const fixture = TestBed.createComponent(RemoveRingHost);
+    mountedRoot = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(mountedRoot);
+    fixture.detectChanges();
+    const remove = await tabOntoRemove(mountedRoot, '', 'token');
+    expect(computedValue(remove, 'outline-color')).toBe('rgb(10, 20, 30)');
   });
 });
 

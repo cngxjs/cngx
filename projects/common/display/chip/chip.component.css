@@ -54,7 +54,8 @@
  * - `--cngx-chip-font-size` -> `--cngx-font-size-sm`
  * - `--cngx-chip-focus-outline` color -> `--cngx-color-primary`
  * - `--cngx-chip-remove-radius` -> `--cngx-radius-pill`
- * - `--cngx-chip-remove-focus-color` -> `--cngx-color-primary`
+ * - `--cngx-chip-remove-focus-color` -> `currentColor` (the chip ink, at
+ *   full strength while the button is focused)
  * - Variant surfaces use alpha-tints that mix correctly on either
  *   light or dark backgrounds; only the text colors swap in dark
  *
@@ -363,9 +364,11 @@
 
   /**
    * Focus-ring color of the inline remove button. Falls back to
-   * `--cngx-color-primary`.
+   * `currentColor`: the focused button takes the full chip ink, which keeps
+   * at least 3:1 on the chip fill at rest, selected and on a variant (the
+   * ring sits on the fill, where the primary drops below 3:1).
    * @group State / Remove
-   * @default var(--cngx-color-primary)
+   * @default currentColor
    */
   @property --cngx-chip-remove-focus-color {
     syntax: '*';
@@ -635,8 +638,9 @@
       color: inherit;
     }
     .cngx-chip__remove:focus-visible {
+      color: inherit;
       outline: var(--cngx-chip-remove-focus-width, 2px) solid
-        var(--cngx-chip-remove-focus-color, var(--cngx-color-primary, oklch(0.66 0.19 50)));
+        var(--cngx-chip-remove-focus-color, currentColor);
       outline-offset: var(--cngx-chip-remove-focus-offset, -3px);
     }
   }
