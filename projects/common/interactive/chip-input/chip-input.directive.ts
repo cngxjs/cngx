@@ -81,7 +81,7 @@ import { defer, first, Subscription, type Observable } from 'rxjs';
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/chip-input/chip-input.directive.ts
  * @since 0.3.0
  * @relatedTo CngxMultiChipGroup, CngxChipInteraction, CngxChipInGroup
- * <example-url>/#/common/interactive/chip/input/async-validation-with-supersede-semantics</example-url>
+ * <example-url>/#/common/interactive/chip/input/async-validation</example-url>
  * <example-url>/#/common/interactive/chip/input/synchronous-tokenization</example-url>
  * @axis level molecule
  */
