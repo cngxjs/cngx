@@ -384,6 +384,7 @@ describe('CngxChipInteraction consumer id', () => {
     fixture.componentInstance.chipId.set('');
     fixture.detectChanges();
     expect(dir.id()).toMatch(/^cngx-chip-/);
+    expect(el.id).toBe(dir.id());
   });
 
   it('uses the generated id without a consumer id', () => {

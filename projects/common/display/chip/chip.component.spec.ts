@@ -95,6 +95,26 @@ describe('CngxChip', () => {
     expect(host.getAttribute('id')).toBe('my-tag-1');
   });
 
+  it('falls back to the auto id on an empty [id] binding and a bare id attribute', () => {
+    const empty = TestBed.createComponent(Host);
+    empty.componentInstance.chipId = '';
+    flush(empty);
+    const host: HTMLElement = empty.nativeElement.querySelector('cngx-chip');
+    expect(host.getAttribute('id')).toMatch(/^cngx-chip-\d+$/);
+    expect(empty.nativeElement.querySelector('.cngx-chip__label').id).toBe(`${host.id}-label`);
+
+    @Component({
+      template: `<cngx-chip id>Bare</cngx-chip>`,
+      imports: [CngxChip],
+    })
+    class BareIdHost {}
+    const bare = TestBed.createComponent(BareIdHost);
+    flush(bare);
+    expect(bare.nativeElement.querySelector('cngx-chip').getAttribute('id')).toMatch(
+      /^cngx-chip-\d+$/,
+    );
+  });
+
   it('draws the default close glyph from the shared X icon, hidden from AT', () => {
     const fixture = TestBed.createComponent(Host);
     flush(fixture);

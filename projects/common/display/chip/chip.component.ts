@@ -130,7 +130,7 @@ export class CngxChip {
   readonly removable = input<boolean>(false);
 
   /**
-   * Optional DOM id. When unset, a stable auto-id (`cngx-chip-N`) is
+   * Optional DOM id. When unset or empty, a stable auto-id (`cngx-chip-N`) is
    * applied so `aria-describedby` / `aria-labelledby` hooks from the
    * parent can reference the chip.
    */
@@ -160,7 +160,10 @@ export class CngxChip {
   private readonly autoId = nextUid('cngx-chip');
 
   /** @internal - resolved DOM id for host binding. */
-  protected readonly resolvedId = computed<string>(() => this.id() ?? this.autoId);
+  protected readonly resolvedId = computed<string>(() => {
+    const bound = this.id();
+    return bound === null || bound === '' ? this.autoId : bound;
+  });
 
   /**
    * Id of the label span, so a leaf directive can name the chip by its label
