@@ -20,7 +20,9 @@
  *   `aria-hidden`, hidden on an unselected chip)
  * - `[aria-disabled="true"]` / `:disabled` - painted by colour, never
  *   opacity: 38% text on a faint text tint (stronger when selected), no
- *   pointer events; GrayText under forced colors
+ *   pointer events; GrayText under forced colors. `--cngx-chip-disabled-bg`,
+ *   `--cngx-chip-disabled-color` and `--cngx-chip-disabled-selected-bg`
+ *   replace the tints; the edge stays whatever `--cngx-chip-border` says
  * - `[aria-invalid="true"]` on the chip, or on its `[role="listbox"]`
  *   parent - a 2px inset danger-strong edge (`box-shadow`, no layout
  *   shift); a dashed border under forced colors
@@ -561,14 +563,39 @@
      * decides). */
     :scope[aria-disabled='true'],
     :scope:disabled {
-      background: color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 6%, transparent);
-      color: color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 38%, transparent);
+      /**
+       * Fill of a disabled chip. Falls back to the text colour at 6%.
+       * @cssprop {<color>} [--cngx-chip-disabled-bg=color-mix(in oklab, var(--cngx-color-text) 6%, transparent)]
+       * @group State / Disabled
+       */
+      background: var(
+        --cngx-chip-disabled-bg,
+        color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 6%, transparent)
+      );
+      /**
+       * Text colour of a disabled chip. Falls back to the text colour at 38%.
+       * @cssprop {<color>} [--cngx-chip-disabled-color=color-mix(in oklab, var(--cngx-color-text) 38%, transparent)]
+       * @group State / Disabled
+       */
+      color: var(
+        --cngx-chip-disabled-color,
+        color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 38%, transparent)
+      );
       cursor: not-allowed;
       pointer-events: none;
     }
 
     :scope:is([aria-disabled='true'], :disabled):is([aria-selected='true'], [aria-pressed='true']) {
-      background: color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 16%, transparent);
+      /**
+       * Fill of a disabled selected chip. Falls back to the text colour at
+       * 16%, so the selection stays readable.
+       * @cssprop {<color>} [--cngx-chip-disabled-selected-bg=color-mix(in oklab, var(--cngx-color-text) 16%, transparent)]
+       * @group State / Disabled
+       */
+      background: var(
+        --cngx-chip-disabled-selected-bg,
+        color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 16%, transparent)
+      );
     }
 
     /* Hidden unless the host is selected. (0,2,0) beats the icon's own

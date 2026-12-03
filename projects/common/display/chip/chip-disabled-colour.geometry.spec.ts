@@ -141,6 +141,20 @@ describe.each(SCHEMES)('disabled chip, %s', (scheme) => {
     );
   });
 
+  it('lets the disabled tokens repaint the chip', () => {
+    const root = mount();
+    const chip = at(root, '.chip-off');
+    const selected = at(root, '.chip-off-selected');
+    chip.style.transition = 'none';
+    selected.style.transition = 'none';
+    chip.style.setProperty('--cngx-chip-disabled-bg', 'rgb(1, 2, 3)');
+    chip.style.setProperty('--cngx-chip-disabled-color', 'rgb(4, 5, 6)');
+    selected.style.setProperty('--cngx-chip-disabled-selected-bg', 'rgb(7, 8, 9)');
+    expect(computedValue(chip, 'background-color')).toBe('rgb(1, 2, 3)');
+    expect(computedValue(chip, 'color')).toBe('rgb(4, 5, 6)');
+    expect(computedValue(selected, 'background-color')).toBe('rgb(7, 8, 9)');
+  });
+
   it('quiets the remove button by colour at rest and lifts it on hover', async () => {
     const root = mount();
     const remove = at(root, '.chip-removable .cngx-chip__remove');
