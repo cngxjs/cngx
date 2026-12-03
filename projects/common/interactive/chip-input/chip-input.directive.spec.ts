@@ -570,6 +570,41 @@ describe('CngxChipInput', () => {
       consoleError.mockRestore();
     });
 
+    it('a separator paste that leaves no fragment clears a stale error', async () => {
+      const { fixture, host, el, dir } = setup();
+      host.validator.set(() => Promise.reject(new Error('too short')));
+      fixture.detectChanges();
+      enter(el, 'ab');
+      await flush(fixture);
+      expect(dir.state.status()).toBe('error');
+
+      el.setSelectionRange(0, el.value.length);
+      el.dispatchEvent(makePasteEvent(' , '));
+      fixture.detectChanges();
+      expect(el.value).toBe('');
+      expect(dir.state.status()).toBe('idle');
+      expect(dir.state.error()).toBeUndefined();
+      expect(el.getAttribute('aria-invalid')).toBeNull();
+    });
+
+    it('a synchronous commit after the validator is removed clears a stale error', async () => {
+      const { fixture, host, el, dir } = setup();
+      host.validator.set(() => Promise.reject(new Error('too short')));
+      fixture.detectChanges();
+      enter(el, 'ab');
+      await flush(fixture);
+      expect(dir.state.status()).toBe('error');
+
+      host.validator.set(null);
+      fixture.detectChanges();
+      enter(el);
+      fixture.detectChanges();
+      expect(host.created()).toEqual(['ab']);
+      expect(dir.state.status()).toBe('idle');
+      expect(dir.state.error()).toBeUndefined();
+      expect(el.getAttribute('aria-invalid')).toBeNull();
+    });
+
     it('a validator that throws synchronously ends in error', () => {
       const { fixture, host, el, dir } = setup();
       const failure = new Error('sync');

@@ -51,10 +51,9 @@ import { defer, first, Subscription, type Observable } from 'rxjs';
  * is dropped without an event when it repeats inside one batch or is
  * already listed in `[existingTokens]`. The check runs on the typed
  * fragment and again on the value `validateToken` resolves with. The
- * directive
- * does not track a private "previously emitted" set - that would be
- * an unbounded memory leak. Consumers pass their canonical chip
- * list as `[existingTokens]`.
+ * directive does not track a private "previously emitted" set - that
+ * would be an unbounded memory leak. Consumers pass their canonical
+ * chip list as `[existingTokens]`.
  *
  * **Paste.** Text containing a single-character separator (e.g.
  * `"red, green, blue"` or `"red,"`) is spliced into the input at the
@@ -211,9 +210,7 @@ export class CngxChipInput implements CngxStateful<string> {
     return this.isInvalid() && id ? id : null;
   });
 
-  private readonly charSeparators = computed(() =>
-    this.separators().filter((s) => s.length === 1),
-  );
+  private readonly charSeparators = computed(() => this.separators().filter((s) => s.length === 1));
   private readonly splitter = computed(() => {
     const seps = this.charSeparators();
     return seps.length === 0 ? null : new RegExp(`[${seps.map(escapeForCharClass).join('')}]`);
@@ -263,12 +260,8 @@ export class CngxChipInput implements CngxStateful<string> {
   }
 
   protected handleInput(): void {
-    if (this.statusState() === 'idle') {
-      return;
-    }
     this.cancelBatch();
-    this.errorState.set(undefined);
-    this.statusState.set('idle');
+    this.resetStatus();
   }
 
   private isLocked(): boolean {
@@ -283,11 +276,13 @@ export class CngxChipInput implements CngxStateful<string> {
     const fragments = this.tokenize(text);
     if (fragments.length === 0) {
       this.hostEl.value = '';
+      this.resetStatus();
       return;
     }
     const validate = this.validateToken();
     if (validate === undefined) {
       this.hostEl.value = '';
+      this.resetStatus();
       for (const fragment of fragments) {
         this.tokenCreated.emit(fragment);
       }
@@ -393,8 +388,7 @@ export class CngxChipInput implements CngxStateful<string> {
       return false;
     }
     this.cancelBatch();
-    this.errorState.set(undefined);
-    this.statusState.set('idle');
+    this.resetStatus();
     return true;
   }
 
@@ -414,6 +408,14 @@ export class CngxChipInput implements CngxStateful<string> {
       return separator;
     }
     return `${separator} `;
+  }
+
+  private resetStatus(): void {
+    if (this.statusState() === 'idle') {
+      return;
+    }
+    this.errorState.set(undefined);
+    this.statusState.set('idle');
   }
 
   private cancelBatch(): void {
