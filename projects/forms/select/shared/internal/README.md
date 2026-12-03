@@ -13,7 +13,7 @@ Entry-private plumbing for the nine `@cngx/forms/select` composites. Everything 
 | `compare.ts` | every composite, commit handlers, renderers | `sameArrayContents`, `isEmptyScalar`, and `coerceScalarFromField` for form-field values |
 | `commit-action.runtime.ts` | `shared/commit-controller.token.ts` | `runCommitAction` invoking a commit action and routing sync, Promise, or Observable outcomes |
 | `input-host-handlers.ts` | typeahead, combobox, action-select, action-multi | Shared focus, blur (`clearOnBlur`), retry, and wrapper-click handlers |
-| `button-trigger-handlers.ts` | single, multi, reorderable, tree, shell | Shared pointerdown, click, focus, and blur handlers over `open-on-focus-gesture.ts` |
+| `button-trigger-handlers.ts` / `open-on-focus-gesture.ts` | single, multi, reorderable, tree, shell | Shared pointerdown, click, focus, and blur handlers with open-on-focus gesture gating |
 | `page-jump-handler.ts` | single, multi, reorderable, typeahead, combobox, shell, `action-trigger-input.ts` | `PageUp` / `PageDown` jump resolution against the full flat list; key handler for input variants |
 | `commit-ledger.ts` / `commit-retry.ts` | commit handlers, `select-core.ts`, reorderable, tree | Confirmed rollback baseline and kind-aware retry routing |
 | `merged-commit-state.ts` | action-select, action-multi | Overlays quick-create state onto primary commit state |

@@ -152,7 +152,7 @@ Every shared controller and policy resolves through a `providedIn: 'root'` facto
 
 A replacement array, scalar or reorder commit handler that calls the controller's `begin` itself reports each commit through `createCommitBaseline(core.commitController)`: `begin(previous)` returns the rollback target, `confirm(final)` runs on success. That keeps its rollback target in step with the default handlers on the same controller. `CngxCommitHandlerCore<T, TCommit>` is the core slice `ArrayCommitHandlerOptions.core` and `ScalarCommitHandlerOptions.core` are typed to, so a replacement compiles against what the default handlers use.
 
-Example override that restores locally created options on creation and saves them on every change. `patch` already skips values `compareWith` finds in the buffer, so restoring needs no own dedup:
+Example override that restores locally created options on creation and saves them on every change. `patch` already skips values `compareWith` finds in the buffer, so restoring needs no extra dedup:
 
 ```typescript
 import {
