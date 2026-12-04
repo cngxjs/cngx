@@ -483,4 +483,10 @@ describe('slider Material bridge', () => {
     expect(labels).toContain('line-height: var(--mat-sys-label-medium-line-height)');
     expect(labels).toContain('letter-spacing: var(--mat-sys-label-medium-tracking)');
   });
+
+  it('composites the disabled thumb in srgb, as the mat-slider opacity does (M3)', () => {
+    expect(bridgeCss('slider-theme')).toContain(
+      '--cngx-slider-thumb-color: color-mix(in srgb, var(--mat-sys-on-surface) 38%, var(--mat-sys-surface))',
+    );
+  });
 });

@@ -246,7 +246,8 @@ test.describe('material-bridge rendered values: disabled slider thumb', () => {
   // The bridge paints a solid primary handle; the slider disabled recipes
   // re-point fill, ring and track but not the thumb colour. mat-slider paints
   // the disabled handle on-surface under a 0.38 container opacity; cngx mixes
-  // that over the surface so the handle stays opaque over the track.
+  // that over the surface in sRGB, as the opacity composites, so the handle
+  // stays opaque over the track.
   const SLIDER_CSS = [
     'projects/common/interactive/slider/slider.component.css',
     'projects/common/interactive/slider/range-slider.component.css',
@@ -270,7 +271,7 @@ test.describe('material-bridge rendered values: disabled slider thumb', () => {
   <span class="cngx-slider__track"><span class="cngx-slider__fill"></span></span>
   <span class="cngx-slider__thumb"></span>
 </div>
-<span id="probe-thumb" style="color: color-mix(in oklab, var(--mat-sys-on-surface) 38%, var(--mat-sys-surface))"></span>`;
+<span id="probe-thumb" style="color: color-mix(in srgb, var(--mat-sys-on-surface) 38%, var(--mat-sys-surface))"></span>`;
 
   test.beforeEach(async ({ page }) => {
     await renderFixture(page, {

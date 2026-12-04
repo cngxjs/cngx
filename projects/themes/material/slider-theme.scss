@@ -42,10 +42,10 @@
 // mat-slider paints the disabled handle on-surface under a 0.38 container
 // opacity. cngx disables by colour, never container opacity, and the thumb
 // sits over the track and fill, so the mix lands on the surface, not on
-// transparent.
+// transparent, and in sRGB, as the opacity composites.
 @mixin _disabled-thumb($theme) {
   @if mat.get-theme-version($theme) == 1 {
-    --cngx-slider-thumb-color: color-mix(in oklab, var(--mat-sys-on-surface) 38%, var(--mat-sys-surface));
+    --cngx-slider-thumb-color: color-mix(in srgb, var(--mat-sys-on-surface) 38%, var(--mat-sys-surface));
   }
 }
 

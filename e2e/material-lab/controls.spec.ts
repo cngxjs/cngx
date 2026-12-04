@@ -3,9 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 // Selection-control pairs of /material-lab/controls: only the axes that
 // measure equal against the Material twin are pinned. Every other axis is a
 // numbered row in the material-fixes roadmap and stays unpinned until fixed:
-// the disabled slider thumb (an oklab mix against mat-slider's sRGB
-// opacity), the unchecked checkbox and radio outline, and the checkbox and
-// toggle box metrics.
+// the unchecked checkbox and radio outline, and the checkbox and toggle box
+// metrics.
 //
 // Material fades its disabled parts with `opacity` on the element or an
 // ancestor and writes colours as `color(srgb ...)`; cngx mixes in oklab into
@@ -271,6 +270,18 @@ for (const scheme of ['light', 'dark'] as const) {
           'background-color',
         );
       }
+    });
+
+    test('slider: the disabled thumb paints the mat-slider disabled handle', async ({ page }) => {
+      // mat-slider fades the handle with opacity; the cngx thumb is one opaque
+      // sRGB mix over the surface.
+      await expectSamePaint(
+        page,
+        probe('slider', 'mat', 'disabled-on', '.mdc-slider__thumb-knob'),
+        'background-color',
+        probe('slider', 'cngx', 'disabled-on', '.cngx-slider__thumb'),
+        'background-color',
+      );
     });
 
     test('button-toggle: the checked and the disabled segments match mat-button-toggle', async ({
