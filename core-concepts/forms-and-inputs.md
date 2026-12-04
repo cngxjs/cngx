@@ -178,7 +178,7 @@ Selects bind to forms through `<cngx-form-field [field]="...">` (Signal Forms or
 
 ### Interactive atoms (`@cngx/common/interactive`)
 
-`CngxCheckbox`, `CngxRadioGroup`, `CngxToggle`, and `CngxChipGroup` stay CVA-free internally. Under Reactive Forms, an automatic selector-matched `CngxFormBridge` attaches when `formControlName` or `[formControl]` is present:
+`CngxCheckbox`, `CngxRadioGroup`, `CngxToggle`, `CngxChipGroup`, `CngxMultiChipGroup`, and `CngxChipInteraction` (attribute form) stay CVA-free internally. Under Reactive Forms, an automatic selector-matched `CngxFormBridge` attaches when `formControlName` or `[formControl]` is present:
 
 ```html
 <form [formGroup]="form">
