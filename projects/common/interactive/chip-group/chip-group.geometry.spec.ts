@@ -9,7 +9,9 @@ import { CngxChipGroup } from './chip-group.component';
 // (.cngx-chip-group)` block (chip-group.component.css:32) stacks its projected
 // chips in an inline-flex column and floors the gap to the adjacent-target
 // minimum via `max(scale-gap, --cngx-target-gap)`; the `--horizontal` modifier
-// flips to a wrapping row. jsdom reports `''` for every read.
+// flips to a wrapping row. `orientation` defaults to `'horizontal'`, so the
+// modifier is on by default and only `'vertical'` exposes the base column.
+// jsdom reports `''` for every read.
 
 let mountedRoot: HTMLElement | null = null;
 
@@ -41,7 +43,7 @@ afterEach(() => {
 });
 
 describe('CngxChipGroup geometry', () => {
-  it('stacks chips in a column with a scale-derived gap', () => {
+  it('is an inline-flex container with a scale-derived gap', () => {
     const host = mount('horizontal');
     expect(computedValue(host, 'display')).toBe('inline-flex');
     // The scale gap wins while --cngx-target-gap is inert (0px).
@@ -62,5 +64,19 @@ describe('CngxChipGroup geometry', () => {
     const host = mount('horizontal');
     expect(computedValue(host, 'flex-direction')).toBe('row');
     expect(computedValue(host, 'flex-wrap')).toBe('wrap');
+  });
+
+  it('vertical: a single column, no wrap, no horizontal modifier', () => {
+    const host = mount('vertical');
+    expect(host.classList.contains('cngx-chip-group--horizontal')).toBe(false);
+    expect(computedValue(host, 'flex-direction')).toBe('column');
+    expect(computedValue(host, 'flex-wrap')).toBe('nowrap');
+  });
+
+  it('vertical: the target-gap floor still applies', () => {
+    const host = mount('vertical');
+    host.style.setProperty('--cngx-space-sm', '8px');
+    host.style.setProperty('--cngx-target-gap', '24px');
+    expect(computedValue(host, 'gap')).toBe('24px');
   });
 });

@@ -33,12 +33,12 @@ readonly direction = injectDirection(); // Signal<'ltr' | 'rtl'>
 ## What mirrors automatically
 
 - **CSS logical layout:** All components use `margin-inline`, `padding-inline`, and `inset-inline` (single stylesheet for LTR and RTL).
-- **Horizontal keyboard navigation:** `ArrowLeft` / `ArrowRight` invert inline-forward and inline-back across roving toolbars, menus, submenus, tabs, steppers, trees, sliders, reorderable lists, and chip strips (`ArrowUp` / `ArrowDown` / `Home` / `End` stay unchanged).
+- **Horizontal keyboard navigation:** `ArrowLeft` / `ArrowRight` invert inline-forward and inline-back across roving toolbars, menus, submenus, tabs, steppers, trees, sliders, reorderable lists, selection groups (radio, button toggle and chip groups), and chip strips (`ArrowUp` / `ArrowDown` / `Home` / `End` stay unchanged).
 - **Anchor positioning:** `inline-start` / `inline-end` popover, tooltip, and submenu flyouts mirror along the inline axis.
 - **Directional glyphs & bidi islands:** Disclosure carets, tree chevrons, and drag handles flip; numbers and code stay isolated as LTR runs.
 
 <details class="cc-details">
-<summary>End-to-end & geometry RTL spec coverage (8 families)</summary>
+<summary>End-to-end & geometry RTL spec coverage (9 families)</summary>
 <div class="cc-details-body">
 
 |Family|Mirrored surface|Spec|
@@ -47,6 +47,7 @@ readonly direction = injectDirection(); // Signal<'ltr' | 'rtl'>
 |Standalone `role="tree"` hierarchical nav|Expand / collapse arrows|`rtl-hierarchical-nav.spec.ts`|
 |Tabs, stepper, tab overflow|Inline arrow keys|`rtl-keyboard-tabs-stepper.spec.ts`|
 |Slider, reorderable multi-select, chip strip|Inline arrow keys|`rtl-keyboard-slider-reorder.spec.ts`|
+|Radio group, button toggle groups, chip groups|Inline arrow keys|`rtl-keyboard-selection-groups.spec.ts`|
 |Popover, tooltip, menu, context menu, tree-select|CSS Anchor Positioning|`rtl-anchor-positioning.spec.ts` (Chromium)|
 |Paginator & horizontal timeline|Inline-axis layout|`css-contract-rtl.spec.ts`, `timeline-layout.spec.ts`|
 |Sidenav & layout organisms|CSS logical layout|`sidenav.geometry.spec.ts`|

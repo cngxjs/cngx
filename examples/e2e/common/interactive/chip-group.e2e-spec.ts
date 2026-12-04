@@ -37,4 +37,40 @@ test.describe('common/interactive/chip-group', () => {
     await expect(caption).toContainText('(none)');
 
   });
+
+  test('basic: Tab lands on the selected chip, arrows move focus only, Space / Enter toggle, Delete clears', async ({
+    page,
+  }) => {
+    await gotoDemo(page, 'common/interactive/chip/group/basic-pick-exactly-one-size');
+
+    const group = page.locator('.cngx-ex-artifact cngx-chip-group');
+    const chips = group.getByRole('option');
+    const md = group.getByRole('option', { name: 'MD' });
+    const lg = group.getByRole('option', { name: 'LG' });
+
+    await expect(group).toHaveAttribute('aria-orientation', 'horizontal');
+    await expect(group.locator('[role="option"][tabindex="0"]')).toHaveCount(1);
+    await expect(md).toHaveAttribute('tabindex', '0');
+    await expect(md).toHaveAttribute('aria-selected', 'true');
+
+    await md.focus();
+    await md.press('ArrowRight');
+    await expect(lg).toBeFocused();
+    await expect(md).toHaveAttribute('aria-selected', 'true');
+
+    await lg.press('Space');
+    await expect(lg).toHaveAttribute('aria-selected', 'true');
+    await expect(md).toHaveAttribute('aria-selected', 'false');
+
+    await lg.press('Enter');
+    await expect(lg).toHaveAttribute('aria-selected', 'false');
+
+    await lg.press('ArrowLeft');
+    await expect(md).toBeFocused();
+    await md.press('Space');
+    await expect(md).toHaveAttribute('aria-selected', 'true');
+    await md.press('Delete');
+    await expect(md).toHaveAttribute('aria-selected', 'false');
+    await expect(chips.and(page.locator('[aria-selected="true"]'))).toHaveCount(0);
+  });
 });
