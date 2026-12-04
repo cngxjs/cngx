@@ -235,6 +235,74 @@ describe('CngxChipInput', () => {
     expect(fix2.componentInstance.created()).toEqual(['red', 'green', 'blue']);
   });
 
+  it('paste with trimWhitespace=false keeps the whitespace of each fragment', () => {
+    const { fixture, host, el } = setup();
+    host.trim.set(false);
+    fixture.detectChanges();
+    el.dispatchEvent(makePasteEvent(' red, green '));
+    fixture.detectChanges();
+    expect(host.created()).toEqual([' red', ' green ']);
+  });
+
+  describe('custom separators', () => {
+    @Component({
+      template: `<input
+        cngxChipInput
+        [separators]="seps()"
+        (tokenCreated)="created.set([...created(), $event])"
+      />`,
+      imports: [CngxChipInput],
+    })
+    class SeparatorHost {
+      seps = signal<readonly string[]>([',', 'Enter']);
+      created = signal<string[]>([]);
+    }
+
+    function setupSeparators(seps: readonly string[]) {
+      const fix = TestBed.createComponent(SeparatorHost);
+      fix.componentInstance.seps.set(seps);
+      fix.detectChanges();
+      const input = fix.debugElement.query(By.directive(CngxChipInput))
+        .nativeElement as HTMLInputElement;
+      return { fix, input };
+    }
+
+    function press(input: HTMLInputElement, value: string, key: string): KeyboardEvent {
+      input.value = value;
+      const event = new KeyboardEvent('keydown', { key, cancelable: true });
+      input.dispatchEvent(event);
+      return event;
+    }
+
+    it('";" and "Tab" create and are prevented, "," and "Enter" neither', () => {
+      const { fix, input } = setupSeparators([';', 'Tab']);
+
+      const semicolon = press(input, 'red', ';');
+      const tab = press(input, 'green', 'Tab');
+      expect(semicolon.defaultPrevented).toBe(true);
+      expect(tab.defaultPrevented).toBe(true);
+      expect(fix.componentInstance.created()).toEqual(['red', 'green']);
+
+      const comma = press(input, 'blue', ',');
+      const enter = press(input, 'blue', 'Enter');
+      fix.detectChanges();
+      expect(comma.defaultPrevented).toBe(false);
+      expect(enter.defaultPrevented).toBe(false);
+      expect(fix.componentInstance.created()).toEqual(['red', 'green']);
+    });
+
+    it.each([
+      { seps: ['^', ','], text: 'a^b,c', tokens: ['a', 'b', 'c'] },
+      { seps: [']'], text: 'a]b', tokens: ['a', 'b'] },
+      { seps: ['\\'], text: 'a\\b', tokens: ['a', 'b'] },
+    ])('paste splits on the escaped separators $seps', ({ seps, text, tokens }) => {
+      const { fix, input } = setupSeparators(seps);
+      input.dispatchEvent(makePasteEvent(text));
+      fix.detectChanges();
+      expect(fix.componentInstance.created()).toEqual(tokens);
+    });
+  });
+
   it('provides CNGX_STATEFUL via useExisting (validation slot is auto-discoverable)', () => {
     const { dir, de } = setup();
     expect(de.injector.get(CNGX_STATEFUL)).toBe(dir);
