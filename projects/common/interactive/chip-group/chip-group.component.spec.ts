@@ -226,6 +226,114 @@ describe('CngxChipGroup', () => {
       expect(groupEl.getAttribute('aria-errormessage')).toBe('cg-err');
     });
   });
+
+  describe('field wiring', () => {
+    it('aria-required follows the required model reactively', () => {
+      @Component({
+        template: `<cngx-chip-group label="L" [required]="req()"
+          ><cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip></cngx-chip-group
+        >`,
+        imports: [CngxChipGroup, CngxChip, CngxChipInGroup],
+      })
+      class RequiredHost {
+        req = signal(false);
+      }
+      const fixture = TestBed.createComponent(RequiredHost);
+      fixture.detectChanges();
+      const groupEl = fixture.debugElement.query(By.directive(CngxChipGroup))
+        .nativeElement as HTMLElement;
+      expect(groupEl.getAttribute('aria-required')).toBeNull();
+      fixture.componentInstance.req.set(true);
+      fixture.detectChanges();
+      expect(groupEl.getAttribute('aria-required')).toBe('true');
+      fixture.componentInstance.req.set(false);
+      fixture.detectChanges();
+      expect(groupEl.getAttribute('aria-required')).toBeNull();
+    });
+
+    it('a set label drops the field label reference, an explicit labelledBy wins', () => {
+      const control = signal<object | undefined>(undefined);
+      @Component({
+        template: `<cngx-chip-group [label]="label()" [labelledBy]="labelledBy()"
+          ><cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip></cngx-chip-group
+        >`,
+        imports: [CngxChipGroup, CngxChip, CngxChipInGroup],
+        providers: [
+          {
+            provide: CNGX_FORM_FIELD_HOST,
+            useValue: {
+              control,
+              labelId: () => 'f-label',
+              showError: () => false,
+              markAsTouched: () => undefined,
+            },
+          },
+        ],
+      })
+      class LabelHost {
+        label = signal<string | undefined>(undefined);
+        labelledBy = signal<string | undefined>(undefined);
+      }
+      const fixture = TestBed.createComponent(LabelHost);
+      const groupDe = fixture.debugElement.query(By.directive(CngxChipGroup));
+      control.set(groupDe.injector.get(CngxChipGroup));
+      fixture.detectChanges();
+      const groupEl = groupDe.nativeElement as HTMLElement;
+      expect(groupEl.getAttribute('aria-labelledby')).toBe('f-label');
+
+      fixture.componentInstance.label.set('Size');
+      fixture.detectChanges();
+      expect(groupEl.getAttribute('aria-labelledby')).toBeNull();
+
+      fixture.componentInstance.labelledBy.set('ext');
+      fixture.detectChanges();
+      expect(groupEl.getAttribute('aria-labelledby')).toBe('ext');
+    });
+
+    it('a readonly field keeps the preselected chip on Delete and Backspace, chips stay focusable', () => {
+      const control = signal<object | undefined>(undefined);
+      @Component({
+        template: `<cngx-chip-group label="Size" [(selected)]="picked"
+          ><cngx-chip cngxChipInGroup [value]="'sm'">Small</cngx-chip
+          ><cngx-chip cngxChipInGroup [value]="'md'">Medium</cngx-chip
+          ><cngx-chip cngxChipInGroup [value]="'lg'">Large</cngx-chip></cngx-chip-group
+        >`,
+        imports: [CngxChipGroup, CngxChip, CngxChipInGroup],
+        providers: [
+          {
+            provide: CNGX_FORM_FIELD_HOST,
+            useValue: {
+              control,
+              readonly: () => true,
+              showError: () => false,
+              markAsTouched: () => undefined,
+            },
+          },
+        ],
+      })
+      class ReadonlyHost {
+        picked = signal<string | undefined>('md');
+      }
+      const fixture = TestBed.createComponent(ReadonlyHost);
+      const groupDe = fixture.debugElement.query(By.directive(CngxChipGroup));
+      const group = groupDe.injector.get(CngxChipGroup) as CngxChipGroup<string>;
+      control.set(group);
+      fixture.detectChanges();
+      const groupEl = groupDe.nativeElement as HTMLElement;
+      const chipEls = fixture.debugElement
+        .queryAll(By.directive(CngxChipInGroup))
+        .map((d) => d.nativeElement as HTMLElement);
+      expect(groupEl.getAttribute('aria-readonly')).toBe('true');
+
+      for (const key of ['Delete', 'Backspace']) {
+        chipEls[1].dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+        fixture.detectChanges();
+        expect(group.selected()).toBe('md');
+        expect(fixture.componentInstance.picked()).toBe('md');
+      }
+      expect(chipEls.map((el) => el.getAttribute('tabindex'))).toEqual(['-1', '0', '-1']);
+    });
+  });
 });
 
 const discoveredState = createManualState<string>();
