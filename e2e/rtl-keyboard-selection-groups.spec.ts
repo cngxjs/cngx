@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// RTL keyboard contracts for the horizontal selection groups: they compose
+// RTL keyboard contracts for the horizontal selection groups (radio, button
+// toggle, multi toggle, chip group, multi chip group): they compose
 // CngxRovingTabindex, whose inline arrows flip under html[dir="rtl"] (the
 // flip itself is unit-covered in roving-tabindex.directive.spec.ts). Under
 // rtl ArrowLeft moves to the next item and ArrowRight back. Mirrors the
@@ -9,6 +10,9 @@ import { expect, test, type Page } from '@playwright/test';
 const RADIO = '/#/common/interactive/radio/orientation-horizontal';
 const BUTTON_TOGGLE = '/#/common/interactive/button-toggle/group/basic-view-switcher';
 const MULTI_TOGGLE = '/#/common/interactive/button-toggle/multi-group/basic-multi-filter-toolbar';
+const CHIP_GROUP = '/#/common/interactive/chip/group/basic-pick-exactly-one-size';
+const MULTI_CHIP_GROUP =
+  '/#/common/interactive/chip/multi-group/multi-select-chips-with-selection-count';
 
 function setRtl(page: Page): Promise<void> {
   return page.locator('html').evaluate((el) => el.setAttribute('dir', 'rtl'));
@@ -77,5 +81,50 @@ test.describe('RTL keyboard navigation: selection groups', () => {
     await expect(open).toBeFocused();
     await expect(open).toHaveAttribute('aria-pressed', 'true');
     await expect(closed).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('chip group: ArrowLeft moves focus to the next chip, ArrowRight back, selection unchanged', async ({
+    page,
+  }) => {
+    await page.goto(CHIP_GROUP);
+    await setRtl(page);
+    const group = page.locator('.cngx-ex-artifact cngx-chip-group');
+    const md = group.getByRole('option', { name: 'MD' });
+    const lg = group.getByRole('option', { name: 'LG' });
+    await expect(md).toHaveAttribute('aria-selected', 'true');
+    // focus(), not click(): a click would toggle the selected chip off.
+    await md.focus();
+
+    await md.press('ArrowLeft');
+    await expect(lg).toBeFocused();
+    await expect(md).toHaveAttribute('aria-selected', 'true');
+    await expect(lg).toHaveAttribute('aria-selected', 'false');
+
+    await lg.press('ArrowRight');
+    await expect(md).toBeFocused();
+    await expect(md).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('multi chip group: ArrowLeft and ArrowRight move focus without toggling', async ({
+    page,
+  }) => {
+    await page.goto(MULTI_CHIP_GROUP);
+    await setRtl(page);
+    const group = page.locator('.cngx-ex-artifact cngx-multi-chip-group');
+    const urgent = group.getByRole('option', { name: 'urgent' });
+    const review = group.getByRole('option', { name: 'review' });
+    const blocker = group.getByRole('option', { name: 'blocker' });
+    await expect(urgent).toHaveAttribute('aria-selected', 'true');
+    await expect(review).toHaveAttribute('aria-selected', 'true');
+    await urgent.focus();
+
+    await urgent.press('ArrowLeft');
+    await expect(review).toBeFocused();
+    await review.press('ArrowRight');
+    await expect(urgent).toBeFocused();
+
+    await expect(urgent).toHaveAttribute('aria-selected', 'true');
+    await expect(review).toHaveAttribute('aria-selected', 'true');
+    await expect(blocker).toHaveAttribute('aria-selected', 'false');
   });
 });
