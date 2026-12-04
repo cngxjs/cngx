@@ -16,6 +16,10 @@ name: E2E nightly
 # out per browser - mirrors the ci.yml build -> e2e-shard artifact pattern. Node
 # from .nvmrc. Runs at 04:00 UTC, one hour after consumer-compat (03:00), so the
 # two scheduled workflows do not contend for runners.
+#
+# Every non-cancelled browser job uploads its Playwright test-results (retry
+# traces, error-context.md), so a flaky test that passes on retry still leaves
+# the evidence of its failed attempt.
 
 on:
   schedule:
@@ -106,3 +110,11 @@ jobs:
           with-deps: 'true'
       - name: e2e suite
         run: npm run e2e -- --project=${{ matrix.browser }}
+      - name: Upload Playwright test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results-${{ matrix.browser }}
+          path: test-results
+          retention-days: 14
+          if-no-files-found: ignore
