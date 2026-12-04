@@ -106,12 +106,6 @@ const KNOWN_FAILURES = [
   },
   {
     slice: '4 chips',
-    file: 'projects/common/interactive/chip-interaction/README.md',
-    kind: 'missing-path',
-    ref: 'examples/stories/common/interactive/chip-interaction/',
-  },
-  {
-    slice: '4 chips',
     file: 'projects/common/interactive/multi-chip-group/README.md',
     kind: 'missing-path',
     ref: 'examples/stories/common/interactive/multi-chip-group/',

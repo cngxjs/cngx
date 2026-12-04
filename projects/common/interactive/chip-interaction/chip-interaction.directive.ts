@@ -148,10 +148,10 @@ export class CngxChipInteraction<T = unknown>
   /**
    * Chip payload - required identifier the consumer associates with
    * this chip (e.g. a tag string, filter id, entity reference). The
-   * directive does not inspect or compare it; it is forwarded to
-   * `(removeRequest)` listeners and visible in the DOM via the
-   * consumer's own bindings. Aliased so consumers write `[value]="x"`
-   * - see naming note in the class JSDoc.
+   * directive does not read it, and `(removeRequest)` carries no
+   * payload: consumers close over the value in their handler, e.g.
+   * `(removeRequest)="drop(tag)"`. Aliased so consumers write
+   * `[value]="x"` - see naming note in the class JSDoc.
    */
   readonly chipValue = input.required<T>({ alias: 'value' });
 
