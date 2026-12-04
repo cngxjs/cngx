@@ -27,8 +27,10 @@ The host carries the listbox semantics; the leaves carry the options.
 
 | Surface | Attributes |
 |-|-|
-| `<cngx-chip-group>` | `role="listbox"`, `aria-orientation`, `aria-label`, `aria-disabled`, `aria-required`, `aria-invalid`, `aria-errormessage`, `aria-busy` |
+| `<cngx-chip-group>` | `role="listbox"`, `aria-orientation`, `aria-label`, `aria-labelledby`, `aria-disabled`, `aria-readonly`, `aria-required`, `aria-invalid`, `aria-errormessage`, `aria-describedby`, `aria-busy` |
 | `<cngx-chip cngxChipInGroup>` | `role="option"`, `aria-selected`, `aria-disabled`, `aria-describedby` |
+
+Inside a `cngx-form-field` whose control the group is, the field supplies `aria-labelledby` (its label, unless `label` or `labelledBy` is set), `aria-describedby` (its description ids), `aria-readonly` for a readonly field, `aria-required` for a required one, and `aria-errormessage` while it shows its error and `errorMessageId` is unset.
 
 Keyboard contract (composed `CngxRovingTabindex` + `CngxRovingItem`):
 
@@ -43,6 +45,20 @@ Limit: a disabled group does not skip its chips in roving. Arrow keys still move
 
 `aria-busy` is a `computed()` off `state()?.status()`. `[state]` drives `aria-busy` only; there are no skeleton, empty or error slots.
 
+## Inputs
+
+| Input | Type | Default | Notes |
+|-|-|-|-|
+| `selected` | `T \| undefined` | `undefined` | `model()`, two-way bindable; `value` is an alias of the same model. Clicking the selected chip clears it. |
+| `disabled` | `boolean` | `false` | `model()`. Blocks `toggle` and `remove`; cascades to every projected leaf. |
+| `required` | `boolean` | `false` | `model()`. Sets `aria-required="true"`; the group does not validate. |
+| `invalid` | `boolean` | `false` | `model()`. Bridge-writable; sets `aria-invalid="true"`. |
+| `errorMessageId` | `string \| null` | `null` | Emitted as `aria-errormessage`; AT reads it only while `aria-invalid` is set. |
+| `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | Layout and arrow-key axis; reflected as `aria-orientation`. |
+| `label` | `string \| undefined` | `undefined` | Written to `aria-label`; drops the automatic field-label reference. |
+| `labelledBy` | `string \| undefined` | `undefined` | Explicit `aria-labelledby`; wins over the field label. |
+| `state` | `CngxAsyncState<unknown> \| undefined` | `undefined` | Drives `aria-busy` while `status()` is `'loading'`; falls back to an ancestor `CNGX_STATEFUL`. |
+
 ## DI contract: `CNGX_CHIP_GROUP_HOST`
 
 The leaf injects this token (required, not optional) to talk to its parent group. Concrete-class injection is forbidden so the leaf stays decompose-ready and the single + multi groups share one leaf implementation.
@@ -53,6 +69,8 @@ export interface CngxChipGroupHost<T = unknown> {
   toggle(value: T): void;
   remove(value: T): void;
   readonly isDisabled: Signal<boolean>;
+  /** The group is the control of a readonly field: leaves keep focus and skip toggle and remove. */
+  readonly isReadonly: Signal<boolean>;
 }
 
 export const CNGX_CHIP_GROUP_HOST: InjectionToken<CngxChipGroupHost>;
@@ -63,7 +81,7 @@ Mode (single vs multi) is deliberately absent from the contract. The leaf does n
 ## See also
 
 - [API on compodocx](https://cngxjs.github.io/cngx/main/common/interactive/chip-group/) for full inputs, outputs, and tokens.
-- Stories: `examples/stories/common/interactive/chip-group/`.
+- Stories: `examples/stories/common/interactive/chip/group/`.
 - `CngxMultiChipGroup` for multi-pick semantics (sibling of this group).
 - `CngxChipInGroup` for the chip-side `role="option"` integration.
 - `CngxChipInteraction` for standalone chips outside any group.

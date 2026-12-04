@@ -59,7 +59,7 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  * **Disabled "why".** No internal sr-only span - the directive
  * applies onto a projected `<cngx-chip>` and has no template.
  * Consumers wanting a reason announcement render the description
- * element themselves and pass its id via `[describedBy]`. Same
+ * element themselves and pass its id via `[cngxDescribedBy]`. Same
  * pattern as `CngxButtonToggle` / `CngxChipInteraction`.
  *
  * ```html

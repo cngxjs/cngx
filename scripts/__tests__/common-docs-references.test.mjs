@@ -93,18 +93,6 @@ const REVIEWED_FOLDERS = [
  */
 const KNOWN_FAILURES = [
   {
-    slice: '4 chips',
-    file: 'projects/common/interactive/chip-group/README.md',
-    kind: 'missing-path',
-    ref: 'examples/stories/common/interactive/chip-group/',
-  },
-  {
-    slice: '4 chips',
-    file: 'projects/common/interactive/multi-chip-group/README.md',
-    kind: 'missing-path',
-    ref: 'examples/stories/common/interactive/multi-chip-group/',
-  },
-  {
     slice: '5 lists-and-menus',
     file: 'projects/common/interactive/listbox/README.md',
     kind: 'missing-path',
