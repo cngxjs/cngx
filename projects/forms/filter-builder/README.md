@@ -1,18 +1,36 @@
 # @cngx/forms/filter-builder
 
-Recursive query-builder (`<cngx-filter-builder>`) for cngx - composable `FilterGroup` / `FilterExpression` discriminated-union tree, pluggable value editors, three logic operators (`and` / `or` / `xor`) plus orthogonal `negated: boolean`, and a `predicate` signal on the
-presenter that bridges into `CngxFilter` or any consumer-side filtered list.
+Recursive query builder (`<cngx-filter-builder>`) and single-expression filter row (`<cngx-filter-row>`) over an immutable `FilterGroup` / `FilterExpression` union tree with `and` / `or` / `xor` combinators, group negation, swappable value editors, and derived predicate evaluation.
 
-## When to reach for which surface
+## Import
 
-| Surface | Use when |
+```typescript
+import {
+  CngxFilterBuilder,
+  CngxFilterBuilderFormFieldControl,
+  CngxFilterBuilderPresenter,
+  CngxFilterRow,
+  CNGX_FILTER_EDITORS,
+  createEmptyFilterRoot,
+  createFilterGroup,
+  provideFilterBuilderConfig,
+  toFilterPredicate,
+  type FilterExpression,
+  type FilterFieldDef,
+  type FilterGroup,
+} from '@cngx/forms/filter-builder';
+```
+
+## Choosing a surface
+
+| Surface | When to use |
 |-|-|
-| `<cngx-filter-builder>` | The user assembles a multi-expression query with `and` / `or` / `xor` nesting - saved-filter presets, advanced search panels, report builders. Output is a serialisable `FilterGroup`. |
-| `<cngx-filter-row>` | One ad-hoc expression. Top-of-table quick filter, side-panel filter, anywhere a full builder tree is overkill but the user still picks the field. |
-| `toFilterPredicate(tree, fields)` | Library-free conversion of any `FilterGroup` into an item predicate. Use when you hold the tree in your own signal (preset preview, server-trip serialisation) and never mount the builder. |
-| `presenter.predicate()` | The same predicate when the builder _is_ mounted. Already null-on-empty + NG0950-defensive; prefer over re-deriving via `toFilterPredicate`. |
+| `<cngx-filter-builder>` | Multi-expression query trees with nested `and` / `or` / `xor` groups (advanced search panels, saved presets, report builders). |
+| `<cngx-filter-row>` | Single ad-hoc `FilterExpression \| null` row (toolbar quick filter, side-panel filter) without group chrome. |
+| `presenter.predicate()` | Reactive `((item: T) => boolean) \| null` signal read directly from a mounted `<cngx-filter-builder>` (`null` when empty). |
+| `toFilterPredicate(tree, fields)` | Pure function converting a serialised `FilterGroup` into an item predicate when the builder component is not mounted. |
 
-## Basic usage
+## Quick start
 
 ```typescript
 import { Component, signal } from '@angular/core';
@@ -25,243 +43,138 @@ import {
 
 @Component({
   selector: 'app-people-filter',
-  template: `<cngx-filter-builder [fields]="fields()" [(value)]="tree" />`,
   imports: [CngxFilterBuilder],
+  template: `<cngx-filter-builder [fields]="fields()" [(value)]="tree" />`,
 })
 export class PeopleFilter {
-  readonly fields = signal<readonly FilterFieldDef[]>([
+  protected readonly fields = signal<readonly FilterFieldDef[]>([
     { key: 'name', label: 'Name', editorType: 'string' },
     { key: 'age', label: 'Age', editorType: 'number' },
     { key: 'active', label: 'Active', editorType: 'boolean' },
     { key: 'birthday', label: 'Birthday', editorType: 'date' },
   ]);
-  readonly tree = signal<FilterGroup>(createEmptyFilterRoot());
+  protected readonly tree = signal<FilterGroup>(createEmptyFilterRoot());
 }
 ```
 
-Thin shell; brain lives in `CngxFilterBuilderPresenter` (host directive). `[(value)]` writes through `model<FilterGroup>` mutators -
-every change emits a new frozen tree.
+Every edit produces a new immutable `FilterGroup` via `[(value)]` (or one-way `[value]` + `(valueChange)`). For async field catalogues, wrap `<cngx-filter-builder>` in `<cngx-async-container [state]="fieldsState">` from `@cngx/ui/feedback`.
 
-## Controlled usage
+## Bridging to `CngxFilter` and `<cngx-form-field>`
 
-Drive the tree from a parent signal (no two-way binding):
+### `CngxFilter` predicate sync
+
+The list host carries `[cngxFilter]` from `@cngx/common/data`. `untracked()` keeps `setPredicate` from feeding back into the effect.
 
 ```typescript
-@Component({
-  template: `<cngx-filter-builder
+readonly filterRef = viewChild.required(CngxFilter<Person>);
+readonly presenterRef = viewChild.required(CngxFilterBuilder, {
+  read: CngxFilterBuilderPresenter,
+});
+
+constructor() {
+  effect(() => {
+    const filter = this.filterRef();
+    const fn = this.presenterRef().predicate();
+    untracked(() => filter.setPredicate(fn));
+  });
+}
+```
+
+- **Mounted builder:** `presenter.predicate()` is `null` for an empty tree and while `fields` is not bound yet (no `NG0950`), and evaluates with the configured operators and case setting.
+- **Serialised tree:** `toFilterPredicate(tree, fields, options?)` returns `null` only for `tree === null`; an empty root yields a predicate that accepts every item. `options` is `{ operators?, caseInsensitive? }`.
+
+### `<cngx-form-field>` integration
+
+Apply `cngxFilterBuilderFormFieldControl` on the `<cngx-filter-builder>` element itself (a host without `CngxFilterBuilderPresenter` on the same element throws [`CNGX2019`](../../../core-concepts/error-codes/cngx2019.md)) when placing `<cngx-filter-builder>` inside `<cngx-form-field [field]="filterField">`:
+
+```html
+<cngx-form-field [field]="filterField">
+  <cngx-filter-builder cngxFilterBuilderFormFieldControl [fields]="fields()" [(value)]="tree" />
+</cngx-form-field>
+```
+
+`disabled` mirrors the field, `errorState` reflects `touched && incompleteCount > 0`, and `focusFirstError` lands on the first incomplete expression.
+
+Reactive Forms: the builder has no `ControlValueAccessor`, so `[formControl]` does not work (Angular throws `NG01203`). Pass an adapter to `[field]` and sync the value by hand:
+
+```typescript
+import { adaptFormControl } from '@cngx/forms/field';
+
+readonly control = new FormControl<FilterGroup>(createEmptyFilterRoot(), { nonNullable: true });
+readonly filterField = adaptFormControl(this.control, 'filter', inject(DestroyRef));
+readonly tree = toSignal(this.control.valueChanges, { initialValue: this.control.value });
+```
+
+```html
+<cngx-form-field [field]="filterField">
+  <cngx-filter-builder
+    cngxFilterBuilderFormFieldControl
     [fields]="fields()"
     [value]="tree()"
-    (valueChange)="handleChange($event)"
-  />`,
-  imports: [CngxFilterBuilder],
-})
-export class ControlledFilter {
-  readonly fields = signal<readonly FilterFieldDef[]>(/* ... */);
-  readonly tree = signal<FilterGroup>(createEmptyFilterRoot());
-
-  handleChange(next: FilterGroup): void {
-    // log, persist, transform; then mirror back if you want
-    this.tree.set(next);
-  }
-}
+    (valueChange)="control.setValue($event)"
+  />
+</cngx-form-field>
 ```
 
-## State-driven UI
+## Standalone `<cngx-filter-row>`
 
-`<cngx-filter-builder>` no longer renders loading / error branches in the shell. Wrap with `<cngx-async-container [state]>` for state-driven UI; one container drives every transition (loading skeleton, error fallback, refreshing overlay, success body):
-
-```typescript
-import { injectAsyncState } from '@cngx/common/data';
-import { CngxAsyncContainer } from '@cngx/ui/feedback';
-
-@Component({
-  template: `
-    <cngx-async-container [state]="fieldsState">
-      <cngx-filter-builder [fields]="fields()" [(value)]="tree" />
-    </cngx-async-container>
-  `,
-  imports: [CngxFilterBuilder, CngxAsyncContainer],
-})
-export class AsyncFilter {
-  readonly fieldsState = injectAsyncState(() => this.http.get<FilterFieldDef[]>('/api/fields'));
-  readonly fields = computed(() => this.fieldsState.data() ?? []);
-  readonly tree = signal<FilterGroup>(createEmptyFilterRoot());
-}
+```html
+<cngx-filter-row [fields]="fields" [(value)]="expression" />
 ```
 
-`CngxAsyncContainer` handles every `AsyncStatus` (`idle` / `loading` / `pending` / `refreshing` / `success` / `error`) with consistent skeleton / overlay / error semantics and reactive ARIA, so the builder stays a pure decorative tree renderer. 
-Producers: 
-* `injectAsyncState`,
-* `fromHttpResource`, 
-* `createManualState`, 
-* `buildAsyncStateView`. 
+Binds a single `FilterExpression | null` (`null` clears the row; single-field lists auto-seed and skip the field picker). Convert to a predicate via `toFilterPredicate(createFilterGroup('and', [expr]), fields)`.
 
-The same wrap idiom covers refreshing (e.g. while re-fetching the field catalogue) and error recovery without re-implementing the state machine inside the builder.
+## Custom value editors
 
-## Custom editors
-
-The library ships native editors for `string` / `number` / `date` / `boolean`. 
-Custom editor components implement `CngxFilterEditorComponent<TValue>` (FormValueControl-shaped, `value = model<TValue>()` required, optional `fieldDef` / `expression` / `disabled` inputs) and Register against `CNGX_FILTER_EDITORS`:
+Built-in editors cover `'string'`, `'number'`, `'date'`, and `'boolean'`. Register reusable custom editors via `CNGX_FILTER_EDITORS` (a component implementing `CngxFilterEditorComponent<TValue>`, whose `value` is a `ModelSignal<TValue | null>`), or override per instance via `<ng-template cngxFilterBuilderValueEditor let-value="value" let-setValue="setValue">` (named context fields, no `$implicit`):
 
 ```typescript
-import { Component, model } from '@angular/core';
-import {
-  CNGX_FILTER_EDITORS,
-  type CngxFilterEditor,
-  type CngxFilterEditorComponent,
-} from '@cngx/forms/filter-builder';
-
 @Component({
-  selector: 'app-country-picker',
+  selector: 'app-country-editor',
   template: `
     <select [value]="value() ?? ''" (change)="value.set($any($event.target).value)">
       <option value="">-</option>
-      <option *ngFor="let c of countries" [value]="c">{{ c }}</option>
+      @for (c of countries; track c) {
+        <option [value]="c">{{ c }}</option>
+      }
     </select>
   `,
 })
-export class CountryPickerEditor implements CngxFilterEditorComponent<string> {
+export class CountryEditor implements CngxFilterEditorComponent<string> {
   readonly value = model<string | null>(null);
   protected readonly countries = ['AT', 'DE', 'CH'];
 }
 
-bootstrapApplication(AppComponent, {
-  providers: [
-    {
-      provide: CNGX_FILTER_EDITORS,
-      useValue: new Map<string, CngxFilterEditor>([['country', CountryPickerEditor]]),
-    },
-  ],
-});
+// In providers. The token replaces the whole map, so repeat the builtins:
+// {
+//   provide: CNGX_FILTER_EDITORS,
+//   useValue: new Map<string, CngxFilterEditor>([
+//     ['string', 'native:string'],
+//     ['number', 'native:number'],
+//     ['date', 'native:date'],
+//     ['boolean', 'native:boolean'],
+//     ['country', CountryEditor as Type<CngxFilterEditorComponent<unknown>>],
+//   ]),
+// }
 ```
 
-Declare a field with `editorType: 'country'`. The row mounts the component via `*ngComponentOutlet` and reads / writes through `value`.
+## Operator semantics and configuration
 
-For one-off overrides without a registry entry, use the `cngxFilterBuilderValueEditor` template slot - see [Template slots](#template-slots).
+- **Combinators:** `'and'` (all children match), `'or'` (any child matches), `'xor'` (exactly one child matches; a single child gives `false`). `negated: true` inverts the group result (`nand` / `nor`).
+- **Empty groups:** every empty group evaluates to `true`, whatever its `logic` or `negated` flag, so an unfinished group never rejects every item.
+- **XOR nesting:** `xor` is not associative across nested groups: three matching leaves in one group give `false`, `xor(xor(a, b), c)` gives `true`.
+- **Configuration:** `provideFilterBuilderConfig` and `provideFilterBuilderConfigAt` accept `withNegation(bool)`, `withLogicOptions(list)`, `withMaxNestingDepth(n)`, `withDefaultOperators(map)`, `withOperators(defs)`, `withCaseInsensitiveStrings(bool)`, `withFilterBuilderI18n(overrides)` (over `CNGX_FILTER_BUILDER_LANGUAGE_EN`), and `withTemplates(slots)`.
+- **Defaults:** `logicOptions: ['and', 'or']` (`'xor'` is opt-in), `negationEnabled: false`, `maxNestingDepth: 8`, `caseInsensitive: false`.
+- **Nesting:** a nested provider replaces the ancestor config for its subtree, no merge.
 
-## CngxFilter bridge
+## Template slots, ARIA, and theming
 
-The presenter exposes `predicate: Signal<((item: T) => boolean) | null>` as a pure derivation of `tree()` and `fields()`. Read it directly - no manual `toFilterPredicate()` call, no per-mutation bridge wiring:
+Slots resolve via `contentChild -> withTemplates(...) -> built-in default`:
 
-```typescript
-import { effect, untracked, viewChild } from '@angular/core';
-import { CngxFilter } from '@cngx/common/data';
-import { CngxFilterBuilder, CngxFilterBuilderPresenter } from '@cngx/forms/filter-builder';
-
-@Component({
-  template: `
-    <cngx-filter-builder [fields]="fields()" [(value)]="tree" />
-    <table [cngxFilter]="null">
-      ...
-    </table>
-  `,
-  imports: [CngxFilter, CngxFilterBuilder],
-})
-export class People {
-  readonly fields = signal<readonly FilterFieldDef[]>(/* ... */);
-  readonly tree = signal<FilterGroup>(createEmptyFilterRoot());
-  readonly filterRef = viewChild.required(CngxFilter<Person>);
-  readonly presenterRef = viewChild.required(CngxFilterBuilder, {
-    read: CngxFilterBuilderPresenter,
-  });
-
-  constructor() {
-    effect(() => {
-      const filter = this.filterRef();
-      const fn = this.presenterRef().predicate();
-      // untracked: setPredicate reads CngxFilter's own predicates signal
-      // before writing it; without untracked the effect loops.
-      untracked(() => filter.setPredicate(fn));
-    });
-  }
-}
-```
-
-`predicate()` returns `null` when the tree is empty (root clear), so `setPredicate(null)` cascades to `activeCount = 0` instead of latching a vacuous-true predicate that still counts as active.
-
-Mount `[cngxFilter]` directly on the data element (the `<table>`, `<ul>`, etc.) - no separate host `<div>` needed.
-
-## Pure-function variant
-
-When you do not mount the builder (you hold the tree in your own signal) or do not need `CngxFilter`'s named-predicate stack, fall back to `toFilterPredicate(tree, fields)`:
-
-```typescript
-readonly predicate = computed(() => toFilterPredicate(this.tree(), this.fields()));
-
-readonly filtered = computed(() => {
-  const fn = this.predicate();
-  return fn ? this.items().filter(fn) : this.items();
-});
-```
-
-When the builder _is_ mounted, prefer `presenter.predicate()` - it already encodes the empty-tree → `null` semantic and shields against the early-read NG0950 race when an effect resolves the presenter
-before the host-directive `fields` input has propagated.
-
-## Form-field bridge
-
-Wrap `<cngx-filter-builder>` in `<cngx-form-field>` and apply the opt-in `cngxFilterBuilderFormFieldControl` directive. 
-The presenter then implements the `CngxFormFieldControl` contract: `disabled` mirrors the
-field, `focused` toggles on host `(focusin)`/`(focusout)`, `errorState` is `touched && incompleteCount > 0`, and `presenter.focus()` lands on the first incomplete expression's first focusable element.
-
-```typescript
-import { CngxFormField } from '@cngx/forms/field';
-import { CngxFilterBuilder, CngxFilterBuilderFormFieldControl } from '@cngx/forms/filter-builder';
-
-@Component({
-  template: `
-    <cngx-form-field [field]="filterField">
-      <cngx-filter-builder cngxFilterBuilderFormFieldControl [fields]="fields()" [(value)]="tree" />
-    </cngx-form-field>
-  `,
-  imports: [CngxFormField, CngxFilterBuilder, CngxFilterBuilderFormFieldControl],
-})
-export class FormFieldDriven {
-  /* filterField: Field<FilterGroup> */
-}
-```
-
-Listeners stay on the directive, not on the presenter - consumers without the form-field bridge pay no event-listener cost. 
-For Reactive Forms, wrap the `FormControl` with `adaptFormControl()` from `@cngx/forms/field` and pass the returned accessor as `[field]`.
-That accessor carries the field state (disabled, touched, errors), not the value: the builder has no `ControlValueAccessor`, so `[formControl]` on it fails with Angular's missing value accessor error (`NG01203`).
-Bind the value yourself with `[value]="value()"` and `(valueChange)="control.setValue($event)"`, where `value = toSignal(control.valueChanges, { initialValue: control.value })`.
-A disabled field disables every shipped control and turns the presenter mutators into no-ops, so no gesture writes the tree; a programmatic `[value]` or `control.setValue()` still lands.
-
-## Operator semantics
-
-| Operator | Semantic |
-|-|-|
-| `and` | Every direct child evaluates to `true`. Empty group → `true`. |
-| `or` | At least one direct child evaluates to `true`. Empty group → `false`. |
-| `xor` | Exactly one direct child evaluates to `true` (n ≥ 2 required). |
-
-`negated: boolean` on a group flips the result of the logic combinator - `negated: true` over `and` denotes the rejected `nand`; over `or` denotes `nor`.
-
-`xor` is not associative across nested groups; nest a sub-group of the desired arity to express XOR over more children.
-
-## Configuration
-
-`provideFilterBuilderConfig(...)` (root) or `provideFilterBuilderConfigAt(...)` (scoped) compose the config from `with*` features:
-
-| Feature | Purpose |
-|-|-|
-| `withNegation(boolean)` | Show the per-group "Negate" toggle (default: `false`). |
-| `withLogicOptions(readonly[])` | Constrain logic toggle options (default: `['and', 'or']`). |
-| `withMaxNestingDepth(number)` | Cap nested-group depth (`Infinity` by default). |
-| `withDefaultOperators(...)` | Override per-`editorType` default operator list. |
-| `withFilterBuilderI18n(partial)` | Override labels, operator names, announcement formatters on top of the `filterBuilder` language section (`CNGX_FILTER_BUILDER_LANGUAGE_EN`). |
-| `withTemplates(partial)` | Provide default slot templates as a fallback below `contentChild`. |
-
-Resolution priority: per-instance input → `provideFilterBuilderConfigAt` → `provideFilterBuilderConfig` → library defaults (English).
-
-## Template slots
-
-Every visible region is overrideable. Each slot directive comes with a typed context interface:
-
-| Directive | Context type |
+| Slot directive | Context fields |
 |-|-|
 | `cngxFilterBuilderEmpty` | `{ addFilter, addGroup, disabled }` |
-| `cngxFilterBuilderAddFilterButton` | `{ add, label, disabled }` |
-| `cngxFilterBuilderAddGroupButton` | `{ add, label, disabled }` |
+| `cngxFilterBuilderAddFilterButton` / `cngxFilterBuilderAddGroupButton` | `{ add, label, disabled }` |
 | `cngxFilterBuilderRemoveButton` | `{ remove, label, disabled }` |
 | `cngxFilterBuilderLogicToggle` | `{ logic, options, setLogic, disabled }` |
 | `cngxFilterBuilderNegationToggle` | `{ negated, toggle, label, disabled }` |
@@ -269,93 +182,17 @@ Every visible region is overrideable. Each slot directive comes with a typed con
 | `cngxFilterBuilderExpressionTemplate` | `{ expression, fieldDef, availableOperators, value, setField, setOperator, setValue, remove, disabled }` |
 | `cngxFilterBuilderValueEditor` | `{ value, fieldDef, setValue, expression, disabled }` |
 
-Three-stage cascade: `contentChild` directive → `CNGX_FILTER_BUILDER_CONFIG.templates.<key>` → null (renders the default).
+`disabled` is `true` while the builder is disabled (for add-group also at `maxNestingDepth`); the callbacks are then no-ops and the template paints its own disabled state.
 
-`disabled` is `true` while the builder is disabled (add-group also at the max nesting depth). A custom template owns its disabled paint; its callbacks are no-ops meanwhile.
+Each group and expression renders as a named `role="group"`. Tree mutations announce politely through the `CngxFilterBuilderAnnouncer` interface; swap the implementation via `CNGX_FILTER_BUILDER_ANNOUNCER_FACTORY`.
 
-## ARIA model
+Styling reads `--cngx-filter-builder-*` custom properties:
 
-| Element | Role / Attributes |
-|-|-|
-| `<cngx-filter-builder>` (host) | `[attr.aria-disabled]="disabled"` |
-| `.cngx-filter-builder__group` (every group) | `role="group"`, `aria-label="Group: <logic> (<n> filters)"` |
-| `.cngx-filter-builder__expression` (each) | `role="group"`, `aria-label="Filter: <field-label> <operator>"` |
-| Decorative glyphs in default buttons | `aria-hidden="true"` (decorative) |
-| Live region (always in DOM) | `aria-live="polite"`; mutation announcements via `CngxFilterBuilderAnnouncer` |
+- **Bridged to Material M3:** `--cngx-filter-builder-border-color`, `--cngx-filter-builder-empty-fg`, `--cngx-filter-builder-action-remove-fg`, `--cngx-filter-builder-action-fg`, `--cngx-filter-builder-action-hover-bg`, `--cngx-filter-builder-action-border`, `--cngx-filter-builder-incomplete-border-color` (on the host) and `--cngx-filter-builder-action-bg` (on the action button), via `@cngx/themes/material/filter-builder-theme`.
+- **Not bridged:** `--cngx-filter-builder-bg`, `--cngx-filter-builder-fg`, `--cngx-filter-builder-padding`, `--cngx-filter-builder-gap`, `--cngx-filter-builder-group-padding`, `--cngx-filter-builder-group-border`, `--cngx-filter-builder-radius`, `--cngx-filter-builder-negated-border-style`, `--cngx-filter-builder-indent`, `--cngx-filter-builder-rail`, `--cngx-filter-builder-empty-padding`, `--cngx-filter-builder-error-fg`, among others.
+- **Depth:** each group host gets `--cngx-filter-builder-depth` inline (root `0`); no library CSS reads it, so use it in your own rules, e.g. `padding-inline-start: calc(var(--cngx-filter-builder-depth) * 8px)`.
 
-Loading / refreshing / error ARIA (`aria-busy`, `role="alert"`, skeleton placeholders) lives on the consumer's `<cngx-async-container>` wrap - see [State-driven UI](#state-driven-ui).
+## See also
 
-Dev-mode guards (`isDevMode()`) warn when `fields()` is empty or when `value()` references unknown field keys - see `CngxFilterBuilderPresenter` constructor.
-
-## CSS variables
-
-All values are routed through `var(--cngx-*, fallback)`. Spacing tokens are set from the `--cngx-space-*` scale, so a `[data-density]` root compacts the builder; colour tokens delegate to the `--cngx-color-*` foundation. Under Angular Material, `@cngx/themes/material/filter-builder-theme` maps the border, empty-state, error and action colours onto the Material theme; the rail follows `--cngx-color-border`, which the system bridge maps.
-
-| Variable | Default |
-|-|-|
-| `--cngx-filter-builder-padding` | `var(--cngx-space-sm)` (8px at comfortable density) |
-| `--cngx-filter-builder-bg` | `transparent` |
-| `--cngx-filter-builder-fg` | `currentColor` (the inherited text colour) |
-| `--cngx-filter-builder-gap` | `var(--cngx-space-sm)` (8px at comfortable density) |
-| `--cngx-filter-builder-group-padding` | `var(--cngx-space-sm)` (8px at comfortable density), read by the negated box |
-| `--cngx-filter-builder-group-border` | `none`; set it for a boxed group |
-| `--cngx-filter-builder-radius` | `0.375rem` |
-| `--cngx-filter-builder-negated-border-style` | `dashed` |
-| `--cngx-filter-builder-indent` | `1.25rem` |
-| `--cngx-filter-builder-rail` | `2px solid var(--cngx-color-border)` |
-| `--cngx-filter-builder-empty-padding` | `var(--cngx-space-sm)` (8px at comfortable density) |
-| `--cngx-filter-builder-empty-fg` | `oklch(0.45 0 0)`, dark scheme `oklch(0.7 0 0)` |
-| `--cngx-filter-builder-error-fg` | `var(--cngx-color-danger-text)`, danger at the text lightness so the remove glyph clears 4.5:1 (remove-action fallback) |
-
-Each nested group also exposes a depth host style, `--cngx-filter-builder-depth`, set to the group's path length. Consumers can read it from CSS (e.g. `[style*="--cngx-filter-builder-depth: 2"]`) to drive depth-aware decoration without re-implementing the path math.
-
-## Standalone filter rows
-
-`CngxFilterRow` is a single-row surface for ad-hoc filter contexts: a top-of-table quick filter, a side-panel filter, or any place where a full builder tree is overkill but the user still needs to pick the field. Owns one `FilterExpression | null` via `[(value)]` directly - no
-presenter, no host token.
-
-Pass `[fields]` and a writable `[(value)]` binding. With more than one field and an empty value the row renders only the field-picker; with a single field it auto-seeds and skips the picker (one Option = no choice). The Remove button writes `null`.
-
-```typescript
-import { Component, computed, signal } from '@angular/core';
-import {
-  CngxFilterRow,
-  createFilterGroup,
-  toFilterPredicate,
-  type FilterExpression,
-  type FilterFieldDef,
-} from '@cngx/forms/filter-builder';
-
-const FIELDS: readonly FilterFieldDef[] = [
-  { key: 'name', label: 'Name', editorType: 'string' },
-  { key: 'role', label: 'Role', editorType: 'string' },
-  { key: 'age', label: 'Age', editorType: 'number' },
-];
-const PEOPLE = [
-  /* ... */
-];
-
-@Component({
-  selector: 'app-people-list',
-  template: `
-    <cngx-filter-row [fields]="fields" [(value)]="filter" />
-    <ul>
-      @for (p of filtered(); track p.name) {
-        <li>{{ p.name }} - {{ p.role }}</li>
-      }
-    </ul>
-  `,
-  imports: [CngxFilterRow],
-})
-export class PeopleList {
-  readonly fields = FIELDS;
-  readonly filter = signal<FilterExpression | null>(null);
-
-  readonly filtered = computed(() => {
-    const f = this.filter();
-    if (!f) return PEOPLE;
-    const predicate = toFilterPredicate(createFilterGroup('and', [f]), FIELDS);
-    return predicate ? PEOPLE.filter(predicate) : PEOPLE;
-  });
-}
-```
+- [API on compodocx](https://cngxjs.github.io/cngx/main/forms/filter-builder/)
+- Stories: `examples/stories/forms/filter-builder/`.
