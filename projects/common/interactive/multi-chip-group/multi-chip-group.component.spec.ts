@@ -170,7 +170,7 @@ describe('CngxMultiChipGroup', () => {
     expect(host.picked()).toEqual([]);
   });
 
-  it('cascade-witness: selectedCount stable across structurally-equal selectedValues re-emissions', () => {
+  it('an equal-content selectedValues re-emission does not re-run a computed downstream of selectedCount', () => {
     const { fixture, group, host } = setup();
     host.picked.set(['a', 'b']);
     fixture.detectChanges();
@@ -178,13 +178,9 @@ describe('CngxMultiChipGroup', () => {
     const probe = computed(witness);
     probe();
     const baseline = witness.mock.calls.length;
-    // Fresh-but-equal array: same length + same per-entry references
     host.picked.set(['a', 'b']);
     fixture.detectChanges();
     probe();
-    // The controller's structural-equal selected guard prevents
-    // selectedCount from re-emitting; the computed read does NOT
-    // re-trigger the witness.
     expect(witness.mock.calls.length).toBe(baseline);
   });
 
