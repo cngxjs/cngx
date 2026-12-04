@@ -46,7 +46,7 @@ const DOC_PATH = join(REPO_ROOT, '.compodoc/documentation.json');
 
 /**
  * Folders whose review slice is done (slice 1 primitives, slice 2 async-state,
- * slice 3 selection-controls):
+ * slice 3 selection-controls, slice 4 chips):
  * no known-failure row allowed.
  */
 const REVIEWED_FOLDERS = [
@@ -85,6 +85,12 @@ const REVIEWED_FOLDERS = [
   'projects/common/interactive/group-host/',
   'projects/common/display/checkbox-indicator/',
   'projects/common/display/radio-indicator/',
+  'projects/common/display/chip/',
+  'projects/common/interactive/chip-group/',
+  'projects/common/interactive/multi-chip-group/',
+  'projects/common/interactive/chip-in-group/',
+  'projects/common/interactive/chip-input/',
+  'projects/common/interactive/chip-interaction/',
 ];
 
 /**
