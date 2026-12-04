@@ -423,13 +423,17 @@ for (const scheme of ['light', 'dark'] as const) {
         `[data-pair=chip-option] .probe-cngx${selected}`,
         ['height', 'background-color'],
       );
-      // ::before carries the mat outline; the selected width is 0.
+      // ::before carries the mat outline; the selected width is 0. The cngx
+      // chip keeps a 1px edge for its box (the padding subtracts it), so the
+      // edge must paint nothing.
       const outlineWidth = await page
         .locator(`[data-pair=chip-option] .probe-mat${selected} .mdc-evolution-chip__action--primary`)
         .evaluate((el) => getComputedStyle(el, '::before').borderTopWidth);
-      expect(await computedValue(page, `[data-pair=chip-option] .probe-cngx${selected}`, 'border-top-width')).toBe(
-        outlineWidth,
+      expect(outlineWidth).toBe('0px');
+      const edge = rgba(
+        await computedValue(page, `[data-pair=chip-option] .probe-cngx${selected}`, 'border-top-color'),
       );
+      expect(edge[3]).toBe(0);
       await expectSame(
         page,
         `[data-pair=chip-option] .probe-mat${selected} .mdc-evolution-chip__text-label`,
@@ -458,6 +462,66 @@ for (const scheme of ['light', 'dark'] as const) {
           return painted.slice(0, 3).every((c, i) => Math.abs(c - expected[i]) <= 1) && painted[3] === 1;
         })
         .toBe(true);
+    });
+
+    test('selectable chip: the selected check sits like the mat-chip-option checkmark', async ({ page }) => {
+      // Inline offsets from the chip's border-box edge, so the pair can sit
+      // anywhere in the row.
+      const inset = (chip: string, part: string): Promise<number[]> =>
+        page.locator(chip).evaluate((host, sel) => {
+          const box = host.querySelector(sel)!.getBoundingClientRect();
+          return [box.left - host.getBoundingClientRect().left, box.width, box.height];
+        }, part);
+      const matChip = '[data-pair=chip-option] .probe-mat.probe-selected';
+      const cngxChip = '[data-pair=chip-option] .probe-cngx.probe-selected';
+      expect(await inset(cngxChip, '.cngx-chip__check')).toEqual(
+        await inset(matChip, '.mdc-evolution-chip__checkmark'),
+      );
+      const [cngxLabel] = await inset(cngxChip, '.cngx-chip__label');
+      const [matLabel] = await inset(matChip, '.mdc-evolution-chip__text-label');
+      expect(cngxLabel).toBe(matLabel);
+      expect(await computedValue(page, `${cngxChip} .cngx-chip__check`, 'stroke')).toBe(
+        await computedValue(page, `${matChip} .mdc-evolution-chip__checkmark`, 'color'),
+      );
+    });
+
+    test('disabled selectable chip: label, outline and fill match the disabled mat-chip-option', async ({
+      page,
+    }) => {
+      const pair = '[data-pair=chip-option-disabled]';
+      const matOutline = (chip: string): Promise<string[]> =>
+        page
+          .locator(`${pair} .probe-mat${chip} .mdc-evolution-chip__action--primary`)
+          .evaluate((el) => {
+            const before = getComputedStyle(el, '::before');
+            return [before.borderTopWidth, before.borderTopColor];
+          });
+      for (const chip of ['.probe-disabled', '.probe-disabled-selected']) {
+        await expectSame(
+          page,
+          `${pair} .probe-mat${chip} .mdc-evolution-chip__text-label`,
+          `${pair} .probe-cngx${chip} .cngx-chip__label`,
+          ['color'],
+        );
+        await expectSame(page, `${pair} .probe-mat${chip}`, `${pair} .probe-cngx${chip}`, [
+          'height',
+          'background-color',
+          'opacity',
+        ]);
+      }
+      const [restWidth, restColor] = await matOutline('.probe-disabled');
+      expect([
+        await computedValue(page, `${pair} .probe-cngx.probe-disabled`, 'border-top-width'),
+        await computedValue(page, `${pair} .probe-cngx.probe-disabled`, 'border-top-color'),
+      ]).toEqual([restWidth, restColor]);
+      // Disabled selected: mat draws no outline (width 0); the cngx edge stays
+      // 1px for the box and paints nothing.
+      const [selectedWidth] = await matOutline('.probe-disabled-selected');
+      expect(selectedWidth).toBe('0px');
+      const edge = rgba(
+        await computedValue(page, `${pair} .probe-cngx.probe-disabled-selected`, 'border-top-color'),
+      );
+      expect(edge[3]).toBe(0);
     });
 
     test('ripple: the wave paints the on-surface colour of matRipple, round', async ({ page }) => {

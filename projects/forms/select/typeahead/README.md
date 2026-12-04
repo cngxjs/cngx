@@ -1,16 +1,17 @@
 # CngxTypeahead
 
-Single-value autocomplete with an inline `<input role="combobox">` and `displayWith` formatter - the inline-input twin of [`CngxSelect`](../single-select/README.md).
-Type to filter, pick to commit; the input shows the formatted selection after the pick so it survives blur/refocus.
+Single-value autocomplete (`T | undefined`) with an inline `<input role="combobox">` and `[displayWith]` formatting - the text-input counterpart to [`CngxSelect`](../single-select/README.md).
 
-## When to use
+- **Single value + typing:** Use `<cngx-typeahead>` when typing narrows a long or server-backed option list and the committed value displays as text inside the `<input>`.
+- **Multi-value tag autocomplete:** Use [`CngxCombobox`](../combobox/README.md).
+- **Single-value + inline quick-create:** See [`CngxActionSelect`](../action-select/README.md).
+- **Button trigger:** Pick [`CngxSelect`](../single-select/README.md).
 
-- Single-value selection where typing-to-find beats a button summary.
-- Server-driven autocomplete (subscribe to `(searchTermChange)` and push results via `[state]`).
-- The input itself should display the chosen value as text (not a chip).
+## Import
 
-For multi-value autocomplete reach for [`CngxCombobox`](../combobox/README.md).
-For a button trigger reach for [`CngxSelect`](../single-select/README.md).
+```typescript
+import { CngxTypeahead, type CngxSelectOptionDef } from '@cngx/forms/select';
+```
 
 ## Quick start
 
@@ -33,7 +34,7 @@ interface User {
       [compareWith]="compare"
       [displayWith]="display"
       [clearable]="true"
-      placeholder="Search by name…"
+      placeholder="Search by name..."
       [(value)]="value"
     />
   `,
@@ -49,21 +50,19 @@ export class UserPicker {
 }
 ```
 
-## Forms integration
+## Forms
 
-Identical to [`CngxSelect`](../single-select/README.md#forms-integration). Bind `Field<T>` (Signal Forms) or use `adaptFormControl` for RF.
+Same `<cngx-form-field [field]="...">` integration as [`CngxSelect`](../single-select/README.md#forms).
 
 ## Input text
 
-Unfocused, the input shows the committed value as text:
+While unfocused, the `<input>` displays the committed value using three fallbacks:
 
-- a bound `displayWith` formats it;
-- unbound, the input shows the label last resolved for the value. A refetch that renames the option updates the text, a result set that no longer contains the option keeps it;
-- a value no option has matched yet shows `String(value)`.
+1. **Explicit formatter:** `displayWith(value)` when `[displayWith]` is bound (recommended whenever server searches may omit the currently selected option).
+2. **Last resolved option label:** Kept across refetches that drop the option, and updated if a refetch renames it.
+3. **String coercion:** `String(value)` when no option has matched yet.
 
-Bind `displayWith` when the value is a server id or object the current options may not contain, for example a server-driven search that drops the selected entry.
-
-`[clearOnBlur]` (default `true`) rewrites the input from the committed value when focus leaves and drops unfinished search text. `[searchDebounceMs]` (default from `withSearchDebounce`, 300) delays the filter and `searchTermChange`. `[inputMode]` and `[enterKeyHint]` set the soft-keyboard hints. `(cleared)` emits when the clear button empties the value.
+`[clearOnBlur]` (default `true`) discards unfinished search text on blur and restores the committed value's text. `[searchDebounceMs]` (default `300`) debounces filtering and `(searchTermChange)`. `[inputMode]` and `[enterKeyHint]` configure soft keyboards; `(cleared)` emits when the clear button resets the value.
 
 ## Common patterns
 
@@ -74,6 +73,7 @@ import { createManualState } from '@cngx/common/data';
 
 protected readonly state = createManualState<CngxSelectOptionDef<User>[]>();
 protected readonly value = signal<User | undefined>(undefined);
+protected readonly passThroughMatcher = () => true;
 
 protected handleSearch(term: string): void {
   if (!term) {
@@ -81,10 +81,10 @@ protected handleSearch(term: string): void {
     return;
   }
   this.state.set('loading');
-  this.api.searchUsers(term).subscribe(
-    (results) => this.state.setSuccess(results),
-    (err) => this.state.setError(err),
-  );
+  this.api.searchUsers(term).subscribe({
+    next: (results) => this.state.setSuccess(results),
+    error: (err) => this.state.setError(err),
+  });
 }
 ```
 
@@ -101,74 +101,33 @@ protected handleSearch(term: string): void {
 />
 ```
 
-### Async commit before persisting
+### Optimistic `[commitAction]` and custom option rows
 
-```typescript
-import { type CngxSelectCommitAction } from '@cngx/forms/select';
-
-protected readonly commitAction: CngxSelectCommitAction<User> = (intended) =>
-  this.api.assignUser(intended).pipe(map(() => intended));
-```
-
-```html
-<cngx-typeahead
-  [options]="users"
-  [compareWith]="compare"
-  [displayWith]="display"
-  [(value)]="value"
-  [commitAction]="commitAction"
-  commitMode="optimistic"
-/>
-```
-
-Optimistic mode closes the panel and writes immediately; rolls back on error and the input text snaps back to the previous value's `displayWith()` output.
-
-### Avatar / two-line option rows
-
-```html
-<cngx-typeahead [options]="users" [displayWith]="display" [(value)]="value">
-  <ng-template cngxSelectOptionLabel let-opt>
-    <span style="display:flex;align-items:center;gap:0.5rem">
-      <my-avatar [user]="opt.value" />
-      <span>
-        <strong>{{ opt.label }}</strong>
-        <small>{{ opt.value.email }}</small>
-      </span>
-    </span>
-  </ng-template>
-</cngx-typeahead>
-```
-
-### Input adornments
-
-```html
-<cngx-typeahead [options]="users" [displayWith]="display" [(value)]="value">
-  <ng-template cngxSelectInputPrefix>
-    <span aria-hidden="true">Search</span>
-  </ng-template>
-</cngx-typeahead>
-```
-
-Context: `{ disabled, focused, panelOpen }`.
+Bind `[commitAction]` just like [`CngxSelect`](../single-select/README.md#transactional-writes-with-commitaction); if an optimistic write fails, `value` rolls back and the `<input>` text snaps back to the previous selection's `displayWith` output. Project `*cngxSelectOptionLabel` for multi-line or avatar rows and `*cngxSelectInputPrefix` / `*cngxSelectInputSuffix` for input adornments.
 
 ## Mobile sheet
 
-On a touch screen narrower than 48rem the panel opens as a modal fullscreen panel with the search input in its header, named by the field label, with a close button, Done and a decorative handle. Focus moves into the sheet and back to the trigger on close. Force a presentation with `[presentation]` (`'anchored'`, `'sheet'`, `'fullscreen'`), set the title with `[sheetLabel]`, or turn the sheet off with `withMobileSheet('off')`. Details: [Mobile sheet](../README.md#mobile-sheet).
+Opens as a **fullscreen** modal dialog with the search input in the sheet header on coarse pointers below `48rem`. See [Mobile sheet](../README.md#mobile-sheet).
 
 ## Template slots
 
-All [`CngxSelect` slots](../single-select/README.md#template-slots) except `*cngxSelectTriggerLabel` and `*cngxSelectPlaceholder`, which this variant does not query (no chip strip - the input IS the trigger). Plus:
+Queries all [`CngxSelect` slots](../single-select/README.md#template-slots) except `*cngxSelectTriggerLabel` and `*cngxSelectPlaceholder`, plus:
 
 | Slot | Replaces |
 |-|-|
-| `*cngxSelectInputPrefix` | Adornment before the `<input>`                    |
-| `*cngxSelectInputSuffix` | Adornment after the `<input>`, before clear/caret |
+| `*cngxSelectInputPrefix` | Adornment before `<input>` (`{ disabled, focused, panelOpen }`) |
+| `*cngxSelectInputSuffix` | Adornment after `<input>`, before clear and caret |
 
 ## Keyboard
 
 | Key | Behaviour |
 |-|-|
-| Printable key       | Filter; auto-opens the panel                                   |
-| `Arrow Down` / `Up` | Move highlight                                                 |
-| `Enter`             | Pick highlighted option and close the panel                    |
-| `Escape`            | Close panel; clear pending input on second press               |
+| Printable key | Filters options and auto-opens the panel. |
+| `ArrowDown` / `ArrowUp` | Moves the active option highlight (`PageDown` / `PageUp` jumps +/-10). |
+| `Enter` | Commits the highlighted option and closes the panel. |
+| `Escape` | Closes the panel and cancels a pending debounced open. The input text stays; with `[clearOnBlur]` (default `true`) a blur without a pick resets it to the committed value's text. |
+
+## See also
+
+- [API on compodocx](https://cngxjs.github.io/cngx/main/forms/select/typeahead/) for inputs, outputs, and methods.
+- Stories: `examples/stories/forms/select/typeahead/`.

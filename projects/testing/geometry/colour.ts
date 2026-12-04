@@ -29,6 +29,25 @@ export function rasterise(color: string): Rgba {
   return [r, g, b, a];
 }
 
+/**
+ * Paints `colour` over `backdrop` on a 1x1 canvas and returns the opaque
+ * result as a CSS `rgb(r, g, b)` string, so a translucent fill or ring is
+ * measured as it reads on its surface and plugs straight into
+ * `contrastRatio`.
+ */
+export function composite(backdrop: string, colour: string): string {
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  if (!ctx) {
+    throw new Error('2d context unavailable');
+  }
+  ctx.fillStyle = backdrop;
+  ctx.fillRect(0, 0, 1, 1);
+  ctx.fillStyle = colour;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
 function linear(byte: number): number {
   const c = byte / 255;
   return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);

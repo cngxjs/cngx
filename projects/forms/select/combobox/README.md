@@ -1,16 +1,17 @@
 # CngxCombobox
 
-Multi-value tag picker with an inline `<input role="combobox">`. Type to filter, pick to commit.
-Same chip strip as [`CngxMultiSelect`](../multi-select/README.md), but the trigger lets users narrow the option list with live search.
+Multi-value tag picker (`T[]`) combining a chip strip with an inline `<input role="combobox">` for live client-side or server-driven filtering.
 
-## When to use
+- **Multi-value + live filter:** Use `<cngx-combobox>` when users search long or remote lists to assemble multiple selections.
+- **Single-value autocomplete:** Use [`CngxTypeahead`](../typeahead/README.md).
+- **Multi-value + inline create/action:** See [`CngxActionMultiSelect`](../action-multi-select/README.md).
+- **Button trigger without typing:** Pick [`CngxMultiSelect`](../multi-select/README.md).
 
-- Selecting multiple values from a long list where typeahead matters.
-- Server-driven autocomplete that returns a candidate list per keystroke.
-- A tag input: chips, then a free-text input.
+## Import
 
-For single-value autocomplete reach for [`CngxTypeahead`](../typeahead/README.md).
-For a button trigger reach for [`CngxMultiSelect`](../multi-select/README.md).
+```typescript
+import { CngxCombobox, type CngxSelectOptionDef } from '@cngx/forms/select';
+```
 
 ## Quick start
 
@@ -27,7 +28,7 @@ import { CngxCombobox, type CngxSelectOptionDef } from '@cngx/forms/select';
       [options]="tags"
       [(values)]="values"
       [clearable]="true"
-      placeholder="Type to filter…"
+      placeholder="Type to filter..."
     />
   `,
 })
@@ -42,9 +43,9 @@ export class TagCombo {
 }
 ```
 
-## Forms integration
+## Forms
 
-Identical to [`CngxMultiSelect`](../multi-select/README.md#forms-integration). The bound `Field<T[]>` syncs with the `[(values)]` model.
+Same `<cngx-form-field [field]="...">` integration as [`CngxMultiSelect`](../multi-select/README.md#forms), syncing `Field<T[]>` with `[(values)]`.
 
 ## Common patterns
 
@@ -55,13 +56,14 @@ import { createManualState } from '@cngx/common/data';
 
 protected readonly state = createManualState<CngxSelectOptionDef<string>[]>();
 protected readonly values = signal<string[]>([]);
+protected readonly passThroughMatcher = () => true;
 
 protected handleSearch(term: string): void {
   this.state.set('loading');
-  this.api.searchTags(term).subscribe(
-    (results) => this.state.setSuccess(results),
-    (err) => this.state.setError(err),
-  );
+  this.api.searchTags(term).subscribe({
+    next: (results) => this.state.setSuccess(results),
+    error: (err) => this.state.setError(err),
+  });
 }
 ```
 
@@ -76,112 +78,52 @@ protected handleSearch(term: string): void {
 />
 ```
 
-`passThroughMatcher` (return `true` for every option) disables the client-side filter, so the panel renders whatever the server returned.
+Returning `true` from `[searchMatchFn]` bypasses client-side filtering so the panel renders server results verbatim.
 
-### Custom chip rendering
-
-Same as `CngxMultiSelect` but the directive is `*cngxComboboxChip`:
-
-```html
-<cngx-combobox [options]="tags" [(values)]="values">
-  <ng-template cngxComboboxChip let-opt let-remove="remove" let-i="index">
-    <my-tag [data-index]="i" (close)="remove()">{{ opt.label }}</my-tag>
-  </ng-template>
-</cngx-combobox>
-```
-
-The context shape is identical to `*cngxMultiSelectChip` so the same template can be reused across both variants.
-
-### Text-summary trigger
-
-```html
-<cngx-combobox [options]="tags" [(values)]="values">
-  <ng-template cngxComboboxTriggerLabel let-count="count">
-    @if (count > 0) { {{ count }} tags · }
-  </ng-template>
-</cngx-combobox>
-```
-
-The chip strip is suppressed; the search input stays visible next to the summary. Mutually exclusive with `*cngxComboboxChip`.
-
-### Backspace-on-empty removes the trailing chip
-
-Wired natively - pressing Backspace in an empty input triggers the same commit-aware path as the chip remove button.
-
-### Input adornments
+### Custom chips, summary, and input adornments
 
 ```html
 <cngx-combobox [options]="tags" [(values)]="values">
   <ng-template cngxSelectInputPrefix>
     <span aria-hidden="true">Search</span>
   </ng-template>
-  <ng-template cngxSelectInputSuffix let-pending="panelOpen">
-    @if (pending) { <span aria-hidden="true">▾</span> }
+  <ng-template cngxComboboxChip let-opt let-remove="remove">
+    <my-tag (close)="remove()">{{ opt.label }}</my-tag>
   </ng-template>
 </cngx-combobox>
 ```
 
-Both slot directives accept the same context: `{ disabled, focused, panelOpen }`.
+- **Summary slot:** `*cngxComboboxTriggerLabel` (mutually exclusive with `*cngxComboboxChip`) replaces the chip strip in front of the `<input>` whenever projected, with or without a selection.
+- **Key inputs:** `[closeOnSelect]` (default `false`), `[searchDebounceMs]` (default `300`, `0` for immediate), `[inputMode]`, `[enterKeyHint]`, and `[chipRemoveAriaLabel]`.
 
-### Inputs worth knowing
+## Chip overflow, touch summary, and mobile sheet
 
-- `[closeOnSelect]` (default `false`) closes the panel after a pick.
-- `[searchDebounceMs]` (default from `withSearchDebounce`, 300) delays the filter and `searchTermChange`; `0` updates on every keystroke.
-- `[inputMode]` and `[enterKeyHint]` set the soft-keyboard hints of the input (`withInputMode`, `withEnterKeyHint`).
-- `[chipRemoveAriaLabel]` names the remove button on each chip; `(cleared)` emits when the clear button empties the selection.
-
-## Mobile sheet
-
-On a touch screen narrower than 48rem the panel opens as a modal fullscreen panel with the search input in its header, named by the field label, with a close button, Done and a decorative handle. Focus moves into the sheet and back to the trigger on close. Force a presentation with `[presentation]` (`'anchored'`, `'sheet'`, `'fullscreen'`), set the title with `[sheetLabel]`, or turn the sheet off with `withMobileSheet('off')`. Details: [Mobile sheet](../README.md#mobile-sheet).
-
-## Chip overflow
-
-`chipOverflow` (input, `withChipOverflow(...)` or `CNGX_SELECT_CONFIG.chipOverflow`) decides what the chip strip does when the selection outgrows the trigger:
-
-| Mode | Behaviour |
-|-|-|
-| `'wrap'` (default) | Chips wrap, the trigger grows by whole rows |
-| `'scroll-x'` | One row, the strip scrolls horizontally |
-| `'truncate'` | One row, the first `maxVisibleChips` chips plus a `+N` badge |
-| `'fit'` | One row, as many chips as the trigger holds, the rest in the `+N` badge |
-
-`'fit'` measures the strip, so there is no count to pick per width. The chips past the fit stay out of the tab order and are hidden from assistive technology; the whole selection is still read through the control (the input description). Before the first measurement the strip caps at `maxVisibleChips`, so the first paint already shows a badge and the full selection for assistive technology.
-
-The space kept for the badge is `--cngx-select-chip-fit-badge-reserve` (default `5ch`, enough for `+99` at the default badge size). Set it on the select, a container or `:root` when a projected `*cngxSelectChipOverflow` or a custom `chipOverflowBadge` formatter is wider; the badge slot is exactly the reserve wide and clips a wider badge:
-
-```css
-.team-picker {
-  --cngx-select-chip-fit-badge-reserve: 8ch;
-}
-```
-
-The trade-off: a single chip that would just fit without a badge is shortened by the reserve. A label longer than the trigger ellipsizes inside its chip.
-
-## Touch
-
-Under the touch floor the chips give way to the one-line summary in front of the search input: the label with one value, the label plus a `+N` badge with two or more, and the input's placeholder with no value. The search input keeps the search term. The whole selection reaches assistive technology through `aria-describedby` on the input; the reference is set only while there is a selection to describe. Full behaviour and opt-out: [Summary trigger under the touch floor](../README.md#summary-trigger-under-the-touch-floor).
-
-- `*cngxComboboxTriggerLabel` replaces the summary and the chips whenever it is projected, with or without a selection. The search input stays.
-- `*cngxSelectChipOverflow` replaces the summary's `+N` badge as well as the chip-strip badge.
-- `*cngxComboboxChip`, `chipOverflow` and `maxVisibleChips` apply on a fine pointer only. `[cngxTouchTarget]="'off'"` (or `data-touch="off"`) brings the chips back on a touch screen.
+- **Chip overflow (fine pointer):** Supports `'wrap'`, `'scroll-x'`, `'truncate'`, and `'fit'` alongside the inline `<input>`. See [Chip overflow](../README.md#chip-overflow).
+- **Touch summary:** Under the 44px touch floor, chips collapse into a one-line summary ahead of the `<input>`, and the full selection is linked via `aria-describedby` while non-empty. See [Summary trigger under the touch floor](../README.md#summary-trigger-under-the-touch-floor).
+- **Mobile sheet:** Opens as a **fullscreen** modal dialog with the search input in the sheet header on coarse viewports below `48rem`. See [Mobile sheet](../README.md#mobile-sheet).
 
 ## Template slots
 
-All [`CngxMultiSelect` slots](../multi-select/README.md#template-slots) except `*cngxSelectPlaceholder`, `*cngxMultiSelectChip` and `*cngxMultiSelectTriggerLabel`, which this variant does not query. Plus:
+Queries all [`CngxMultiSelect` slots](../multi-select/README.md#template-slots) except `*cngxSelectPlaceholder`, `*cngxMultiSelectChip`, and `*cngxMultiSelectTriggerLabel`, plus:
 
 | Slot | Replaces |
 |-|-|
-| `*cngxComboboxChip`         | Per-chip rendering (combobox-specific; same context as `*cngxMultiSelectChip`) |
-| `*cngxComboboxTriggerLabel` | Chip strip → text summary (search input stays visible)                         |
-| `*cngxSelectInputPrefix`    | Adornment before the `<input>`                                                 |
-| `*cngxSelectInputSuffix`    | Adornment after the `<input>`, before clear/caret                              |
+| `*cngxComboboxChip` | Individual chip markup (`{ $implicit, option, remove, index }`, `index` = position in the strip) |
+| `*cngxComboboxTriggerLabel` | Chip strip -> inline summary ahead of the search `<input>` |
+| `*cngxSelectInputPrefix` | Adornment before `<input>` (`{ disabled, focused, panelOpen }`) |
+| `*cngxSelectInputSuffix` | Adornment after `<input>`, before clear and caret |
 
 ## Keyboard
 
 | Key | Behaviour |
 |-|-|
-| Printable key             | Filter the panel options                                            |
-| `Arrow Down` / `Up`       | Move highlight                                                      |
-| `Enter`                   | Toggle highlighted option (no panel close - `closeOnSelect: false`) |
-| `Backspace` (empty input) | Remove the trailing chip (commit-aware)                             |
-| `Escape`                  | Close panel                                                         |
+| Printable key | Filters options and opens the panel. |
+| `ArrowDown` / `ArrowUp` | Moves the active option highlight (`PageDown` / `PageUp` jumps +/-10). |
+| `Enter` | Toggles the highlighted option (`closeOnSelect: false` keeps the panel open). |
+| `Backspace` (empty input) | Removes the trailing chip through the commit-aware removal handler. |
+| `Escape` | Closes the panel. |
+
+## See also
+
+- [API on compodocx](https://cngxjs.github.io/cngx/main/forms/select/combobox/) for inputs, outputs, and methods.
+- Stories: `examples/stories/forms/select/combobox/`.

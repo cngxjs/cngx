@@ -24,9 +24,9 @@ import { CngxFormBridge, CngxTypedControl } from '@cngx/forms/controls';
 | `CngxToggle` | `cngx-toggle`, `[cngxToggle]` | `boolean` |
 | `CngxCheckbox` | `cngx-checkbox`, `[cngxCheckbox]` | `boolean` |
 | `CngxChipInteraction` | `[cngxChipInteraction]` | `boolean` (`[(selected)]`) |
-| `CngxRadioGroup` | `cngx-radio-group`, `[cngxRadioGroup]` | `T \| undefined` |
-| `CngxButtonToggleGroup` | `cngx-button-toggle-group`, `[cngxButtonToggleGroup]` | `T \| undefined` |
-| `CngxChipGroup` | `cngx-chip-group`, `[cngxChipGroup]` | `T \| undefined` |
+| `CngxRadioGroup` | `cngx-radio-group`, `[cngxRadioGroup]` | `T \| undefined` (the control receives `null` for `undefined`) |
+| `CngxButtonToggleGroup` | `cngx-button-toggle-group`, `[cngxButtonToggleGroup]` | `T \| undefined` (the control receives `null` for `undefined`) |
+| `CngxChipGroup` | `cngx-chip-group`, `[cngxChipGroup]` | `T \| undefined` (the control receives `null` for `undefined`) |
 | `CngxCheckboxGroup` | `cngx-checkbox-group`, `[cngxCheckboxGroup]` | `T[]` |
 | `CngxButtonMultiToggleGroup` | `cngx-button-multi-toggle-group`, `[cngxButtonMultiToggleGroup]` | `T[]` |
 | `CngxMultiChipGroup` | `cngx-multi-chip-group`, `[cngxMultiChipGroup]` | `T[]` |

@@ -1,31 +1,32 @@
 import { expect, test } from '../../_test';
 import { gotoDemo } from '../../_helpers';
 
-// Story: CngxChipInteraction upgrades a CngxChip with role=option,
-// aria-selected, click/Space/Enter toggling, and an optional remove flow.
+// Story: CngxChipInteraction upgrades a CngxChip with role=checkbox,
+// aria-checked, click/Space/Enter toggling, and an optional remove flow.
 
 test.describe('common/interactive/chip-interaction', () => {
-  test('basic: click + Space + Enter all flip aria-selected', async ({ page }) => {
+  test('basic: click + Space + Enter all flip aria-checked', async ({ page }) => {
     await gotoDemo(page, 'common/interactive/chip/interaction/basic-toggle-on-click-space-or-enter');
 
     const favourite = page.locator('cngx-chip[cngxchipinteraction]').filter({ hasText: 'Favourite' });
     const featured = page.locator('cngx-chip[cngxchipinteraction]').filter({ hasText: 'Featured' });
 
     // Initial state from signals: favourite=false, featured=true.
-    await expect(favourite).toHaveAttribute('aria-selected', 'false');
-    await expect(featured).toHaveAttribute('aria-selected', 'true');
+    await expect(favourite).toHaveAttribute('role', 'checkbox');
+    await expect(favourite).toHaveAttribute('aria-checked', 'false');
+    await expect(featured).toHaveAttribute('aria-checked', 'true');
 
     await favourite.click();
-    await expect(favourite).toHaveAttribute('aria-selected', 'true');
+    await expect(favourite).toHaveAttribute('aria-checked', 'true');
 
     // Space toggles back off.
     await favourite.focus();
     await page.keyboard.press('Space');
-    await expect(favourite).toHaveAttribute('aria-selected', 'false');
+    await expect(favourite).toHaveAttribute('aria-checked', 'false');
 
     // Enter toggles on.
     await page.keyboard.press('Enter');
-    await expect(favourite).toHaveAttribute('aria-selected', 'true');
+    await expect(favourite).toHaveAttribute('aria-checked', 'true');
 
   });
 
@@ -37,15 +38,15 @@ test.describe('common/interactive/chip-interaction', () => {
     const chip = page.locator('cngx-chip[cngxchipinteraction]').first();
     // Demo starts NOT disabled (locked=false); pressing the toggle locks it.
     await expect(chip).not.toHaveAttribute('aria-disabled', 'true');
-    await expect(chip).toHaveAttribute('aria-selected', /.+/);
-    const initialSelected = await chip.getAttribute('aria-selected');
+    await expect(chip).toHaveAttribute('aria-checked', /.+/);
+    const initialSelected = await chip.getAttribute('aria-checked');
 
     await page.getByRole('button', { name: 'toggle disabled' }).click();
     await expect(chip).toHaveAttribute('aria-disabled', 'true');
 
-    // Disabled chip must ignore click — aria-selected stays the same.
+    // Disabled chip must ignore click - aria-checked stays the same.
     await chip.click({ force: true });
-    expect(await chip.getAttribute('aria-selected')).toBe(initialSelected);
+    expect(await chip.getAttribute('aria-checked')).toBe(initialSelected);
 
   });
 
@@ -93,9 +94,9 @@ test.describe('common/interactive/chip-interaction', () => {
     await expect(closeBtn).not.toBeFocused();
     await expect(chip).not.toBeFocused();
 
-    const selectedBefore = await chip.getAttribute('aria-selected');
+    const selectedBefore = await chip.getAttribute('aria-checked');
     await closeBtn.click();
     await expect(counter).toHaveText('1');
-    await expect(chip).toHaveAttribute('aria-selected', selectedBefore ?? 'false');
+    await expect(chip).toHaveAttribute('aria-checked', selectedBefore ?? 'false');
   });
 });

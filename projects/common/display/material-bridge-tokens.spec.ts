@@ -138,9 +138,13 @@ $theme: mat.define-theme((
   const CONSUMED = [
     '--cngx-chip-bg',
     '--cngx-chip-border',
+    '--cngx-chip-check-size',
     '--cngx-chip-color',
     '--cngx-chip-danger-bg',
     '--cngx-chip-danger-color',
+    '--cngx-chip-disabled-bg',
+    '--cngx-chip-disabled-color',
+    '--cngx-chip-disabled-selected-bg',
     '--cngx-chip-focus-outline',
     '--cngx-chip-font-size',
     '--cngx-chip-hover-bg',
@@ -148,6 +152,7 @@ $theme: mat.define-theme((
     '--cngx-chip-info-bg',
     '--cngx-chip-info-color',
     '--cngx-chip-inner-gap',
+    '--cngx-chip-invalid-color',
     '--cngx-chip-padding-block',
     '--cngx-chip-padding-inline',
     '--cngx-chip-radius',
@@ -182,14 +187,36 @@ $theme: mat.define-theme((
     expect(css).toContain('--cngx-chip-hover-color: var(--mat-sys-on-surface-variant)');
   });
 
-  it('mixes the twin hover layer over the selected fill and drops the selected edge (M3)', () => {
+  it('mixes the twin hover layer over the selected fill and clears the selected edge (M3)', () => {
     const css = compileChipBridge();
     expect(css).toMatch(
       /--cngx-chip-selected-hover-bg: color-mix\(\s*in srgb,\s*var\(--mat-sys-on-surface-variant\) 8%,\s*var\(--mat-sys-secondary-container\)\s*\)/,
     );
     expect(css).toMatch(
-      /cngx-chip\.cngx-chip:is\(\[aria-selected=["']?true["']?\], \[aria-pressed=["']?true["']?\]\)\s*\{\s*--cngx-chip-border: 0 solid transparent;\s*\}/,
+      /cngx-chip\.cngx-chip:is\(\[aria-selected=["']?true["']?\], \[aria-checked=["']?true["']?\]\)\s*\{\s*--cngx-chip-border: 1px solid transparent;\s*padding-inline-start: calc\(var\(--cngx-space-sm, 8px\) - 1px\);\s*\}/,
     );
+  });
+
+  it('maps the disabled and invalid roles and sizes the check like mat-chip-option (M3)', () => {
+    const css = compileChipBridge();
+    expect(css).toContain('--cngx-chip-disabled-bg: transparent');
+    expect(css).toContain(
+      '--cngx-chip-disabled-color: color-mix(in srgb, var(--mat-sys-on-surface) 38%, transparent)',
+    );
+    expect(css).toContain(
+      '--cngx-chip-disabled-selected-bg: color-mix(in srgb, var(--mat-sys-on-surface) 12%, transparent)',
+    );
+    expect(css).toContain('--cngx-chip-invalid-color: var(--mat-sys-error)');
+    expect(css).toContain('--cngx-chip-check-size: 20px');
+    expect(css).toMatch(
+      /cngx-chip\.cngx-chip:is\(\[aria-disabled=["']?true["']?\], :disabled\)\s*\{\s*--cngx-chip-border: 1px solid color-mix\(in srgb, var\(--mat-sys-on-surface\) 12%, transparent\);\s*\}/,
+    );
+    // Same specificity: the selected rule after the disabled one keeps a
+    // disabled selected chip at the transparent edge.
+    const disabledRule = css.search(/cngx-chip\.cngx-chip:is\(\[aria-disabled/);
+    const selectedRule = css.search(/cngx-chip\.cngx-chip:is\(\[aria-selected/);
+    expect(disabledRule).toBeGreaterThan(-1);
+    expect(selectedRule).toBeGreaterThan(disabledRule);
   });
 
   it('derives the metrics from the density rungs, not px maps (M3)', () => {

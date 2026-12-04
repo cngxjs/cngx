@@ -28,12 +28,13 @@ test.describe('CngxCombobox demo', () => {
     const section = ex(page);
     const input = section.locator('input.cngx-combobox__input').first();
     const wrapper = section.locator('.cngx-combobox__trigger').first();
-    const name = (await input.getAttribute('aria-label')) ?? (await input.getAttribute('aria-labelledby'));
-    expect(name ?? '').not.toBe('');
+    const accName = async (l: Locator): Promise<string> =>
+      (await l.getAttribute('aria-label')) ?? (await l.getAttribute('aria-labelledby')) ?? '';
+    // The route view is in the DOM before its first update pass (zoneless tick), so the read retries.
+    await expect.poll(() => accName(input)).not.toBe('');
+    const name = await accName(input);
     // An unnamed role="group" is noise to AT; it takes the field's name.
-    const groupName =
-      (await wrapper.getAttribute('aria-label')) ?? (await wrapper.getAttribute('aria-labelledby'));
-    expect(groupName).toBe(name);
+    await expect.poll(() => accName(wrapper)).toBe(name);
   });
 
   test('typing filters options and toggles aria-expanded', async ({ page }) => {

@@ -31,6 +31,15 @@ const SCHEMES = ['light', 'dark'] as const;
         <span class="cngx-chip chip-off-danger" data-color="danger" aria-disabled="true">
           <span class="cngx-chip__label">Danger</span>
         </span>
+        <span
+          class="cngx-chip chip-off-danger-selected"
+          role="option"
+          data-color="danger"
+          aria-disabled="true"
+          aria-selected="true"
+        >
+          <span class="cngx-chip__label">Danger selected</span>
+        </span>
         <span class="cngx-chip chip-on-selected" role="option" aria-selected="true">
           <span class="cngx-chip__label">Selected</span>
         </span>
@@ -121,6 +130,29 @@ describe.each(SCHEMES)('disabled chip, %s', (scheme) => {
     expect(computedValue(at(root, '.chip-off-danger'), 'color')).toBe(
       computedValue(at(root, '.probe-disabled'), 'color'),
     );
+  });
+
+  it('keeps the disabled-selected tint on a selected colour variant', () => {
+    const root = mount();
+    const chip = at(root, '.chip-off-danger-selected');
+    expect(computedValue(chip, 'color')).toBe(computedValue(at(root, '.probe-disabled'), 'color'));
+    expect(computedValue(chip, 'background-color')).toBe(
+      computedValue(at(root, '.probe-tint-selected'), 'background-color'),
+    );
+  });
+
+  it('lets the disabled tokens repaint the chip', () => {
+    const root = mount();
+    const chip = at(root, '.chip-off');
+    const selected = at(root, '.chip-off-selected');
+    chip.style.transition = 'none';
+    selected.style.transition = 'none';
+    chip.style.setProperty('--cngx-chip-disabled-bg', 'rgb(1, 2, 3)');
+    chip.style.setProperty('--cngx-chip-disabled-color', 'rgb(4, 5, 6)');
+    selected.style.setProperty('--cngx-chip-disabled-selected-bg', 'rgb(7, 8, 9)');
+    expect(computedValue(chip, 'background-color')).toBe('rgb(1, 2, 3)');
+    expect(computedValue(chip, 'color')).toBe('rgb(4, 5, 6)');
+    expect(computedValue(selected, 'background-color')).toBe('rgb(7, 8, 9)');
   });
 
   it('quiets the remove button by colour at rest and lifts it on hover', async () => {

@@ -3,12 +3,17 @@ import { TestBed } from '@angular/core/testing';
 import { form, FormField, required } from '@angular/forms/signals';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { CngxChip } from '@cngx/common/display';
 import {
   CngxButtonMultiToggleGroup,
   CngxButtonToggle,
   CngxButtonToggleGroup,
   CngxCheckbox,
   CngxCheckboxGroup,
+  CngxChipGroup,
+  CngxChipInGroup,
+  CngxChipInteraction,
+  CngxMultiChipGroup,
   CngxRadio,
   CngxRadioGroup,
   CngxToggle,
@@ -209,6 +214,134 @@ describe('field atom aria - the discovered atom takes the field aria', () => {
     host.f.size().markAsTouched();
     flush(fixture);
     expect(group.getAttribute('aria-errormessage')).toMatch(/-error$/);
+  });
+
+  @Component({
+    template: `
+      <cngx-form-field [field]="f.size">
+        <label cngxLabel>Size</label>
+        <cngx-chip-group [(selected)]="size">
+          <cngx-chip cngxChipInGroup [value]="'s'">S</cngx-chip>
+          <cngx-chip cngxChipInGroup [value]="'m'">M</cngx-chip>
+        </cngx-chip-group>
+        <span cngxHint>Pick one.</span>
+      </cngx-form-field>
+    `,
+    imports: [CngxFormField, CngxLabel, CngxChipGroup, CngxChip, CngxChipInGroup, CngxHint],
+  })
+  class ChipGroupHost {
+    readonly f = form(signal({ size: '' }), (p) => {
+      required(p.size);
+    });
+    readonly size = signal<string | undefined>(undefined);
+  }
+
+  it('chip group: labelled, described, required, error message after touch; its chips take none', () => {
+    const { fixture, host, el } = mount(ChipGroupHost);
+    const group = el.querySelector('cngx-chip-group')!;
+    const hintId = el.querySelector('[cngxHint]')!.id;
+    expect(ids(group, 'aria-labelledby')).toEqual([el.querySelector('label')!.id]);
+    expect(ids(group, 'aria-describedby')).toContain(hintId);
+    expect(group.getAttribute('aria-required')).toBe('true');
+    host.f.size().markAsTouched();
+    flush(fixture);
+    expect(group.getAttribute('aria-errormessage')).toMatch(/-error$/);
+    for (const chip of Array.from(el.querySelectorAll('[cngxChipInGroup]'))) {
+      expect(ids(chip, 'aria-describedby')).not.toContain(hintId);
+    }
+  });
+
+  @Component({
+    template: `
+      <cngx-form-field [field]="f.tags">
+        <label cngxLabel>Tags</label>
+        <cngx-multi-chip-group [(selectedValues)]="tags">
+          <cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip>
+          <cngx-chip cngxChipInGroup [value]="'b'">B</cngx-chip>
+        </cngx-multi-chip-group>
+        <span cngxHint>Pick any.</span>
+      </cngx-form-field>
+    `,
+    imports: [CngxFormField, CngxLabel, CngxMultiChipGroup, CngxChip, CngxChipInGroup, CngxHint],
+  })
+  class MultiChipGroupHost {
+    readonly f = form(signal({ tags: '' }), (p) => {
+      required(p.tags);
+    });
+    readonly tags = signal<string[]>([]);
+  }
+
+  it('multi chip group: labelled, described, required, error message after touch; its chips take none', () => {
+    const { fixture, host, el } = mount(MultiChipGroupHost);
+    const group = el.querySelector('cngx-multi-chip-group')!;
+    const hintId = el.querySelector('[cngxHint]')!.id;
+    expect(ids(group, 'aria-labelledby')).toEqual([el.querySelector('label')!.id]);
+    expect(ids(group, 'aria-describedby')).toContain(hintId);
+    expect(group.getAttribute('aria-required')).toBe('true');
+    host.f.tags().markAsTouched();
+    flush(fixture);
+    expect(group.getAttribute('aria-errormessage')).toMatch(/-error$/);
+    for (const chip of Array.from(el.querySelectorAll('[cngxChipInGroup]'))) {
+      expect(ids(chip, 'aria-describedby')).not.toContain(hintId);
+    }
+  });
+
+  @Component({
+    template: `
+      <cngx-form-field [field]="f.ok">
+        <label cngxLabel>Terms</label>
+        <cngx-chip
+          cngxChipInteraction
+          [value]="'terms'"
+          [(selected)]="ok"
+          [disabled]="off()"
+          [disabledReason]="reason()"
+          >Accept</cngx-chip
+        >
+        <span cngxHint>Read them first.</span>
+      </cngx-form-field>
+    `,
+    imports: [CngxFormField, CngxLabel, CngxChip, CngxChipInteraction, CngxHint],
+  })
+  class InteractionChipHost {
+    readonly f = form(signal({ ok: false }), (p) => {
+      required(p.ok);
+    });
+    readonly ok = signal(false);
+    readonly off = signal(false);
+    readonly reason = signal('');
+  }
+
+  it('interaction chip: named by the field label and its label span, described, required, error message', () => {
+    const { fixture, host, el } = mount(InteractionChipHost);
+    const chip = el.querySelector('[cngxChipInteraction]')!;
+    const hintId = el.querySelector('[cngxHint]')!.id;
+    const labelledBy = ids(chip, 'aria-labelledby');
+    expect(labelledBy.length).toBe(2);
+    expect(labelledBy[0]).toBe(el.querySelector('label')!.id);
+    const labelSpan = document.getElementById(labelledBy[1])!;
+    expect(labelSpan.classList.contains('cngx-chip__label')).toBe(true);
+    expect(labelSpan.textContent!.trim()).toBe('Accept');
+    expect(ids(chip, 'aria-describedby')).toContain(hintId);
+    expect(chip.getAttribute('aria-required')).toBe('true');
+    expect(chip.hasAttribute('aria-errormessage')).toBe(false);
+
+    host.f.ok().markAsTouched();
+    flush(fixture);
+    expect(chip.getAttribute('aria-errormessage')).toMatch(/-error$/);
+
+    host.reason.set('Locked by your role');
+    host.off.set(true);
+    flush(fixture);
+    const describedBy = ids(chip, 'aria-describedby');
+    expect(describedBy).toContain(hintId);
+    const reasonId = describedBy.find(
+      (id) => document.getElementById(id)?.textContent === 'Locked by your role',
+    );
+    expect(reasonId).toBeDefined();
+    expect(document.getElementById(ids(chip, 'aria-labelledby')[1])!.textContent).not.toContain(
+      'Locked by your role',
+    );
   });
 
   @Component({

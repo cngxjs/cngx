@@ -98,19 +98,21 @@ describe('CngxChipInteraction', () => {
     });
   });
 
-  it('initialises with role=option, aria-selected=false, tabindex=0', () => {
+  it('initialises with role=checkbox, aria-checked=false, tabindex=0', () => {
     const { el } = setup();
-    expect(el.getAttribute('role')).toBe('option');
-    expect(el.getAttribute('aria-selected')).toBe('false');
+    expect(el.getAttribute('role')).toBe('checkbox');
+    expect(el.getAttribute('aria-selected')).toBeNull();
+    expect(el.getAttribute('aria-readonly')).toBeNull();
+    expect(el.getAttribute('aria-checked')).toBe('false');
     expect(el.getAttribute('tabindex')).toBe('0');
   });
 
-  it('toggles selected on click and reflects aria-selected reactively', () => {
+  it('toggles selected on click and reflects aria-checked reactively', () => {
     const { fixture, el, host } = setup();
     el.click();
     fixture.detectChanges();
     expect(host.bound()).toBe(true);
-    expect(el.getAttribute('aria-selected')).toBe('true');
+    expect(el.getAttribute('aria-checked')).toBe('true');
     el.click();
     fixture.detectChanges();
     expect(host.bound()).toBe(false);
@@ -121,13 +123,13 @@ describe('CngxChipInteraction', () => {
     const space = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
     el.dispatchEvent(space);
     fixture.detectChanges();
-    expect(el.getAttribute('aria-selected')).toBe('true');
+    expect(el.getAttribute('aria-checked')).toBe('true');
     expect(space.defaultPrevented).toBe(true);
 
     const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
     el.dispatchEvent(enter);
     fixture.detectChanges();
-    expect(el.getAttribute('aria-selected')).toBe('false');
+    expect(el.getAttribute('aria-checked')).toBe('false');
     expect(enter.defaultPrevented).toBe(true);
   });
 
@@ -481,6 +483,38 @@ describe('CngxChipInteraction clicks on the remove button', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.removed()).toBe(0);
     expect(fixture.componentInstance.b()).toBe(false);
+  });
+});
+
+describe('CngxChipInteraction readonly field', () => {
+  it('sets aria-readonly as the control of a readonly field', () => {
+    const control = signal<object | undefined>(undefined);
+    @Component({
+      template: `<cngx-chip cngxChipInteraction [value]="'a'" [(selected)]="b">A</cngx-chip>`,
+      imports: [CngxChip, CngxChipInteraction],
+      providers: [
+        {
+          provide: CNGX_FORM_FIELD_HOST,
+          useValue: {
+            showError: () => false,
+            markAsTouched: () => undefined,
+            readonly: signal(true),
+            control,
+          },
+        },
+      ],
+    })
+    class ReadonlyAriaHost {
+      b = signal(false);
+    }
+    const fixture = TestBed.createComponent(ReadonlyAriaHost);
+    const de = fixture.debugElement.query(By.directive(CngxChipInteraction));
+    fixture.detectChanges();
+    const el = de.nativeElement as HTMLElement;
+    expect(el.getAttribute('aria-readonly')).toBeNull();
+    control.set(de.injector.get(CngxChipInteraction));
+    fixture.detectChanges();
+    expect(el.getAttribute('aria-readonly')).toBe('true');
   });
 });
 

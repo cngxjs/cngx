@@ -1,6 +1,6 @@
 import { Component, Directive, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { CNGX_ICON_X } from '@cngx/utils';
+import { CNGX_ICON_CHECK, CNGX_ICON_X } from '@cngx/utils';
 import { describe, expect, it } from 'vitest';
 
 import { CNGX_CHIP_LEAF } from './chip-leaf.token';
@@ -65,6 +65,21 @@ describe('CngxChip', () => {
     expect(btn.getAttribute('aria-label')).toBe('Remove Red');
   });
 
+  it('gives the label span the host id plus "-label", auto id and consumer id', () => {
+    const fixture = TestBed.createComponent(Host);
+    flush(fixture);
+    const host: HTMLElement = fixture.nativeElement.querySelector('cngx-chip');
+    const label: HTMLElement = fixture.nativeElement.querySelector('.cngx-chip__label');
+    expect(host.id).not.toBe('');
+    expect(label.id).toBe(`${host.id}-label`);
+
+    const consumer = TestBed.createComponent(Host);
+    consumer.componentInstance.chipId = 'my-chip';
+    flush(consumer);
+    expect(consumer.nativeElement.querySelector('cngx-chip').id).toBe('my-chip');
+    expect(consumer.nativeElement.querySelector('.cngx-chip__label').id).toBe('my-chip-label');
+  });
+
   it('host element receives an auto-generated id when none is supplied', () => {
     const fixture = TestBed.createComponent(Host);
     flush(fixture);
@@ -87,6 +102,30 @@ describe('CngxChip', () => {
     expect(svg.classList.contains('cngx-chip__remove-icon')).toBe(true);
     expect(svg.getAttribute('aria-hidden')).toBe('true');
     expect(svg.querySelector('path')?.getAttribute('d')).toBe(CNGX_ICON_X.d);
+  });
+
+  it('renders one leading check glyph, hidden from AT, without touching the name', () => {
+    @Component({
+      template: `<cngx-chip aria-selected="true" role="option">Rot</cngx-chip>`,
+      imports: [CngxChip],
+    })
+    class SelectedHost {}
+    TestBed.configureTestingModule({ imports: [SelectedHost] });
+    const fixture = TestBed.createComponent(SelectedHost);
+    flush(fixture);
+    const host: HTMLElement = fixture.nativeElement.querySelector('.cngx-chip');
+    const checks = host.querySelectorAll('svg.cngx-chip__check');
+    expect(checks).toHaveLength(1);
+    const check = checks[0];
+    expect(check.getAttribute('aria-hidden')).toBe('true');
+    expect(check.getAttribute('focusable')).toBe('false');
+    expect(check.querySelector('path')?.getAttribute('d')).toBe(CNGX_ICON_CHECK.d);
+    expect(check.nextElementSibling?.classList.contains('cngx-chip__label')).toBe(true);
+    // The name from content skips aria-hidden subtrees; the glyph contributes nothing.
+    const named = host.cloneNode(true) as HTMLElement;
+    named.querySelectorAll('[aria-hidden="true"]').forEach((node) => node.remove());
+    expect(named.textContent!.trim()).toBe('Rot');
+    expect(check.textContent!.trim()).toBe('');
   });
 
   it('renders projected [cngxChipClose] content instead of the default X glyph', () => {
