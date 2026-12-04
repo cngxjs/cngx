@@ -242,7 +242,7 @@ describe.each(SCHEMES)('disabled indicators, %s', (scheme) => {
       ></span>
       <span class="probe-surface" style="color: var(--cngx-color-surface)"></span>
       <span class="probe-primary" style="color: var(--mat-sys-primary)"></span>
-      <span class="probe-outline" style="color: var(--mat-sys-outline)"></span>
+      <span class="probe-on-surface-variant" style="color: var(--mat-sys-on-surface-variant)"></span>
     </div>
   `,
 })
@@ -297,7 +297,7 @@ describe('disabled indicators under the Material bridge', () => {
     }
     expect(
       computedValue(one(root, '.cb-unchecked-enabled .cngx-checkbox-indicator__box'), 'border-top-color'),
-    ).toBe(probe(root, 'outline'));
+    ).toBe(probe(root, 'on-surface-variant'));
   });
 
   it('keeps the primary role on the enabled twins', () => {
