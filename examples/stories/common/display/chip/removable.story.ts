@@ -3,7 +3,7 @@ import type { DemoSpec } from '../../../../dev-tools/demo-spec';
 export const STORY: DemoSpec = {
   title: 'CngxChip: Removable',
   subtitle: '<code>[removable]="true"</code> renders the close button; <code>(remove)</code> fires on click. The chip never mutates state itself.',
-  description: 'The chip atom does not own the removal: it dispatches the event and the parent decides whether to splice the value out of an array, route through a commit controller, or do nothing. Click the ✕ on a chip below to fire the event; the log shows what the parent sees. Use <code>[removeAriaLabel]</code> to feed the close button a specific accessible name like "Remove Frontend" instead of the generic default.',
+  description: 'The chip atom does not own the removal: it dispatches the event and the parent decides whether to splice the value out of an array, route through a commit controller, or do nothing. Click the X on a chip below to fire the event; the log shows what the parent sees. The chip does not own focus either: after the splice the parent moves focus to the remove button of the next chip (the previous one at the end) once the removed chip has left the DOM. Use <code>[removeAriaLabel]</code> to feed the close button a specific accessible name like "Remove Frontend" instead of the generic default.',
   level: 'atom',
   audience: ['dev', 'a11y'],
   artifact: 'standalone',
@@ -22,9 +22,21 @@ export const STORY: DemoSpec = {
   setup: `
   protected readonly tags = signal<string[]>(['Frontend', 'Cleared', 'Pending review']);
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
   protected handleRemove(tag: string): void {
+    const index = this.tags().indexOf(tag);
     this.tags.update((current) => current.filter((t) => t !== tag));
     this.removeLog.update((log) => [...log.slice(-9), tag + ' @ ' + new Date().toLocaleTimeString()]);
+    // The removed button is still in the DOM here; focus after the next render.
+    afterNextRender(
+      () => {
+        const buttons = this.host.nativeElement.querySelectorAll<HTMLButtonElement>('.cngx-chip__remove');
+        buttons[Math.min(index, buttons.length - 1)]?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected readonly removeLog = signal<string[]>([]);`,

@@ -94,12 +94,6 @@ const REVIEWED_FOLDERS = [
 const KNOWN_FAILURES = [
   {
     slice: '4 chips',
-    file: 'projects/common/display/chip/README.md',
-    kind: 'unknown-attribute',
-    ref: 'cngxChipClose',
-  },
-  {
-    slice: '4 chips',
     file: 'projects/common/interactive/chip-group/README.md',
     kind: 'missing-path',
     ref: 'examples/stories/common/interactive/chip-group/',

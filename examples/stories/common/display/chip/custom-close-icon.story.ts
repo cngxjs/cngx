@@ -2,8 +2,8 @@ import type { DemoSpec } from '../../../../dev-tools/demo-spec';
 
 export const STORY: DemoSpec = {
   title: 'CngxChip: Custom close icon',
-  subtitle: 'Project any element tagged <code>cngxChipClose</code> into the close button to replace the default ✕ glyph.',
-  description: 'The close button uses a named content slot, not a <code>TemplateRef</code> input, so consumers drop in their own component or SVG element directly without the outlet / context dance. The chip continues to own the button shell, the <code>(remove)</code> output, and the <code>aria-label</code>; only the inner glyph swaps. Useful when the project ships its own icon set and the default <code>×</code> would look out of place next to it.',
+  subtitle: 'Project any element tagged <code>cngxChipClose</code> into the close button to replace the default close glyph (the <code>CNGX_ICON_X</code> SVG).',
+  description: 'The close button uses a named content slot, not a <code>TemplateRef</code> input, so consumers drop in their own component or SVG element directly without the outlet / context dance. The chip continues to own the button shell, the <code>(remove)</code> output, and the <code>aria-label</code>; only the inner glyph swaps. Useful when the project ships its own icon set and the default X icon would look out of place next to it.',
   level: 'atom',
   audience: ['dev', 'design'],
   artifact: 'standalone',
