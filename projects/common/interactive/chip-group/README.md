@@ -1,6 +1,6 @@
 # Chip Group
 
-Single-select chip group molecule. Owns `selected = model<T | undefined>()` as the canonical source, exposes the parent contract through `CNGX_CHIP_GROUP_HOST`, and renders a `role="listbox"` with roving tabindex. Projected `<cngx-chip cngxChipInGroup>` leaves derive `aria-selected` from the group; they never hold their own selection state. For multi-pick semantics use the sibling `CngxMultiChipGroup` instead. The split is static per `feedback_select_family_split`: pick the right group at template time, not a `[selectionMode]` flag.
+Single-select chip group molecule. Owns `selected = model<T | undefined>()` as the canonical source, exposes the parent contract through `CNGX_CHIP_GROUP_HOST`, and renders a `role="listbox"` with roving tabindex. Projected `<cngx-chip cngxChipInGroup>` leaves derive `aria-selected` from the group; they never hold their own selection state. For multi-pick semantics use the sibling `CngxMultiChipGroup` instead. Mode is static: pick the right group at template time; there is no `[selectionMode]` flag.
 
 ## Import
 
@@ -39,9 +39,9 @@ Keyboard contract (composed `CngxRovingTabindex` + `CngxRovingItem`):
 | Delete / Backspace | `parent.remove(value())` on the focused chip. |
 | Tab | Enters on the selected chip, else on the active one; the next Tab leaves the group. |
 
-A fully-disabled group still lets roving focus transit through its chips, but every selection and remove pathway short-circuits silently. Tracked in `form-primitives-accepted-debt §4`; the gate is `CngxRovingItem.disabled` becoming a writable surface in `@cngx/common/a11y`.
+Limit: a disabled group does not skip its chips in roving. Arrow keys still move focus through them; selection and removal stay blocked. Group-level `[disabled]` cannot reach `CngxRovingItem.disabled`, a read-only host-directive input.
 
-`aria-busy` is a `computed()` off `state()?.status()`. Skeleton, empty, and error template slots are deferred to the cross-family harmonization pass; until then the group ships only the `aria-busy` projection of `[state]`.
+`aria-busy` is a `computed()` off `state()?.status()`. `[state]` drives `aria-busy` only; there are no skeleton, empty or error slots.
 
 ## DI contract: `CNGX_CHIP_GROUP_HOST`
 

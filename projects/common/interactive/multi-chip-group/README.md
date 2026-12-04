@@ -52,7 +52,7 @@ Drops into `<cngx-form-field [field]="f.tags">` without a value binding; see [Bi
 - Removal: Delete and Backspace call `parent.remove(value)` on the focused chip. Close-button clicks bubbling out of `<cngx-chip>` are filtered by `CngxChipInGroup` so the chip's own `(remove)` output does not double-fire alongside the leaf's toggle handler.
 - `aria-busy` is a `computed()` from `state.status() === 'loading'`. AT announces the busy moment without consumer wiring.
 - `aria-disabled`, `aria-required`, `aria-invalid`, `aria-errormessage` track their inputs reactively. `errorMessageId` may be emitted unconditionally; AT ignores it when `aria-invalid` is absent or `"false"`.
-- Accepted debt: a fully group-disabled multi-chip-group still lets visual focus transit through its chips via Arrow keys. Every toggle and remove pathway short-circuits silently. Tracked in `form-primitives-accepted-debt §4`; gated on `CngxRovingItem.disabled` becoming writable.
+- Limit: a disabled group does not skip its chips in roving. Arrow keys still move focus through them; every toggle and remove pathway stays blocked.
 - Removing the focused chip moves focus to the next chip (the previous one at the end).
 
 ## See also

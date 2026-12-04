@@ -27,7 +27,7 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  * Standalone interactive chip - applies onto `<cngx-chip>` from
  * `@cngx/common/display` and wires `role="checkbox"` selection
  * semantics with a local-owned form-bound boolean. Provides
- * `CNGX_CONTROL_VALUE` so `CngxFormBridge` (Phase 7) can adapt it
+ * `CNGX_CONTROL_VALUE` so `CngxFormBridge` can adapt it
  * to Reactive Forms and `<cngx-form-field [field]>` paths can drive
  * it through Signal Forms.
  *
@@ -41,7 +41,7 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  * chip is mistakenly nested inside a group.
  *
  * **Naming note.** The `CngxControlValue<boolean>` contract requires
- * a `value: ModelSignal<boolean>` field; the plan's API surface
+ * a `value: ModelSignal<boolean>` field; the public API
  * uses `[(selected)]` for the form state and `[value]` for the
  * chip's payload. Double aliasing reconciles both: the form-bound
  * `value` field is aliased to template binding `[(selected)]`, and
@@ -71,7 +71,7 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  * disabled or the control of a readonly field.
  *
  * **Disabled "why".** The directive appends a hidden span to the host
- * via `Renderer2` (always-in-DOM per Pillar 2 - the id stays stable
+ * via `Renderer2` (always in the DOM, so the id stays stable
  * across renders). Both the span's `aria-hidden` and the host's
  * `aria-describedby` reference are gated on `disabled() &&
  * disabledReason()` (Toggle/Radio convergence): a reason set on an
@@ -158,8 +158,8 @@ export class CngxChipInteraction<T = unknown>
   /**
    * Form-bound selection state. Aliased so consumers write
    * `[(selected)]="b"`; the field name is `value` to satisfy the
-   * `CngxControlValue<boolean>` contract used by `CngxFormBridge`
-   * (Phase 7). See class JSDoc.
+   * `CngxControlValue<boolean>` contract used by `CngxFormBridge`.
+   * See class JSDoc.
    */
   readonly value = model<boolean>(false, { alias: 'selected' });
 
