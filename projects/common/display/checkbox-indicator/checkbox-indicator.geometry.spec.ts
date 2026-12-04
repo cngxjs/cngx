@@ -51,7 +51,7 @@ function mountGlyph(
 ): SVGSVGElement {
   const fixture = TestBed.createComponent(CheckboxGlyphHost);
   if (smSize) {
-    (fixture.nativeElement as HTMLElement).style.setProperty('--cngx-checkbox-size-sm', smSize);
+    (fixture.nativeElement as HTMLElement).style.setProperty('--cngx-checkbox-indicator-size-sm', smSize);
   }
   if (microFloor) {
     (fixture.nativeElement as HTMLElement).style.setProperty('--cngx-icon-svg-micro-floor', microFloor);

@@ -4,9 +4,11 @@
  * `<cngx-checkbox-indicator>`. The host carries `.cngx-checkbox` and
  * renders the indicator plus a `.cngx-checkbox__label` slot for the
  * projected label text and a `.cngx-checkbox__sr-only` slot for
- * assistive-only copy. The `--cngx-checkbox-color` token is owned by
- * `CngxCheckboxIndicator` and read here without re-registration so
- * the vocabulary stays unified.
+ * assistive-only copy. Visual state (box, fill, glyph) lives on the
+ * inner indicator; the `--cngx-checkbox-indicator-*` namespace is
+ * owned by `CngxCheckboxIndicator` and shell-specific `--cngx-checkbox-*`
+ * tokens are registered here without overlap. The shell colour reaches
+ * the indicator through `currentColor`.
  *
  * **State modifiers**
  *
@@ -26,6 +28,7 @@
  * - `--cngx-checkbox-gap` -> `--cngx-space-sm`
  * - `--cngx-checkbox-focus-radius` -> `--cngx-radius-sm`
  * - `--cngx-checkbox-sibling-gap` - direct (defaults to `1rem`)
+ * - `--cngx-checkbox-color` - direct (defaults to `currentColor`)
  *
  * Adjacent-sibling spacing (`.cngx-checkbox + .cngx-checkbox`) sits
  * OUTSIDE the `@scope` block because `@scope`'s subtree semantics
@@ -44,6 +47,17 @@
     syntax: '*';
     inherits: false;
     initial-value: 0.5rem;
+  }
+
+  /**
+   * Text color of the host shell. Defaults to `currentColor`; the
+   * indicator paints its box stroke and glyph in it.
+   * @group Surface
+   */
+  @property --cngx-checkbox-color {
+    syntax: '*';
+    inherits: true;
+    initial-value: currentColor;
   }
 
   /**

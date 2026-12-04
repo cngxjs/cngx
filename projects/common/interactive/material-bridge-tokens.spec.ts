@@ -41,10 +41,10 @@ describe('interactive-controls Material bridge', () => {
   // every name is consumed by checkbox-indicator.component.css,
   // radio-indicator.component.css, or toggle.component.css
   const CONSUMED = [
-    '--cngx-checkbox-border',
-    '--cngx-checkbox-checked-bg',
-    '--cngx-checkbox-checked-color',
-    '--cngx-checkbox-radius',
+    '--cngx-checkbox-indicator-border',
+    '--cngx-checkbox-indicator-checked-bg',
+    '--cngx-checkbox-indicator-checked-color',
+    '--cngx-checkbox-indicator-radius',
     '--cngx-radio-indicator-checked-color',
     '--cngx-radio-indicator-color',
     '--cngx-radio-indicator-mark-color',
@@ -62,7 +62,7 @@ describe('interactive-controls Material bridge', () => {
   it('maps the checkbox box onto the fixed 2px mat-checkbox corner (M3)', () => {
     // The cngx default reads --cngx-radius-sm, which the system bridge maps
     // to corner-extra-small (4px); mat-checkbox draws 2px.
-    expect(bridgeCss('interactive-controls-theme')).toContain('--cngx-checkbox-radius: 2px');
+    expect(bridgeCss('interactive-controls-theme')).toContain('--cngx-checkbox-indicator-radius: 2px');
   });
 
   it('state-scopes the checked thumb to on-primary (M3)', () => {

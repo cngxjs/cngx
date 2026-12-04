@@ -4,19 +4,20 @@
 // Material bridge for the form-control atoms: CngxCheckbox, CngxRadio,
 // CngxToggle, CngxCheckboxIndicator, CngxRadioIndicator. All share the
 // pattern "neutral border in idle state, primary fill when checked".
-// CngxCheckboxIndicator reads the same `--cngx-checkbox-*` family as
-// CngxCheckbox; the radio indicator owns `--cngx-radio-indicator-*`.
+// CngxCheckboxIndicator owns `--cngx-checkbox-indicator-*` and the radio
+// indicator `--cngx-radio-indicator-*`; the shells keep their own
+// `--cngx-checkbox-*` / `--cngx-radio-*` tokens.
 //
 //   @use '@cngx/themes/material/interactive-controls-theme' as controls;
 //   html { @include controls.theme($theme); }
 
 @mixin color($theme) {
   @if mat.get-theme-version($theme) == 1 {
-    // Checkbox + indicator (shared family). The border token is a full
-    // shorthand - mirror the component's 1.5px default width.
-    --cngx-checkbox-border: 1.5px solid var(--mat-sys-outline);
-    --cngx-checkbox-checked-bg: var(--mat-sys-primary);
-    --cngx-checkbox-checked-color: var(--mat-sys-on-primary);
+    // Checkbox indicator. The border token is a full shorthand - mirror
+    // the component's 1.5px default width.
+    --cngx-checkbox-indicator-border: 1.5px solid var(--mat-sys-outline);
+    --cngx-checkbox-indicator-checked-bg: var(--mat-sys-primary);
+    --cngx-checkbox-indicator-checked-color: var(--mat-sys-on-primary);
 
     // Radio indicator - the idle circle border rides the -color
     // currentColor chain; checked circle + dot read -checked-color.
@@ -40,7 +41,7 @@
 // mat-checkbox draws its box with a fixed 2px corner (no
 // Material token); the cngx default reads --cngx-radius-sm (4px).
 @mixin base($theme) {
-  --cngx-checkbox-radius: 2px;
+  --cngx-checkbox-indicator-radius: 2px;
 }
 
 @mixin _checked-thumb($theme) {

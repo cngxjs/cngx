@@ -121,7 +121,7 @@ test.describe('material-bridge rendered values: timeline', () => {
 });
 
 test.describe('material-bridge rendered values: checkbox box corner', () => {
-  // The indicator SETs --cngx-checkbox-radius from --cngx-radius-sm in
+  // The indicator SETs --cngx-checkbox-indicator-radius from --cngx-radius-sm in
   // cngx.tokens; the stand-in below plays the system bridge, which maps
   // radius-sm to corner-extra-small (4px). mat-checkbox draws a fixed 2px
   // box corner, so the bridge has to win over the derived 4px.
