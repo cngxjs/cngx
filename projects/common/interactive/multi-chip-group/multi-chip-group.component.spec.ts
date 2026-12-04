@@ -14,11 +14,7 @@ import { CngxMultiChipGroup } from './multi-chip-group.component';
 
 @Component({
   template: `
-    <cngx-multi-chip-group
-      label="Tags"
-      [(selectedValues)]="picked"
-      [disabled]="off()"
-    >
+    <cngx-multi-chip-group label="Tags" [(selectedValues)]="picked" [disabled]="off()">
       <cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip>
       <cngx-chip cngxChipInGroup [value]="'b'">B</cngx-chip>
       <cngx-chip cngxChipInGroup [value]="'c'">C</cngx-chip>
@@ -53,6 +49,66 @@ describe('CngxMultiChipGroup', () => {
     expect(groupEl.getAttribute('role')).toBe('listbox');
     expect(groupEl.getAttribute('aria-multiselectable')).toBe('true');
     expect(groupEl.getAttribute('aria-label')).toBe('Tags');
+  });
+
+  it('emits aria-orientation from orientation', () => {
+    const { groupEl } = setup();
+    expect(groupEl.getAttribute('aria-orientation')).toBe('horizontal');
+
+    @Component({
+      template: `<cngx-multi-chip-group label="L" orientation="vertical"
+        ><cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip></cngx-multi-chip-group
+      >`,
+      imports: [CngxMultiChipGroup, CngxChip, CngxChipInGroup],
+    })
+    class VerticalHost {}
+    const fixture = TestBed.createComponent(VerticalHost);
+    fixture.detectChanges();
+    const vertical = fixture.debugElement.query(By.directive(CngxMultiChipGroup))
+      .nativeElement as HTMLElement;
+    expect(vertical.getAttribute('aria-orientation')).toBe('vertical');
+  });
+
+  it('moves focus to the next chip when the focused chip leaves the list', async () => {
+    @Component({
+      template: `
+        <cngx-multi-chip-group label="Tags" [(selectedValues)]="picked">
+          @for (tag of tags(); track tag) {
+            <cngx-chip cngxChipInGroup [value]="tag">{{ tag }}</cngx-chip>
+          }
+        </cngx-multi-chip-group>
+      `,
+      imports: [CngxMultiChipGroup, CngxChip, CngxChipInGroup],
+    })
+    class RemovalHost {
+      readonly tags = signal(['a', 'b', 'c']);
+      picked = signal<string[]>([]);
+    }
+    const fixture = TestBed.createComponent(RemovalHost);
+    const root = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(root);
+    const settle = (): void => {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+    };
+    try {
+      settle();
+      const chip = (label: string): HTMLElement =>
+        fixture.debugElement
+          .queryAll(By.directive(CngxChipInGroup))
+          .map((d) => d.nativeElement as HTMLElement)
+          .find((c) => c.textContent?.trim() === label)!;
+      chip('b').focus();
+      settle();
+      fixture.componentInstance.tags.set(['a', 'c']);
+      settle();
+      await fixture.whenStable();
+      settle();
+      expect(document.activeElement).toBe(chip('c'));
+    } finally {
+      root.remove();
+    }
   });
 
   it('provides BOTH CNGX_CHIP_GROUP_HOST and CNGX_CONTROL_VALUE via useExisting', () => {
@@ -140,11 +196,7 @@ describe('CngxMultiChipGroup', () => {
 
     @Component({
       template: `
-        <cngx-multi-chip-group
-          label="Object Tags"
-          [keyFn]="byId"
-          [(selectedValues)]="picked"
-        >
+        <cngx-multi-chip-group label="Object Tags" [keyFn]="byId" [(selectedValues)]="picked">
           <cngx-chip cngxChipInGroup [value]="alice()">Alice</cngx-chip>
         </cngx-multi-chip-group>
       `,
@@ -175,7 +227,9 @@ describe('CngxMultiChipGroup', () => {
   describe('aria-invalid + aria-errormessage symmetric semantics', () => {
     it('aria-invalid reflects invalid() alone (no form-field host)', () => {
       @Component({
-        template: `<cngx-multi-chip-group label="L" [(invalid)]="bad"><cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip></cngx-multi-chip-group>`,
+        template: `<cngx-multi-chip-group label="L" [(invalid)]="bad"
+          ><cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip></cngx-multi-chip-group
+        >`,
         imports: [CngxMultiChipGroup, CngxChip, CngxChipInGroup],
       })
       class InvalidHost {
@@ -194,7 +248,9 @@ describe('CngxMultiChipGroup', () => {
     it('aria-invalid reflects errorState() alone (form-field host showError=true)', () => {
       const control = signal<object | undefined>(undefined);
       @Component({
-        template: `<cngx-multi-chip-group label="L"><cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip></cngx-multi-chip-group>`,
+        template: `<cngx-multi-chip-group label="L"
+          ><cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip></cngx-multi-chip-group
+        >`,
         imports: [CngxMultiChipGroup, CngxChip, CngxChipInGroup],
         providers: [
           {
@@ -209,7 +265,11 @@ describe('CngxMultiChipGroup', () => {
       })
       class FieldHost {}
       const fixture = TestBed.createComponent(FieldHost);
-      control.set(fixture.debugElement.query(By.directive(CngxMultiChipGroup)).injector.get(CngxMultiChipGroup));
+      control.set(
+        fixture.debugElement
+          .query(By.directive(CngxMultiChipGroup))
+          .injector.get(CngxMultiChipGroup),
+      );
       fixture.detectChanges();
       const groupEl = fixture.debugElement.query(By.directive(CngxMultiChipGroup))
         .nativeElement as HTMLElement;
@@ -218,7 +278,9 @@ describe('CngxMultiChipGroup', () => {
 
     it('aria-errormessage tracks errorMessageId regardless of invalid state when bound', () => {
       @Component({
-        template: `<cngx-multi-chip-group label="L" [errorMessageId]="msgId()" [(invalid)]="bad"><cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip></cngx-multi-chip-group>`,
+        template: `<cngx-multi-chip-group label="L" [errorMessageId]="msgId()" [(invalid)]="bad"
+          ><cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip></cngx-multi-chip-group
+        >`,
         imports: [CngxMultiChipGroup, CngxChip, CngxChipInGroup],
       })
       class MsgHost {
@@ -267,7 +329,8 @@ describe('CngxMultiChipGroup stateful discovery', () => {
     discoveredState.reset();
     const fixture = TestBed.createComponent(DiscoveryHost);
     fixture.detectChanges();
-    const el = fixture.debugElement.query(By.directive(CngxMultiChipGroup)).nativeElement as HTMLElement;
+    const el = fixture.debugElement.query(By.directive(CngxMultiChipGroup))
+      .nativeElement as HTMLElement;
     expect(el.getAttribute('aria-busy')).toBeNull();
 
     discoveredState.set('loading');
@@ -280,7 +343,8 @@ describe('CngxMultiChipGroup stateful discovery', () => {
     discoveredState.set('loading');
     const fixture = TestBed.createComponent(DiscoveryOverrideHost);
     fixture.detectChanges();
-    const el = fixture.debugElement.query(By.directive(CngxMultiChipGroup)).nativeElement as HTMLElement;
+    const el = fixture.debugElement.query(By.directive(CngxMultiChipGroup))
+      .nativeElement as HTMLElement;
     expect(el.getAttribute('aria-busy')).toBeNull();
 
     fixture.componentInstance.inputState.set('loading');
@@ -293,7 +357,8 @@ describe('CngxMultiChipGroup stateful discovery', () => {
     discoveredState.set('loading');
     const fixture = TestBed.createComponent(DiscoveryBareAttrHost);
     fixture.detectChanges();
-    const el = fixture.debugElement.query(By.directive(CngxMultiChipGroup)).nativeElement as HTMLElement;
+    const el = fixture.debugElement.query(By.directive(CngxMultiChipGroup))
+      .nativeElement as HTMLElement;
     expect(el.getAttribute('aria-busy')).toBe('true');
     discoveredState.reset();
   });

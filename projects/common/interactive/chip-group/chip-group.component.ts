@@ -92,6 +92,7 @@ import { CNGX_CHIP_GROUP_HOST, type CngxChipGroupHost } from './chip-group-host.
     '[attr.aria-errormessage]': 'errorMessageId() ?? groupHost.fieldErrorMessage()',
     '[attr.aria-describedby]': 'groupHost.fieldDescribedBy()',
     '[attr.aria-busy]': 'ariaBusy() ? "true" : null',
+    '[attr.aria-orientation]': 'orientation()',
     '[class.cngx-chip-group--horizontal]': 'orientation() === "horizontal"',
     '(focusin)': 'handleFocusIn()',
     '(focusout)': 'handleFocusOut()',
@@ -152,8 +153,9 @@ export class CngxChipGroup<T = unknown>
   /**
    * Layout and arrow-key axis of the group: `'horizontal'` (default)
    * adds the `cngx-chip-group--horizontal` class, `'vertical'` omits it.
-   * The value is forwarded to the host `CngxRovingTabindex`, which
-   * decides which arrow keys move focus between chips.
+   * The value is reflected as `aria-orientation` and forwarded to the
+   * host `CngxRovingTabindex`, which decides which arrow keys move focus
+   * between chips.
    */
   readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
   /**

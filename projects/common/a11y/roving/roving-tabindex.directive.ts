@@ -8,6 +8,7 @@ import {
   ElementRef,
   inject,
   InjectionToken,
+  Injector,
   input,
   model,
   type OnInit,
@@ -52,7 +53,8 @@ const ARROW_KEY_WIDGETS = [
  *
  * Reach for it in single-select composites, where Tab must enter on the
  * checked item (the checked radio, the selected toggle; WAI-ARIA APG radio
- * group). Provide it on the item's host with
+ * group), and in multi-select listboxes, where Tab enters on the first
+ * selected option (APG listbox). Provide it on the item's host with
  * `{ provide: CNGX_ROVING_ANCHOR, useExisting: Host }`. `CngxRovingItem`
  * resolves it lazily with `self: true`, because a composing host constructs
  * after its host directives.
@@ -125,9 +127,7 @@ export class CngxRovingItem implements OnInit {
   private readonly bound = signal(false);
 
   /** @internal Whether the item's host marks it as the group's tab-stop anchor. */
-  readonly anchor = computed(
-    () => this.bound() && (this.anchorSource()?.rovingAnchor() ?? false),
-  );
+  readonly anchor = computed(() => this.bound() && (this.anchorSource()?.rovingAnchor() ?? false));
 
   /** @internal Marks the item's inputs as bound, so the anchor can be read. */
   ngOnInit(): void {
@@ -180,6 +180,15 @@ export class CngxRovingItem implements OnInit {
  * `activeIndex` there. Without a provider nothing changes. Virtual mode
  * ignores anchors.
  *
+ * ### Removing the focused item
+ *
+ * When the item that holds focus leaves the list and focus dropped to
+ * `body`, focus moves after render to the item that now holds the tab stop:
+ * the next item, else the previous one, the first enabled one when that is
+ * disabled. A removed disabled item that held focus without the tab stop
+ * hands focus back to the stop. Focus a consumer moved elsewhere stays; an
+ * empty list and virtual mode move no focus.
+ *
  * ### Horizontal toolbar
  * ```html
  * <div cngxRovingTabindex orientation="horizontal" #rv="cngxRovingTabindex">
@@ -215,6 +224,7 @@ export class CngxRovingItem implements OnInit {
  * @relatedTo CngxRovingItem, CngxActiveDescendant
  * <example-url>/#/common/a11y/roving-tabindex/horizontal-toolbar</example-url>
  * <example-url>/#/common/a11y/roving-tabindex/vertical-menu</example-url>
+ * <example-url>/#/common/a11y/roving-tabindex/remove-focused-item</example-url>
  * @axis level atom
  */
 @Directive({
@@ -279,6 +289,17 @@ export class CngxRovingTabindex {
   private readonly focusWithin = signal(false);
 
   private readonly document = inject(DOCUMENT);
+
+  private readonly injector = inject(Injector);
+
+  /**
+   * The item that holds focus, kept until focus moves to a real element outside
+   * the group. Chromium fires `focusout` when the focused node is removed;
+   * Firefox, WebKit and jsdom fire none, so a removal is detected from the item
+   * list instead (same recipe as `CngxStepperFooter`). Plain field: nothing
+   * derives from it, and the effect must not re-run on focus moves.
+   */
+  private focusedItem: CngxRovingItem | null = null;
 
   /**
    * Index of the enabled anchor item while focus is outside the group, else `-1`.
@@ -355,8 +376,16 @@ export class CngxRovingTabindex {
       // disabled leaf, or the active item got disabled). The model is written
       // back so keyboard navigation anchors where the tab stop actually sits.
       // An empty list keeps the model untouched so a repopulated list
-      // restores it.
+      // restores it. When the focused item left the list, focus moves after
+      // render to the item that now holds the tab stop.
+      const lost = this.focusedItem !== null && !items.includes(this.focusedItem);
+      if (lost) {
+        this.focusedItem = null;
+      }
       if (items.length === 0) {
+        if (lost) {
+          this.scheduleHandOff(null);
+        }
         return;
       }
       let base = active;
@@ -382,7 +411,44 @@ export class CngxRovingTabindex {
           i === stop ? '0' : '-1',
         ),
       );
+      if (lost) {
+        this.scheduleHandOff(items[target]);
+      }
     });
+  }
+
+  /**
+   * Moves focus to `successor` after render when the focused item was removed
+   * and focus dropped to `body`. Focus a consumer already moved elsewhere wins.
+   */
+  private scheduleHandOff(successor: CngxRovingItem | null): void {
+    afterNextRender(
+      {
+        write: () => {
+          const host = this.hostEl.nativeElement as HTMLElement;
+          const active = this.document.activeElement;
+          if (host.contains(active)) {
+            // Focus is already back inside: re-derive the anchor that was
+            // cached while the removed item still counted as focused.
+            if (this.focusWithin() && this.anchorIndex() >= 0) {
+              this.focusWithin.set(false);
+              this.focusWithin.set(true);
+            }
+            return;
+          }
+          // The focusout Firefox and WebKit never fire for a removed node.
+          this.focusWithin.set(false);
+          if (active !== null && active !== this.document.body) {
+            return;
+          }
+          if (successor === null || !this.items().includes(successor) || successor.disabled()) {
+            return;
+          }
+          successor.focus();
+        },
+      },
+      { injector: this.injector },
+    );
   }
 
   /**
@@ -519,6 +585,7 @@ export class CngxRovingTabindex {
       if (Number.isInteger(idx) && idx >= 0 && idx < vc && idx !== this.activeIndex()) {
         this.activeIndex.set(idx);
       }
+      this.focusedItem = null;
       return;
     }
     const items = this.items();
@@ -526,6 +593,8 @@ export class CngxRovingTabindex {
       const el = item.elementRef.nativeElement as HTMLElement;
       return el === target || el.contains(target);
     });
+    // Disabled items count: an aria-disabled item can hold focus and be removed.
+    this.focusedItem = idx >= 0 ? items[idx] : null;
     if (idx >= 0 && !items[idx].disabled() && idx !== this.activeIndex()) {
       this.activeIndex.set(idx);
     }
@@ -540,9 +609,26 @@ export class CngxRovingTabindex {
   protected handleFocusOut(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null;
     const host = this.hostEl.nativeElement as HTMLElement;
-    if (next === null || !host.contains(next)) {
-      this.focusWithin.set(false);
+    if (next !== null && host.contains(next)) {
+      return;
     }
+    this.focusWithin.set(false);
+    if (next !== null) {
+      this.focusedItem = null;
+      return;
+    }
+    // A null relatedTarget includes Chromium's focusout on removal. The item's
+    // own element decides: still connected after a microtask means focus left
+    // (a removed child inside a live item included), detached means removal.
+    const item = this.focusedItem;
+    if (item === null) {
+      return;
+    }
+    queueMicrotask(() => {
+      if (this.focusedItem === item && (item.elementRef.nativeElement as HTMLElement).isConnected) {
+        this.focusedItem = null;
+      }
+    });
   }
 
   /**
@@ -622,10 +708,7 @@ export class CngxRovingTabindex {
  * window, the rendered item nearest to it, so the group never drops out of
  * the Tab order. Focusing it moves the active index there (`focusin`).
  */
-function virtualTabStop(
-  items: readonly CngxRovingItem[],
-  active: number,
-): CngxRovingItem | null {
+function virtualTabStop(items: readonly CngxRovingItem[], active: number): CngxRovingItem | null {
   let nearest: CngxRovingItem | null = null;
   let distance = Infinity;
   for (const item of items) {

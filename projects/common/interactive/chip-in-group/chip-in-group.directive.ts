@@ -6,8 +6,9 @@ import {
   computed,
   inject,
   input,
+  type Signal,
 } from '@angular/core';
-import { CngxRovingItem } from '@cngx/common/a11y';
+import { CNGX_ROVING_ANCHOR, CngxRovingItem, type CngxRovingAnchor } from '@cngx/common/a11y';
 import { CNGX_CHIP_LEAF, CngxChip, type CngxChipLeaf } from '@cngx/common/display';
 import { cngxDevWarn } from '@cngx/utils';
 
@@ -43,6 +44,9 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  * the parent (driven by `CngxRovingTabindex` on `<cngx-chip-group>`
  * / `<cngx-multi-chip-group>`) skips per-chip-disabled leaves
  * automatically. Same pattern as `CngxRadio` and `CngxButtonToggle`.
+ * The selected chip is the group's tab-stop anchor (`CNGX_ROVING_ANCHOR`),
+ * so Tab enters the group on it; in a multi group on the first selected
+ * chip (WAI-ARIA APG listbox).
  *
  * **Group-disabled cascade vs roving (accepted debt §4).** The
  * group-level `[disabled]` cascade short-circuits `handleSelect` /
@@ -114,9 +118,12 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
     '(keydown.delete)': 'handleRemove($event)',
     '(keydown.backspace)': 'handleRemove($event)',
   },
-  providers: [{ provide: CNGX_CHIP_LEAF, useExisting: CngxChipInGroup }],
+  providers: [
+    { provide: CNGX_CHIP_LEAF, useExisting: CngxChipInGroup },
+    { provide: CNGX_ROVING_ANCHOR, useExisting: CngxChipInGroup },
+  ],
 })
-export class CngxChipInGroup<T = unknown> implements CngxChipLeaf {
+export class CngxChipInGroup<T = unknown> implements CngxChipLeaf, CngxRovingAnchor {
   protected readonly parent = injectChipGroupHost<T>();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
@@ -144,6 +151,9 @@ export class CngxChipInGroup<T = unknown> implements CngxChipLeaf {
   });
 
   protected readonly selected = computed(() => this.parent.isSelected(this.value()));
+
+  /** @internal Implements CngxRovingAnchor for the composed CngxRovingItem. */
+  readonly rovingAnchor: Signal<boolean> = this.selected;
 
   protected readonly chipDisabled = computed(() => this.parent.isDisabled() || this.disabled());
 

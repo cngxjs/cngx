@@ -14,11 +14,7 @@ import { CngxChipGroup } from './chip-group.component';
 
 @Component({
   template: `
-    <cngx-chip-group
-      label="Size"
-      [(selected)]="picked"
-      [disabled]="off()"
-    >
+    <cngx-chip-group label="Size" [(selected)]="picked" [disabled]="off()">
       <cngx-chip cngxChipInGroup [value]="'sm'">Small</cngx-chip>
       <cngx-chip cngxChipInGroup [value]="'md'">Medium</cngx-chip>
       <cngx-chip cngxChipInGroup [value]="'lg'">Large</cngx-chip>
@@ -140,15 +136,31 @@ describe('CngxChipGroup', () => {
     expect(groupEl.getAttribute('aria-busy')).toBeNull();
   });
 
-  it('aria-orientation defaults to horizontal class but does not emit attr', () => {
+  it('emits aria-orientation from orientation', () => {
     const { groupEl } = setup();
     expect(groupEl.classList.contains('cngx-chip-group--horizontal')).toBe(true);
+    expect(groupEl.getAttribute('aria-orientation')).toBe('horizontal');
+
+    @Component({
+      template: `<cngx-chip-group label="L" orientation="vertical"
+        ><cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip></cngx-chip-group
+      >`,
+      imports: [CngxChipGroup, CngxChip, CngxChipInGroup],
+    })
+    class VerticalHost {}
+    const fixture = TestBed.createComponent(VerticalHost);
+    fixture.detectChanges();
+    const vertical = fixture.debugElement.query(By.directive(CngxChipGroup))
+      .nativeElement as HTMLElement;
+    expect(vertical.getAttribute('aria-orientation')).toBe('vertical');
   });
 
   describe('aria-invalid + aria-errormessage symmetric semantics', () => {
     it('aria-invalid reflects invalid() alone (no form-field host)', () => {
       @Component({
-        template: `<cngx-chip-group label="L" [(invalid)]="bad"><cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip></cngx-chip-group>`,
+        template: `<cngx-chip-group label="L" [(invalid)]="bad"
+          ><cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip></cngx-chip-group
+        >`,
         imports: [CngxChipGroup, CngxChip, CngxChipInGroup],
       })
       class InvalidHost {
@@ -167,7 +179,9 @@ describe('CngxChipGroup', () => {
     it('aria-invalid reflects errorState() alone (form-field host showError=true)', () => {
       const control = signal<object | undefined>(undefined);
       @Component({
-        template: `<cngx-chip-group label="L"><cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip></cngx-chip-group>`,
+        template: `<cngx-chip-group label="L"
+          ><cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip></cngx-chip-group
+        >`,
         imports: [CngxChipGroup, CngxChip, CngxChipInGroup],
         providers: [
           {
@@ -182,7 +196,9 @@ describe('CngxChipGroup', () => {
       })
       class FieldHost {}
       const fixture = TestBed.createComponent(FieldHost);
-      control.set(fixture.debugElement.query(By.directive(CngxChipGroup)).injector.get(CngxChipGroup));
+      control.set(
+        fixture.debugElement.query(By.directive(CngxChipGroup)).injector.get(CngxChipGroup),
+      );
       fixture.detectChanges();
       const groupEl = fixture.debugElement.query(By.directive(CngxChipGroup))
         .nativeElement as HTMLElement;
@@ -191,7 +207,9 @@ describe('CngxChipGroup', () => {
 
     it('aria-errormessage tracks errorMessageId regardless of invalid state when bound', () => {
       @Component({
-        template: `<cngx-chip-group label="L" [errorMessageId]="msgId()" [(invalid)]="bad"><cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip></cngx-chip-group>`,
+        template: `<cngx-chip-group label="L" [errorMessageId]="msgId()" [(invalid)]="bad"
+          ><cngx-chip cngxChipInGroup [value]="'a'">A</cngx-chip></cngx-chip-group
+        >`,
         imports: [CngxChipGroup, CngxChip, CngxChipInGroup],
       })
       class MsgHost {

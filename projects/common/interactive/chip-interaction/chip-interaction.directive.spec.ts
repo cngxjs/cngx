@@ -337,6 +337,69 @@ function key(target: HTMLElement, k: string, init: KeyboardEventInit = {}): Keyb
   return event;
 }
 
+@Component({
+  template: `<cngx-chip cngxChipInteraction [value]="'a'" id="tag-a">A</cngx-chip>`,
+  imports: [CngxChip, CngxChipInteraction],
+})
+class StaticIdHost {}
+
+@Component({
+  template: `<cngx-chip cngxChipInteraction [value]="'a'" [id]="chipId()">A</cngx-chip>`,
+  imports: [CngxChip, CngxChipInteraction],
+})
+class BoundIdHost {
+  readonly chipId = signal<string | null>('first');
+}
+
+describe('CngxChipInteraction consumer id', () => {
+  function chip<C>(cmp: new () => C) {
+    const fixture = TestBed.createComponent(cmp);
+    fixture.detectChanges();
+    const de = fixture.debugElement.query(By.directive(CngxChipInteraction));
+    return {
+      fixture,
+      el: de.nativeElement as HTMLElement,
+      dir: de.injector.get(CngxChipInteraction),
+    };
+  }
+
+  it('keeps a static id attribute on the host and reports it', () => {
+    const { el, dir } = chip(StaticIdHost);
+    expect(el.id).toBe('tag-a');
+    expect(dir.id()).toBe('tag-a');
+  });
+
+  it('follows an [id] binding and falls back to the generated id on null or empty', () => {
+    const { fixture, el, dir } = chip(BoundIdHost);
+    expect(el.id).toBe('first');
+    expect(dir.id()).toBe('first');
+    fixture.componentInstance.chipId.set('second');
+    fixture.detectChanges();
+    expect(el.id).toBe('second');
+    expect(dir.id()).toBe('second');
+    fixture.componentInstance.chipId.set(null);
+    fixture.detectChanges();
+    expect(dir.id()).toMatch(/^cngx-chip-/);
+    expect(el.id).toBe(dir.id());
+    fixture.componentInstance.chipId.set('');
+    fixture.detectChanges();
+    expect(dir.id()).toMatch(/^cngx-chip-/);
+    expect(el.id).toBe(dir.id());
+    fixture.componentInstance.chipId.set(null);
+    fixture.detectChanges();
+    expect(el.id).toBe(dir.id());
+  });
+
+  it('uses the generated id without a consumer id', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+    const de = fixture.debugElement.query(By.directive(CngxChipInteraction));
+    const dir = de.injector.get(CngxChipInteraction);
+    expect(dir.id()).toMatch(/^cngx-chip-/);
+    expect((de.nativeElement as HTMLElement).id).toBe(dir.id());
+  });
+});
+
 describe('CngxChipInteraction keys on the remove button', () => {
   it.each([' ', 'Enter', 'Delete', 'Backspace'])(
     '%j bubbling from the remove button neither toggles nor requests removal, nor is cancelled',

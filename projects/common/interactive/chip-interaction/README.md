@@ -51,6 +51,7 @@ The host carries `role="checkbox"` plus a reactive ARIA set computed from inputs
 | `errorMessageId` set | `aria-errormessage="<id>"` |
 | `disabledReason` set | `aria-describedby` points at an always-in-DOM sibling span carrying the reason |
 | `cngxDescribedBy` set, no `disabledReason` | `aria-describedby="<consumer-id>"` |
+| consumer `id` (attribute or `[id]`) | kept on the host and reported to the form field as the control id; unset or empty uses the generated `cngx-chip-` id |
 
 The disabled-reason span is created via `Renderer2` in the constructor and removed in the `DestroyRef` hook, so the description id is stable across renders and never leaks across re-instantiations. Focus tracking is exposed via `focused()` (signal). On focus loss the directive calls `markAsTouched()` on the optional `CNGX_FORM_FIELD_HOST` so error reveal flows align with the rest of the forms stack.
 

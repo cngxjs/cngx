@@ -129,7 +129,7 @@ A written `activeIndex` moves the tab stop only while no anchor item is present 
 
 ### Anchor item
 
-The anchor item is the tab-stop entry point while focus is outside the group, distinct from `activeIndex`, the index navigation starts from. A single-select composite marks its checked item through `CNGX_ROVING_ANCHOR` on the item's host, so Tab enters on the checked item (WAI-ARIA APG radio group):
+The anchor item is the tab-stop entry point while focus is outside the group, distinct from `activeIndex`, the index navigation starts from. A composite marks its anchor through `CNGX_ROVING_ANCHOR` on the item's host: a single-select composite its checked item (WAI-ARIA APG radio group), a multi-select listbox its first selected option (APG listbox), so Tab enters there:
 
 ```typescript
 @Component({
@@ -146,6 +146,14 @@ export class MyRadio implements CngxRovingAnchor {
 - The anchor never writes `activeIndex`. Tab landing on it moves `activeIndex` there through the `focusin` sync.
 - Focus moving out of the group (including a window blur) hands the stop back to the anchor; refocusing an item takes it again.
 - Virtual mode ignores anchors.
+
+### Removing the focused item
+
+When the item that holds focus leaves the list and focus dropped to `body`, focus moves after render to the item that now holds the tab stop (WAI-ARIA APG: focus moves to the next item after a deletion):
+
+- The next item, else the previous one at the end of the list; the first enabled item when that one is disabled.
+- A removed disabled item that held focus without the tab stop hands focus back to the item that holds the stop.
+- Focus a consumer already moved elsewhere (its input, another item) stays there. An empty list and virtual mode move no focus.
 
 ### Two-Way Binding
 
