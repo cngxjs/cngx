@@ -9,8 +9,9 @@ import { CngxMultiChipGroup } from './multi-chip-group.component';
 // (.cngx-multi-chip-group)` block (multi-chip-group.component.css:37) stacks
 // its projected chips in an inline-flex column and floors the gap to the
 // adjacent-target minimum via `max(scale-gap, --cngx-target-gap)`; the
-// `--horizontal` modifier flips to a wrapping row. jsdom reports `''` for
-// every read.
+// `--horizontal` modifier flips to a wrapping row. `orientation` defaults to
+// `'horizontal'`, so the modifier is on by default and only `'vertical'`
+// exposes the base column. jsdom reports `''` for every read.
 
 let mountedRoot: HTMLElement | null = null;
 
@@ -60,5 +61,19 @@ describe('CngxMultiChipGroup geometry', () => {
     const host = mount('horizontal');
     expect(computedValue(host, 'flex-direction')).toBe('row');
     expect(computedValue(host, 'flex-wrap')).toBe('wrap');
+  });
+
+  it('vertical: a single column, no wrap, no horizontal modifier', () => {
+    const host = mount('vertical');
+    expect(host.classList.contains('cngx-multi-chip-group--horizontal')).toBe(false);
+    expect(computedValue(host, 'flex-direction')).toBe('column');
+    expect(computedValue(host, 'flex-wrap')).toBe('nowrap');
+  });
+
+  it('vertical: the target-gap floor still applies', () => {
+    const host = mount('vertical');
+    host.style.setProperty('--cngx-space-sm', '8px');
+    host.style.setProperty('--cngx-target-gap', '24px');
+    expect(computedValue(host, 'gap')).toBe('24px');
   });
 });
