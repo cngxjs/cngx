@@ -266,7 +266,10 @@
      * surface so it stays readable on the grey fill in both schemes. The
      * border shorthand token can carry a fixed colour (a themed one under the
      * Material bridge), so the unchecked box re-points only the colour and
-     * keeps the token's width and style. */
+     * keeps the token's width and style. The checked and indeterminate box
+     * clear their border instead: the translucent fill already paints under
+     * it (border-box background), and a border in the same colour would
+     * stack a second 38% layer into a darker rim. The box keeps its size. */
     :scope.cngx-checkbox-indicator--disabled {
       --cngx-checkbox-indicator-checked-bg: color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 38%, transparent);
       --cngx-checkbox-indicator-checked-color: var(--cngx-color-surface, oklch(1 0 0));
@@ -276,6 +279,11 @@
     :scope.cngx-checkbox-indicator--disabled:not(.cngx-checkbox-indicator--checked, .cngx-checkbox-indicator--indeterminate)
       .cngx-checkbox-indicator__box {
       border-color: currentColor;
+    }
+
+    :scope.cngx-checkbox-indicator--disabled:is(.cngx-checkbox-indicator--checked, .cngx-checkbox-indicator--indeterminate)
+      .cngx-checkbox-indicator__box {
+      border-color: transparent;
     }
 
     .cngx-checkbox-indicator__check,

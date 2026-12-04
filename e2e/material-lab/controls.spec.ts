@@ -155,6 +155,15 @@ for (const scheme of ['light', 'dark'] as const) {
         probe('checkbox', 'cngx', 'disabled-on', '.cngx-checkbox-indicator__box'),
         'background-color',
       );
+      // No darker rim: the edge of the disabled checked box is clear on both
+      // sides, so the 38% fill shows once across the whole box.
+      await expectSamePaint(
+        page,
+        probe('checkbox', 'mat', 'disabled-on', '.mdc-checkbox__background'),
+        'border-top-color',
+        probe('checkbox', 'cngx', 'disabled-on', '.cngx-checkbox-indicator__box'),
+        'border-top-color',
+      );
       await expectSamePaint(
         page,
         probe('checkbox', 'mat', 'disabled-on', '.mdc-checkbox__checkmark'),

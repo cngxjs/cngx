@@ -30,6 +30,7 @@ import { CngxCheckboxIndicator } from './checkbox-indicator.component';
         [size]="size()"
         [checked]="!indeterminate()"
         [indeterminate]="indeterminate()"
+        [disabled]="disabled()"
       />
     </div>
   `,
@@ -38,6 +39,7 @@ class CheckboxGlyphHost {
   readonly size = input<'sm' | 'md' | 'lg'>('md');
   readonly indeterminate = input(false);
   readonly variant = input<'checkbox' | 'checkmark'>('checkbox');
+  readonly disabled = input(false);
 }
 
 let mountedRoot: HTMLElement | null = null;
@@ -200,6 +202,42 @@ describe('CngxCheckboxIndicator glyph geometry', () => {
       const svg = mountGlyph('sm', false, variant, '12px', '0px');
       expect(svg.getBoundingClientRect().width).toBe(9);
       expect(paintedPath(svg).classList.contains('cngx-icon-svg__path')).toBe(true);
+    });
+  }
+});
+
+// A disabled checked box paints its 38% fill once across the whole box: the
+// border goes transparent instead of stacking a second translucent layer into
+// a darker rim, and the border-box keeps the box size.
+describe('CngxCheckboxIndicator disabled checked box', () => {
+  for (const [state, indeterminate] of [
+    ['checked', false],
+    ['indeterminate', true],
+  ] as const) {
+    it(`clears the border of a disabled ${state} box and keeps its size`, () => {
+      mountGlyph('md', indeterminate);
+      const box = mountedRoot!.querySelector('.cngx-checkbox-indicator__box') as HTMLElement;
+      const enabled = box.getBoundingClientRect();
+      const enabledBorder = computedValue(box, 'border-top-color');
+      const enabledBorderWidth = computedValue(box, 'border-top-width');
+
+      const fixture = TestBed.createComponent(CheckboxGlyphHost);
+      fixture.componentRef.setInput('indeterminate', indeterminate);
+      fixture.componentRef.setInput('disabled', true);
+      const root = fixture.nativeElement as HTMLElement;
+      document.body.appendChild(root);
+      fixture.detectChanges();
+      try {
+        const disabledBox = root.querySelector('.cngx-checkbox-indicator__box') as HTMLElement;
+        expect(computedValue(disabledBox, 'border-top-color')).toBe('rgba(0, 0, 0, 0)');
+        expect(computedValue(disabledBox, 'border-top-width')).toBe(enabledBorderWidth);
+        expect(enabledBorder).not.toBe('rgba(0, 0, 0, 0)');
+        const size = disabledBox.getBoundingClientRect();
+        expect(size.width).toBe(enabled.width);
+        expect(size.height).toBe(enabled.height);
+      } finally {
+        root.remove();
+      }
     });
   }
 });

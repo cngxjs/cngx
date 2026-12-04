@@ -158,7 +158,10 @@ describe.each(SCHEMES)('disabled indicators, %s', (scheme) => {
     const colour = disabledColour(root);
     expect(computedValue(at(root, '.cbi-unchecked .cngx-checkbox-indicator__box'), 'border-top-color')).toBe(colour);
     expect(computedValue(at(root, '.cbi-checked .cngx-checkbox-indicator__box'), 'background-color')).toBe(colour);
-    expect(computedValue(at(root, '.cbi-checked .cngx-checkbox-indicator__box'), 'border-top-color')).toBe(colour);
+    // The border clears: the translucent fill already paints under it.
+    expect(computedValue(at(root, '.cbi-checked .cngx-checkbox-indicator__box'), 'border-top-color')).toBe(
+      'rgba(0, 0, 0, 0)',
+    );
   });
 
   it('switches the checked glyph to the surface so it reads on the grey fill', () => {
@@ -267,7 +270,7 @@ describe('disabled indicators under the Material bridge', () => {
     for (const host of ['.cb-disabled', '.cbi-standalone']) {
       const box = one(root, `${host} .cngx-checkbox-indicator__box`);
       expect(computedValue(box, 'background-color'), host).toBe(disabled);
-      expect(computedValue(box, 'border-top-color'), host).toBe(disabled);
+      expect(computedValue(box, 'border-top-color'), host).toBe('rgba(0, 0, 0, 0)');
       expect(computedValue(box, 'background-color'), host).not.toBe(primary);
       expect(computedValue(one(root, `${host} .cngx-checkbox-indicator__check`), 'color'), host).toBe(
         probe(root, 'surface'),
