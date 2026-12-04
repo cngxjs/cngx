@@ -3,8 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 // Selection-control pairs of /material-lab/controls: only the axes that
 // measure equal against the Material twin are pinned. Every other axis is a
 // numbered row in the material-fixes roadmap and stays unpinned until fixed:
-// the unchecked checkbox and radio outline, and the checkbox and toggle box
-// metrics.
+// the checkbox and toggle box metrics.
 //
 // Material fades its disabled parts with `opacity` on the element or an
 // ancestor and writes colours as `color(srgb ...)`; cngx mixes in oklab into
@@ -112,6 +111,16 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
+    test('checkbox: the unchecked box edge paints the mat-checkbox outline', async ({ page }) => {
+      await expectSamePaint(
+        page,
+        probe('checkbox', 'mat', 'off', '.mdc-checkbox__background'),
+        'border-top-color',
+        probe('checkbox', 'cngx', 'off', '.cngx-checkbox-indicator__box'),
+        'border-top-color',
+      );
+    });
+
     test('checkbox: the checked box and mark paint the mat-checkbox colours', async ({ page }) => {
       await expectSamePaint(
         page,
@@ -162,9 +171,16 @@ for (const scheme of ['light', 'dark'] as const) {
       );
     });
 
-    test('radio: the selected ring and dot paint the mat-radio-button colours', async ({
+    test('radio: the unselected ring, the selected ring and the dot paint the mat-radio-button colours', async ({
       page,
     }) => {
+      await expectSamePaint(
+        page,
+        probe('radio', 'mat', 'on', 'mat-radio-button:first-child .mdc-radio__outer-circle'),
+        'border-top-color',
+        probe('radio', 'cngx', 'on', 'cngx-radio:first-child .cngx-radio-indicator__circle'),
+        'stroke',
+      );
       await expectSamePaint(
         page,
         probe('radio', 'mat', 'on', 'mat-radio-button:last-child .mdc-radio__outer-circle'),

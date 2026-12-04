@@ -65,6 +65,14 @@ describe('interactive-controls Material bridge', () => {
     expect(bridgeCss('interactive-controls-theme')).toContain('--cngx-checkbox-indicator-radius: 2px');
   });
 
+  it('draws the unchecked checkbox box and radio ring in on-surface-variant (M3)', () => {
+    const css = bridgeCss('interactive-controls-theme');
+    expect(css).toContain(
+      '--cngx-checkbox-indicator-border: 1.5px solid var(--mat-sys-on-surface-variant)',
+    );
+    expect(css).toContain('--cngx-radio-indicator-color: var(--mat-sys-on-surface-variant)');
+  });
+
   it('state-scopes the checked thumb to on-primary (M3)', () => {
     const entry = `
 @use '@angular/material' as mat;

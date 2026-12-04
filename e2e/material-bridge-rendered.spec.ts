@@ -229,7 +229,7 @@ test.describe('material-bridge rendered values: disabled selection indicators', 
     ).toBe(disabled);
     expect(
       await computedValue(page, '#cb-unchecked-enabled .cngx-checkbox-indicator__box', 'border-top-color'),
-    ).toBe(matSys('outline'));
+    ).toBe(matSys('on-surface-variant'));
   });
 
   test('the enabled twins keep the primary role', async ({ page }) => {
