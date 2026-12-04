@@ -4,6 +4,7 @@ import { By } from '@angular/platform-browser';
 import { CngxChip } from '@cngx/common/display';
 import { describe, expect, it, vi } from 'vitest';
 import { CNGX_FORM_FIELD_HOST } from '@cngx/core/tokens';
+import { spyOnOutput } from '@cngx/testing';
 import { CngxRuntimeError } from '@cngx/utils';
 
 import { CngxChipGroup } from '../chip-group/chip-group.component';
@@ -578,6 +579,81 @@ describe('CngxChipInteraction readonly field', () => {
     control.set(de.injector.get(CngxChipInteraction));
     fixture.detectChanges();
     expect(el.getAttribute('aria-readonly')).toBe('true');
+  });
+});
+
+describe('CngxChipInteraction field wiring', () => {
+  it('a readonly field keeps a checked chip on click, Space and Enter, and emits no removeRequest', () => {
+    const control = signal<object | undefined>(undefined);
+    @Component({
+      template: `<cngx-chip cngxChipInteraction [value]="'a'" [(selected)]="b">A</cngx-chip>`,
+      imports: [CngxChip, CngxChipInteraction],
+      providers: [
+        {
+          provide: CNGX_FORM_FIELD_HOST,
+          useValue: {
+            control,
+            labelId: () => 'f-label',
+            readonly: () => true,
+            showError: () => false,
+            markAsTouched: () => undefined,
+          },
+        },
+      ],
+    })
+    class ReadonlyCheckedHost {
+      b = signal(true);
+    }
+    const fixture = TestBed.createComponent(ReadonlyCheckedHost);
+    const de = fixture.debugElement.query(By.directive(CngxChipInteraction));
+    const dir = de.injector.get(CngxChipInteraction);
+    control.set(dir);
+    const spy = spyOnOutput(dir.removeRequest);
+    fixture.detectChanges();
+    const el = de.nativeElement as HTMLElement;
+
+    el.click();
+    for (const key of [' ', 'Enter', 'Delete', 'Backspace']) {
+      el.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+    }
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.b()).toBe(true);
+    expect(el.getAttribute('aria-checked')).toBe('true');
+    expect(spy.callCount()).toBe(0);
+    expect(el.getAttribute('tabindex')).toBe('0');
+    expect(el.getAttribute('aria-readonly')).toBe('true');
+    spy.destroy();
+  });
+
+  it('aria-labelledby is null when the field control is another element', () => {
+    const control = signal<object | undefined>(undefined);
+    @Component({
+      template: `<cngx-chip cngxChipInteraction [value]="'a'">A</cngx-chip>`,
+      imports: [CngxChip, CngxChipInteraction],
+      providers: [
+        {
+          provide: CNGX_FORM_FIELD_HOST,
+          useValue: {
+            control,
+            labelId: () => 'f-label',
+            showError: () => false,
+            markAsTouched: () => undefined,
+          },
+        },
+      ],
+    })
+    class OtherControlHost {}
+    const fixture = TestBed.createComponent(OtherControlHost);
+    const de = fixture.debugElement.query(By.directive(CngxChipInteraction));
+    control.set(de.injector.get(CngxChipInteraction));
+    fixture.detectChanges();
+    const el = de.nativeElement as HTMLElement;
+    expect(el.getAttribute('aria-labelledby')).toMatch(/^f-label /);
+
+    control.set({});
+    fixture.detectChanges();
+    expect(el.getAttribute('aria-labelledby')).toBeNull();
   });
 });
 
