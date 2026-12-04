@@ -3,7 +3,7 @@ import type { DemoSpec } from '../../../../dev-tools/demo-spec';
 export const STORY: DemoSpec = {
   title: 'CngxChipInput: Synchronous tokenization',
   subtitle: 'Default separators: comma and Enter. Backspace at empty input removes the last chip. Paste <code>"foo, bar, baz"</code> to emit three tokens at once.',
-  description: 'Tokenizing input on a native <code>&lt;input&gt;</code>. The directive handles <code>keydown</code> on configured separators (default <code>,</code> + <code>Enter</code>) and emits <code>(tokenCreated)</code>; <code>Backspace</code> at empty input emits <code>(tokenRemoved)</code> so the consumer can drop the last chip. Paste with embedded separators emits one token per non-empty fragment. No validation is wired here, so <code>aria-busy</code> / <code>aria-invalid</code> stay idle; see the async-validation example for the full <code>CngxStateful</code> slot.',
+  description: 'Tokenizing input on a native <code>&lt;input&gt;</code>. The directive handles <code>keydown</code> on configured separators (default <code>,</code> + <code>Enter</code>) and emits <code>(tokenCreated)</code>; <code>Backspace</code> at empty input emits <code>(tokenRemoved)</code> so the consumer can drop the last chip. The directive does not own the chips: when a chip is removed by its X, the consumer moves focus back to the input. Paste with embedded separators emits one token per non-empty fragment. No validation is wired here, so <code>aria-busy</code> / <code>aria-invalid</code> stay idle; see the async-validation example for the full <code>CngxStateful</code> slot.',
   level: 'molecule',
   audience: ['dev', 'design', 'a11y'],
   artifact: 'standalone',
@@ -28,15 +28,17 @@ export const STORY: DemoSpec = {
   protected readonly popToken = (): void => {
     this.tokens.update((curr) => curr.slice(0, -1));
   };
-  protected readonly removeToken = (token: string): void => {
+  protected readonly removeToken = (token: string, input: HTMLInputElement): void => {
     this.tokens.update((curr) => curr.filter((t) => t !== token));
+    input.focus();
   };`,
   template: `
   <div class="chip-strip">
     @for (token of tokens(); track token) {
-      <cngx-chip [removable]="true" (remove)="removeToken(token)">{{ token }}</cngx-chip>
+      <cngx-chip [removable]="true" (remove)="removeToken(token, tagInputEl)">{{ token }}</cngx-chip>
     }
     <input
+      #tagInputEl
       cngxChipInput
       aria-label="Add a tag"
       placeholder="Type a tag and press Enter"

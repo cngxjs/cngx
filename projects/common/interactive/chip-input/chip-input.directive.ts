@@ -27,9 +27,11 @@ import { defer, first, Subscription, type Observable } from 'rxjs';
  * **Validation slot - async-state producer.** The directive provides
  * `CNGX_STATEFUL` via `useExisting`, exposing a
  * `ManualAsyncState<string>` slot driven by `[validateToken]`
- * invocations. Bridge directives (`<cngx-toast-on />`,
- * `<cngx-banner-on />`) auto-discover this slot through the
- * `CNGX_STATEFUL` token without an explicit `[state]` input wiring.
+ * invocations. A `cngxToastOn` or `cngxBannerOn` bridge
+ * (`@cngx/ui/feedback`) on the same `<input>` picks up this slot
+ * through the `CNGX_STATEFUL` token without an explicit state
+ * binding; elsewhere, bind `[cngxToastOn]="ci.state"` through
+ * `#ci="cngxChipInput"`.
  *
  * State machine, one batch per keyboard commit or separator paste:
  * `idle → pending → success | error`. The text stays in the input
@@ -72,8 +74,9 @@ import { defer, first, Subscription, type Observable } from 'rxjs';
  *   (tokenCreated)="addTag($event)"
  *   (tokenRemoved)="popTag()"
  *   [validateToken]="validateTag"
+ *   cngxToastOn
+ *   toastError="Tag rejected"
  * />
- * <cngx-toast-on />
  * ```
  *
  * @wcag AA

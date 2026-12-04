@@ -106,18 +106,6 @@ const KNOWN_FAILURES = [
   },
   {
     slice: '4 chips',
-    file: 'projects/common/interactive/chip-input/README.md',
-    kind: 'unknown-tag',
-    ref: 'cngx-toast-on',
-  },
-  {
-    slice: '4 chips',
-    file: 'projects/common/interactive/chip-input/chip-input.directive.ts',
-    kind: 'unknown-tag',
-    ref: 'cngx-toast-on',
-  },
-  {
-    slice: '4 chips',
     file: 'projects/common/interactive/chip-interaction/README.md',
     kind: 'missing-path',
     ref: 'examples/stories/common/interactive/chip-interaction/',
