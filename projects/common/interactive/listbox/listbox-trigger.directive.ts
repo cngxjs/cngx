@@ -78,7 +78,10 @@ interface PopoverController {
  * click, as long as the popover reports `opened`. An input-led trigger opens on
  * the first option. A listbox whose active descendant reads a bound `[items]`
  * source owns its open highlight itself (the select family does), so the
- * trigger leaves it alone.
+ * trigger leaves it alone. A panel that renders its options only while open
+ * opens without a highlight when the selected value never renders as an
+ * enabled option: the selected-value intent replaces the key's first / last
+ * one before any row exists.
  *
  * While `closeOnSelect()` holds, any pick closes the panel: a pointer or
  * touch pick as well as Enter and Space. Focus moves back to the trigger
