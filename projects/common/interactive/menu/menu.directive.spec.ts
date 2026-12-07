@@ -5,7 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CngxLiveAnnouncer } from '@cngx/common/a11y';
 
+import { CNGX_MENU_ANNOUNCER_FACTORY } from './menu-announcer';
+import type { CngxMenuHost } from './menu-host.token';
 import { CngxMenuItem } from './menu-item.directive';
+import type { CngxMenuSubmenuLike } from './menu-submenu.token';
 import { CngxMenu } from './menu.directive';
 
 @Component({
@@ -307,5 +310,66 @@ describe('CngxMenu item mousedown', () => {
     } finally {
       outside.remove();
     }
+  });
+});
+
+describe('CngxMenu itemActivated on submenu parents', () => {
+  const announce = vi.fn<(message: string) => void>();
+
+  beforeEach(() => {
+    announce.mockClear();
+    TestBed.configureTestingModule({
+      imports: [MenuHost],
+      providers: [{ provide: CNGX_MENU_ANNOUNCER_FACTORY, useValue: () => ({ announce }) }],
+    });
+  });
+
+  function setupWithSubmenu(inner: CngxMenuHost | null) {
+    const fixture = TestBed.createComponent(MenuHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const menuDe = fixture.debugElement.query(By.directive(CngxMenu));
+    const menu = menuDe.injector.get(CngxMenu);
+    const items = fixture.debugElement
+      .queryAll(By.directive(CngxMenuItem))
+      .map((d) => d.nativeElement as HTMLElement);
+    const brain: CngxMenuSubmenuLike = {
+      id: items[1].id,
+      inner,
+      isOpen: signal(false),
+      open: vi.fn(),
+      close: vi.fn(),
+    };
+    menu.registerSubmenuItem(brain);
+    return { fixture, menu, items, hostEl: menuDe.nativeElement as HTMLElement };
+  }
+
+  it('Enter on a submenu parent emits nothing and announces nothing', () => {
+    const { fixture, menu, hostEl } = setupWithSubmenu({} as CngxMenuHost);
+    const activated: unknown[] = [];
+    menu.ad.activated.subscribe((v) => activated.push(v));
+    menu.ad.highlightByValue('open');
+    hostEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    TestBed.flushEffects();
+    expect(activated).toEqual(['open']);
+    expect(fixture.componentInstance.lastActivated()).toBeNull();
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it('a click on a submenu parent emits nothing and announces nothing', () => {
+    const { fixture, items } = setupWithSubmenu({} as CngxMenuHost);
+    items[1].click();
+    TestBed.flushEffects();
+    expect(fixture.componentInstance.lastActivated()).toBeNull();
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it('a leaf carrying an inert submenu brain still emits and announces', () => {
+    const { fixture, items } = setupWithSubmenu(null);
+    items[1].click();
+    TestBed.flushEffects();
+    expect(fixture.componentInstance.lastActivated()).toBe('open');
+    expect(announce).toHaveBeenCalledOnce();
   });
 });
