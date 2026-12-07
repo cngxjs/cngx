@@ -39,6 +39,11 @@
       var(--mat-sys-on-surface) calc(var(--mat-sys-hover-state-layer-opacity, 0.08) * 100%),
       transparent
     );
+    // The bridge drops the border and forced colors drop the shadow, which
+    // leaves the menu without an edge; restore a system-colour edge only there.
+    @media (forced-colors: active) {
+      --cngx-context-menu-border: 1px solid CanvasText;
+    }
   }
 }
 

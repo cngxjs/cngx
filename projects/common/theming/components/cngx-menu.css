@@ -23,8 +23,8 @@
  *
  * **State modifiers**
  *
- * - `--highlighted` - tinted background (keyboard cursor via
- *   `aria-activedescendant`)
+ * - `--highlighted` - tinted background plus a 2px inset ring (keyboard
+ *   cursor via `aria-activedescendant`, pointer highlight too)
  * - `--disabled` - 38% text (the disabled field recipe), never opacity,
  *   shortcut and checked glyph included; `cursor: not-allowed`; GrayText
  *   under forced colors
@@ -43,6 +43,8 @@
  * - `--cngx-menu-item-highlight-bg` -> `color-mix(primary, transparent)`
  * - `--cngx-menu-item-checked-color` -> `--cngx-color-primary`
  * - `--cngx-menu-separator-color` -> `--cngx-color-border`
+ * - `--cngx-menu-item-kbd-color` -> `--cngx-color-text-muted`
+ * - `--cngx-menu-item-cursor-ring-color` -> `--cngx-color-primary-strong`
  * - `--cngx-menu-bg` -> `--cngx-color-surface`
  * - `--cngx-menu-border` -> 1px `--cngx-color-border`
  * - `--cngx-menu-radius` -> `--cngx-radius-md`
@@ -54,9 +56,13 @@
  * **Dark mode**
  *
  * Three hooks (`prefers-color-scheme: dark`, `[data-color-scheme="dark"]`,
- * `.dark`) lift the highlight alpha (10% -> 18%) and flip the kbd
- * muted-color from `oklch(0.45 …)` to `oklch(0.7 …)` so the shortcut
- * hint stays readable on dark popover surfaces.
+ * `.dark`) lift the highlight alpha (10% -> 18%). The attribute and
+ * class hooks match any element, like the foundation scheme blocks,
+ * so a dark island in a light page (and a light island in a dark one)
+ * paints its own tint. The kbd hint, the checked colour, the separator
+ * and the focus outline are unset by default and read their foundation
+ * token at the use site, so they follow an island with no scheme block
+ * here.
  *
  * **Pair with**
  *
@@ -71,13 +77,14 @@
    * standard 2px ring at the foundation-primary hue. The container
    * uses `aria-activedescendant`, so it carries focus while the
    * highlighted item is signalled separately by the highlight bg.
+   * Unset by default, so the ring reads `--cngx-color-primary` at the
+   * use site and follows a dark or light island.
    * @group State / Focus
    * @see [[--cngx-color-primary]]
    */
   @property --cngx-menu-focus-outline-color {
-    syntax: '<color>';
+    syntax: '*';
     inherits: true;
-    initial-value: oklch(0.66 0.19 50);
   }
 
   /**
@@ -115,6 +122,22 @@
     syntax: '<color>';
     inherits: true;
     initial-value: oklch(0.66 0.19 50 / 0.1);
+  }
+
+  /**
+   * Colour of the inset ring that marks the keyboard-highlighted item.
+   * The highlight tint alone reads about 1.1:1 against the surface, so
+   * the ring is the cursor's own channel (2px, inset, direction-neutral).
+   * Unset by default, so the ring paints `--cngx-color-primary-strong`
+   * (the Material system bridge maps it to `--mat-sys-primary`);
+   * measured floor 3.7:1 against the cursor tint, the selected tint and
+   * the surface in the default theme.
+   * @group State / Highlighted
+   * @see [[--cngx-color-primary-strong]]
+   */
+  @property --cngx-menu-item-cursor-ring-color {
+    syntax: '*';
+    inherits: true;
   }
 
   /**
@@ -213,15 +236,15 @@
 
   /**
    * Color of the leading check or dot indicator on a checked item.
-   * Tracks the foundation primary so the cue matches the highlight
-   * accent.
+   * Unset by default, so the indicator reads `--cngx-color-primary` at
+   * the use site: the cue matches the highlight accent and follows a
+   * dark or light island.
    * @group State / Checked
    * @see [[--cngx-color-primary]]
    */
   @property --cngx-menu-item-checked-color {
-    syntax: '<color>';
+    syntax: '*';
     inherits: true;
-    initial-value: oklch(0.66 0.19 50);
   }
 
   /**
@@ -237,26 +260,27 @@
   }
 
   /**
-   * Color of the trailing keyboard-shortcut hint. Defaults to a
-   * muted neutral that reads as secondary info next to the label.
+   * Color of the trailing keyboard-shortcut hint. Unset by default, so
+   * the hint reads `--cngx-color-text-muted` at the use site: secondary
+   * info next to the label that follows a dark or light island.
    * @group Surface
+   * @see [[--cngx-color-text-muted]]
    */
   @property --cngx-menu-item-kbd-color {
-    syntax: '<color>';
+    syntax: '*';
     inherits: true;
-    initial-value: oklch(0.45 0 0);
   }
 
   /**
-   * Color of the menu separator hairline. Tracks
-   * `--cngx-color-border`.
+   * Color of the menu separator hairline. Unset by default, so the
+   * hairline reads `--cngx-color-border` at the use site and follows a
+   * dark or light island.
    * @group Surface
    * @see [[--cngx-color-border]]
    */
   @property --cngx-menu-separator-color {
-    syntax: '<color>';
+    syntax: '*';
     inherits: true;
-    initial-value: oklch(0.89 0 0);
   }
 
   /*
@@ -265,19 +289,18 @@
    * `--mat-sys-primary` (or any other theme that overrides
    * `--cngx-color-primary`) flows through unchanged. Alpha lifts on
    * dark surfaces so the tint stays perceptible without blowing out
-   * into a solid block. The kbd muted-color flips on the same axis
-   * so the shortcut hint stays readable on dark popover surfaces.
+   * into a solid block. The explicit scheme blocks match any element,
+   * so an island re-computes the tint from its own primary. The kbd
+   * hint, the checked colour, the separator and the focus outline are
+   * not assigned here: they read the foundation at the use site, which
+   * the foundation already re-assigns per scheme and per island.
    */
   :root {
-    --cngx-menu-focus-outline-color: var(--cngx-color-primary, oklch(0.66 0.19 50));
-    --cngx-menu-item-checked-color: var(--cngx-color-primary, oklch(0.66 0.19 50));
-    --cngx-menu-separator-color: var(--cngx-color-border, oklch(0.89 0 0));
     --cngx-menu-item-highlight-bg: color-mix(
       in oklch,
       var(--cngx-color-primary, oklch(0.66 0.19 50)) 10%,
       transparent
     );
-    --cngx-menu-item-kbd-color: oklch(0.45 0 0);
   }
 
   @media (prefers-color-scheme: dark) {
@@ -287,28 +310,25 @@
         var(--cngx-color-primary, oklch(0.72 0.18 50)) 18%,
         transparent
       );
-      --cngx-menu-item-kbd-color: oklch(0.7 0 0);
     }
   }
 
-  :root[data-color-scheme='dark'],
-  :root.dark {
+  [data-color-scheme='dark'],
+  .dark {
     --cngx-menu-item-highlight-bg: color-mix(
       in oklch,
       var(--cngx-color-primary, oklch(0.72 0.18 50)) 18%,
       transparent
     );
-    --cngx-menu-item-kbd-color: oklch(0.7 0 0);
   }
 
-  :root[data-color-scheme='light'],
-  :root.light {
+  [data-color-scheme='light'],
+  .light {
     --cngx-menu-item-highlight-bg: color-mix(
       in oklch,
       var(--cngx-color-primary, oklch(0.66 0.19 50)) 10%,
       transparent
     );
-    --cngx-menu-item-kbd-color: oklch(0.45 0 0);
   }
 }
 
@@ -335,7 +355,7 @@
 
   [cngxMenu]:focus-visible {
     outline: var(--cngx-menu-focus-outline-width, 2px) solid
-      var(--cngx-menu-focus-outline-color, oklch(0.66 0.19 50));
+      var(--cngx-menu-focus-outline-color, var(--cngx-color-primary, oklch(0.66 0.19 50)));
     outline-offset: var(--cngx-menu-focus-outline-offset, 2px);
   }
 
@@ -371,8 +391,19 @@
     margin-block-start: var(--cngx-target-gap, 0px);
   }
 
+  /* The tint reads about 1.1:1 against the surface, so the inset ring is the
+     cursor's channel. */
   .cngx-menu-item--highlighted {
     background: var(--cngx-menu-item-highlight-bg);
+    outline: 2px solid
+      var(
+        --cngx-menu-item-cursor-ring-color,
+        var(
+          --cngx-color-primary-strong,
+          oklch(from var(--cngx-color-primary, oklch(0.66 0.19 50)) 0.58 c h)
+        )
+      );
+    outline-offset: -2px;
   }
 
   /* Disabled by colour, never opacity (the field recipe). The shortcut and
@@ -404,7 +435,7 @@
     flex: none;
     align-self: stretch;
     min-inline-size: var(--cngx-menu-item-icon-min-width, 1.25rem);
-    color: var(--cngx-menu-item-checked-color, oklch(0.66 0.19 50));
+    color: var(--cngx-menu-item-checked-color, var(--cngx-color-primary, oklch(0.66 0.19 50)));
   }
   :has(.cngx-menu-item__icon) > .cngx-menu-item__indicator {
     display: none;
@@ -440,13 +471,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: var(--cngx-menu-item-icon-min-width, 1.25rem);
+    min-inline-size: var(--cngx-menu-item-icon-min-width, 1.25rem);
     flex-shrink: 0;
   }
 
   .cngx-menu-item__label {
     flex: 1;
-    min-width: 0;
+    min-inline-size: 0;
   }
 
   .cngx-menu-item__suffix {
@@ -455,7 +486,7 @@
 
   .cngx-menu-item__kbd {
     margin-inline-start: auto;
-    color: var(--cngx-menu-item-kbd-color, oklch(0.45 0 0));
+    color: var(--cngx-menu-item-kbd-color, var(--cngx-color-text-muted, oklch(0.5 0.01 250)));
     font-size: 0.75rem;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     flex-shrink: 0;
@@ -465,7 +496,7 @@
     display: block;
     height: 1px;
     margin: 4px 6px;
-    background: var(--cngx-menu-separator-color, oklch(0.89 0 0));
+    background: var(--cngx-menu-separator-color, var(--cngx-color-border, oklch(0.89 0 0)));
     list-style: none;
   }
 }
@@ -478,7 +509,10 @@
  * direct selectors (outside @layer) to beat the layered component rule.
  * The highlighted item opts out of forcing, so its children see the UNFORCED
  * author colours: it declares `--_cngx-forced-ink` and the shortcut and the
- * checked indicator (both carry their own colours) paint that ink. */
+ * checked indicator (both carry their own colours) paint that ink. The opt-out
+ * would also leave the author cursor ring on the Highlight plate, so the rule
+ * repaints it HighlightText with the full shorthand: the forced ring survives a
+ * consumer `outline: none` in normal mode. */
 @media (forced-colors: active) {
   .cngx-menu-item--highlighted {
     /* Menu items are typically <button>s; the UA forces a form-control
@@ -490,10 +524,20 @@
     background: Highlight;
     color: HighlightText;
     --_cngx-forced-ink: HighlightText;
+    outline: 2px solid HighlightText;
+    outline-offset: -2px;
   }
   .cngx-menu-item--highlighted .cngx-menu-item__kbd,
   .cngx-menu-item--highlighted > .cngx-menu-item__indicator {
     color: var(--_cngx-forced-ink, currentColor);
+  }
+  /* A `<kbd>` shortcut keeps its unforced key-cap surface from the base layer
+   * (the item opted out of forcing), so its forced ink would sit on a light
+   * chip. Let the Highlight plate show through and draw the cap edge in the
+   * same ink. */
+  .cngx-menu-item--highlighted .cngx-menu-item__kbd {
+    background: transparent;
+    border-color: currentColor;
   }
   [cngxMenuSeparator] {
     background: CanvasText;

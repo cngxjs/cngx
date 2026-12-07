@@ -2,7 +2,8 @@
 @use './bridge' as bridge;
 
 // Material bridge for CngxOption (the [cngxOption] directive used by
-// listbox, menu, and select panels). Maps the cngx option token surface
+// the listbox, the select panels, the paginator segments and the
+// `CngxCommandPanel` rows). Maps the cngx option token surface
 // onto Material 3 system tokens so a [cngxOption] reads like a
 // <mat-option> / <mat-list-option> sitting in a popover panel:
 //   - color: highlight = on-surface state-layer at 8%, selected =

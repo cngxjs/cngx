@@ -198,3 +198,23 @@ describe('base menu checked indicator under dir=rtl', () => {
     expect(box.right).toBeGreaterThan(item.getBoundingClientRect().right - box.width - 16);
   });
 });
+
+describe('menu item slot sizes', () => {
+  // The slot floors are logical, so a vertical writing mode moves them onto
+  // the block-progression axis instead of keeping a physical width.
+  it('reserves the icon and label floors on the inline axis', () => {
+    const { root } = mount();
+    const icon = one(root, '.item-icon .cngx-menu-item__icon');
+    icon.style.writingMode = 'vertical-rl';
+    expect(computedValue(icon, 'min-height')).toBe(computedValue(icon, 'min-inline-size'));
+    expect(computedValue(icon, 'min-height')).not.toBe('0px');
+    expect(computedValue(icon, 'min-width')).toBe('auto');
+
+    const label = document.createElement('span');
+    label.className = 'cngx-menu-item__label';
+    label.style.writingMode = 'vertical-rl';
+    one(root, '.item-icon').appendChild(label);
+    expect(computedValue(label, 'min-height')).toBe('0px');
+    expect(computedValue(label, 'min-width')).toBe('auto');
+  });
+});
