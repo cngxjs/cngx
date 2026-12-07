@@ -75,7 +75,7 @@ export const STORY: DemoSpec = {
       [label]="'File'"
       tabindex="0"
       #outer="cngxMenu"
-      (itemActivated)="lastAction.set($any($event)); recentPop.hide(); outerPop.hide()"
+      (itemActivated)="lastAction.set($any($event))"
     >
       <li cngxMenuItem value="new">
         <span cngxMenuItemIcon>N</span>
@@ -113,7 +113,7 @@ export const STORY: DemoSpec = {
       [label]="'Recent files'"
       tabindex="0"
       #recentMenu="cngxMenu"
-      (itemActivated)="lastAction.set($any($event)); recentPop.hide(); outerPop.hide()"
+      (itemActivated)="lastAction.set($any($event))"
     >
       <li cngxMenuItem value="recent:plan.md">
         <span cngxMenuItemIcon>F</span>

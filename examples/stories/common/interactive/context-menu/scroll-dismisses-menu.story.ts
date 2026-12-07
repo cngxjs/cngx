@@ -40,7 +40,7 @@ export const STORY: DemoSpec = {
         [label]="'Scroll-aware menu'"
         tabindex="0"
         #ctx="cngxMenu"
-        (itemActivated)="lastAction.set($any($event)); pop.hide()"
+        (itemActivated)="lastAction.set($any($event))"
       >
         <li cngxMenuItem value="copy">Copy</li>
         <li cngxMenuItem value="paste">Paste</li>

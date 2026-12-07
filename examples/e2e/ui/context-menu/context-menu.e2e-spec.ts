@@ -46,6 +46,23 @@ test.describe('ui/context-menu', () => {
     await expect(zone).not.toBeFocused();
   });
 
+  test('nested-export-menu: a leaf click in the submenu closes the whole menu', async ({
+    page,
+  }) => {
+    await gotoDemo(page, 'ui/context-menu/submenu/nested-export-menu');
+    const root = page.getByRole('menu', { name: 'Document actions' });
+    const sub = page.getByRole('menu', { name: 'Export format' });
+
+    await page.locator('.demo-ctx-zone').first().click({ button: 'right' });
+    await expect(root).toBeVisible();
+    await root.getByRole('menuitem', { name: 'Export as' }).click();
+    await expect(sub).toBeVisible();
+
+    await sub.getByRole('menuitem', { name: 'CSV' }).click();
+    await expect(sub).toBeHidden();
+    await expect(root).toBeHidden();
+  });
+
   test('nested-export-menu: arrow keys move the submenu highlight, not the root', async ({
     page,
   }) => {

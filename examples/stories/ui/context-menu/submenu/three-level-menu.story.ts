@@ -37,32 +37,23 @@ protected act(action: string): void {
 
   <cngx-context-menu ariaLabel="Document actions" #menu="cngxContextMenu">
     <cngx-context-menu-item [submenu]="exportMenu">Export as</cngx-context-menu-item>
-    <cngx-context-menu-item value="rename" (select)="act('Rename'); menu.popover.hide()">
+    <cngx-context-menu-item value="rename" (select)="act('Rename')">
       Rename
     </cngx-context-menu-item>
   </cngx-context-menu>
 
   <cngx-context-menu ariaLabel="Export format" #exportMenu="cngxContextMenu">
     <cngx-context-menu-item [submenu]="imageMenu">Image</cngx-context-menu-item>
-    <cngx-context-menu-item
-      value="pdf"
-      (select)="act('Export PDF'); exportMenu.popover.hide(); menu.popover.hide()"
-    >
+    <cngx-context-menu-item value="pdf" (select)="act('Export PDF')">
       PDF
     </cngx-context-menu-item>
   </cngx-context-menu>
 
   <cngx-context-menu ariaLabel="Image format" #imageMenu="cngxContextMenu">
-    <cngx-context-menu-item
-      value="png"
-      (select)="act('Export PNG'); imageMenu.popover.hide(); exportMenu.popover.hide(); menu.popover.hide()"
-    >
+    <cngx-context-menu-item value="png" (select)="act('Export PNG')">
       PNG
     </cngx-context-menu-item>
-    <cngx-context-menu-item
-      value="svg"
-      (select)="act('Export SVG'); imageMenu.popover.hide(); exportMenu.popover.hide(); menu.popover.hide()"
-    >
+    <cngx-context-menu-item value="svg" (select)="act('Export SVG')">
       SVG
     </cngx-context-menu-item>
   </cngx-context-menu>`,

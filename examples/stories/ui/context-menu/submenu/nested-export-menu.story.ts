@@ -36,10 +36,10 @@ protected act(action: string): void {
   </div>
 
   <cngx-context-menu ariaLabel="Document actions" #menu="cngxContextMenu">
-    <cngx-context-menu-item value="rename" (select)="act('Rename'); menu.popover.hide()">
+    <cngx-context-menu-item value="rename" (select)="act('Rename')">
       Rename
     </cngx-context-menu-item>
-    <cngx-context-menu-item value="duplicate" (select)="act('Duplicate'); menu.popover.hide()">
+    <cngx-context-menu-item value="duplicate" (select)="act('Duplicate')">
       Duplicate
     </cngx-context-menu-item>
     <cngx-context-menu-divider />
@@ -47,22 +47,13 @@ protected act(action: string): void {
   </cngx-context-menu>
 
   <cngx-context-menu ariaLabel="Export format" #exportMenu="cngxContextMenu">
-    <cngx-context-menu-item
-      value="pdf"
-      (select)="act('Export PDF'); exportMenu.popover.hide(); menu.popover.hide()"
-    >
+    <cngx-context-menu-item value="pdf" (select)="act('Export PDF')">
       PDF
     </cngx-context-menu-item>
-    <cngx-context-menu-item
-      value="csv"
-      (select)="act('Export CSV'); exportMenu.popover.hide(); menu.popover.hide()"
-    >
+    <cngx-context-menu-item value="csv" (select)="act('Export CSV')">
       CSV
     </cngx-context-menu-item>
-    <cngx-context-menu-item
-      value="png"
-      (select)="act('Export PNG'); exportMenu.popover.hide(); menu.popover.hide()"
-    >
+    <cngx-context-menu-item value="png" (select)="act('Export PNG')">
       PNG
     </cngx-context-menu-item>
   </cngx-context-menu>`,
