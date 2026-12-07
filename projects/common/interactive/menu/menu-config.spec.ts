@@ -18,7 +18,6 @@ import {
 } from './menu-config';
 import {
   withAriaLabels,
-  withCloseOnSelect,
   withDismissOnBlur,
   withDismissOnFocusOut,
   withDismissOnOutsideClick,
@@ -26,7 +25,6 @@ import {
   withSubmenuCloseDelay,
   withSubmenuOpenDelay,
   withTryFallbacks,
-  withTypeaheadDebounce,
 } from './menu-config-features';
 import { CNGX_MENU_TRY_FALLBACKS } from './submenu-defaults';
 
@@ -39,10 +37,8 @@ describe('CNGX_MENU_CONFIG', () => {
     expect(coerceSignal(config.ariaLabels)().itemActivated).toBe('Item activated');
     expect(coerceSignal(config.ariaLabels)().itemDisabled).toBe('Item disabled');
     expect(coerceSignal(config.ariaLabels)().menuDismissed).toBe('Menu dismissed');
-    expect(config.typeaheadDebounce).toBe(300);
     expect(config.submenuOpenDelay).toBe(0);
     expect(config.submenuCloseDelay).toBe(150);
-    expect(config.closeOnSelect).toBe(true);
     expect(config.dismissOnOutsideClick).toBe(true);
     expect(config.dismissOnScroll).toBe(false);
     expect(config.dismissOnBlur).toBe(true);
@@ -82,19 +78,12 @@ describe('CNGX_MENU_CONFIG', () => {
   it('multiple features compose left-to-right', () => {
     TestBed.configureTestingModule({
       providers: [
-        provideMenuConfig(
-          withTypeaheadDebounce(500),
-          withSubmenuOpenDelay(150),
-          withSubmenuCloseDelay(75),
-          withCloseOnSelect(false),
-        ),
+        provideMenuConfig(withSubmenuOpenDelay(150), withSubmenuCloseDelay(75)),
       ],
     });
     const config = TestBed.inject(CNGX_MENU_CONFIG);
-    expect(config.typeaheadDebounce).toBe(500);
     expect(config.submenuOpenDelay).toBe(150);
     expect(config.submenuCloseDelay).toBe(75);
-    expect(config.closeOnSelect).toBe(false);
     expect(coerceSignal(config.ariaLabels)()).toEqual(
       coerceSignal(DEFAULT_MENU_CONFIG.ariaLabels)(),
     );
@@ -117,11 +106,11 @@ describe('CNGX_MENU_CONFIG', () => {
 
   it('injectMenuConfig works inside an injection context', () => {
     TestBed.configureTestingModule({
-      providers: [provideMenuConfig(withTypeaheadDebounce(123))],
+      providers: [provideMenuConfig(withSubmenuOpenDelay(123))],
     });
     const injector = TestBed.inject(Injector);
     const captured = runInInjectionContext(injector, () => injectMenuConfig());
-    expect(captured.typeaheadDebounce).toBe(123);
+    expect(captured.submenuOpenDelay).toBe(123);
   });
 
   it('defaults the menu flip chain to CNGX_MENU_TRY_FALLBACKS and lets withTryFallbacks replace it', () => {
@@ -135,10 +124,8 @@ describe('CNGX_MENU_CONFIG', () => {
   it('every with* feature carries the _target=config discriminator', () => {
     const features = [
       withAriaLabels({ submenuOpened: 'X' }),
-      withTypeaheadDebounce(1),
       withSubmenuCloseDelay(1),
       withSubmenuOpenDelay(1),
-      withCloseOnSelect(false),
       withDismissOnOutsideClick(false),
       withDismissOnScroll(true),
       withDismissOnBlur(false),

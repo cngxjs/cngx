@@ -110,11 +110,39 @@ describe('createChipStripRoving', () => {
     ctrl.setActive(4);
     expect(ctrl.activeIndex()).toBe(4);
     count.set(2);
-    TestBed.flushEffects();
     expect(ctrl.activeIndex()).toBe(1);
     count.set(0);
-    TestBed.flushEffects();
     expect(ctrl.activeIndex()).toBe(0);
+  });
+
+  it('clamps the argument of setActive and focusAt to the chip count', () => {
+    const root = makeContainer(3);
+    const container = signal<HTMLElement | null>(root);
+    const count = signal(3);
+    const ctrl = runInInjectionContext(injector, () =>
+      createChipStripRoving({ container, count }),
+    );
+    ctrl.setActive(9);
+    expect(ctrl.activeIndex()).toBe(2);
+    ctrl.setActive(0);
+    ctrl.focusAt(7);
+    expect(ctrl.activeIndex()).toBe(2);
+    expect(document.activeElement).toBe(root.querySelector('[data-reorder-index="2"]'));
+    root.remove();
+  });
+
+  it('keeps the clamped index when the count grows again', () => {
+    const container = signal<HTMLElement | null>(null);
+    const count = signal(5);
+    const ctrl = runInInjectionContext(injector, () =>
+      createChipStripRoving({ container, count }),
+    );
+    ctrl.setActive(4);
+    count.set(2);
+    // linkedSignal recomputes on read, so the shrink has to be observed.
+    expect(ctrl.activeIndex()).toBe(1);
+    count.set(5);
+    expect(ctrl.activeIndex()).toBe(1);
   });
 
   it('markFocused syncs the index to the currently focused chip', () => {

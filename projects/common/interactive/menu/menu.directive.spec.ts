@@ -30,6 +30,18 @@ class MenuHost {
 }
 
 @Component({
+  template: `
+    <ul cngxMenu label="m" [typeaheadDebounce]="800">
+      <li cngxMenuItem value="alpha">Alpha</li>
+      <li cngxMenuItem value="beta">Beta</li>
+      <li cngxMenuItem value="bravo">Bravo</li>
+    </ul>
+  `,
+  imports: [CngxMenu, CngxMenuItem],
+})
+class MenuTypeaheadHost {}
+
+@Component({
   template: `<ul cngxMenu label="Ids" [id]="id()"></ul>`,
   imports: [CngxMenu],
 })
@@ -198,6 +210,37 @@ describe('CngxMenu', () => {
       expect(warn).toHaveBeenCalledTimes(1);
     } finally {
       warn.mockRestore();
+    }
+  });
+
+  it('forwards [typeaheadDebounce] to the typeahead buffer window', () => {
+    vi.useFakeTimers();
+    const fixture = TestBed.createComponent(MenuTypeaheadHost);
+    try {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+      const de = fixture.debugElement.query(By.directive(CngxMenu));
+      const menu = de.injector.get(CngxMenu);
+      const hostEl = de.nativeElement as HTMLElement;
+      const press = (key: string): void => {
+        hostEl.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        TestBed.flushEffects();
+      };
+      expect(menu.ad.typeaheadDebounce()).toBe(800);
+
+      press('b');
+      expect(menu.ad.activeValue()).toBe('beta');
+      vi.advanceTimersByTime(500);
+      press('r');
+      expect(menu.ad.activeValue()).toBe('bravo');
+
+      vi.advanceTimersByTime(900);
+      press('b');
+      expect(menu.ad.activeValue()).toBe('beta');
+    } finally {
+      fixture.destroy();
+      vi.useRealTimers();
     }
   });
 

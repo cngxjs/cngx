@@ -146,9 +146,15 @@ describe('CngxReorder', () => {
     );
   }
 
+  function pointerCancel(pointerId = 1): void {
+    document.dispatchEvent(
+      new PointerEvent('pointercancel', { bubbles: true, pointerId }),
+    );
+  }
+
   function pressEscape(): void {
     document.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
     );
   }
 
@@ -227,6 +233,65 @@ describe('CngxReorder', () => {
     expect(dir.dragging()).toBe(false);
   });
 
+  it('pointercancel with the drag pointer cancels the move - no (reordered), dragEnd fires', () => {
+    const { host, listEl, dir } = setup();
+    pointerDown(handleOf(itemAt(listEl, 0)), { pointerId: 7 });
+    pointerMoveOver(itemAt(listEl, 2), 7);
+    expect(dir.dragging()).toBe(true);
+    pointerCancel(7);
+    expect(host.reorders).toHaveLength(0);
+    expect(host.dragEnds).toBe(1);
+    expect(dir.dragging()).toBe(false);
+  });
+
+  it('ignores pointercancel from another pointer; the following pointerup commits', () => {
+    const { host, listEl, dir } = setup();
+    pointerDown(handleOf(itemAt(listEl, 0)), { pointerId: 1 });
+    pointerMoveOver(itemAt(listEl, 2), 1);
+    pointerCancel(2);
+    expect(dir.dragging()).toBe(true);
+    expect(host.dragEnds).toBe(0);
+    pointerUp(1);
+    expect(host.dragEnds).toBe(1);
+    expect(host.reorders).toHaveLength(1);
+    expect(host.reorders[0].fromIndex).toBe(0);
+    expect(host.reorders[0].toIndex).toBe(2);
+  });
+
+  it('consumes the cancelling Escape so no document listener sees it during a drag', () => {
+    const { listEl } = setup();
+    const bubbleSeen: KeyboardEvent[] = [];
+    const captureSeen: KeyboardEvent[] = [];
+    const onBubble = (e: KeyboardEvent): void => void bubbleSeen.push(e);
+    const onCapture = (e: KeyboardEvent): void => void captureSeen.push(e);
+    document.addEventListener('keydown', onBubble);
+    document.addEventListener('keydown', onCapture, { capture: true });
+    const escapeOnItem = (): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      itemAt(listEl, 0).dispatchEvent(event);
+      return event;
+    };
+    try {
+      pointerDown(handleOf(itemAt(listEl, 0)));
+      const during = escapeOnItem();
+      expect(during.defaultPrevented).toBe(true);
+      expect(bubbleSeen).toHaveLength(0);
+      expect(captureSeen).toHaveLength(0);
+
+      const after = escapeOnItem();
+      expect(after.defaultPrevented).toBe(false);
+      expect(bubbleSeen).toEqual([after]);
+      expect(captureSeen).toEqual([after]);
+    } finally {
+      document.removeEventListener('keydown', onBubble);
+      document.removeEventListener('keydown', onCapture, { capture: true });
+    }
+  });
+
   it('Ctrl+ArrowRight / ArrowLeft / Home / End drive keyboard moves', () => {
     const { host, listEl } = setup();
     fireKey(itemAt(listEl, 0), 'ArrowRight', { alt: true });
@@ -284,7 +349,25 @@ describe('CngxReorder', () => {
 
   it('clamps the emitted toIndex to array bounds on End from the last item', () => {
     const { host, listEl } = setup();
-    fireKey(itemAt(listEl, 3), 'End', { alt: true });
+    const event = fireKey(itemAt(listEl, 3), 'End', { alt: true });
+    expect(host.reorders).toHaveLength(0);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('consumes every boundary press without emitting', () => {
+    const { host, listEl } = setup();
+    const presses = [
+      ...['ArrowUp', 'ArrowLeft', 'Home'].map((key) => fireKey(itemAt(listEl, 0), key)),
+      ...['ArrowDown', 'ArrowRight', 'End'].map((key) => fireKey(itemAt(listEl, 3), key)),
+    ];
+    expect(presses.map((e) => e.defaultPrevented)).toEqual([true, true, true, true, true, true]);
+    expect(host.reorders).toHaveLength(0);
+  });
+
+  it('leaves a reorder gesture from outside any item unconsumed', () => {
+    const { host, listEl } = setup();
+    const event = fireKey(listEl, 'ArrowRight');
+    expect(event.defaultPrevented).toBe(false);
     expect(host.reorders).toHaveLength(0);
   });
 });

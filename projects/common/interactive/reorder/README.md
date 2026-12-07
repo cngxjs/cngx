@@ -140,7 +140,7 @@ Plain arrow keys keep their default meaning. Only `modifier + key` produces a mo
 
 ### Keyboard behaviour
 
-When the focused element is inside an item and the configured modifier + arrow / `Home` / `End` is pressed, the directive emits `reordered` and lets the consumer restore focus (usually via `afterNextRender`).
+When the focused element is inside an item and the configured modifier + arrow / `Home` / `End` is pressed, the directive emits `reordered` and lets the consumer restore focus (usually via `afterNextRender`). A press at the boundary (no move possible) is consumed without emission, so `Alt+ArrowLeft` on the first item does not navigate the browser back.
 
 | Key | Move |
 |-|-|
@@ -164,7 +164,7 @@ const roving = createChipStripRoving({
 });
 ```
 
-Call inside an injection context (component constructor or field initialiser). The factory installs an `effect()` that clamps `activeIndex` whenever `count` shrinks, so a removed-last chip or a clear-all never leaves focus pointing past the end.
+Call inside an injection context (component constructor or field initialiser) when `direction` is omitted; the factory then reads `injectDirection()`. `activeIndex` is derived from `count` and clamped whenever it shrinks, so a removed-last chip or a clear-all never leaves focus pointing past the end.
 
 ### `CngxChipStripRovingOptions`
 
@@ -221,7 +221,7 @@ Keyboard contract:
 | Inside the strip | `Home` / `End` | Roving focus jumps to the ends. |
 | Inside an item | `modifier + ArrowLeft` / `ArrowRight` / `ArrowUp` / `ArrowDown` | `reordered` emits with the new array. |
 | Inside an item | `modifier + Home` / `End` | `reordered` emits with the item moved to the end. |
-| During a pointer drag | `Escape` | Drag cancels without emission. |
+| During a pointer drag | `Escape` | Drag cancels without emission. The key is consumed, so an enclosing popover, dialog or drawer stays open. |
 
 ## See also
 

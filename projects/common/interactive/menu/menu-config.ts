@@ -29,7 +29,6 @@ export type CngxMenuAriaLabels = CngxMenuLanguageSection;
  */
 export interface CngxMenuConfig {
   readonly ariaLabels: CngxMenuAriaLabels | Signal<CngxMenuAriaLabels>;
-  readonly typeaheadDebounce: number;
   /** Hover dwell (ms) before a hovered submenu parent opens. Default `0`. */
   readonly submenuOpenDelay: number;
   /**
@@ -37,7 +36,6 @@ export interface CngxMenuConfig {
    * has left both the parent item and the popover. Default `150`.
    */
   readonly submenuCloseDelay: number;
-  readonly closeOnSelect: boolean;
   /**
    * Whether `pointerdown` outside both the menu's popover and the
    * trigger host dismisses the menu. Native context menus, browser
@@ -111,10 +109,8 @@ export function defineMenuConfigFeature(
  */
 export const DEFAULT_MENU_CONFIG: CngxMenuConfig = {
   ariaLabels: CNGX_MENU_LANGUAGE_EN,
-  typeaheadDebounce: 300,
   submenuOpenDelay: 0,
   submenuCloseDelay: 150,
-  closeOnSelect: true,
   dismissOnOutsideClick: true,
   dismissOnScroll: false,
   dismissOnBlur: true,
@@ -164,7 +160,7 @@ function applyFeatures(
  *   providers: [
  *     provideMenuConfig(
  *       withAriaLabels({ submenuOpened: 'Untermenü geöffnet' }),
- *       withTypeaheadDebounce(500),
+ *       withDismissOnScroll(true),
  *     ),
  *   ],
  * });

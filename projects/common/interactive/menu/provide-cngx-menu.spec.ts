@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { provideCngxMenu } from './provide-cngx-menu';
 import { CNGX_MENU_CONFIG, DEFAULT_MENU_CONFIG, injectMenuConfig } from './menu-config';
-import { withAriaLabels, withTypeaheadDebounce } from './menu-config-features';
+import { withAriaLabels, withSubmenuOpenDelay } from './menu-config-features';
 
 describe('provideCngxMenu', () => {
   it('provides the menu-config defaults with no features', () => {
@@ -19,17 +19,17 @@ describe('provideCngxMenu', () => {
     TestBed.configureTestingModule({
       providers: [
         provideCngxMenu(
-          withTypeaheadDebounce(500),
+          withSubmenuOpenDelay(500),
           withAriaLabels({ submenuOpened: 'Submenu opened (override)' }),
         ),
       ],
     });
     const injector = TestBed.inject(Injector);
     const config = runInInjectionContext(injector, () => injectMenuConfig());
-    expect(config.typeaheadDebounce).toBe(500);
+    expect(config.submenuOpenDelay).toBe(500);
     expect(coerceSignal(config.ariaLabels)().submenuOpened).toBe('Submenu opened (override)');
     // Untouched keys keep their defaults.
     expect(coerceSignal(config.ariaLabels)().submenuClosed).toBe(coerceSignal(DEFAULT_MENU_CONFIG.ariaLabels)().submenuClosed);
-    expect(config.closeOnSelect).toBe(DEFAULT_MENU_CONFIG.closeOnSelect);
+    expect(config.dismissOnScroll).toBe(DEFAULT_MENU_CONFIG.dismissOnScroll);
   });
 });
