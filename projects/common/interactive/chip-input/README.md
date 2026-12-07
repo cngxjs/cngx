@@ -1,6 +1,6 @@
 # Chip Input
 
-Tag-input behaviour on a native `<input>`. Type, press a separator (default: `Enter` or `,`), the directive emits `(tokenCreated)`. Backspace on an empty input emits `(tokenRemoved)` so the consumer drops the last chip. Pasting text with embedded separators emits one token per non-empty fragment. Optional `[validateToken]` validates each commit as one batch (paste fragments in parallel), keeps the text in the input until the batch settles, and exposes its progress as a `CngxStateful<string>` slot that bridges (`<cngx-toast-on />`, `<cngx-banner-on />`) auto-discover.
+Tag-input behaviour on a native `<input>`. Type, press a separator (default: `Enter` or `,`), the directive emits `(tokenCreated)`. Backspace on an empty input emits `(tokenRemoved)` so the consumer drops the last chip. Pasting text with embedded separators emits one token per non-empty fragment. Optional `[validateToken]` validates each commit as one batch (paste fragments in parallel), keeps the text in the input until the batch settles, and exposes its progress as a `CngxStateful<string>` slot that a `cngxToastOn` or `cngxBannerOn` bridge on the same `<input>` picks up.
 
 The directive does not own the chip list. The consumer holds the array, passes it as `[existingTokens]`, and reacts to the two outputs.
 
@@ -24,9 +24,10 @@ import { CngxChip } from '@cngx/common/display';
   template: `
     <div class="chip-strip">
       @for (token of tokens(); track token) {
-        <cngx-chip [removable]="true" (remove)="removeToken(token)">{{ token }}</cngx-chip>
+        <cngx-chip [removable]="true" (remove)="removeToken(token, tagInputEl)">{{ token }}</cngx-chip>
       }
       <input
+        #tagInputEl
         cngxChipInput
         placeholder="Type a tag and press Enter"
         [existingTokens]="tokens()"
@@ -45,11 +46,30 @@ export class TagField {
   protected readonly popToken = (): void => {
     this.tokens.update((curr) => curr.slice(0, -1));
   };
-  protected readonly removeToken = (token: string): void => {
+  protected readonly removeToken = (token: string, input: HTMLInputElement): void => {
     this.tokens.update((curr) => curr.filter((t) => t !== token));
+    input.focus();
   };
 }
 ```
+
+## Inputs and outputs
+
+| Name | Type | Default | Description |
+|-|-|-|-|
+| `separators` | `readonly string[]` | `[',', 'Enter']` | Keys that commit the typed text, compared with `KeyboardEvent.key`. Single-character entries also split committed and pasted text. |
+| `allowDuplicates` | `boolean` | `false` | Allow a token that is already in `existingTokens` or already in the batch. |
+| `trimWhitespace` | `boolean` | `true` | Trim each token before it is checked and emitted. |
+| `existingTokens` | `readonly string[]` | `[]` | The consumer's chip texts, read for the duplicate check. |
+| `validateToken` | `(value: string) => Promise<string> \| Observable<string>` | `undefined` | Async validator per token; resolves with the text to emit. |
+| `errorMessageId` | `string \| null` | `null` | Id of the rejection message element, referenced by `aria-errormessage` while the status is `error`. |
+| `(tokenCreated)` | `string` | | A new token: the trimmed text or the validated value. |
+| `(tokenRemoved)` | `void` | | Backspace on an empty input; the consumer drops the last chip. |
+| `(validationError)` | `unknown` | | The rejection of `validateToken`, once per rejected fragment. |
+
+## Focus after removal
+
+The directive does not own the chips. When the consumer removes a chip by its X, the X button leaves the DOM and focus would fall to `<body>`, so the consumer moves it back to the input, as in the quick start: a bare element ref (`#tagInputEl`) on the `<input>` and `input.focus()` in `removeToken`. Keep that ref separate from a `#tagInput="cngxChipInput"` directive ref. Backspace on the empty input removes the last chip with focus already in the input.
 
 ## Keyboard interaction
 
@@ -77,16 +97,19 @@ The directive provides `CNGX_STATEFUL` via `useExisting`. Its `state.status()` f
 | `error` | `aria-invalid="true"`, plus `aria-errormessage` when `[errorMessageId]` is bound |
 | `idle` / `success` | neither attribute set |
 
-Drop a bridge next to the input and it picks up the slot through DI:
+A bridge from `@cngx/ui/feedback` on the same `<input>` picks up the slot through DI. `cngxToastOn` needs `provideFeedback(withToasts())` or `provideToasts()`:
 
 ```html
 <input
   cngxChipInput
+  cngxToastOn
+  toastError="Tag rejected"
   [validateToken]="validateTag"
   (tokenCreated)="addTag($event)"
 />
-<cngx-toast-on />
 ```
+
+A sibling element cannot inject the slot, which is provided on the input itself. To place the bridge elsewhere, bind the state explicitly through the directive ref: `#ci="cngxChipInput"` and `[cngxToastOn]="ci.state"`. `cngxBannerOn` works the same way, needs `provideFeedback(withBanners())`, and requires a `bannerId`.
 
 Batch contract:
 
@@ -99,7 +122,7 @@ Batch contract:
 
 - Place the `<input>` inside a `<label>`, or pair it with a `<label for>` / `aria-label` / `aria-labelledby` like any other native input. The directive does not synthesise a label.
 - `aria-busy` and `aria-invalid` are computed from the validation slot. Bind `[errorMessageId]` to the id of a visible message element that stays in the DOM; the input references it through `aria-errormessage` only while the status is `error`.
-- Backspace-to-remove is silent by default. When chip removal needs to be announced, route `(tokenRemoved)` through an `aria-live` region in the consumer (or use a bridge like `<cngx-toast-on />` keyed off the consumer's state change).
+- Backspace-to-remove is silent by default. When chip removal needs to be announced, route `(tokenRemoved)` through an `aria-live` region in the consumer or `CngxToaster.show(...)`. `[cngxToastOn]` fits only when the removal is keyed off a consumer `CngxAsyncState`.
 - Chips themselves carry their own ARIA via `CngxChip` / `CngxChipGroup`. The directive only owns the input.
 
 ## See also

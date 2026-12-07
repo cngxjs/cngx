@@ -22,10 +22,9 @@ import { CNGX_CHIP_GROUP_HOST, type CngxChipGroupHost } from './chip-group-host.
  * `<cngx-chip cngxChipInGroup>` children that derive their own
  * `aria-selected` from this group's `isSelected(value)`.
  *
- * Mode is **static** per `feedback_select_family_split`: this is the
- * single-select half of a deliberate split. Consumers pick
+ * Mode is static: pick the group at template time,
  * `<cngx-chip-group>` for single-pick semantics or
- * `<cngx-multi-chip-group>` for multi-pick semantics - never a
+ * `<cngx-multi-chip-group>` for multi-pick semantics. There is no
  * runtime `[selectionMode]` flag.
  *
  * `value` is a structural alias of `selected` so the group satisfies
@@ -35,20 +34,10 @@ import { CNGX_CHIP_GROUP_HOST, type CngxChipGroupHost } from './chip-group-host.
  * pairing.
  *
  * `[state]` accepts `CngxAsyncState<unknown>` for async-loaded chip
- * lists; reactively drives `aria-busy` so AT announces the busy
- * moment without consumer wiring. Slot directives for
- * skeleton/empty/error are deferred - the harmonized Phase 3-4 group
- * surface ships only the `aria-busy` projection of `[state]`, and
- * chip-group follows that precedent for cross-family consistency
- * (plan deviation 2026-05-01: skeleton/empty/error slot directives
- * declared in the plan body are dropped at execute time pending a
- * cross-family harmonization pass).
- *
- * Per Pillar 1 (Ableitung statt Verwaltung), `aria-busy` is a
- * `computed()` from `state.status()` - never a manual write. Per
- * Pillar 3 (Komposition statt Konfiguration), the group composes
- * `CngxRovingTabindex` and emits no implicit children - consumers
- * project chip rows themselves.
+ * lists. `[state]` drives `aria-busy` only; there are no skeleton,
+ * empty or error slots. `aria-busy` is a `computed()` of
+ * `state.status()`. The group composes `CngxRovingTabindex` and
+ * renders no children of its own - consumers project the chips.
  *
  * ```html
  * <cngx-chip-group label="Size" [(selected)]="size">

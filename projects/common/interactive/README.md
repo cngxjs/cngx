@@ -217,6 +217,10 @@ protected readonly nameState = this.nameUpdate[1];
 
 Single-thumb and two-thumb sliders with the APG keyboard and pointer drag, plus the headless `[cngxSliderTrack]`, `[cngxRangeSliderTrack]` and `[cngxSliderThumb]` brains for your own skin. See [slider/README.md](slider/README.md).
 
+## Chips
+
+`CngxChip` (`@cngx/common/display`) paints the pill; the interactive chips add the behaviour on top of it. Pick `CngxChipGroup` for exactly one value and `CngxMultiChipGroup` for independent toggles: both are `role="listbox"` with roving focus, and their projected chips take `cngxChipInGroup`. A single toggle chip outside any group takes `cngxChipInteraction`. `CngxChipInput` turns a native `<input>` into a tag input; the consumer owns the chip list. See [chip-group](chip-group/README.md), [multi-chip-group](multi-chip-group/README.md), [chip-in-group](chip-in-group/README.md), [chip-interaction](chip-interaction/README.md) and [chip-input](chip-input/README.md).
+
 ## CngxAccordion / CngxAccordionPanel
 
 A coordinating accordion over the existing expansion and roving atoms. `CngxAccordion`

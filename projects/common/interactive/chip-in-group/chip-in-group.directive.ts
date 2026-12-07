@@ -26,10 +26,9 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  *
  * **No local model.** `selected` is a `computed()` reading
  * `parent.isSelected(value())`; the chip never holds its own
- * selection state. This is the fix for the dual-source-of-truth
- * problem flagged in `cngx-plan-review` (form-primitives §1) - a
- * single value-flow per directive: the parent's selection
- * controller is canonical, the leaf is a pure projection of it.
+ * selection state. There is one source of selection: the parent's
+ * selection controller is canonical, the leaf is a pure projection
+ * of it.
  *
  * **Activation.** Click, Space and Enter call `parent.toggle(value())`.
  * Space and Enter go through `createActivationKeyHandler`: the key's
@@ -48,22 +47,19 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  * so Tab enters the group on it; in a multi group on the first selected
  * chip (WAI-ARIA APG listbox).
  *
- * **Group-disabled cascade vs roving (accepted debt §4).** The
+ * **Limit: a disabled group does not skip its chips in roving.** The
  * group-level `[disabled]` cascade short-circuits `handleSelect` /
  * `handleRemove` (see `chipDisabled` computed), but does NOT
  * propagate into `CngxRovingItem.disabled` - Angular forbids
- * re-binding a host-directive's read-only `InputSignal`. As a
- * result, a fully-disabled group lets visual focus transit through
- * its chips via Arrow keys; every selection / remove pathway
- * short-circuits silently. Behaviour mirrors `CngxRadio` and
- * `CngxButtonToggle`; tracked in `form-primitives-accepted-debt §4`.
- * Re-evaluation is gated on `CngxRovingItem.disabled` becoming a
- * writable surface in `@cngx/common/a11y`.
+ * re-binding a host-directive's read-only `InputSignal`. Arrow keys
+ * still move focus through the chips of a disabled group; selection
+ * and removal stay blocked. Behaviour mirrors `CngxRadio` and
+ * `CngxButtonToggle`.
  *
  * **Disabled "why".** No internal sr-only span - the directive
  * applies onto a projected `<cngx-chip>` and has no template.
  * Consumers wanting a reason announcement render the description
- * element themselves and pass its id via `[describedBy]`. Same
+ * element themselves and pass its id via `[cngxDescribedBy]`. Same
  * pattern as `CngxButtonToggle` / `CngxChipInteraction`.
  *
  * ```html

@@ -29,8 +29,8 @@ import { injectInteractiveGroupHost } from '../group-host/group-host';
  * children that derive their own `aria-selected` from this group's
  * `isSelected(value)`.
  *
- * Mode is **static** per `feedback_select_family_split`: this is the
- * multi-select half of the chip-group split.
+ * Mode is static: this is the multi-select half of the chip-group
+ * split; pick the group at template time.
  *
  * Internals lean on `createSelectionController` from `@cngx/core/utils`
  * for membership tracking - the controller's structural-equality
@@ -48,33 +48,23 @@ import { injectInteractiveGroupHost } from '../group-host/group-host';
  * membership uses identity / primitive equality.
  *
  * `[state]` accepts `CngxAsyncState<unknown>` for async-loaded chip
- * lists; reactively drives `aria-busy`. Slot directives for
- * skeleton/empty/error are deferred - the harmonized Phase 3-4 group
- * surface ships only the `aria-busy` projection of `[state]`, and
- * chip-group follows that precedent for cross-family consistency
- * (plan deviation 2026-05-01: see `CngxChipGroup` JSDoc).
+ * lists. `[state]` drives `aria-busy` only; there are no skeleton,
+ * empty or error slots.
  *
- * **Roving strategy.** This molecule uses `CngxRovingTabindex` (per the
- * harmonized Phase 3-4 group precedent), not `createChipStripRoving`:
+ * **Roving strategy.** This molecule uses `CngxRovingTabindex`, like
+ * the other interactive groups, not `createChipStripRoving`:
  * the strip-roving controller needs the parent to bind `[attr.tabindex]`
  * per chip wrapper in its template, which a content-projected
  * `CngxChipInGroup` leaf does not allow. Removing a chip clamps the tab
  * stop, and when the removed chip held focus, focus moves to the next
  * chip (the previous one at the end) through `CngxRovingTabindex`.
  *
- * **Removal flow (plan deviation).** Plan revision claimed
- * `createChipRemovalHandler` from `@cngx/forms/select` would drive
- * the remove path. That import is a layer violation
- * (`@cngx/common/interactive` is Level 2; `@cngx/forms/select` is
- * Level 3). Removal here is a thin `controller.deselect(value)` -
- * the WeakMap-closure-cache machinery in the select-family handler
- * targets `ngTemplateOutlet` chip-slot stability, which content-
- * projected chip-in-group leaves do not exhibit.
+ * **Removal.** Removal is `controller.deselect(value)`; `@cngx/common`
+ * cannot import the select-family removal handler from `@cngx/forms`.
  *
- * Per Pillar 1 (Ableitung statt Verwaltung), `aria-busy` is a
- * `computed()` from `state.status()`. Per Pillar 3 (Komposition
- * statt Konfiguration), the group composes `CngxRovingTabindex` and
- * emits no implicit children - consumers project chip rows themselves.
+ * `aria-busy` is a `computed()` of `state.status()`. The group composes
+ * `CngxRovingTabindex` and renders no children of its own - consumers
+ * project the chips.
  *
  * ```html
  * <cngx-multi-chip-group label="Tags" [(selectedValues)]="tags">

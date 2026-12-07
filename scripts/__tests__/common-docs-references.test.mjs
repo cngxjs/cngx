@@ -46,7 +46,7 @@ const DOC_PATH = join(REPO_ROOT, '.compodoc/documentation.json');
 
 /**
  * Folders whose review slice is done (slice 1 primitives, slice 2 async-state,
- * slice 3 selection-controls):
+ * slice 3 selection-controls, slice 4 chips):
  * no known-failure row allowed.
  */
 const REVIEWED_FOLDERS = [
@@ -85,6 +85,12 @@ const REVIEWED_FOLDERS = [
   'projects/common/interactive/group-host/',
   'projects/common/display/checkbox-indicator/',
   'projects/common/display/radio-indicator/',
+  'projects/common/display/chip/',
+  'projects/common/interactive/chip-group/',
+  'projects/common/interactive/multi-chip-group/',
+  'projects/common/interactive/chip-in-group/',
+  'projects/common/interactive/chip-input/',
+  'projects/common/interactive/chip-interaction/',
 ];
 
 /**
@@ -92,42 +98,6 @@ const REVIEWED_FOLDERS = [
  * file + kind + ref, counted (a ref listed twice must fail twice).
  */
 const KNOWN_FAILURES = [
-  {
-    slice: '4 chips',
-    file: 'projects/common/display/chip/README.md',
-    kind: 'unknown-attribute',
-    ref: 'cngxChipClose',
-  },
-  {
-    slice: '4 chips',
-    file: 'projects/common/interactive/chip-group/README.md',
-    kind: 'missing-path',
-    ref: 'examples/stories/common/interactive/chip-group/',
-  },
-  {
-    slice: '4 chips',
-    file: 'projects/common/interactive/chip-input/README.md',
-    kind: 'unknown-tag',
-    ref: 'cngx-toast-on',
-  },
-  {
-    slice: '4 chips',
-    file: 'projects/common/interactive/chip-input/chip-input.directive.ts',
-    kind: 'unknown-tag',
-    ref: 'cngx-toast-on',
-  },
-  {
-    slice: '4 chips',
-    file: 'projects/common/interactive/chip-interaction/README.md',
-    kind: 'missing-path',
-    ref: 'examples/stories/common/interactive/chip-interaction/',
-  },
-  {
-    slice: '4 chips',
-    file: 'projects/common/interactive/multi-chip-group/README.md',
-    kind: 'missing-path',
-    ref: 'examples/stories/common/interactive/multi-chip-group/',
-  },
   {
     slice: '5 lists-and-menus',
     file: 'projects/common/interactive/listbox/README.md',
