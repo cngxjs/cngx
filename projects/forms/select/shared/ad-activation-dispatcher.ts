@@ -42,8 +42,12 @@ export interface ADActivationDispatcherOptions<T, V> {
    * blurs focus inside the panel on hide.
    */
   readonly beforeHide?: () => void;
-  /** Single-select: `true`. Multi/combobox/typeahead: `false`. */
-  readonly closeOnSelect: boolean;
+  /**
+   * Hide the popover after a non-commit activation. A constant for every
+   * composite except the combobox, which passes its `closeOnSelect` input so
+   * the flag is read per activation.
+   */
+  readonly closeOnSelect: boolean | (() => boolean);
   /** Non-null routes to {@link onCommit}; null to {@link onActivate}. */
   readonly commitAction: Signal<CngxSelectCommitAction<V> | null>;
   /** Commit path. Consumer owns rollback snapshot + mode. Runs untracked. */
@@ -83,7 +87,11 @@ export function createADActivationDispatcher<T, V>(
           return;
         }
         options.onActivate(value, opt);
-        if (options.closeOnSelect) {
+        const close =
+          typeof options.closeOnSelect === 'function'
+            ? options.closeOnSelect()
+            : options.closeOnSelect;
+        if (close) {
           options.beforeHide?.();
           options.popoverRef?.()?.hide();
         }

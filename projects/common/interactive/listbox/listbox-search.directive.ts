@@ -46,8 +46,14 @@ export function createListboxLabelMatch(
  *
  * Builds on `CngxSearch` via `hostDirectives` - inherits debounce, term
  * tracking, and clear semantics. Adds a `matchFn` input that listboxes read
- * to filter their options. A listbox that has a `CngxListboxSearch` injected
- * ancestor reads `term` and `matchFn` from it reactively.
+ * to filter their options. A listbox reads `term` and `matchFn` through
+ * `[cngxSearchRef]`.
+ *
+ * The input forwards no keys to the listbox: on a separate input the arrows
+ * and Enter stay text-editing keys, and keyboard users Tab to the listbox to
+ * navigate and pick. For arrows from the input, co-host the trigger on it
+ * (`input[cngxListboxSearch][cngxListboxTrigger]`, the inline-filter recipe)
+ * or use the `CngxCommandPanel` organism (`@cngx/ui/command-palette`).
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/listbox/listbox-search.directive.ts

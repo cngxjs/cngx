@@ -385,7 +385,9 @@ export class CngxCombobox<T = unknown> implements CngxFormFieldControl {
 
   /**
    * Whether activating an option closes the panel. Default `false`
-   * (tag-input UX).
+   * (tag-input UX). A pointer pick and a key pick close alike, focus moves
+   * back to the input first. With a `commitAction` the panel stays open, so
+   * the row spinner and a commit error stay visible.
    *
    * Deliberately a Combobox-only input. The chip-strip combobox is the
    * one variant whose UX genuinely toggles between two modes:
@@ -1140,7 +1142,8 @@ export class CngxCombobox<T = unknown> implements CngxFormFieldControl {
       beforeHide: () => this.hostFocus.refocusOwnerBeforeClose(),
       listboxRef: this.listboxRef,
       core: this.core,
-      closeOnSelect: false,
+      popoverRef: this.popoverRef,
+      closeOnSelect: this.closeOnSelect,
       commitAction: this.commitAction,
       onCommit: this.toggleDispatch.handleADCommit,
       onActivate: this.toggleDispatch.handleADActivate,

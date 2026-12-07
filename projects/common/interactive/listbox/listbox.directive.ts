@@ -1,5 +1,4 @@
 import {
-  afterNextRender,
   computed,
   contentChildren,
   Directive,
@@ -7,7 +6,6 @@ import {
   inject,
   input,
   model,
-  signal,
 } from '@angular/core';
 
 import { CngxActiveDescendant } from '@cngx/common/a11y';
@@ -186,20 +184,20 @@ export class CngxListbox<T = unknown> {
     () => this.explicitOptions() ?? this.contentOptions(),
   );
 
-  /** Whether content-children have been initialised (guards effects from running early). */
-  private readonly initialized = signal(false);
-
   constructor() {
-    afterNextRender(() => this.initialized.set(true));
-
     effect(() => {
-      if (!this.initialized()) {
-        return;
-      }
       const selected = this.selected();
       const eq = this.compareWith();
       for (const opt of this.options()) {
         opt.markSelected(selected.some((s) => eq(s, opt.value() as T)));
+      }
+    });
+
+    // Separate from the selection walk, so a disabled flip does not re-run it.
+    effect(() => {
+      const disabled = this.disabled();
+      for (const opt of this.options()) {
+        opt.markListboxDisabled(disabled);
       }
     });
 
@@ -336,17 +334,27 @@ export class CngxListbox<T = unknown> {
   }
 
   /**
-   * Select every non-disabled option. Only valid in multi mode - in single
-   * mode this is a no-op.
+   * Adds every enabled option to the selection. What is already selected
+   * stays, a disabled or not rendered value included, so a select-all never
+   * deselects. Options with equal values (`compareWith`) are added once.
+   * Only valid in multi mode - in single mode this is a no-op.
    */
   selectAll(): void {
     if (this.writeBlocked() || !this.multiple()) {
       return;
     }
-    const values = this.options()
-      .filter((o) => !o.disabled())
-      .map((o) => o.value() as T);
-    this.selectedValues.set(values);
+    const eq = this.compareWith();
+    const next = [...this.selectedValues()];
+    for (const opt of this.options()) {
+      if (opt.disabled()) {
+        continue;
+      }
+      const value = opt.value() as T;
+      if (!next.some((v) => eq(v, value))) {
+        next.push(value);
+      }
+    }
+    this.selectedValues.set(next);
   }
 
   /** Returns the resolved label for a value, or `null` if no such option. */

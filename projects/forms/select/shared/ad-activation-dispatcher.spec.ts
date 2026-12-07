@@ -60,7 +60,7 @@ interface ProbeInputs {
   readonly commitAction: WritableSignal<CngxSelectCommitAction<unknown> | null>;
   readonly popoverRef?: Signal<CngxPopover | null>;
   readonly core: CngxActivationDispatcherCore<Value>;
-  readonly closeOnSelect: boolean;
+  readonly closeOnSelect: boolean | (() => boolean);
   readonly onCommit: (v: Value, o: CngxSelectOptionDef<Value>) => void;
   readonly onActivate: (v: Value, o: CngxSelectOptionDef<Value>) => void;
 }
@@ -257,6 +257,31 @@ describe('createADActivationDispatcher', () => {
 
     expect(onActivateCalls.length).toBe(1);
     expect(hideCount.n).toBe(0);
+  });
+
+  it('reads a function closeOnSelect per activation', () => {
+    const { lb, activated } = makeListbox();
+    const { popoverRef, hideCount } = makePopover();
+    const close = signal(false);
+    installProbe({
+      listboxRef,
+      commitAction,
+      core,
+      popoverRef,
+      closeOnSelect: close,
+      onCommit: () => undefined,
+      onActivate: (v, o) => onActivateCalls.push([v, o]),
+    });
+    listboxRef.set(lb);
+    TestBed.flushEffects();
+
+    activated.next('a');
+    expect(hideCount.n).toBe(0);
+
+    close.set(true);
+    activated.next('b');
+    expect(onActivateCalls.length).toBe(2);
+    expect(hideCount.n).toBe(1);
   });
 
   it('does not hide the popover on the commit path even with closeOnSelect', () => {

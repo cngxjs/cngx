@@ -9,7 +9,8 @@ test.describe('CngxContextMenuTrigger demo', () => {
     await zone.click({ button: 'right' });
     const menu = page.locator('[role="menu"]');
     await expect(menu).toBeVisible();
-    await expect(zone).toHaveAttribute('aria-expanded', 'true');
+    // A role-less zone allows no aria-expanded (ARIA 1.2); the trigger gates it.
+    await expect(zone).not.toHaveAttribute('aria-expanded');
   });
 
   test('Shift+F10 opens the popover from keyboard', async ({ page }) => {

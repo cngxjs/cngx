@@ -38,6 +38,7 @@ import {
 import type { CngxSelectOptionDef, CngxSelectOptionsInput } from '../shared/option.model';
 import { CngxSelectOptgroupTemplate } from '../shared/template-slots';
 import type { CngxSelectCommitAction, CngxSelectCommitMode } from '../shared/commit-action.types';
+import { describePickCloseTiming } from '../shared/__test-helpers/pick-close-timing';
 
 const OPTIONS: CngxSelectOptionDef<string>[] = [
   { value: 'red', label: 'Rot' },
@@ -2042,3 +2043,5 @@ describe('CngxSelect - a space inside a running typeahead buffer', () => {
     expect(popover.isVisible()).toBe(true);
   });
 });
+
+describePickCloseTiming('select');

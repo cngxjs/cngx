@@ -15,7 +15,7 @@ import { CngxRovingItem, CngxRovingTabindex } from '@cngx/common/a11y';
 import { CngxIconSvg } from '@cngx/common/display';
 import { CngxListbox, CngxListboxTrigger, CngxOption } from '@cngx/common/interactive';
 import { CngxPopover, CngxPopoverTrigger } from '@cngx/common/popover';
-import { injectLocale, numberFormatterFor } from '@cngx/core/utils';
+import { injectLocale, nextUid, numberFormatterFor } from '@cngx/core/utils';
 import { CNGX_ICON_MORE_HORIZONTAL } from '@cngx/utils';
 
 import { injectPaginatorAriaLabels } from '../paginator-config';
@@ -73,11 +73,14 @@ import { CNGX_PAGINATOR_PAGE_WINDOW_FACTORY } from './paginator-page-window.toke
             type="button"
             cngxRovingItem
             #moreBtn
+            role="combobox"
             class="cngx-paginator__button cngx-paginator__more"
             [cngxListboxTrigger]="moreList"
             [cngxPopoverTrigger]="morePopover"
             [haspopup]="'listbox'"
+            [controls]="overflowIdBase + '-' + $index"
             [popover]="morePopover"
+            [closeOnSelect]="false"
             [attr.aria-label]="ariaLabels().morePages"
             (click)="openOverflow(morePopover, moreUl)"
           >
@@ -95,6 +98,7 @@ import { CNGX_PAGINATOR_PAGE_WINDOW_FACTORY } from './paginator-page-window.toke
               #moreUl
               tabindex="0"
               class="cngx-paginator__overflow-panel"
+              [id]="overflowIdBase + '-' + $index"
               [label]="ariaLabels().morePages"
               [value]="null"
               (valueChange)="onSelectOverflow($event, morePopover)"
@@ -117,6 +121,8 @@ export class CngxPaginatorPages {
   /** Visible page numbers and sizes, formatted for the locale (`1.000` in German). */
   protected readonly numbers = computed(() => numberFormatterFor(this.locale(), {}));
   protected readonly moreIcon = CNGX_ICON_MORE_HORIZONTAL;
+  /** Id prefix of the gap listboxes; the gap's `$index` makes each id unique when two gaps render. */
+  protected readonly overflowIdBase = nextUid('cngx-pgn-pages-overflow');
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 

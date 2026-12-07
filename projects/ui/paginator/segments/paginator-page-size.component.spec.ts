@@ -179,3 +179,25 @@ describe('CngxPaginatorPageSize config-cascade fallback', () => {
     expect(options(fixture).map((o) => o.textContent?.trim())).toEqual(['5']);
   });
 });
+
+describe('CngxPaginatorPageSize combobox trigger', () => {
+  test('the trigger is a combobox whose aria-controls names the listbox', async () => {
+    const { fixture } = await setup();
+    const btn = trigger(fixture);
+    expect(btn.getAttribute('role')).toBe('combobox');
+    const controlled = document.getElementById(btn.getAttribute('aria-controls') ?? '');
+    expect(controlled?.getAttribute('role')).toBe('listbox');
+    expect((fixture.nativeElement as HTMLElement).contains(controlled)).toBe(true);
+  });
+
+  test('ArrowDown on the trigger opens and names the highlighted option', async () => {
+    const { fixture } = await setup();
+    const btn = trigger(fixture);
+    btn.focus();
+    btn.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await settle(fixture);
+    const activeId = btn.getAttribute('aria-activedescendant');
+    expect(activeId).toBeTruthy();
+    expect(document.getElementById(activeId ?? '')?.getAttribute('role')).toBe('option');
+  });
+});

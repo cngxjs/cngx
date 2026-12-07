@@ -171,14 +171,17 @@ export class CngxActiveDescendant {
 
   /**
    * Resolved item list. Input `items` wins; otherwise the contentChildren
-   * handles are projected into `ActiveDescendantItem` shape.
+   * handles that are not `hidden` are projected into `ActiveDescendantItem`
+   * shape.
    */
   readonly resolvedItems = computed<ActiveDescendantItem[]>(() => {
     const explicit = this.items();
     if (explicit) {
       return explicit;
     }
-    return this.registered().map(handleToItem);
+    return this.registered()
+      .filter((h) => !h.hidden?.())
+      .map(handleToItem);
   });
 
   /**

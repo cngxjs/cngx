@@ -45,6 +45,99 @@ class ContextHost {
   readonly last = signal<string | null>(null);
 }
 
+const MENU_PANEL = `
+  <div cngxPopover #pop="cngxPopover">
+    <ul cngxMenu [label]="'Context'" tabindex="0" #menu="cngxMenu">
+      <li cngxMenuItem value="copy">Copy</li>
+    </ul>
+  </div>
+`;
+const TRIGGER = '[cngxContextMenuTrigger]="menu" [popover]="pop"';
+const zone = (role: string) => `<div role="${role}" tabindex="0" ${TRIGGER}>x</div>`;
+const input = (type: string) => `<input type="${type}" ${TRIGGER} />`;
+
+// Each case overrides the template with its own target element.
+@Component({
+  template: `<div ${TRIGGER}>x</div>
+    ${MENU_PANEL}`,
+  imports: [CngxMenu, CngxMenuItem, CngxContextMenuTrigger, CngxPopover],
+})
+class RoleHost {}
+
+describe('CngxContextMenuTrigger host-role ARIA gates', () => {
+  afterEach(() => {
+    document.body
+      .querySelectorAll('.cngx-context-menu-anchor, .cngx-menu-announcer')
+      .forEach((el) => el.remove());
+  });
+
+  function openOn(target: string): HTMLElement {
+    TestBed.configureTestingModule({ imports: [RoleHost] });
+    TestBed.overrideTemplate(RoleHost, target + MENU_PANEL);
+    const fixture = TestBed.createComponent(RoleHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    const triggerEl = fixture.debugElement.query(By.directive(CngxContextMenuTrigger))
+      .nativeElement as HTMLElement;
+    const popover = fixture.debugElement.query(By.directive(CngxPopover)).injector.get(CngxPopover);
+    const open = new MouseEvent('contextmenu', { bubbles: true, clientX: 1, clientY: 1 });
+    triggerEl.dispatchEvent(open);
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(popover.isVisible()).toBe(true);
+    return triggerEl;
+  }
+
+  const attrs = (el: HTMLElement) => ({
+    haspopup: el.getAttribute('aria-haspopup'),
+    expanded: el.getAttribute('aria-expanded'),
+    controls: el.hasAttribute('aria-controls'),
+  });
+
+  it.each([
+    ['role="button"', zone('button')],
+    ['role="treeitem"', zone('treeitem')],
+    ['native button', `<button type="button" ${TRIGGER}>x</button>`],
+  ])('%s carries all three while open and aria-controls names the menu', (_, target) => {
+    const el = openOn(target);
+    expect(attrs(el)).toEqual({ haspopup: 'menu', expanded: 'true', controls: true });
+    const controlled = document.getElementById(el.getAttribute('aria-controls') ?? '');
+    expect(controlled?.getAttribute('role')).toBe('menu');
+  });
+
+  it.each([
+    ['role="slider"', zone('slider')],
+    ['role="textbox"', zone('textbox')],
+    ['textarea', `<textarea ${TRIGGER}></textarea>`],
+    ['input[type=search]', input('search')],
+  ])('%s carries aria-haspopup and aria-controls but no aria-expanded', (_, target) => {
+    expect(attrs(openOn(target))).toEqual({ haspopup: 'menu', expanded: null, controls: true });
+  });
+
+  it.each([
+    ['role="checkbox"', zone('checkbox')],
+    ['role="switch"', zone('switch')],
+    ['input[type=checkbox]', input('checkbox')],
+  ])('%s carries aria-expanded only', (_, target) => {
+    expect(attrs(openOn(target))).toEqual({ haspopup: null, expanded: 'true', controls: false });
+  });
+
+  it.each([
+    ['input[type=radio]', input('radio')],
+    ['input[type=hidden]', input('hidden')],
+  ])('%s carries none of the three', (_, target) => {
+    expect(attrs(openOn(target))).toEqual({ haspopup: null, expanded: null, controls: false });
+  });
+
+  it('drops aria-controls on close and turns aria-expanded false', () => {
+    const el = openOn(zone('button'));
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    TestBed.flushEffects();
+    TestBed.tick();
+    expect(attrs(el)).toEqual({ haspopup: 'menu', expanded: 'false', controls: false });
+  });
+});
+
 describe('CngxContextMenuTrigger', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({ imports: [ContextHost] });
@@ -68,9 +161,14 @@ describe('CngxContextMenuTrigger', () => {
     return { fixture, triggerEl, popover, menu };
   }
 
-  it('aria-haspopup=menu on the trigger', () => {
+  it('a role-less zone carries no aria-haspopup, aria-expanded or aria-controls', () => {
     const { triggerEl } = setup();
-    expect(triggerEl.getAttribute('aria-haspopup')).toBe('menu');
+    const open = new MouseEvent('contextmenu', { bubbles: true, clientX: 1, clientY: 1 });
+    triggerEl.dispatchEvent(open);
+    TestBed.flushEffects();
+    for (const attr of ['aria-haspopup', 'aria-expanded', 'aria-controls']) {
+      expect(triggerEl.hasAttribute(attr)).toBe(false);
+    }
   });
 
   it('contextmenu opens the popover and anchors at pointer coordinates', () => {

@@ -294,3 +294,34 @@ describe('CngxPaginatorPages - configurable truncation', () => {
     expect(current.textContent?.trim()).toBe('1.500');
   });
 });
+
+describe('CngxPaginatorPages - gap combobox triggers', () => {
+  test('each gap trigger is a combobox whose aria-controls names its own listbox', async () => {
+    const { fixture } = await setup();
+    fixture.componentInstance.total.set(200);
+    fixture.componentInstance.index.set(10);
+    await settle(fixture);
+    const root = fixture.nativeElement as HTMLElement;
+    const triggers = Array.from(root.querySelectorAll<HTMLElement>('.cngx-paginator__more'));
+    expect(triggers).toHaveLength(2);
+    const ids = triggers.map((t) => t.getAttribute('aria-controls'));
+    expect(new Set(ids).size).toBe(2);
+    for (const [i, t] of triggers.entries()) {
+      expect(t.getAttribute('role')).toBe('combobox');
+      const controlled = root.querySelector(`#${ids[i]}`);
+      expect(controlled?.getAttribute('role')).toBe('listbox');
+    }
+  });
+
+  test('ArrowDown on a gap trigger names the highlighted option', async () => {
+    const { fixture } = await setup();
+    const root = fixture.nativeElement as HTMLElement;
+    const more = root.querySelector<HTMLElement>('.cngx-paginator__more')!;
+    more.focus();
+    more.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await settle(fixture);
+    const activeId = more.getAttribute('aria-activedescendant');
+    expect(activeId).toBeTruthy();
+    expect(root.querySelector(`#${activeId}`)?.getAttribute('role')).toBe('option');
+  });
+});

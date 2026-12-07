@@ -36,6 +36,10 @@ export interface CngxOptionFilterHost {
  * use (no host provides the token) leaves every option visible at all
  * times with no DOM cost.
  *
+ * A hidden option leaves the active descendant's item list, so arrows and
+ * typeahead skip it. A host that feeds the active descendant `[items]`
+ * itself keeps owning that list.
+ *
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/listbox/option-filter-host.ts
  * @since 0.3.0
  */

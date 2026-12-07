@@ -98,7 +98,7 @@ function readOptionText(el: HTMLElement): string {
     '[class.cngx-option--highlighted]': 'isHighlighted()',
     '[class.cngx-option--disabled]': 'disabled()',
     '[attr.aria-selected]': 'isSelected()',
-    '[attr.aria-disabled]': 'disabled() || null',
+    '[attr.aria-disabled]': 'ariaDisabled()',
     '[attr.data-status]': 'statusSignal()?.kind ?? null',
     '[class.cngx-option--hidden]': 'hidden()',
     '[attr.hidden]': 'hidden() || null',
@@ -129,6 +129,12 @@ export class CngxOption implements CngxAdItemHandle {
   private readonly statusHost = inject(CNGX_OPTION_STATUS_HOST, { optional: true });
   private readonly filterHost = inject(CNGX_OPTION_FILTER_HOST, { optional: true });
   private readonly selectedState = signal(false);
+  /** Pushed by the owning `CngxListbox`; navigation still reaches the option. */
+  private readonly listboxDisabledState = signal(false);
+  /** `true` when the option or its listbox is disabled, else no attribute. */
+  protected readonly ariaDisabled = computed<'true' | null>(() =>
+    this.disabled() || this.listboxDisabledState() ? 'true' : null,
+  );
   /**
    * Bumped whenever the host text may have changed: once in `afterNextRender`,
    * then by the MutationObserver while no `[label]` is bound. The
@@ -269,6 +275,14 @@ export class CngxOption implements CngxAdItemHandle {
   /** @internal Used by `CngxListbox` to sync selection state. */
   markSelected(selected: boolean): void {
     this.selectedState.set(selected);
+  }
+
+  /**
+   * @internal Used by `CngxListbox` to expose its disabled state on the
+   * option. Leaves `disabled` (the navigation flag) untouched.
+   */
+  markListboxDisabled(disabled: boolean): void {
+    this.listboxDisabledState.set(disabled);
   }
 
   protected handleClick(): void {

@@ -3,13 +3,16 @@ import {
   type AfterRenderRef,
   computed,
   Directive,
+  effect,
   ElementRef,
+  HostAttributeToken,
   inject,
   Injector,
   input,
   output,
   type OutputRef,
   type Signal,
+  untracked,
 } from '@angular/core';
 import { CNGX_NESTED_INTERACTIVE_SELECTOR, isComposingKeydown } from '@cngx/core/utils';
 
@@ -45,6 +48,11 @@ interface PopoverController {
    * close resets the highlight, also one the trigger did not start.
    */
   readonly closed?: OutputRef<void>;
+  /**
+   * Open event of the popover (`CngxPopover.opened`). When present, a
+   * button-led trigger opens on the selected option.
+   */
+  readonly opened?: OutputRef<void>;
 }
 
 /**
@@ -58,11 +66,27 @@ interface PopoverController {
  *
  * | State | Key | Action |
  * |-|-|-|
- * | closed | Enter / Space / ArrowDown | open + highlight first enabled |
- * | closed | ArrowUp | open + highlight last enabled |
+ * | closed | Enter / Space / ArrowDown | open + highlight the selected option on a button host, else the first enabled |
+ * | closed | ArrowUp | open + highlight the selected option on a button host, else the last enabled |
+ * | closed | Alt+ArrowDown | open without moving the highlight |
  * | open | ArrowDown / ArrowUp / Home / End | delegate to AD primitives |
- * | open | Enter / Space | activate; close if `closeOnSelect()` |
+ * | open | Enter / Space | activate the highlighted option |
  * | any | Escape | close and restore focus to trigger |
+ *
+ * A button-led trigger (no co-hosted `CngxListboxSearch`) opens on the first
+ * selected option in list order that is enabled and not hidden, by key or by
+ * click, as long as the popover reports `opened`. An input-led trigger opens on
+ * the first option. A listbox whose active descendant reads a bound `[items]`
+ * source owns its open highlight itself (the select family does), so the
+ * trigger leaves it alone. A panel that renders its options only while open
+ * opens without a highlight when the selected value never renders as an
+ * enabled option: the selected-value intent replaces the key's first / last
+ * one before any row exists.
+ *
+ * While `closeOnSelect()` holds, any pick closes the panel: a pointer or
+ * touch pick as well as Enter and Space. Focus moves back to the trigger
+ * first. A pick on a disabled or readonly listbox writes nothing and keeps
+ * the panel open.
  *
  * On an `<input>` host with a co-located `CngxListboxSearch` (a combobox),
  * Space, Home and End are text-editing keys: they reach the input, open or
@@ -86,10 +110,14 @@ interface PopoverController {
  * the one writer of `aria-haspopup`, `aria-expanded` and `aria-controls`.
  * This trigger writes none of them.
  *
- * The trigger keeps DOM focus, so it carries `aria-activedescendant`: the
- * listbox's active option id while the popover is open, no attribute while
- * closed (ARIA 1.2 combobox). It is the only writer of the attribute on
- * the trigger host; the listbox keeps its own for focus-in-listbox setups.
+ * The trigger keeps DOM focus. On a host with a static `role="combobox"`
+ * it carries `aria-activedescendant`: the listbox's active option id while
+ * the popover is open, no attribute while closed (ARIA 1.2 combobox, the APG
+ * select-only and editable combobox patterns). ARIA 1.2 allows the attribute
+ * on a combobox but not on a button, so a host without that role (a plain
+ * `<button>`) never carries it, and the trigger writes no role itself. Only
+ * the static attribute counts: a bound `[attr.role]` is not seen. The
+ * listbox keeps its own `aria-activedescendant` for focus-in-listbox setups.
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/listbox/listbox-trigger.directive.ts
@@ -113,7 +141,11 @@ export class CngxListboxTrigger<T = unknown> {
   readonly listbox = input.required<CngxListbox<T>>({ alias: 'cngxListboxTrigger' });
   /** Popover that wraps the listbox panel. */
   readonly popover = input.required<PopoverController>();
-  /** Whether activating an option closes the popover. */
+  /**
+   * Whether a pick closes the popover, by pointer or by key. Focus moves back
+   * to the trigger before the close. Bind `false` when the host closes the
+   * panel itself after a pick.
+   */
   readonly closeOnSelect = input<boolean>(true);
   /**
    * The buffer of a typeahead the host runs itself while the panel is closed.
@@ -127,9 +159,20 @@ export class CngxListboxTrigger<T = unknown> {
   /** Mirrors `CngxPopover.isVisible()` for external read. */
   readonly isOpen = computed<boolean>(() => this.popover().isVisible());
 
-  /** Active option id while open, `null` while closed. */
+  /**
+   * Whether the host carries a static `role="combobox"`, the one role of a
+   * focus-keeping trigger that allows `aria-activedescendant`. The first token
+   * of the attribute counts (ARIA role fallback list), case-insensitive.
+   */
+  private readonly isCombobox =
+    inject(new HostAttributeToken('role'), { optional: true })
+      ?.trim()
+      .split(/\s+/)[0]
+      ?.toLowerCase() === 'combobox';
+
+  /** Active option id while open on a combobox host, `null` otherwise. */
   protected readonly activeDescendant = computed<string | null>(() =>
-    this.isOpen() ? this.listbox().ad.activeId() : null,
+    this.isCombobox && this.isOpen() ? this.listbox().ad.activeId() : null,
   );
 
   /**
@@ -158,6 +201,8 @@ export class CngxListboxTrigger<T = unknown> {
   /** The co-located debounce owner, present whenever `search` is. Used to settle a pending term. */
   private readonly searchCtrl = inject(CngxSearch, { optional: true, self: true });
   private readonly injector = inject(Injector);
+  /** `true` while an Alt+ArrowDown opens the panel: that open keeps the highlight where it is. */
+  private altOpen = false;
   /** Keys deferred behind a settling search term, waiting for their render. */
   private readonly deferredKeys = new Set<AfterRenderRef>();
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -181,6 +226,72 @@ export class CngxListboxTrigger<T = unknown> {
         this.listbox().ad.resetHighlight();
       },
     );
+
+    // One close path for every pick: pointer, touch and key activations all
+    // reach the active descendant's `activated` output.
+    effect((onCleanup) => {
+      const sub = this.listbox().ad.activated.subscribe(() =>
+        untracked(() => this.handleActivated()),
+      );
+      onCleanup(() => sub.unsubscribe());
+    });
+
+    // `opened` emits at the end of show(), in the caller's task: after the key
+    // path's first / last highlight, which the selected option then replaces.
+    effect((onCleanup) => {
+      const opened = this.popover().opened;
+      if (!opened) {
+        return;
+      }
+      const sub = opened.subscribe(() => untracked(() => this.handleOpened()));
+      onCleanup(() => sub.unsubscribe());
+    });
+  }
+
+  /**
+   * Highlights the first selected option on a button-led open. Reads the
+   * selection from the listbox, not from `CngxOption.isSelected()`, which an
+   * effect pushes and which is stale after a value write and a show() in one
+   * task. With no option rendered yet the active descendant keeps the value as
+   * a pending intent until the rows arrive.
+   */
+  private handleOpened(): void {
+    const listbox = this.listbox();
+    if (this.search || this.altOpen || listbox.ad.items() !== undefined) {
+      return;
+    }
+    const options = listbox.options();
+    if (options.length === 0) {
+      const [first] = listbox.selected();
+      if (first !== undefined) {
+        listbox.ad.highlightByValue(first);
+      }
+      return;
+    }
+    const match = options.find(
+      (opt) => !opt.disabled() && !opt.hidden() && listbox.isSelected(opt.value() as T),
+    );
+    if (match) {
+      listbox.ad.highlightByValue(match.value());
+    }
+  }
+
+  /**
+   * Closes after a pick while `closeOnSelect()` holds. `activated` also fires
+   * on a closed panel (a programmatic `activateCurrent`) and on a disabled or
+   * readonly listbox, which writes nothing; neither closes.
+   */
+  private handleActivated(): void {
+    if (!this.closeOnSelect() || !this.isOpenNotClosing() || this.listbox().writeBlocked()) {
+      return;
+    }
+    // The popover blurs focus inside the panel on hide; a pointer pick may
+    // have moved it there.
+    const host = this.el.nativeElement;
+    if (!host.contains(host.ownerDocument.activeElement)) {
+      host.focus();
+    }
+    this.closePanel();
   }
 
   protected handleKeydown(event: KeyboardEvent): void {
@@ -191,7 +302,12 @@ export class CngxListboxTrigger<T = unknown> {
     if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       if (event.key === 'ArrowDown' && !this.isOpen() && !this.hostGuard.isBlockedNow()) {
         event.preventDefault();
-        this.popover().show();
+        this.altOpen = true;
+        try {
+          this.popover().show();
+        } finally {
+          this.altOpen = false;
+        }
         return;
       }
       if (event.key === 'ArrowUp' && this.isOpen()) {
@@ -252,8 +368,8 @@ export class CngxListboxTrigger<T = unknown> {
       // form: the native implicit submit must run, opening belongs to
       // Alt+ArrowDown. Space already reached the input as an editing key above.
       // The highlight goes first, so a handler of the popover's `opened`
-      // output (a host opening on its selected option) can replace it in the
-      // same task. A deferred-render panel holds no rows yet; the active
+      // output (this trigger's own on a button host, or a host opening on its
+      // selected option) can replace it in the same task. A deferred-render panel holds no rows yet; the active
       // descendant keeps the gesture until they render.
       const buffer = this.typeaheadBuffer();
       const termRunning = key === ' ' && buffer !== undefined && buffer() !== '';
@@ -410,9 +526,6 @@ export class CngxListboxTrigger<T = unknown> {
         }
         event?.preventDefault();
         ad.activateCurrent();
-        if (this.closeOnSelect()) {
-          this.closePanel();
-        }
         return;
     }
 

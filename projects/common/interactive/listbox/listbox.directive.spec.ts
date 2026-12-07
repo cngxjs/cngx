@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ActiveDescendantItem } from '@cngx/common/a11y';
 
@@ -30,7 +30,7 @@ interface Fruit {
       tabindex="0"
       #lb="cngxListbox"
     >
-      @for (f of fruits(); track f.value) {
+      @for (f of fruits(); track f.label) {
         <div cngxOption [value]="f.value" [label]="f.label" [disabled]="f.disabled ?? false">
           {{ f.label }}
         </div>
@@ -198,6 +198,42 @@ describe('CngxListbox', () => {
     expect(listbox.isAllSelected()).toBe(true);
   });
 
+  it('selectAll() keeps disabled and unrendered selections', () => {
+    const { fixture, listbox } = setup();
+    fixture.componentInstance.multiple.set(true);
+    fixture.componentInstance.selectedIn.set(['d', 'z']);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    listbox.selectAll();
+    TestBed.flushEffects();
+    expect(listbox.selected().sort()).toEqual(['a', 'b', 'c', 'd', 'z']);
+  });
+
+  it('selectAll() from a partial selection keeps it and adds the rest', () => {
+    const { fixture, listbox } = setup();
+    fixture.componentInstance.multiple.set(true);
+    fixture.componentInstance.selectedIn.set(['b']);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    listbox.selectAll();
+    TestBed.flushEffects();
+    expect(listbox.selected()).toEqual(['b', 'a', 'c']);
+  });
+
+  it('selectAll() adds a value shared by two enabled options once', () => {
+    const { fixture, listbox } = setup();
+    fixture.componentInstance.multiple.set(true);
+    fixture.componentInstance.fruits.set([
+      { value: 'a', label: 'Apple' },
+      { value: 'a', label: 'Apple again' },
+    ]);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    listbox.selectAll();
+    TestBed.flushEffects();
+    expect(listbox.selected()).toEqual(['a']);
+  });
+
   it('selectedLabels returns labels in the same order as selected', () => {
     const { fixture, listbox } = setup();
     fixture.componentInstance.multiple.set(true);
@@ -274,17 +310,35 @@ describe('CngxListbox', () => {
       fixture.componentInstance[flag].set(true);
       TestBed.flushEffects();
       fixture.detectChanges();
+      const ariaDisabled = () =>
+        Array.from(hostEl.querySelectorAll('[role="option"]')).map((o) =>
+          o.getAttribute('aria-disabled'),
+        );
+      // Disabled reaches every option; readonly leaves only the disabled Date.
+      expect(ariaDisabled()).toEqual(
+        flag === 'disabledIn' ? ['true', 'true', 'true', 'true'] : [null, null, null, 'true'],
+      );
       hostEl.focus();
       hostEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
       TestBed.flushEffects();
       fixture.detectChanges();
-      expect(hostEl.getAttribute('aria-activedescendant')).not.toBeNull();
+      const firstActive = hostEl.getAttribute('aria-activedescendant');
+      expect(firstActive).not.toBeNull();
+      hostEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      TestBed.flushEffects();
+      fixture.detectChanges();
+      expect(hostEl.getAttribute('aria-activedescendant')).not.toBe(firstActive);
 
       hostEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       TestBed.flushEffects();
       fixture.detectChanges();
       expect(listbox.selected()).toEqual([]);
       expect(fixture.componentInstance.lastValue()).toBeNull();
+
+      fixture.componentInstance[flag].set(false);
+      TestBed.flushEffects();
+      fixture.detectChanges();
+      expect(ariaDisabled()).toEqual([null, null, null, 'true']);
     });
   }
 
@@ -337,5 +391,24 @@ describe('CngxListbox - compareWith reaches the active descendant', () => {
     TestBed.flushEffects();
     expect((lb.ad.activeValue() as Row | null)?.id).toBe(1);
     expect(lb.ad.activeIndex()).toBe(2);
+  });
+});
+
+describe('CngxListbox - server render', () => {
+  beforeEach(() => {
+    // afterNextRender reads the ngServerMode global, not PLATFORM_ID.
+    vi.stubGlobal('ngServerMode', true);
+    TestBed.configureTestingModule({ imports: [ListboxHost] });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('marks the seeded option selected on the first change detection', () => {
+    const fixture = TestBed.createComponent(ListboxHost);
+    fixture.componentInstance.valueIn.set('b');
+    fixture.detectChanges();
+    const banana = fixture.debugElement
+      .queryAll(By.directive(CngxOption))
+      .find((de) => de.nativeElement.textContent.trim() === 'Banana')!;
+    expect(banana.nativeElement.getAttribute('aria-selected')).toBe('true');
   });
 });
