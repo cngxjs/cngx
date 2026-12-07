@@ -113,7 +113,7 @@ interface PopoverController extends CngxMenuDismissPopoverRef {
  * ### Dismissal
  *
  * Five dismissal sources close the menu by default: `Escape`, `pointerdown`
- * outside both the popover and the trigger host, window `blur`, document
+ * outside the trigger and the open menu chain, window `blur`, document
  * `pointercancel`, and focus leaving the trigger and the open menu chain
  * (`Tab` / `Shift+Tab` out of the menu, `'focus-out'`). Window `scroll` is
  * opt-in via {@link withDismissOnScroll}. A focus-out close keeps focus

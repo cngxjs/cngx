@@ -172,15 +172,23 @@ export function createMenuTriggerLifecycle(
 ): CngxMenuTriggerLifecycle {
   const { focusStack } = deps;
 
-  const chainContains = (node: Node): boolean =>
-    [deps.menu(), ...focusStack.stack()].some((m) => m.contains(node));
+  // The one chain predicate: root popover, root menu, every stacked menu and
+  // the panels of the open submenu companions (a panel is a DOM sibling of the
+  // root popover and can hold more than its inner menu).
+  const menuChainContains = (node: Node): boolean =>
+    deps.popover().elementRef.nativeElement.contains(node) ||
+    [deps.menu(), ...focusStack.stack()].some(
+      (m) =>
+        m.contains(node) ||
+        m.submenuItems().some((s) => s.isOpen() && (s.contains?.(node) ?? false)),
+    );
 
   const dismissBinding = createMenuTriggerDismissBinding({
     popover: () => deps.popover(),
     hostElement: deps.hostElement,
     menuConfig: deps.menuConfig,
     factory: deps.dismissFactory,
-    menuChainContains: chainContains,
+    menuChainContains,
     onDismiss: (source) => deps.onDismiss?.(source),
   });
 

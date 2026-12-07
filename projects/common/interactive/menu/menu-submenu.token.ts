@@ -31,6 +31,14 @@ export interface CngxMenuSubmenuLike {
    * companion without a pointer surface omits it and stays keyboard-only.
    */
   readonly hoverIntent?: Signal<boolean>;
+  /**
+   * `true` when `node` lies inside the submenu's popover panel. The panel
+   * wrapper can hold more than the inner `role="menu"` (padding, a header),
+   * and it is a DOM sibling of the root popover, so the trigger asks every
+   * open companion before it treats a pointer event as outside the menu.
+   * Optional: a companion without one counts as its `inner` menu only.
+   */
+  contains?(node: Node): boolean;
   open(): void;
   close(): void;
 }

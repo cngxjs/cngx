@@ -1072,6 +1072,48 @@ describe('CngxMenuTrigger submenu keys on the focused menu', () => {
     expect(outerPop.isVisible()).toBe(true);
   });
 
+  it('a pointerdown on the sibling submenu panel closes nothing and the click still activates', async () => {
+    const fixture = TestBed.createComponent(SubmenuTriggerHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const triggerDe = fixture.debugElement.query(By.directive(CngxMenuTrigger));
+    const triggerEl = triggerDe.nativeElement as HTMLElement;
+    const trigger = triggerDe.injector.get(CngxMenuTrigger);
+    const [, inner] = fixture.debugElement
+      .queryAll(By.directive(CngxMenu))
+      .map((de) => de.injector.get(CngxMenu));
+    const [outerPop, innerPop] = fixture.debugElement
+      .queryAll(By.directive(CngxPopover))
+      .map((de) => de.injector.get(CngxPopover));
+    const activated: unknown[] = [];
+    inner.ad.activated.subscribe((value) => activated.push(value));
+    triggerEl.focus();
+    press(triggerEl, 'ArrowDown');
+    await settle();
+    const rootMenuEl = document.activeElement as HTMLElement;
+    press(rootMenuEl, 'ArrowDown');
+    press(rootMenuEl, 'ArrowRight');
+    TestBed.flushEffects();
+    expect(innerPop.isVisible()).toBe(true);
+
+    const panel = innerPop.elementRef.nativeElement as HTMLElement;
+    const innerItem = panel.querySelector('[role="menuitem"]') as HTMLElement;
+    for (const target of [panel, innerItem]) {
+      target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
+    }
+    TestBed.flushEffects();
+    expect(outerPop.isVisible()).toBe(true);
+    expect(innerPop.isVisible()).toBe(true);
+    expect(trigger.lastDismissSource()).toBeNull();
+
+    innerItem.click();
+    TestBed.flushEffects();
+    expect(activated).toEqual(['file1']);
+    expect(trigger.lastDismissSource()).toBeNull();
+  });
+
   it('a mousedown on an item of the open submenu leaves focus on the root menu', async () => {
     const fixture = TestBed.createComponent(SubmenuTriggerHost);
     fixture.detectChanges();

@@ -108,6 +108,25 @@ describe('createMenuDismissHandler', () => {
       }
     });
 
+    it('does NOT dismiss when the target lies in the open menu chain outside the popover', () => {
+      const sibling = document.createElement('div');
+      document.body.appendChild(sibling);
+      const { onDismiss, teardown } = build({
+        dismissOnOutsideClick: true,
+        menuChainContains: (node) => sibling.contains(node),
+      });
+      try {
+        dispatchPointerDownOn(sibling);
+        expect(popoverFake.popover.hide).not.toHaveBeenCalled();
+        expect(onDismiss).not.toHaveBeenCalled();
+        dispatchPointerDownOn(outside);
+        expect(onDismiss).toHaveBeenCalledWith('outside-click');
+      } finally {
+        teardown();
+        sibling.remove();
+      }
+    });
+
     it('dismisses on left-button pointerdown outside both popover and host', () => {
       const { onDismiss, teardown } = build({ dismissOnOutsideClick: true });
       try {
@@ -214,6 +233,25 @@ describe('createMenuDismissHandler', () => {
         expect(onDismiss).not.toHaveBeenCalled();
       } finally {
         teardown();
+      }
+    });
+
+    it('does NOT dismiss on pointercancel in the open menu chain outside the popover', () => {
+      const sibling = document.createElement('div');
+      document.body.appendChild(sibling);
+      const { onDismiss, teardown } = build({
+        dismissOnBlur: true,
+        menuChainContains: (node) => sibling.contains(node),
+      });
+      try {
+        sibling.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
+        expect(popoverFake.popover.hide).not.toHaveBeenCalled();
+        expect(onDismiss).not.toHaveBeenCalled();
+        outside.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
+        expect(onDismiss).toHaveBeenCalledWith('pointer-cancel');
+      } finally {
+        teardown();
+        sibling.remove();
       }
     });
 

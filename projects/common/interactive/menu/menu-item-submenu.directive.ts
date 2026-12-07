@@ -179,6 +179,14 @@ export class CngxMenuItemSubmenu implements CngxMenuSubmenuLike {
   }
 
   /**
+   * `true` when `node` lies inside the submenu popover panel. `false` while no popover
+   * resolves.
+   */
+  contains(node: Node): boolean {
+    return this.resolvedPopover()?.elementRef.nativeElement.contains(node) ?? false;
+  }
+
+  /**
    * Closes the submenu popover. No-op when no popover resolves or it is not visible.
    */
   close(): void {

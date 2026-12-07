@@ -56,7 +56,7 @@ import { CNGX_MENU_NAV_STRATEGY } from './menu-nav-strategy';
  * ### Dismissal
  *
  * Five sources close the menu by default: `Escape`, `pointerdown` outside
- * both the popover and the trigger host, window `blur`, document
+ * the trigger and the open menu chain, window `blur`, document
  * `pointercancel`, and focus leaving the target and the open menu chain
  * (`'focus-out'`, which leaves focus where it went). Window `scroll` is
  * opt-in via {@link withDismissOnScroll}. Touch users get backdrop

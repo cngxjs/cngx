@@ -25,14 +25,15 @@ export interface CngxMenuDismissPopoverRef {
 /**
  * Identifier for the dismissal path that fired most recently.
  *
- * - `outside-click` - pointerdown outside both the popover and the trigger
- *   host.
+ * - `outside-click` - pointerdown outside the trigger host and the open
+ *   menu chain (root popover plus every open submenu panel).
  * - `scroll` - window scroll while the menu is open.
  * - `blur` - window blur (system notification, OS-native context menu
  *   overlaying the cngx menu).
- * - `pointer-cancel` - document pointercancel originating OUTSIDE the
- *   popover and host (palm rejection from outside the menu, gesture
- *   cancelled by the browser). In-menu palm rejections do not dismiss.
+ * - `pointer-cancel` - document pointercancel originating outside the
+ *   trigger host and the open menu chain (palm rejection from outside the
+ *   menu, gesture cancelled by the browser). In-menu palm rejections do
+ *   not dismiss.
  * - `escape` - document `keydown` matching the `Escape` key while the
  *   popover is visible. Detected by the factory's capture-phase keydown
  *   listener so the source is recorded regardless of where DOM focus
@@ -87,8 +88,8 @@ export interface CngxMenuDismissHandlerOptions {
   /**
    * Install window `blur` AND document `pointercancel` listeners.
    * Bundled together because both signal context loss. `pointercancel`
-   * events whose target lies inside the popover or trigger host are
-   * filtered out (in-menu palm rejection must not dismiss).
+   * events whose target lies outside the trigger host and the open menu
+   * chain dismiss; in-menu palm rejection does not.
    */
   readonly dismissOnBlur: boolean;
   /**
@@ -100,7 +101,9 @@ export interface CngxMenuDismissHandlerOptions {
   /**
    * `true` when a node lies inside the open menu chain. Submenu popovers
    * are siblings of the root popover, so the popover element alone cannot
-   * tell a focus move into a submenu from one that leaves the menu.
+   * tell a pointer or focus move into a submenu from one that leaves the
+   * menu. Read by every pointer source (`outside-click`, `pointer-cancel`)
+   * and by `focus-out`.
    */
   readonly menuChainContains?: (node: Node) => boolean;
   /**
@@ -174,16 +177,6 @@ export type CngxMenuDismissHandlerFactory = (
 export function createMenuDismissHandler(
   opts: CngxMenuDismissHandlerOptions,
 ): CngxMenuDismissHandler {
-  const isInsidePopoverOrHost = (target: EventTarget | null): boolean => {
-    if (!(target instanceof Node)) {
-      return false;
-    }
-    return (
-      opts.popover.elementRef.nativeElement.contains(target) ||
-      opts.hostElement.contains(target)
-    );
-  };
-
   const isInsideMenu = (target: EventTarget | null): boolean => {
     if (!(target instanceof Node)) {
       return false;
@@ -193,6 +186,9 @@ export function createMenuDismissHandler(
       (opts.menuChainContains?.(target) ?? false)
     );
   };
+
+  const isInsideMenuOrHost = (target: EventTarget | null): boolean =>
+    isInsideMenu(target) || (target instanceof Node && opts.hostElement.contains(target));
 
   const fire = (source: CngxMenuDismissSource): void => {
     if (!opts.popover.isVisible()) {
@@ -277,7 +273,7 @@ export function createMenuDismissHandler(
         if (!opts.popover.isVisible()) {
           return;
         }
-        if (isInsidePopoverOrHost(event.target)) {
+        if (isInsideMenuOrHost(event.target)) {
           return;
         }
         fire('outside-click');
@@ -304,8 +300,9 @@ export function createMenuDismissHandler(
           win.removeEventListener('blur', onBlur);
         });
       }
-      // Filter pointercancel against the popover and host so in-menu palm
-      // rejection (touch noise inside the open menu) does not dismiss.
+      // Filter pointercancel against the host and the open menu chain so
+      // in-menu palm rejection (touch noise inside any open level) does not
+      // dismiss.
       // Outside-targeted cancellation still fires - matches the
       // "context lost" semantics the blur listener covers.
       if (!skip?.has('pointer-cancel')) {
@@ -313,7 +310,7 @@ export function createMenuDismissHandler(
           if (!opts.popover.isVisible()) {
             return;
           }
-          if (isInsidePopoverOrHost(event.target)) {
+          if (isInsideMenuOrHost(event.target)) {
             return;
           }
           fire('pointer-cancel');
@@ -365,8 +362,9 @@ export interface CngxMenuTriggerDismissBindingOptions {
   readonly menuConfig: CngxMenuConfig;
   readonly factory: CngxMenuDismissHandlerFactory;
   /**
-   * `true` when a node lies inside the open menu chain (root menu plus the
-   * open submenus). Forwarded to the handler for the `focus-out` source.
+   * `true` when a node lies inside the open menu chain (root popover, root
+   * menu, the open submenus and their panels). Forwarded to the handler for
+   * the pointer sources and `focus-out`.
    */
   readonly menuChainContains?: (node: Node) => boolean;
   /**
