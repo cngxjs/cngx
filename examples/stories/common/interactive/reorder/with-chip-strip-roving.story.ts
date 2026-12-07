@@ -22,6 +22,8 @@ export const STORY: DemoSpec = {
     { label: 'WCAG 2.1 SC 2.1.1 Keyboard', href: 'https://www.w3.org/WAI/WCAG21/Understanding/keyboard.html' },
   ],
   setup: `
+  private readonly injector = inject(Injector);
+
   protected readonly stripRef = viewChild<ElementRef<HTMLElement>>('strip');
 
   protected readonly items = signal<readonly { id: string; label: string }[]>([
@@ -40,7 +42,8 @@ export const STORY: DemoSpec = {
 
   protected handleReorder(event: CngxReorderEvent<{ id: string; label: string }>): void {
     this.items.set(event.next);
-    this.roving.focusAt(event.toIndex);
+    this.roving.setActive(event.toIndex);
+    afterNextRender(() => this.roving.focusAt(event.toIndex), { injector: this.injector });
   }`,
   setupChrome: `
   protected readonly itemsLabel = computed<string>(() =>

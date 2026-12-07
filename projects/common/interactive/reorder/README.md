@@ -164,7 +164,7 @@ const roving = createChipStripRoving({
 });
 ```
 
-Call inside an injection context (component constructor or field initialiser). The factory installs an `effect()` that clamps `activeIndex` whenever `count` shrinks, so a removed-last chip or a clear-all never leaves focus pointing past the end.
+Call inside an injection context (component constructor or field initialiser) when `direction` is omitted; the factory then reads `injectDirection()`. `activeIndex` is derived from `count` and clamped whenever it shrinks, so a removed-last chip or a clear-all never leaves focus pointing past the end.
 
 ### `CngxChipStripRovingOptions`
 

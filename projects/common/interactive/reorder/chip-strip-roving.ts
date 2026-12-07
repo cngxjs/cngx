@@ -1,10 +1,11 @@
-import { effect, InjectionToken, signal, untracked, type Signal } from '@angular/core';
+import { InjectionToken, linkedSignal, type Signal } from '@angular/core';
 import {
   injectDirection,
   resolveInlineStep,
   resolveStepFrom,
   type CngxDirection,
 } from '@cngx/core';
+import { clamp } from '@cngx/utils';
 
 /**
  * Configuration for {@link createChipStripRoving}.
@@ -14,9 +15,9 @@ import {
  */
 export interface CngxChipStripRovingOptions {
   /**
-   * Reactive length of the chip list. When this count shrinks below
-   * `activeIndex`, the controller clamps the active index so focus
-   * never dangles at a removed position.
+   * Reactive length of the chip list. The active index is derived
+   * from it: when the count shrinks below `activeIndex`, the index is
+   * clamped so focus never dangles at a removed position.
    */
   readonly count: Signal<number>;
   /**
@@ -75,13 +76,15 @@ export interface CngxChipStripRovingController {
    */
   handleKeydown(event: KeyboardEvent): void;
   /**
-   * Imperatively set the active index and focus the corresponding
-   * chip. Used by consumers to restore focus after a reorder settles
-   * on a new position.
+   * Imperatively set the active index (clamped to `[0, count - 1]`) and
+   * focus the chip node currently at that index. Runs synchronously, so
+   * after a reorder the consumer calls {@link setActive} at once and
+   * `focusAt` in `afterNextRender`, once the DOM shows the new order.
    */
   focusAt(index: number): void;
   /**
-   * Imperatively set the active index without moving focus. Useful
+   * Imperatively set the active index (clamped to `[0, count - 1]`)
+   * without moving focus. Useful
    * during a reorder's transient pre-render phase where the DOM has
    * not yet re-ordered the chips.
    */
@@ -114,7 +117,8 @@ export type CngxChipStripRovingFactory = (
  * gesture.
  *
  * **Injection context.** Must be called in an injection context
- * (component constructor / field init) because it installs an * `effect()` for the active-index clamp on count shrink.
+ * (component constructor / field init) when `direction` is omitted,
+ * because it then reads {@link injectDirection}.
  *
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/reorder/chip-strip-roving.ts
  * @since 0.3.0
@@ -123,43 +127,34 @@ export function createChipStripRoving(
   opts: CngxChipStripRovingOptions,
 ): CngxChipStripRovingController {
   const attr = opts.indexAttr ?? 'data-reorder-index';
-  const activeIndexState = signal<number>(0);
   const direction = opts.direction ?? injectDirection();
 
-  // Clamp on count shrink - a removed-last-chip or clear-all must not
-  // leave `activeIndex` pointing past the end. Reading the signal
-  // inside `untracked()` avoids a self-dependency, so the effect's
-  // only reactive dep is `count()`.
-  effect(() => {
-    const len = opts.count();
-    untracked(() => {
-      const current = activeIndexState();
-      if (len === 0) {
-        if (current !== 0) {
-          activeIndexState.set(0);
-        }
-      } else if (current >= len) {
-        activeIndexState.set(len - 1);
-      }
-    });
+  // A removed-last-chip or clear-all must not leave `activeIndex` past the
+  // end. Linked, not computed: once the count grows again the index stays
+  // where it was clamped instead of jumping back to a stale raw value.
+  // With `len === 0` the bounds invert and `clamp` returns `0`.
+  const activeIndexState = linkedSignal<number, number>({
+    source: opts.count,
+    computation: (len, prev) => clamp(prev?.value ?? 0, 0, len - 1),
   });
 
   function focusAt(index: number): void {
-    setActive(index);
+    const target = clamp(index, 0, opts.count() - 1);
+    activeIndexState.set(target);
     const root = opts.container();
     if (!root) {
       return;
     }
-    const el = root.querySelector<HTMLElement>(`[${attr}="${index}"]`);
+    const el = root.querySelector<HTMLElement>(`[${attr}="${target}"]`);
     el?.focus();
   }
 
   function setActive(index: number): void {
-    activeIndexState.set(index);
+    activeIndexState.set(clamp(index, 0, opts.count() - 1));
   }
 
   function markFocused(index: number): void {
-    activeIndexState.set(index);
+    activeIndexState.set(clamp(index, 0, opts.count() - 1));
   }
 
   function handleKeydown(event: KeyboardEvent): void {
@@ -175,8 +170,8 @@ export function createChipStripRoving(
     switch (event.key) {
       case 'ArrowUp':
         // Clamp semantics: a boundary step keeps the current index. The
-        // shrink-clamp effect maintains `current` inside [0, count), so
-        // `?? current` is exactly the previous Math.max/Math.min clamp.
+        // derived clamp keeps `current` inside [0, count), so `?? current`
+        // is exactly the previous Math.max/Math.min clamp.
         nextIdx = resolveStepFrom(current, -1, { count }) ?? current;
         break;
       case 'ArrowDown':
