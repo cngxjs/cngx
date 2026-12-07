@@ -360,6 +360,25 @@ describe('CngxListboxTrigger', () => {
 
   // ARIA 1.2 does not allow aria-activedescendant on a button; the listbox
   // keeps its own.
+  it('reads the first role token, case-insensitive, as the combobox role', () => {
+    TestBed.overrideTemplate(
+      ComboboxTriggerHost,
+      `<div role=" Combobox listbox" tabindex="0" [cngxListboxTrigger]="lb" [popover]="pop">Select</div>
+      <div cngxPopover #pop="cngxPopover">
+        <div cngxListbox [label]="'Colors'" tabindex="0" #lb="cngxListbox">
+          <div cngxOption value="red">Red</div>
+        </div>
+      </div>`,
+    );
+    const { fixture, popover, triggerEl, ad } = setupCombobox();
+    popover.show();
+    TestBed.flushEffects();
+    ad.highlightByValue('red');
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(triggerEl.getAttribute('aria-activedescendant')).toBe(ad.activeId());
+  });
+
   it('never writes aria-activedescendant on a button host', () => {
     const { fixture, popover, triggerEl, ad } = setup();
     triggerEl.focus();

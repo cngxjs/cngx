@@ -158,10 +158,14 @@ export class CngxListboxTrigger<T = unknown> {
 
   /**
    * Whether the host carries a static `role="combobox"`, the one role of a
-   * focus-keeping trigger that allows `aria-activedescendant`.
+   * focus-keeping trigger that allows `aria-activedescendant`. The first token
+   * of the attribute counts (ARIA role fallback list), case-insensitive.
    */
   private readonly isCombobox =
-    inject(new HostAttributeToken('role'), { optional: true }) === 'combobox';
+    inject(new HostAttributeToken('role'), { optional: true })
+      ?.trim()
+      .split(/\s+/)[0]
+      ?.toLowerCase() === 'combobox';
 
   /** Active option id while open on a combobox host, `null` otherwise. */
   protected readonly activeDescendant = computed<string | null>(() =>
