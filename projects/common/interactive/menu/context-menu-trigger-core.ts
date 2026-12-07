@@ -252,7 +252,7 @@ export function createContextMenuTriggerCore(
     // and ends up storing the menu UL instead of the pre-open target. The
     // effect still runs (it also attaches the dismiss binding) but the focus
     // stack's own `savedFocus === null` guard keeps this earlier capture.
-    focusStack.captureFocus();
+    focusStack.captureFocus(deps.hostElement);
     const anchor = ensureVirtualAnchor();
     anchor.style.left = `${x}px`;
     anchor.style.top = `${y}px`;

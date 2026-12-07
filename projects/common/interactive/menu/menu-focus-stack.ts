@@ -57,8 +57,13 @@ export interface CngxMenuFocusStack {
    * result and route it to {@link openSubmenuFor} / {@link noteSubmenuOpened}.
    */
   activeSubmenu(): CngxMenuSubmenuLike | undefined;
-  /** Capture the currently focused element (once) for post-close restore. */
-  captureFocus(): void;
+  /**
+   * Capture the currently focused element (once) for post-close restore. When
+   * no element claims focus (`<body>`, `<html>`, nothing - a pointer open that
+   * did not focus the trigger, as in Safari), `fallback` is stored instead
+   * (the trigger host).
+   */
+  captureFocus(fallback?: HTMLElement): void;
   /** Restore focus to the captured element after the close DOM settles. */
   restoreFocus(): void;
   /**
@@ -70,8 +75,12 @@ export interface CngxMenuFocusStack {
    * Settle focus after the menu closed, given the dismissal source that
    * closed it (`null` for an item activation or a toggle). The default
    * discards the saved focus for `'focus-out'` (focus stays where the user
-   * moved it) and restores it for every other source. A custom factory
-   * owns this policy per source.
+   * moved it). After `'outside-click'` it restores only while focus is lost
+   * (nothing, `<body>`, `<html>`, or still inside the closing menu chain), so
+   * a click on another control keeps focus there. Every other source restores
+   * unconditionally. Call it before the chain is reset: the outside-click
+   * check snapshots the open menus synchronously. A custom factory owns this
+   * policy per source.
    */
   settleFocus(source: CngxMenuDismissSource | null): void;
   /**
@@ -324,11 +333,13 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
       const menu = effectiveMenu();
       return findSubmenu(menu, menu.ad.activeId());
     },
-    captureFocus(): void {
-      if (savedFocus === null) {
-        const active = deps.document.activeElement;
-        savedFocus = active instanceof HTMLElement ? active : null;
+    captureFocus(fallback?: HTMLElement): void {
+      if (savedFocus !== null) {
+        return;
       }
+      const active = deps.document.activeElement;
+      const claimed = !isUnclaimedFocus(active, deps.document) && active instanceof HTMLElement;
+      savedFocus = claimed ? active : (fallback ?? null);
     },
     restoreFocus,
     discardFocus(): void {
@@ -339,7 +350,24 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
         savedFocus = null;
         return;
       }
-      restoreFocus();
+      if (source !== 'outside-click') {
+        restoreFocus();
+        return;
+      }
+      // The CngxFocusRestore "focus lost" rule: restore unless the click
+      // moved focus to another control outside the menu chain.
+      const chain = [deps.rootMenu(), ...submenuStack()];
+      const target = savedFocus;
+      savedFocus = null;
+      if (!target) {
+        return;
+      }
+      queueMicrotask(() => {
+        const active = deps.document.activeElement;
+        if (isUnclaimedFocus(active, deps.document) || chain.some((m) => m.contains(active))) {
+          target.focus();
+        }
+      });
     },
     handleEscape(event: KeyboardEvent, menu: CngxMenuHost = effectiveMenu()): void {
       event.preventDefault();

@@ -134,9 +134,10 @@ export interface CngxMenuTriggerLifecycle {
    */
   open(): void;
   /**
-   * Close branch: remove the listeners, cancel a pending focus move, clear
-   * the submenu chain and hand the closing source to the focus stack's
-   * `settleFocus`, which owns the restore-or-discard policy. Focus settles
+   * Close branch: hand the closing source to the focus stack's
+   * `settleFocus`, which owns the restore-or-discard policy, then remove the
+   * listeners, cancel a pending focus move and clear the submenu chain
+   * (settle first: the outside-click rule reads the open chain). Focus settles
    * only when an open cycle is active, so the caller's mount-time
    * `isOpen() === false` run settles nothing. The teardown half always runs:
    * a submenu can be pushed by a routed key before the `isOpen` effect ran
@@ -430,19 +431,21 @@ export function createMenuTriggerLifecycle(
     lastDismissSource: dismissBinding.lastSource,
     open(): void {
       cycleOpen = true;
-      focusStack.captureFocus();
+      focusStack.captureFocus(deps.hostElement);
       dismissBinding.attach();
       attachKeydown();
       attachClosed();
       scheduleMenuFocus();
     },
     close(): void {
-      release();
-      if (!cycleOpen) {
-        return;
+      // Settle before release(): the outside-click rule snapshots the submenu
+      // chain, which release() resets. release() still bumps focusTicket
+      // synchronously, so a queued open focus cannot land.
+      if (cycleOpen) {
+        cycleOpen = false;
+        focusStack.settleFocus(dismissBinding.closedBy());
       }
-      cycleOpen = false;
-      focusStack.settleFocus(dismissBinding.closedBy());
+      release();
     },
     standDown(): void {
       cycleOpen = false;

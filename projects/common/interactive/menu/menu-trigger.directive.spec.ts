@@ -1556,3 +1556,34 @@ describe('CngxMenuTrigger escape commit rule', () => {
     expect(announced).toEqual([]);
   });
 });
+
+describe('CngxMenuTrigger pointer open without trigger focus', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [TriggerHost] });
+  });
+
+  it('a pointer open with body active (Safari shape) restores focus to the trigger on Escape', async () => {
+    const fixture = TestBed.createComponent(TriggerHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const triggerEl = fixture.debugElement.query(By.directive(CngxMenuTrigger))
+      .nativeElement as HTMLElement;
+    const pop = fixture.debugElement.query(By.directive(CngxPopover)).injector.get(CngxPopover);
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.activeElement).toBe(document.body);
+
+    // A pointer open that never focused the trigger: the consumer's
+    // `(click)="pop.toggle()"` path.
+    pop.show();
+    await settle();
+    expect(pop.isVisible()).toBe(true);
+    const menuEl = document.activeElement as HTMLElement;
+    expect(menuEl.getAttribute('role')).toBe('menu');
+
+    press(menuEl, 'Escape');
+    await settle();
+    expect(pop.isVisible()).toBe(false);
+    expect(document.activeElement).toBe(triggerEl);
+  });
+});

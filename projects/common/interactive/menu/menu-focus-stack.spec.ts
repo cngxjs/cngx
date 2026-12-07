@@ -438,7 +438,7 @@ describe('createMenuFocusStack', () => {
     other.remove();
   });
 
-  it.each(['escape', 'outside-click', null] as const)(
+  it.each(['escape', null] as const)(
     'settleFocus restores the saved focus after a %s close',
     async (source) => {
       const button = document.createElement('button');
@@ -456,6 +456,97 @@ describe('createMenuFocusStack', () => {
       other.remove();
     },
   );
+});
+
+describe('createMenuFocusStack - outside-click settle and capture fallback', () => {
+  const els: HTMLElement[] = [];
+
+  afterEach(() => {
+    els.splice(0).forEach((el) => el.remove());
+  });
+
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    if (tag === 'ul') {
+      node.tabIndex = 0;
+    }
+    document.body.appendChild(node);
+    els.push(node);
+    return node;
+  }
+
+  function build(rootEl: HTMLElement, stacked: HTMLElement[] = []) {
+    const root = mockMenu();
+    const rootHost: CngxMenuHost = {
+      ...root.host,
+      contains: (node) => node !== null && rootEl.contains(node),
+    };
+    const inners = stacked.map((innerEl, i) => {
+      const m = mockMenu();
+      const host: CngxMenuHost = {
+        ...m.host,
+        focus: () => innerEl.focus(),
+        contains: (node) => node !== null && innerEl.contains(node),
+      };
+      return mockSubmenu(`sub-${i}`, host);
+    });
+    root.submenus.set(inners.slice(0, 1));
+    const stack = createMenuFocusStack({
+      rootMenu: () => rootHost,
+      popover: () => ({ hide: vi.fn() }),
+      nav: createW3CMenuStrategy(),
+      document,
+    });
+    return { stack, inners };
+  }
+
+  it('outside-click with another control focused leaves focus there', async () => {
+    const trigger = el('button');
+    const other = el('button');
+    trigger.focus();
+    const { stack } = build(el('ul'));
+    stack.captureFocus();
+    other.focus();
+    stack.settleFocus('outside-click');
+    await Promise.resolve();
+    expect(document.activeElement).toBe(other);
+  });
+
+  it('outside-click with body focused restores', async () => {
+    const trigger = el('button');
+    trigger.focus();
+    const { stack } = build(el('ul'));
+    stack.captureFocus();
+    trigger.blur();
+    stack.settleFocus('outside-click');
+    await Promise.resolve();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('outside-click with focus still inside a stacked submenu restores', async () => {
+    const trigger = el('button');
+    const innerEl = el('ul');
+    trigger.focus();
+    const { stack, inners } = build(el('ul'), [innerEl]);
+    stack.captureFocus();
+    stack.openSubmenuFor(inners[0]);
+    expect(document.activeElement).toBe(innerEl);
+    stack.settleFocus('outside-click');
+    stack.reset();
+    await Promise.resolve();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('captureFocus(fallback) with body active restores to the fallback', async () => {
+    const trigger = el('button');
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.activeElement).toBe(document.body);
+    const { stack } = build(el('ul'));
+    stack.captureFocus(trigger);
+    stack.settleFocus('escape');
+    await Promise.resolve();
+    expect(document.activeElement).toBe(trigger);
+  });
 });
 
 describe('createMenuFocusStack - DOM focus per level', () => {
