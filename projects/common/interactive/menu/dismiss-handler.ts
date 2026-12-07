@@ -20,6 +20,13 @@ export interface CngxMenuDismissPopoverRef {
    * waiting for items.
    */
   readonly closed?: OutputRef<void>;
+  /**
+   * `true` while the popover's own Escape close is on
+   * (`CngxPopover.escapeEnabled`, from `closeOnEscape`). Optional: absent
+   * counts as on. The trigger binding reads it to commit an `'escape'` report
+   * only when the Escape closes the menu.
+   */
+  readonly escapeEnabled?: () => boolean;
 }
 
 /**
@@ -39,15 +46,16 @@ export interface CngxMenuDismissPopoverRef {
  *   listener so the source is recorded regardless of where DOM focus
  *   sits (trigger button, menu container, or elsewhere).
  *
- *   **Intent, not effect.** The factory records `'escape'` synchronously
- *   on the keystroke and does NOT call `popover.hide()`. Whether the
- *   menu actually closes is owned by `CngxPopover.closeOnEscape`:
- *   consumers who set `[closeOnEscape]="false"` keep their menu open
- *   even though `lastSource` reports `'escape'`. The other sources
- *   (`outside-click`, `scroll`, `blur`, `pointer-cancel`, `focus-out`)
- *   call `popover.hide()` themselves and so always coincide with an
- *   actual close - `'escape'` is the one source where intent and effect
- *   can diverge.
+ *   **The handler reports intent, the trigger binding commits it.** The
+ *   handler reports `'escape'` synchronously on the keystroke and does NOT
+ *   call `popover.hide()`; `CngxPopover.closeOnEscape` owns the close. A
+ *   trigger binding ({@link createMenuTriggerDismissBinding}) commits the
+ *   report (`lastSource`, `closedBy()`, the announcement) only when the
+ *   Escape closes the root: no submenu is open (a submenu Escape closes
+ *   that level only) and the root popover's Escape close is on. The other
+ *   sources (`outside-click`, `scroll`, `blur`, `pointer-cancel`,
+ *   `focus-out`) call `popover.hide()` themselves and so always coincide
+ *   with an actual close.
  * - `focus-out` - focus leaves the trigger and the open menu chain: a
  *   `Tab` out of the menu, a `Shift+Tab` that lands back on the trigger,
  *   or focus landing anywhere outside the trigger host, the popover and
@@ -368,6 +376,13 @@ export interface CngxMenuTriggerDismissBindingOptions {
    */
   readonly menuChainContains?: (node: Node) => boolean;
   /**
+   * `false` when an Escape keystroke would not close the root menu (a
+   * submenu is open, or the root popover's Escape close is off). Read at the
+   * keystroke: an `'escape'` report is then dropped (no `lastSource`, no
+   * `closedBy()`, no `onDismiss`). Absent: every Escape commits.
+   */
+  readonly escapeClosesMenu?: () => boolean;
+  /**
    * Synchronous notification invoked from the DOM event handler after
    * the binding's `lastSource` signal is updated. Trigger directives
    * use it to call `CngxMenuAnnouncer.announce(...)` so screen readers
@@ -443,6 +458,16 @@ export function createMenuTriggerDismissBinding(
       dismissOnFocusOut: opts.menuConfig.dismissOnFocusOut,
       menuChainContains: opts.menuChainContains,
       onDismiss: (source) => {
+        // One committed dismiss per open cycle: a popover in its close
+        // transition still reports visible, so an outside click on a
+        // focusable control reports 'outside-click' and then 'focus-out', and
+        // an Escape during 'closing' reports again. The first source wins.
+        if (cycleSource !== null) {
+          return;
+        }
+        if (source === 'escape' && opts.escapeClosesMenu?.() === false) {
+          return;
+        }
         cycleSource = source;
         _lastSource.set(source);
         opts.onDismiss?.(source);

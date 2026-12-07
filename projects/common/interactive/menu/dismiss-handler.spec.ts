@@ -598,14 +598,77 @@ describe('createMenuTriggerDismissBinding', () => {
     outside.remove();
   });
 
-  function build(configOverrides: Partial<CngxMenuConfig> = {}) {
+  function build(
+    configOverrides: Partial<CngxMenuConfig> = {},
+    extra: Partial<Parameters<typeof createMenuTriggerDismissBinding>[0]> = {},
+  ) {
     return createMenuTriggerDismissBinding({
       popover: () => popoverFake.popover,
       hostElement: hostEl,
       menuConfig: { ...DEFAULT_MENU_CONFIG, ...configOverrides },
       factory: createMenuDismissHandler,
+      ...extra,
     });
   }
+
+  function escape(): void {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  }
+
+  it('drops an Escape that does not close the menu: no lastSource, no closedBy, no onDismiss', () => {
+    const onDismiss = vi.fn();
+    const binding = build({}, { escapeClosesMenu: () => false, onDismiss });
+    binding.attach();
+    try {
+      escape();
+      expect(binding.lastSource()).toBeNull();
+      expect(binding.closedBy()).toBeNull();
+      expect(onDismiss).not.toHaveBeenCalled();
+    } finally {
+      binding.detach();
+    }
+  });
+
+  it('commits an Escape that closes the menu', () => {
+    const onDismiss = vi.fn();
+    const binding = build({}, { escapeClosesMenu: () => true, onDismiss });
+    binding.attach();
+    try {
+      escape();
+      expect(binding.lastSource()).toBe('escape');
+      expect(binding.closedBy()).toBe('escape');
+      expect(onDismiss).toHaveBeenCalledExactlyOnceWith('escape');
+    } finally {
+      binding.detach();
+    }
+  });
+
+  it('commits one dismiss per open cycle while the popover still reports visible (closing transition)', () => {
+    popoverFake.popover.hide.mockImplementation(() => {});
+    const onDismiss = vi.fn();
+    const binding = build({ dismissOnOutsideClick: true }, { onDismiss });
+    binding.attach();
+    try {
+      dispatchPointerDownOn(outside);
+      outside.tabIndex = 0;
+      outside.focus();
+      escape();
+      expect(onDismiss).toHaveBeenCalledExactlyOnceWith('outside-click');
+      expect(binding.lastSource()).toBe('outside-click');
+      expect(binding.closedBy()).toBe('outside-click');
+    } finally {
+      binding.detach();
+    }
+
+    binding.attach();
+    try {
+      escape();
+      expect(binding.closedBy()).toBe('escape');
+      expect(onDismiss).toHaveBeenLastCalledWith('escape');
+    } finally {
+      binding.detach();
+    }
+  });
 
   it('starts with lastSource = null', () => {
     const binding = build();

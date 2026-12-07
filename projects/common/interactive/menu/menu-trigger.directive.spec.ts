@@ -10,6 +10,7 @@ import { CngxPopover, CngxPopoverTrigger } from '@cngx/common/popover';
 import { CNGX_HOST_INTERACTION_STATE } from '../async-click/host-interaction-state.token';
 
 import { CNGX_MENU_DISMISS_HANDLER_FACTORY, type CngxMenuDismissHandler } from './dismiss-handler';
+import { CNGX_MENU_ANNOUNCER_FACTORY } from './menu-announcer';
 import {
   CNGX_MENU_FOCUS_STACK_FACTORY,
   createMenuFocusStack,
@@ -1468,5 +1469,90 @@ describe('CngxMenuTrigger activation routing', () => {
       document.removeEventListener('keydown', prevent, { capture: true });
     }
     expect(inner.ad.activeValue()).toBe('underline');
+  });
+});
+
+@Component({
+  template: `
+    <button type="button" [cngxMenuTrigger]="menu" [popover]="pop" [cngxPopoverTrigger]="pop">
+      Actions
+    </button>
+    <div cngxPopover #pop="cngxPopover" [closeOnEscape]="false">
+      <ul cngxMenu [label]="'Actions'" tabindex="0" #menu="cngxMenu">
+        <li cngxMenuItem value="cut">Cut</li>
+      </ul>
+    </div>
+  `,
+  imports: [CngxMenu, CngxMenuItem, CngxMenuTrigger, CngxPopover, CngxPopoverTrigger],
+})
+class EscapeOffHost {}
+
+describe('CngxMenuTrigger escape commit rule', () => {
+  let announced: string[];
+
+  beforeEach(() => {
+    announced = [];
+    TestBed.configureTestingModule({
+      imports: [SubmenuTriggerHost, EscapeOffHost],
+      providers: [
+        {
+          provide: CNGX_MENU_ANNOUNCER_FACTORY,
+          useValue: () => ({ announce: (message: string) => announced.push(message) }),
+        },
+      ],
+    });
+  });
+
+  async function openFirst<T>(host: new () => T) {
+    const fixture = TestBed.createComponent(host);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const triggerDe = fixture.debugElement.query(By.directive(CngxMenuTrigger));
+    const triggerEl = triggerDe.nativeElement as HTMLElement;
+    const pops = fixture.debugElement
+      .queryAll(By.directive(CngxPopover))
+      .map((de) => de.injector.get(CngxPopover));
+    triggerEl.focus();
+    press(triggerEl, 'ArrowDown');
+    await settle();
+    const rootMenuEl = document.activeElement as HTMLElement;
+    return { trigger: triggerDe.injector.get(CngxMenuTrigger), triggerEl, pops, rootMenuEl };
+  }
+
+  it('Escape in an open submenu closes it only: no "Menu dismissed", lastDismissSource null', async () => {
+    const { trigger, pops, rootMenuEl } = await openFirst(SubmenuTriggerHost);
+    press(rootMenuEl, 'ArrowDown');
+    press(rootMenuEl, 'ArrowRight');
+    TestBed.flushEffects();
+    announced.length = 0;
+
+    press(document.activeElement, 'Escape');
+    await settle();
+    expect(pops[1].isVisible()).toBe(false);
+    expect(pops[0].isVisible()).toBe(true);
+    expect(announced).toEqual(['Submenu closed']);
+    expect(trigger.lastDismissSource()).toBeNull();
+  });
+
+  it('root Escape records escape and announces "Menu dismissed" once', async () => {
+    const { trigger, pops, rootMenuEl, triggerEl } = await openFirst(SubmenuTriggerHost);
+    announced.length = 0;
+    press(rootMenuEl, 'Escape');
+    await settle();
+    expect(pops[0].isVisible()).toBe(false);
+    expect(trigger.lastDismissSource()).toBe('escape');
+    expect(announced).toEqual(['Menu dismissed']);
+    expect(document.activeElement).toBe(triggerEl);
+  });
+
+  it('with closeOnEscape off, Escape keeps the menu open and reports nothing', async () => {
+    const { trigger, pops, rootMenuEl } = await openFirst(EscapeOffHost);
+    announced.length = 0;
+    press(rootMenuEl, 'Escape');
+    await settle();
+    expect(pops[0].isVisible()).toBe(true);
+    expect(trigger.lastDismissSource()).toBeNull();
+    expect(announced).toEqual([]);
   });
 });

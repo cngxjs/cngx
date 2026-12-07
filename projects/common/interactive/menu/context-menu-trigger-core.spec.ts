@@ -130,8 +130,35 @@ describe('createContextMenuTriggerCore', () => {
 
     opts!.onDismiss?.('escape');
     lang.set('de');
+    // One committed dismiss per open cycle: reopen before the second report.
+    core.syncOpenState(false);
+    core.handleContextMenu(mouse());
     opts!.onDismiss?.('escape');
     expect(announce.mock.calls.map((c) => c[0])).toEqual(['Menu dismissed', 'Menü geschlossen']);
+  });
+
+  it('an Escape with a submenu open announces nothing and records no source', () => {
+    let opts: CngxMenuDismissHandlerOptions | undefined;
+    const capturingFactory: CngxMenuDismissHandlerFactory = (o) => {
+      opts = o;
+      return { attach: () => () => {} };
+    };
+    const inner = mockMenu();
+    const submenu = { id: 'sub', inner, isOpen: signal(true), open: vi.fn(), close: vi.fn() };
+    menu = { ...menu, submenuItems: signal([submenu]) };
+    const announce = vi.fn();
+    const core = build({ dismissFactory: capturingFactory, announcer: { announce } });
+    core.handleContextMenu(mouse());
+    core.focusStack.openSubmenuFor(submenu);
+
+    opts!.onDismiss?.('escape');
+    expect(announce).not.toHaveBeenCalled();
+    expect(core.lastDismissSource()).toBeNull();
+
+    core.focusStack.reset();
+    opts!.onDismiss?.('escape');
+    expect(announce).toHaveBeenCalledExactlyOnceWith('Menu dismissed');
+    expect(core.lastDismissSource()).toBe('escape');
   });
 
   it('a second open() keeps focus in a submenu focused in between', async () => {

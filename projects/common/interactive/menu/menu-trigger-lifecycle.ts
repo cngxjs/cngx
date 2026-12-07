@@ -195,6 +195,10 @@ export function createMenuTriggerLifecycle(
     menuConfig: deps.menuConfig,
     factory: deps.dismissFactory,
     menuChainContains,
+    // Read at the keystroke, before the chain listener pops a submenu: the
+    // binding's capture listeners are attached first in open().
+    escapeClosesMenu: () =>
+      focusStack.stack().length === 0 && deps.popover().escapeEnabled?.() !== false,
     onDismiss: (source) => deps.onDismiss?.(source),
   });
 
