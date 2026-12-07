@@ -3,9 +3,9 @@ import type { DemoSpec } from '../../../../dev-tools/demo-spec';
 export const STORY: DemoSpec = {
   title: 'CngxListboxSearch: command palette',
   subtitle:
-    'Typing the input feeds CngxListboxSearch (debounced via the CngxSearch host directive); the listbox reads term + matchFn reactively, palette.hasSearchResults() drives the empty state, and aria-controls links the input to the listbox.',
+    'Typing the input feeds CngxListboxSearch (debounced via the CngxSearch host directive); the listbox reads term + matchFn reactively and palette.hasSearchResults() drives the empty state. The input only filters: keyboard users Tab to the listbox, its own tab stop, to navigate and pick.',
   description:
-    'Search-filtered command palette: a separate <input cngxListboxSearch> drives a sibling listbox via [cngxSearchRef], and the listbox owns aria-activedescendant while the input keeps focus and native text-editing keystrokes. This is the molecule seam; the full Cmd/Ctrl+K organism preset built on the command registry lives at /ui/command-palette/basic.',
+    'Search-filtered command palette: a separate <input cngxListboxSearch> drives a sibling listbox via [cngxSearchRef]. The input forwards no keys, so arrows and Enter stay with the text field; the listbox is a separate tab stop that owns aria-activedescendant once it has focus. For arrows from the input, co-host CngxListboxTrigger on it (the inline-filter recipe) or use the Cmd/Ctrl+K organism built on the command registry at /ui/command-palette/basic.',
   level: 'molecule',
   audience: ['dev', 'a11y'],
   artifact: 'building-block',
