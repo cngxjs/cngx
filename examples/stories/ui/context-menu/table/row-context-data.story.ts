@@ -63,17 +63,17 @@ protected act(action: string, person: Person): void {
 
   <cngx-context-menu ariaLabel="Row actions" #menu="cngxContextMenu">
     <ng-template cngxContextMenuContent let-row>
-      <cngx-context-menu-item value="open" (select)="act('Open', row); menu.popover.hide()">
+      <cngx-context-menu-item value="open" (select)="act('Open', row)">
         Open {{ row.name }}
       </cngx-context-menu-item>
-      <cngx-context-menu-item value="duplicate" (select)="act('Duplicate', row); menu.popover.hide()">
+      <cngx-context-menu-item value="duplicate" (select)="act('Duplicate', row)">
         Duplicate
       </cngx-context-menu-item>
       <cngx-context-menu-divider />
       <cngx-context-menu-item
         value="delete"
         [disabled]="row.role === 'Manager'"
-        (select)="act('Delete', row); menu.popover.hide()"
+        (select)="act('Delete', row)"
       >
         Delete
       </cngx-context-menu-item>

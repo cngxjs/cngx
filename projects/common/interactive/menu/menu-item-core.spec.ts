@@ -10,9 +10,18 @@ import { injectMenuItemCore, type CngxMenuItemCoreOptions } from './menu-item-co
 function makeAd(calls: string[]) {
   return {
     activeId: signal<string | null>(null),
-    highlightByValue: vi.fn(() => calls.push('highlight')),
+    resolvedItems: signal<Array<{ id: string }>>([]),
+    highlightByIndex: vi.fn(() => calls.push('highlight')),
     activateCurrent: vi.fn(() => calls.push('activate')),
   };
+}
+
+/** Registers the core's id with the mock AD after `n` other items. */
+function register(ad: ReturnType<typeof makeAd>, id: string, before = 1): void {
+  ad.resolvedItems.set([
+    ...Array.from({ length: before }, (_, i) => ({ id: `other-${i}` })),
+    { id },
+  ]);
 }
 
 function setupCore(opts?: {
@@ -62,7 +71,7 @@ describe('injectMenuItemCore', () => {
     });
     core.handleClick();
     expect(announce).toHaveBeenCalledWith('Item disabled');
-    expect(ad.highlightByValue).not.toHaveBeenCalled();
+    expect(ad.highlightByIndex).not.toHaveBeenCalled();
     expect(ad.activateCurrent).not.toHaveBeenCalled();
     expect(onActivate).not.toHaveBeenCalled();
   });
@@ -75,28 +84,50 @@ describe('injectMenuItemCore', () => {
     expect(announce).not.toHaveBeenCalled();
   });
 
-  it('the AD click path runs highlight, then the activation hook, then activateCurrent', () => {
+  it("the AD click path highlights, then calls activateCurrent; the hook is the AD's job", () => {
     const calls: string[] = [];
     const ad = makeAd(calls);
     const { core } = setupCore({
       ad,
       options: { onActivate: () => calls.push('variant') },
     });
+    register(ad, core.id);
     core.handleClick();
-    expect(calls).toEqual(['highlight', 'variant', 'activate']);
-    expect(ad.highlightByValue).toHaveBeenCalledWith('save');
+    expect(calls).toEqual(['highlight', 'activate']);
+    expect(ad.highlightByIndex).toHaveBeenCalledWith(1);
+  });
+
+  it('a click on an item the AD has not registered activates nothing', () => {
+    const calls: string[] = [];
+    const ad = makeAd(calls);
+    const { core } = setupCore({ ad });
+    core.handleClick();
+    expect(calls).toEqual([]);
+  });
+
+  it('onActivate runs the variant step while enabled and stays inert while disabled', () => {
+    const onActivate = vi.fn();
+    const disabled = signal(false);
+    const { core } = setupCore({ ad: makeAd([]), options: { disabled, onActivate } });
+    core.onActivate();
+    expect(onActivate).toHaveBeenCalledTimes(1);
+    disabled.set(true);
+    core.onActivate();
+    expect(onActivate).toHaveBeenCalledTimes(1);
   });
 
   it('pointerenter highlights while enabled and stays inert while disabled', () => {
     const ad = makeAd([]);
     const { core } = setupCore({ ad, options: { disabled: signal(true) } });
+    register(ad, core.id);
     core.handlePointerEnter();
-    expect(ad.highlightByValue).not.toHaveBeenCalled();
+    expect(ad.highlightByIndex).not.toHaveBeenCalled();
 
     const enabledAd = makeAd([]);
     const { core: enabledCore } = setupCore({ ad: enabledAd });
+    register(enabledAd, enabledCore.id, 2);
     enabledCore.handlePointerEnter();
-    expect(enabledAd.highlightByValue).toHaveBeenCalledWith('save');
+    expect(enabledAd.highlightByIndex).toHaveBeenCalledWith(2);
   });
 
   it('label prefers the explicit input over the trimmed host text content', () => {
@@ -105,6 +136,46 @@ describe('injectMenuItemCore', () => {
 
     const { core: fallbackCore } = setupCore({ text: '  Export as PDF  ' });
     expect(fallbackCore.label()).toBe('Export as PDF');
+  });
+
+  it('label leaves out the icon, kbd, suffix and indicator text', () => {
+    const { core } = setupCore({ text: '' });
+    const host = TestBed.inject(ElementRef).nativeElement as HTMLElement;
+    host.innerHTML =
+      '<span class="cngx-menu-item__indicator">x</span>' +
+      '<span class="cngx-menu-item__icon">✎</span>' +
+      '<span class="cngx-menu-item__label"> Rename </span>' +
+      '<span class="cngx-menu-item__kbd">F2</span>' +
+      '<span class="cngx-menu-item__suffix">›</span>' +
+      '<span class="cngx-menu-item__check">✓</span>';
+    TestBed.tick();
+    expect(core.label()).toBe('Rename');
+  });
+
+  it('label follows a text change of the host while no explicit label is bound', async () => {
+    const { core } = setupCore({ text: 'Save' });
+    TestBed.tick();
+    expect(core.label()).toBe('Save');
+
+    const host = TestBed.inject(ElementRef).nativeElement as HTMLElement;
+    host.textContent = 'Speichern';
+    await Promise.resolve();
+    TestBed.tick();
+    expect(core.label()).toBe('Speichern');
+  });
+
+  it('an explicit label wins over a later text change', async () => {
+    const labelInput = signal<string | undefined>('Save');
+    const { core } = setupCore({ options: { labelInput } });
+    TestBed.tick();
+    const host = TestBed.inject(ElementRef).nativeElement as HTMLElement;
+    host.textContent = 'Speichern';
+    await Promise.resolve();
+    TestBed.tick();
+    expect(core.label()).toBe('Save');
+
+    labelInput.set(undefined);
+    expect(core.label()).toBe('Speichern');
   });
 });
 

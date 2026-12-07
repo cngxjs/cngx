@@ -36,17 +36,17 @@ protected act(action: string): void {
   </div>
 
   <cngx-context-menu ariaLabel="File actions" #menu="cngxContextMenu">
-    <button type="button" cngxContextMenuItem value="new" (select)="act('New file'); menu.popover.hide()">
+    <button type="button" cngxContextMenuItem value="new" (select)="act('New file')">
       New file
     </button>
-    <button type="button" cngxContextMenuItem value="open" (select)="act('Open'); menu.popover.hide()">
+    <button type="button" cngxContextMenuItem value="open" (select)="act('Open')">
       Open…
     </button>
     <hr cngxContextMenuDivider />
-    <button type="button" cngxContextMenuItem value="rename" (select)="act('Rename'); menu.popover.hide()">
+    <button type="button" cngxContextMenuItem value="rename" (select)="act('Rename')">
       Rename
     </button>
-    <button type="button" cngxContextMenuItem value="delete" (select)="act('Delete'); menu.popover.hide()">
+    <button type="button" cngxContextMenuItem value="delete" (select)="act('Delete')">
       Delete
     </button>
   </cngx-context-menu>`,

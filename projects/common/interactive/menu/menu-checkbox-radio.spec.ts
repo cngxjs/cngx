@@ -3,10 +3,18 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { CngxPopover, CngxPopoverTrigger } from '@cngx/common/popover';
+
 import { CngxMenuGroup } from './menu-group.directive';
 import { CngxMenuItemCheckbox } from './menu-item-checkbox.directive';
 import { CngxMenuItemRadio } from './menu-item-radio.directive';
+import { CngxMenuTrigger } from './menu-trigger.directive';
 import { CngxMenu } from './menu.directive';
+
+function pressKey(el: Element, key: string): void {
+  el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  TestBed.flushEffects();
+}
 
 @Component({
   template: `
@@ -49,6 +57,111 @@ describe('CngxMenuItemCheckbox', () => {
     expect(fixture.componentInstance.bold()).toBe(true);
     expect(items[0].getAttribute('aria-checked')).toBe('true');
   });
+
+  it('Enter and Space on the highlighted checkbox toggle checked and aria-checked', () => {
+    const fixture = TestBed.createComponent(CheckboxHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    const menuDe = fixture.debugElement.query(By.directive(CngxMenu));
+    const menuEl = menuDe.nativeElement as HTMLElement;
+    const items = fixture.debugElement
+      .queryAll(By.directive(CngxMenuItemCheckbox))
+      .map((d) => d.nativeElement as HTMLElement);
+    menuDe.injector.get(CngxMenu).ad.highlightByIndex(1);
+    pressKey(menuEl, 'Enter');
+    fixture.detectChanges();
+    expect(fixture.componentInstance.italic()).toBe(false);
+    expect(items[1].getAttribute('aria-checked')).toBe('false');
+    pressKey(menuEl, ' ');
+    fixture.detectChanges();
+    expect(fixture.componentInstance.italic()).toBe(true);
+    expect(items[1].getAttribute('aria-checked')).toBe('true');
+  });
+});
+
+@Component({
+  template: `
+    <button type="button" [cngxMenuTrigger]="menu" [popover]="pop" [cngxPopoverTrigger]="pop">
+      Format
+    </button>
+    <div cngxPopover #pop="cngxPopover">
+      <ul cngxMenu [label]="'Format'" tabindex="0" #menu="cngxMenu">
+        <li cngxMenuItemCheckbox value="bold" [(checked)]="bold">Bold</li>
+        <div cngxMenuGroup [label]="'Alignment'" name="align">
+          <li cngxMenuItemRadio value="left">Left</li>
+          <li cngxMenuItemRadio value="right">Right</li>
+        </div>
+      </ul>
+    </div>
+  `,
+  imports: [
+    CngxMenu,
+    CngxMenuGroup,
+    CngxMenuItemCheckbox,
+    CngxMenuItemRadio,
+    CngxMenuTrigger,
+    CngxPopover,
+    CngxPopoverTrigger,
+  ],
+})
+class TriggeredCheckableHost {
+  readonly bold = signal(false);
+}
+
+describe('checkable menu items under CngxMenuTrigger', () => {
+  beforeEach(() => TestBed.configureTestingModule({ imports: [TriggeredCheckableHost] }));
+
+  function setupTriggered() {
+    const fixture = TestBed.createComponent(TriggeredCheckableHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const menuDe = fixture.debugElement.query(By.directive(CngxMenu));
+    const popover = fixture.debugElement.query(By.directive(CngxPopover)).injector.get(CngxPopover);
+    const triggerEl = fixture.debugElement.query(By.directive(CngxMenuTrigger))
+      .nativeElement as HTMLElement;
+    return { fixture, menu: menuDe.injector.get(CngxMenu), popover, triggerEl };
+  }
+
+  it('Enter on the highlighted checkbox toggles it', () => {
+    const { fixture, menu, popover, triggerEl } = setupTriggered();
+    popover.show();
+    TestBed.flushEffects();
+    menu.ad.highlightByIndex(0);
+    pressKey(triggerEl, 'Enter');
+    fixture.detectChanges();
+    expect(fixture.componentInstance.bold()).toBe(true);
+  });
+
+  it('Space on the highlighted checkbox toggles it', () => {
+    const { fixture, menu, popover, triggerEl } = setupTriggered();
+    popover.show();
+    TestBed.flushEffects();
+    menu.ad.highlightByIndex(0);
+    pressKey(triggerEl, ' ');
+    fixture.detectChanges();
+    expect(fixture.componentInstance.bold()).toBe(true);
+  });
+
+  it('Enter and Space on a highlighted radio select it', () => {
+    const { fixture, menu, popover, triggerEl } = setupTriggered();
+    const radios = fixture.debugElement
+      .queryAll(By.directive(CngxMenuItemRadio))
+      .map((d) => d.nativeElement as HTMLElement);
+    popover.show();
+    TestBed.flushEffects();
+    menu.ad.highlightByIndex(2);
+    pressKey(triggerEl, 'Enter');
+    fixture.detectChanges();
+    expect(radios[1].getAttribute('aria-checked')).toBe('true');
+    popover.show();
+    TestBed.flushEffects();
+    menu.ad.highlightByIndex(1);
+    pressKey(triggerEl, ' ');
+    fixture.detectChanges();
+    expect(radios[0].getAttribute('aria-checked')).toBe('true');
+    expect(radios[1].getAttribute('aria-checked')).toBe('false');
+  });
 });
 
 @Component({
@@ -82,6 +195,27 @@ describe('CngxMenuItemRadio', () => {
       expect(el.getAttribute('role')).toBe('menuitemradio');
       expect(el.getAttribute('aria-checked')).toBe('false');
     });
+  });
+
+  it('Enter and Space on the highlighted radio select it', () => {
+    const fixture = TestBed.createComponent(RadioHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    const menuDe = fixture.debugElement.query(By.directive(CngxMenu));
+    const menuEl = menuDe.nativeElement as HTMLElement;
+    const radios = fixture.debugElement
+      .queryAll(By.directive(CngxMenuItemRadio))
+      .map((d) => d.nativeElement as HTMLElement);
+    const ad = menuDe.injector.get(CngxMenu).ad;
+    ad.highlightByIndex(2);
+    pressKey(menuEl, 'Enter');
+    fixture.detectChanges();
+    expect(radios[2].getAttribute('aria-checked')).toBe('true');
+    ad.highlightByIndex(0);
+    pressKey(menuEl, ' ');
+    fixture.detectChanges();
+    expect(radios[0].getAttribute('aria-checked')).toBe('true');
+    expect(radios[2].getAttribute('aria-checked')).toBe('false');
   });
 
   it('click on one radio selects it and deselects others', () => {

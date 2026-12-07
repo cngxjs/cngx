@@ -11,7 +11,11 @@ import {
 } from '@angular/core';
 import { outputToObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { CngxMenu, CNGX_SUBMENU_TRY_FALLBACKS } from '@cngx/common/interactive';
+import {
+  CngxMenu,
+  CNGX_SUBMENU_TRY_FALLBACKS,
+  type CngxMenuHost,
+} from '@cngx/common/interactive';
 import { CngxPopover } from '@cngx/common/popover';
 
 import { CngxContextMenuContent } from './context-menu-content.directive';
@@ -171,7 +175,7 @@ export class CngxContextMenu<T = unknown> implements CngxContextMenuPanel<T> {
   /** Keydown forwarder registered by the trigger; `null` while none is bound. */
   private keydownHandler: ((event: KeyboardEvent) => void) | null = null;
   /** Activation forwarder registered by the trigger; `null` while none bound. */
-  private activationHandler: (() => void) | null = null;
+  private activationHandler: ((menu: CngxMenuHost) => void) | null = null;
   /** Push-only submenu-note forwarder registered by the trigger; `null` while none bound. */
   private submenuNoteHandler: (() => void) | null = null;
   /**
@@ -195,21 +199,26 @@ export class CngxContextMenu<T = unknown> implements CngxContextMenuPanel<T> {
   constructor() {
     // Open moves focus into the menu container, so the container's
     // CngxActiveDescendant owns Enter/Space and a forwarded keydown reaches the
-    // trigger core too late to open a submenu parent. Drive the open off the
+    // trigger core too late to route the activation. Route off the
     // deterministic `activated` event instead - it fires once, after the AD
-    // decides, on both keyboard activation and pointer click.
+    // decides, on both keyboard activation and pointer click. Subscribed
+    // before any item, but an item's `select` runs earlier still: it is the
+    // item's activation step, which the AD runs before `activated` emits.
     outputToObservable(this.menuHost.ad.activated)
       .pipe(takeUntilDestroyed())
-      .subscribe(() => this.handleActivated());
+      .subscribe(() => this.handleActivated(this.menuHost));
   }
 
-  /** @internal Route an activation to the trigger, else up the parent chain. */
-  handleActivated(): void {
+  /**
+   * @internal Route an activation of `menu` to the trigger, else up the
+   * parent chain; `menu` stays the panel the item sits in.
+   */
+  handleActivated(menu: CngxMenuHost): void {
     if (this.activationHandler) {
-      this.activationHandler();
+      this.activationHandler(menu);
       return;
     }
-    this.routeUp((parent) => parent.handleActivated?.());
+    this.routeUp((parent) => parent.handleActivated?.(menu));
   }
 
   /**
@@ -222,12 +231,11 @@ export class CngxContextMenu<T = unknown> implements CngxContextMenuPanel<T> {
   }
 
   /**
-   * @internal Register the trigger core's activation handler, invoked on every
-   * `CngxActiveDescendant.activated` (keyboard activation + pointer click) so a
-   * submenu parent opens deterministically off the event rather than a racing
-   * keydown.
+   * @internal Register the trigger core's activation handler, invoked with the
+   * activated menu on every `CngxActiveDescendant.activated` (keyboard
+   * activation + pointer click); it opens, keeps open or closes the menu.
    */
-  setActivationHandler(handler: (() => void) | null): void {
+  setActivationHandler(handler: ((menu: CngxMenuHost) => void) | null): void {
     this.activationHandler = handler;
   }
 

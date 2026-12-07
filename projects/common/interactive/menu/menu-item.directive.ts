@@ -1,7 +1,8 @@
-import { Directive, input } from '@angular/core';
+import { Directive, inject, input } from '@angular/core';
 
 import { CNGX_AD_ITEM, type CngxAdItemHandle } from '@cngx/common/a11y';
 
+import { CNGX_MENU_ITEM_ACTIVATION } from './menu-item-activation.token';
 import { injectMenuItemCore } from './menu-item-core';
 
 /**
@@ -35,12 +36,14 @@ import { injectMenuItemCore } from './menu-item-core';
     '[attr.tabindex]': '-1',
     '(click)': 'handleClick()',
     '(pointerenter)': 'handlePointerEnter()',
+    '(mousedown)': 'handleMouseDown($event)',
   },
 })
 export class CngxMenuItem<T = unknown> implements CngxAdItemHandle {
   /**
-   * Payload the active-descendant uses to find and highlight this item on click and pointer
-   * enter. Defaults to `undefined`.
+   * Payload the surrounding menu emits when this item is activated (`itemActivated`, the
+   * active-descendant's `activated`). It does not locate the item: click and pointer enter
+   * highlight it by its `id`. Defaults to `undefined`.
    */
   readonly value = input<T | undefined>(undefined);
   /**
@@ -51,21 +54,33 @@ export class CngxMenuItem<T = unknown> implements CngxAdItemHandle {
   readonly disabled = input<boolean>(false);
   /**
    * Binds as `[label]`. Explicit label that `label()` returns for the active-descendant;
-   * when unset, `label()` falls back to the host's trimmed text content.
+   * when unset, `label()` falls back to the host's live text without the icon, kbd and
+   * suffix slots.
    */
   readonly labelInput = input<string | undefined>(undefined, { alias: 'label' });
+
+  /** Activation step of a wrapping component shell (`CNGX_MENU_ITEM_ACTIVATION`). */
+  private readonly activation = inject(CNGX_MENU_ITEM_ACTIVATION, { self: true, optional: true });
 
   private readonly core = injectMenuItemCore<T>({
     value: this.value,
     disabled: this.disabled,
     labelInput: this.labelInput,
+    onActivate: () => this.activation?.activate(),
   });
 
   readonly id = this.core.id;
 
   readonly isHighlighted = this.core.isHighlighted;
 
-  readonly label = (): string => this.core.label();
+  readonly label = this.core.label;
+
+  /**
+   * `CngxAdItemHandle` hook: runs the wrapping shell's activation step, no-op
+   * without one and while disabled. The surrounding active-descendant runs it
+   * inside `activateCurrent()` for click, Enter and Space.
+   */
+  readonly onActivate = this.core.onActivate;
 
   protected handleClick(): void {
     this.core.handleClick();
@@ -73,5 +88,9 @@ export class CngxMenuItem<T = unknown> implements CngxAdItemHandle {
 
   protected handlePointerEnter(): void {
     this.core.handlePointerEnter();
+  }
+
+  protected handleMouseDown(event: MouseEvent): void {
+    this.core.handleMouseDown(event);
   }
 }

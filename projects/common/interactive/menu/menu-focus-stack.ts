@@ -71,7 +71,12 @@ export interface CngxMenuFocusStack {
   handleArrowRight(menu: CngxMenuHost, event: KeyboardEvent): void;
   /** ArrowLeft: pop the current submenu level when one is open. */
   handleArrowLeft(menu: CngxMenuHost, event: KeyboardEvent): void;
-  /** Enter/Space: open a submenu parent, else activate the leaf and close. */
+  /**
+   * Enter/Space: activate the active item of `menu` with the pressed key
+   * (`activateCurrent(event.key)`). Opening a submenu, keeping the menu open
+   * or closing it is left to the trigger's activation routing, which listens
+   * to the `activated` output.
+   */
   handleActivation(menu: CngxMenuHost, event: KeyboardEvent): void;
   /**
    * Open a specific submenu through the stack - the single open-only primitive
@@ -156,7 +161,8 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
     if (!activeId) {
       return undefined;
     }
-    return menu.submenuItems().find((s) => s.id === activeId);
+    // An inert brain (organism leaf, `inner` never resolves) is no submenu.
+    return menu.submenuItems().find((s) => s.id === activeId && s.inner !== null);
   };
 
   // Push the submenu's inner menu onto the stack and highlight its first item,
@@ -283,13 +289,7 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
         return;
       }
       event.preventDefault();
-      const submenu = findSubmenu(menu, ad.activeId());
-      if (submenu) {
-        openSubmenu(submenu);
-      } else {
-        ad.activateCurrent();
-        closeAll();
-      }
+      ad.activateCurrent(event.key);
     },
     openSubmenuFor(submenu: CngxMenuSubmenuLike): void {
       // Inert brain (organism leaf item - no popover, `inner` never resolves):
@@ -416,6 +416,37 @@ export function connectSubmenuHoverToFocusStack(deps: CngxSubmenuHoverRoutingDep
     }
   };
   effect(() => visit(deps.rootMenu()));
+}
+
+/**
+ * Dependencies for {@link connectMenuActivationRouting}.
+ *
+ * @internal
+ */
+export interface CngxMenuActivationRoutingDeps {
+  /** Root menu host - the bottom of the submenu chain. */
+  readonly rootMenu: () => CngxMenuHost;
+  /** The trigger's focus-stack model that owns the open submenu chain. */
+  readonly focusStack: CngxMenuFocusStack;
+  /** Routes one activation of `menu` (the lifecycle's `routeActivation`). */
+  readonly route: (menu: CngxMenuHost) => void;
+}
+
+/**
+ * Route every item activation of the open menu chain (root plus every open
+ * submenu) through `deps.route`, for click, Enter and Space alike, so a leaf
+ * inside a submenu closes the whole chain. Must run in an injection context
+ * (it installs an `effect`); wired by `CngxMenuTrigger` and
+ * `CngxContextMenuTrigger`.
+ *
+ * @internal
+ */
+export function connectMenuActivationRouting(deps: CngxMenuActivationRoutingDeps): void {
+  effect((onCleanup) => {
+    const menus = [deps.rootMenu(), ...deps.focusStack.stack()];
+    const subs = menus.map((menu) => menu.ad.activated.subscribe(() => deps.route(menu)));
+    onCleanup(() => subs.forEach((sub) => sub.unsubscribe()));
+  });
 }
 
 /**

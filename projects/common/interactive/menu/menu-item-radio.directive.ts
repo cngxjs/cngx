@@ -34,6 +34,7 @@ import { CNGX_MENU_RADIO_GROUP, type CngxMenuRadioGroup } from './menu-radio-con
     '[attr.tabindex]': '-1',
     '(click)': 'handleClick()',
     '(pointerenter)': 'handlePointerEnter()',
+    '(mousedown)': 'handleMouseDown($event)',
   },
 })
 export class CngxMenuItemRadio<T = unknown> implements CngxAdItemHandle {
@@ -50,7 +51,8 @@ export class CngxMenuItemRadio<T = unknown> implements CngxAdItemHandle {
   readonly disabled = input<boolean>(false);
   /**
    * Binds as `[label]`. Explicit label that `label()` returns for the active-descendant;
-   * when unset, `label()` falls back to the host's trimmed text content.
+   * when unset, `label()` falls back to the host's live text without the icon, kbd and
+   * suffix slots.
    */
   readonly labelInput = input<string | undefined>(undefined, { alias: 'label' });
 
@@ -70,7 +72,14 @@ export class CngxMenuItemRadio<T = unknown> implements CngxAdItemHandle {
   /** Whether this radio is the currently selected value in its group. */
   readonly checked = computed<boolean>(() => Object.is(this.group.selectedValue(), this.value()));
 
-  readonly label = (): string => this.core.label();
+  readonly label = this.core.label;
+
+  /**
+   * `CngxAdItemHandle` hook: selects this radio in its group, no-op while disabled. The
+   * surrounding active-descendant runs it inside `activateCurrent()` for click, Enter and
+   * Space.
+   */
+  readonly onActivate = this.core.onActivate;
 
   constructor() {
     injectMenuItemIndicator(this.checked, CNGX_ICON_DOT);
@@ -82,6 +91,10 @@ export class CngxMenuItemRadio<T = unknown> implements CngxAdItemHandle {
 
   protected handlePointerEnter(): void {
     this.core.handlePointerEnter();
+  }
+
+  protected handleMouseDown(event: MouseEvent): void {
+    this.core.handleMouseDown(event);
   }
 }
 

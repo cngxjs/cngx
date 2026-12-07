@@ -4,6 +4,7 @@ import {
   outputToObservable,
   takeUntilDestroyed,
 } from '@angular/core/rxjs-interop';
+import { filter } from 'rxjs';
 
 import { CngxActiveDescendant } from '@cngx/common/a11y';
 import { coerceSignal, nextUid } from '@cngx/core/utils';
@@ -111,19 +112,34 @@ export class CngxMenu implements CngxMenuHost {
     };
   }
 
-  /** Emits the activated item's value on Enter/Space/click. */
-  readonly itemActivated = outputFromObservable(
-    outputToObservable(this.ad.activated).pipe(takeUntilDestroyed()),
+  // A submenu parent's activation opens its submenu; it is no item action,
+  // so neither the output nor the announcement reports it.
+  private readonly leafActivated$ = outputToObservable(this.ad.activated).pipe(
+    filter(() => !this.isSubmenuParentActive()),
+    takeUntilDestroyed(),
   );
 
+  /**
+   * Emits the activated item's value on Enter/Space/click. A submenu parent
+   * does not emit: its activation opens the submenu.
+   */
+  readonly itemActivated = outputFromObservable(this.leafActivated$);
+
   constructor() {
-    outputToObservable(this.ad.activated)
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => {
-        untracked(() => {
-          this.announcer.announce(this.ariaLabels().itemActivated);
-        });
+    this.leafActivated$.subscribe(() => {
+      untracked(() => {
+        this.announcer.announce(this.ariaLabels().itemActivated);
       });
+    });
+  }
+
+  // `inner !== null`: the context-menu organism puts an inert submenu brain
+  // on every item, leaves included.
+  private isSubmenuParentActive(): boolean {
+    return untracked(() => {
+      const activeId = this.ad.activeId();
+      return this.submenuItems().some((s) => s.id === activeId && s.inner !== null);
+    });
   }
 
   /** `true` when `node` is the menu container or one of its descendants. */

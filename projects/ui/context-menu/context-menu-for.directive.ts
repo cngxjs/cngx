@@ -19,6 +19,7 @@ import {
   connectSubmenuHoverToFocusStack,
   createContextMenuTriggerCore,
   injectMenuConfig,
+  type CngxMenuHost,
 } from '@cngx/common/interactive';
 
 import type { CngxContextMenuPanel } from './context-menu-panel';
@@ -159,7 +160,8 @@ export class CngxContextMenuFor<T = unknown> {
 
   /** Panel-forwarded seams, stable identities so registration is idempotent. */
   private readonly forwardKeydown = (event: KeyboardEvent): void => this.core.handleKeydown(event);
-  private readonly forwardActivation = (): void => this.core.openActiveSubmenu();
+  private readonly forwardActivation = (menu: CngxMenuHost): void =>
+    this.core.routeActivation(menu);
   private readonly forwardSubmenuNote = (): void => this.core.noteActiveSubmenuOpened();
 
   /**
