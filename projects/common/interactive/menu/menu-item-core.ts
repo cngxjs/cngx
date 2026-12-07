@@ -48,6 +48,12 @@ export interface CngxMenuItemCore {
   /** Bind to the host's `(pointerenter)` listener. */
   handlePointerEnter(): void;
   /**
+   * Bind to the host's `(mousedown)` listener. Keeps DOM focus on the menu: the press's
+   * focus default is prevented, and a bare menu pressed while focus sits outside every
+   * menu takes focus itself.
+   */
+  handleMouseDown(event: MouseEvent): void;
+  /**
    * The variant's activation step, gated on `disabled()` (a disabled item
    * highlighted by keyboard while `skipDisabled` is off never toggles).
    * Expose it as `onActivate` on the variant's `CNGX_AD_ITEM` handle; the
@@ -134,6 +140,22 @@ export function injectMenuItemCore<T = unknown>(
         return;
       }
       highlightSelf();
+    },
+    // The focus default would move DOM focus onto the `li` (tabindex -1) and
+    // off the menu that owns `aria-activedescendant`. A press inside an open
+    // submenu leaves focus on the root menu (`menu-accepted-debt.md` §18).
+    handleMouseDown(event: MouseEvent): void {
+      event.preventDefault();
+      const host = elementRef.nativeElement as HTMLElement;
+      const active = host.ownerDocument.activeElement;
+      if (active?.closest('[role="menu"]')) {
+        return;
+      }
+      const menu = host.closest<HTMLElement>('[role="menu"]');
+      if (!menu?.hasAttribute('tabindex') || menu.tabIndex < 0) {
+        return;
+      }
+      menu.focus({ preventScroll: true });
     },
     onActivate: (): void => {
       if (options.disabled()) {

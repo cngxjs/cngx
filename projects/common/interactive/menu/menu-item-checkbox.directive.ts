@@ -34,6 +34,7 @@ import { injectMenuItemIndicator } from './menu-item-indicator';
     '[attr.tabindex]': '-1',
     '(click)': 'handleClick()',
     '(pointerenter)': 'handlePointerEnter()',
+    '(mousedown)': 'handleMouseDown($event)',
   },
 })
 export class CngxMenuItemCheckbox<T = unknown> implements CngxAdItemHandle {
@@ -90,5 +91,9 @@ export class CngxMenuItemCheckbox<T = unknown> implements CngxAdItemHandle {
 
   protected handlePointerEnter(): void {
     this.core.handlePointerEnter();
+  }
+
+  protected handleMouseDown(event: MouseEvent): void {
+    this.core.handleMouseDown(event);
   }
 }

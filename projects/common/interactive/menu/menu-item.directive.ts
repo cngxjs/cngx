@@ -35,6 +35,7 @@ import { injectMenuItemCore } from './menu-item-core';
     '[attr.tabindex]': '-1',
     '(click)': 'handleClick()',
     '(pointerenter)': 'handlePointerEnter()',
+    '(mousedown)': 'handleMouseDown($event)',
   },
 })
 export class CngxMenuItem<T = unknown> implements CngxAdItemHandle {
@@ -74,5 +75,9 @@ export class CngxMenuItem<T = unknown> implements CngxAdItemHandle {
 
   protected handlePointerEnter(): void {
     this.core.handlePointerEnter();
+  }
+
+  protected handleMouseDown(event: MouseEvent): void {
+    this.core.handleMouseDown(event);
   }
 }

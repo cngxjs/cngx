@@ -1068,6 +1068,34 @@ describe('CngxMenuTrigger submenu keys on the focused menu', () => {
     await settle();
     expect(outerPop.isVisible()).toBe(true);
   });
+
+  it('a mousedown on an item of the open submenu leaves focus on the root menu', async () => {
+    const fixture = TestBed.createComponent(SubmenuTriggerHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const triggerEl = fixture.debugElement.query(By.directive(CngxMenuTrigger))
+      .nativeElement as HTMLElement;
+    const [, innerPop] = fixture.debugElement
+      .queryAll(By.directive(CngxPopover))
+      .map((de) => de.injector.get(CngxPopover));
+    triggerEl.focus();
+    press(triggerEl, 'ArrowDown');
+    await settle();
+    const rootMenuEl = document.activeElement as HTMLElement;
+    press(rootMenuEl, 'ArrowDown');
+    press(rootMenuEl, 'ArrowRight');
+    TestBed.flushEffects();
+    expect(innerPop.isVisible()).toBe(true);
+
+    const innerItem = (innerPop.elementRef.nativeElement as HTMLElement).querySelector(
+      '[role="menuitem"]',
+    ) as HTMLElement;
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    innerItem.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(rootMenuEl);
+  });
 });
 
 @Component({

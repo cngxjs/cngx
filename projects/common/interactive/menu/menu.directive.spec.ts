@@ -267,3 +267,45 @@ describe('CngxMenu with value-less items', () => {
     expect(menu.ad.activeId()).toBe(items[2].id);
   });
 });
+
+describe('CngxMenu item mousedown', () => {
+  beforeEach(() => TestBed.configureTestingModule({ imports: [ValuelessMenuHost] }));
+
+  function setupPress() {
+    const fixture = TestBed.createComponent(ValuelessMenuHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    const menuEl = fixture.debugElement.query(By.directive(CngxMenu)).nativeElement as HTMLElement;
+    const items = fixture.debugElement
+      .queryAll(By.directive(CngxMenuItem))
+      .map((d) => d.nativeElement as HTMLElement);
+    return { menuEl, items };
+  }
+
+  function mouseDown(el: HTMLElement): MouseEvent {
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    el.dispatchEvent(event);
+    return event;
+  }
+
+  it('prevents the focus default and keeps focus on the menu', () => {
+    const { menuEl, items } = setupPress();
+    menuEl.focus();
+    const event = mouseDown(items[1]);
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(menuEl);
+  });
+
+  it('moves focus from outside onto the bare menu', () => {
+    const { menuEl, items } = setupPress();
+    const outside = document.createElement('button');
+    document.body.appendChild(outside);
+    outside.focus();
+    try {
+      mouseDown(items[2]);
+      expect(document.activeElement).toBe(menuEl);
+    } finally {
+      outside.remove();
+    }
+  });
+});
