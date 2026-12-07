@@ -171,7 +171,9 @@ export interface CngxMenuFocusStack {
    * hiding the root popover. Called on the trigger's close path so a stale
    * submenu chain never survives a non-Escape dismissal (outside-click, blur,
    * scroll): the root popover is already closing, and a reopened menu must
-   * start from the root, not a submenu that no longer exists.
+   * start from the root, not a submenu that no longer exists. Focus held by
+   * a stacked level moves to the root menu first, so it never stays on a
+   * closing panel.
    */
   reset(): void;
 }
@@ -271,6 +273,9 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
 
   const reset = (): void => {
     const stack = submenuStack();
+    if (stack.some((m) => m.contains(deps.document.activeElement))) {
+      deps.rootMenu().focus();
+    }
     for (let i = stack.length - 1; i >= 0; i--) {
       const inner = stack[i];
       const parent = i === 0 ? deps.rootMenu() : stack[i - 1];

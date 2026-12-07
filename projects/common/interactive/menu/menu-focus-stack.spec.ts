@@ -643,13 +643,27 @@ describe('createMenuFocusStack - DOM focus per level', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it('reset moves no focus', () => {
+  it('reset hands focus to the root when a stacked level holds it', () => {
     const { root, l1, sub1, stack } = chain();
     stack.openSubmenuFor(sub1);
+    expect(document.activeElement).toBe(l1.el);
+    stack.reset();
+    expect(stack.stack()).toEqual([]);
+    expect(document.activeElement).toBe(root.el);
+  });
+
+  it('reset moves no focus when no stacked level holds it', () => {
+    const { root, sub1, stack } = chain();
+    stack.openSubmenuFor(sub1, false);
+    const outside = document.createElement('button');
+    document.body.appendChild(outside);
+    els.push(outside);
+    outside.focus();
+    vi.mocked(root.host.focus).mockClear();
     stack.reset();
     expect(stack.stack()).toEqual([]);
     expect(root.host.focus).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(l1.el);
+    expect(document.activeElement).toBe(outside);
   });
 
   it('[L1, L2] with focus in L1: handleArrowLeft(L1) and handleEscape(event, L1) close both and focus the root', () => {
