@@ -151,6 +151,37 @@ test.describe('material-bridge rendered values: checkbox box corner', () => {
     });
     expect(await computedValue(page, '#box', 'border-top-left-radius')).toBe('4px');
   });
+
+  // CngxCheckbox renders the md indicator; the bridge maps the md size token
+  // and the edge width in the border shorthand onto the 18px / 2px box.
+  const MD_HTML = `
+<cngx-checkbox-indicator id="md" class="cngx-checkbox-indicator cngx-checkbox-indicator--checkbox cngx-checkbox-indicator--md">
+  <span id="md-box" class="cngx-checkbox-indicator__box"></span>
+</cngx-checkbox-indicator>`;
+
+  test('the bridge sizes the md box like the 18px mat-checkbox box with a 2px edge', async ({
+    page,
+  }) => {
+    await renderFixture(page, {
+      componentCss: CHECKBOX_CSS,
+      bridgeCss: compileBridge('interactive-controls-theme') + SYSTEM_RADIUS,
+      html: MD_HTML,
+    });
+    expect(await computedValue(page, '#md', 'width')).toBe('18px');
+    expect(await computedValue(page, '#md-box', 'width')).toBe('18px');
+    expect(await computedValue(page, '#md-box', 'height')).toBe('18px');
+    expect(await computedValue(page, '#md-box', 'border-top-width')).toBe('2px');
+  });
+
+  test('without the bridge the md box keeps its 1em size', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: CHECKBOX_CSS,
+      bridgeCss: SYSTEM_RADIUS,
+      html: `<div style="font-size: 20px">${MD_HTML}</div>`,
+    });
+    expect(await computedValue(page, '#md-box', 'width')).toBe('20px');
+    expect(await computedValue(page, '#md-box', 'height')).toBe('20px');
+  });
 });
 
 test.describe('material-bridge rendered values: disabled selection indicators', () => {

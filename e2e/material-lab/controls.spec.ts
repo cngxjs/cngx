@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 // Selection-control pairs of /material-lab/controls: only the axes that
 // measure equal against the Material twin are pinned. Every other axis is a
 // numbered row in the material-fixes roadmap and stays unpinned until fixed:
-// the checkbox and toggle box metrics.
+// the toggle metrics.
 //
 // Material fades its disabled parts with `opacity` on the element or an
 // ancestor and writes colours as `color(srgb ...)`; cngx mixes in oklab into
@@ -109,6 +109,36 @@ for (const scheme of ['light', 'dark'] as const) {
         const radius = await matBox.evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
         await expect(box).toHaveCSS('border-top-left-radius', radius);
       }
+    });
+
+    test('checkbox: the box takes the 18px size and 2px edge of mat-checkbox', async ({ page }) => {
+      for (const state of ['off', 'on', 'disabled-off', 'disabled-on'] as const) {
+        const box = page.locator(probe('checkbox', 'cngx', state, '.cngx-checkbox-indicator__box'));
+        const matBox = page.locator(probe('checkbox', 'mat', state, '.mdc-checkbox__background'));
+        const metrics = (el: Element): string[] => {
+          const { width, height, borderTopWidth } = getComputedStyle(el);
+          return [width, height, borderTopWidth];
+        };
+        expect(await box.evaluate(metrics), state).toEqual(await matBox.evaluate(metrics));
+      }
+      // The mark box: size and inset inside the box. The stroke (3 vs 3.12
+      // grid units) is a roadmap row, not pinned.
+      const markBox = async (mark: string, boxSelector: string): Promise<number[]> => {
+        const outer = await page.locator(boxSelector).boundingBox();
+        const inner = await page.locator(mark).boundingBox();
+        return [inner!.width, inner!.height, inner!.x - outer!.x, inner!.y - outer!.y];
+      };
+      expect(
+        await markBox(
+          probe('checkbox', 'cngx', 'on', '.cngx-checkbox-indicator__check'),
+          probe('checkbox', 'cngx', 'on', '.cngx-checkbox-indicator__box'),
+        ),
+      ).toEqual(
+        await markBox(
+          probe('checkbox', 'mat', 'on', '.mdc-checkbox__checkmark'),
+          probe('checkbox', 'mat', 'on', '.mdc-checkbox__background'),
+        ),
+      );
     });
 
     test('checkbox: the unchecked box edge paints the mat-checkbox outline', async ({ page }) => {

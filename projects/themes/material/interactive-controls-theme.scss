@@ -13,10 +13,10 @@
 
 @mixin color($theme) {
   @if mat.get-theme-version($theme) == 1 {
-    // Checkbox indicator. The border token is a full shorthand - mirror
-    // the component's 1.5px default width. mat-checkbox draws the unchecked
-    // box in on-surface-variant (`_m3-checkbox.scss`), not outline.
-    --cngx-checkbox-indicator-border: 1.5px solid var(--mat-sys-on-surface-variant);
+    // Checkbox indicator. The border token is a full shorthand: the 2px
+    // edge of the mat-checkbox box, in on-surface-variant
+    // (`_m3-checkbox.scss`), not outline.
+    --cngx-checkbox-indicator-border: 2px solid var(--mat-sys-on-surface-variant);
     --cngx-checkbox-indicator-checked-bg: var(--mat-sys-primary);
     --cngx-checkbox-indicator-checked-color: var(--mat-sys-on-primary);
 
@@ -40,10 +40,14 @@
   }
 }
 
-// mat-checkbox draws its box with a fixed 2px corner (no
-// Material token); the cngx default reads --cngx-radius-sm (4px).
+// mat-checkbox draws an 18px box with a 2px edge (the edge width rides the
+// border shorthand in color()) and a fixed 2px corner, none of them a
+// Material token. These are M3 component metrics, not density rungs. The
+// cngx defaults are a 1em box and --cngx-radius-sm (4px). CngxCheckbox
+// renders the md indicator, so only the md size maps.
 @mixin base($theme) {
   --cngx-checkbox-indicator-radius: 2px;
+  --cngx-checkbox-indicator-size-md: 18px;
 }
 
 @mixin _checked-thumb($theme) {

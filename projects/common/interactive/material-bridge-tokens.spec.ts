@@ -45,6 +45,7 @@ describe('interactive-controls Material bridge', () => {
     '--cngx-checkbox-indicator-checked-bg',
     '--cngx-checkbox-indicator-checked-color',
     '--cngx-checkbox-indicator-radius',
+    '--cngx-checkbox-indicator-size-md',
     '--cngx-radio-indicator-checked-color',
     '--cngx-radio-indicator-color',
     '--cngx-radio-indicator-mark-color',
@@ -65,10 +66,16 @@ describe('interactive-controls Material bridge', () => {
     expect(bridgeCss('interactive-controls-theme')).toContain('--cngx-checkbox-indicator-radius: 2px');
   });
 
+  it('sizes the checkbox box like the 18px mat-checkbox box with its 2px edge (M3)', () => {
+    const css = bridgeCss('interactive-controls-theme');
+    expect(css).toContain('--cngx-checkbox-indicator-size-md: 18px');
+    expect(css).toMatch(/--cngx-checkbox-indicator-border: 2px solid /);
+  });
+
   it('draws the unchecked checkbox box and radio ring in on-surface-variant (M3)', () => {
     const css = bridgeCss('interactive-controls-theme');
     expect(css).toContain(
-      '--cngx-checkbox-indicator-border: 1.5px solid var(--mat-sys-on-surface-variant)',
+      '--cngx-checkbox-indicator-border: 2px solid var(--mat-sys-on-surface-variant)',
     );
     expect(css).toContain('--cngx-radio-indicator-color: var(--mat-sys-on-surface-variant)');
   });
