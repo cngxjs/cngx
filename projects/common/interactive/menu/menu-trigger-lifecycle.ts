@@ -10,6 +10,7 @@ import {
 import type { CngxMenuConfig } from './menu-config';
 import type { CngxMenuFocusStack } from './menu-focus-stack';
 import type { CngxMenuHost } from './menu-host.token';
+import type { CngxMenuSubmenuLike } from './menu-submenu.token';
 
 /** Keys routed to the innermost menu while a submenu is open. */
 const SUBMENU_ROUTED_KEYS: ReadonlySet<string> = new Set([
@@ -28,6 +29,56 @@ const SUBMENU_ROUTED_KEYS: ReadonlySet<string> = new Set([
  */
 export function isMenuShortcutCombo(event: KeyboardEvent): boolean {
   return event.ctrlKey || event.metaKey || event.altKey;
+}
+
+/** Item roles whose activation changes state without closing the menu. */
+const CHECKABLE_ROLES: ReadonlySet<string> = new Set(['menuitemcheckbox', 'menuitemradio']);
+
+/**
+ * What an item activation does to the open menu chain.
+ *
+ * @internal
+ */
+export type CngxMenuActivationRoute =
+  | { readonly kind: 'open-submenu'; readonly submenu: CngxMenuSubmenuLike }
+  | { readonly kind: 'keep-open' }
+  | { readonly kind: 'close-all' };
+
+/** Input of {@link resolveMenuActivation}. @internal */
+export interface CngxMenuActivationInput {
+  /** Menu whose active item was activated. */
+  readonly menu: CngxMenuHost;
+  /** ARIA `role` of the active item element, `null` when it is not found. */
+  readonly activeRole: string | null;
+  /** Key that activated the item, `null` for a pointer or programmatic activation. */
+  readonly key: string | null;
+}
+
+/**
+ * The one activation decision of every menu shell (WAI-ARIA APG Menu): a
+ * submenu parent opens its submenu, a `menuitemcheckbox` / `menuitemradio`
+ * stays open on click and Space and closes on Enter, every other item closes
+ * the whole chain. An inert submenu brain (`inner === null`, the context-menu
+ * organism's leaf items) is a leaf.
+ *
+ * @internal
+ */
+export function resolveMenuActivation({
+  menu,
+  activeRole,
+  key,
+}: CngxMenuActivationInput): CngxMenuActivationRoute {
+  const activeId = menu.ad.activeId();
+  const submenu = activeId
+    ? menu.submenuItems().find((s) => s.id === activeId && s.inner !== null)
+    : undefined;
+  if (submenu) {
+    return { kind: 'open-submenu', submenu };
+  }
+  if (activeRole !== null && CHECKABLE_ROLES.has(activeRole) && key !== 'Enter') {
+    return { kind: 'keep-open' };
+  }
+  return { kind: 'close-all' };
 }
 
 /** Dependencies for {@link createMenuTriggerLifecycle}. */
@@ -98,6 +149,13 @@ export interface CngxMenuTriggerLifecycle {
    * its capture listener, which saw them first.
    */
   routeHostKey(event: KeyboardEvent): void;
+  /**
+   * Route an item activation of `menu` (any menu of the open chain) through
+   * {@link resolveMenuActivation}: open the submenu, keep the chain open, or
+   * close it. Reads the key from `menu.ad.activationKey()`, so it runs from
+   * an `activated` listener.
+   */
+  routeActivation(menu: CngxMenuHost): void;
   /** Teardown. */
   destroy(): void;
 }
@@ -150,7 +208,9 @@ export function createMenuTriggerLifecycle(
   };
 
   const route = (event: KeyboardEvent, fromMenu: boolean): void => {
-    if (isMenuShortcutCombo(event)) {
+    // A key an inner handler already took (a submenu panel's own AD, whose
+    // keydown the organism forwards up) must not act a second time.
+    if (event.defaultPrevented || isMenuShortcutCombo(event)) {
       return;
     }
     const logical = resolveInlineArrowKey(event.key, deps.direction());
@@ -210,11 +270,34 @@ export function createMenuTriggerLifecycle(
       case 'ArrowLeft':
         focusStack.handleArrowLeft(menu, event);
         return;
-      case 'Enter':
       case ' ':
+        // Space extends a running typeahead term of the effective menu; an
+        // earlier return would let it fall through to the root AD.
+        if (ad.typeahead() && ad.typeaheadActive()) {
+          event.preventDefault();
+          ad.typeaheadChar(' ');
+          return;
+        }
+        focusStack.handleActivation(menu, event);
+        return;
+      case 'Enter':
         focusStack.handleActivation(menu, event);
         return;
     }
+  };
+
+  // Shadow-DOM safe: the items live in the host's tree. A detached host
+  // (unit test) is its own root node, so fall back to its document.
+  const roleOf = (id: string | null): string | null => {
+    if (!id) {
+      return null;
+    }
+    const root = deps.hostElement.getRootNode();
+    const el =
+      'getElementById' in root
+        ? (root as Document | ShadowRoot).getElementById(id)
+        : deps.hostElement.ownerDocument.getElementById(id);
+    return el?.getAttribute('role') ?? null;
   };
 
   // Capture phase on the popover element: once focus sits in the menu the
@@ -297,6 +380,23 @@ export function createMenuTriggerLifecycle(
         return;
       }
       route(event, false);
+    },
+    routeActivation(menu: CngxMenuHost): void {
+      const decision = resolveMenuActivation({
+        menu,
+        activeRole: roleOf(menu.ad.activeId()),
+        key: menu.ad.activationKey(),
+      });
+      switch (decision.kind) {
+        case 'open-submenu':
+          focusStack.openSubmenuFor(decision.submenu);
+          return;
+        case 'keep-open':
+          return;
+        case 'close-all':
+          focusStack.closeAll();
+          return;
+      }
     },
     destroy(): void {
       destroyed = true;
