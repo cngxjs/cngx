@@ -89,6 +89,22 @@ class HostTokenToggleHost {}
 })
 class RtlToggleHost {}
 
+// The track outline is an inset shadow from two tokens; the outlined twin sits
+// next to a plain one so the thumb positions can be compared.
+@Component({
+  standalone: true,
+  imports: [CngxToggle],
+  template: `
+    <cngx-toggle class="toggle-plain">Plain</cngx-toggle>
+    <cngx-toggle
+      class="toggle-outlined"
+      style="--cngx-toggle-track-outline-width: 2px; --cngx-toggle-track-outline-color: rgb(255, 0, 0)"
+      >Outlined</cngx-toggle
+    >
+  `,
+})
+class OutlineToggleHost {}
+
 afterEach(() => {
   mountedRoot?.remove();
   mountedRoot = null;
@@ -158,6 +174,44 @@ describe('CngxToggle geometry', () => {
     // The inset is derived on the host from the same height and size, so the
     // thumb stays centred in the track instead of overflowing it.
     expect(computedValue(thumb, 'inset-block-start')).toBe('4px');
+  });
+});
+
+describe('CngxToggle track outline', () => {
+  function mountOutline(): HTMLElement {
+    const fixture = TestBed.createComponent(OutlineToggleHost);
+    mountedRoot = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(mountedRoot);
+    fixture.detectChanges();
+    return mountedRoot;
+  }
+
+  it('draws no outline by default', () => {
+    const root = mountOutline();
+    const track = query(root, '.toggle-plain .cngx-toggle__track');
+    expect(computedValue(track, '--cngx-toggle-track-outline-width')).toBe('0px');
+    expect(rasterise(computedValue(track, '--cngx-toggle-track-outline-color'))).toEqual(
+      rasterise('transparent'),
+    );
+    // The shadow resolves to a zero-spread transparent inset: nothing paints.
+    expect(computedValue(track, 'box-shadow')).toBe('rgba(0, 0, 0, 0) 0px 0px 0px 0px inset');
+  });
+
+  it('draws a set outline inside the track without moving the thumb or growing the track', () => {
+    const root = mountOutline();
+    const plainTrack = query(root, '.toggle-plain .cngx-toggle__track');
+    const track = query(root, '.toggle-outlined .cngx-toggle__track');
+    expect(computedValue(track, 'box-shadow')).toBe('rgb(255, 0, 0) 0px 0px 0px 2px inset');
+    expect(computedValue(track, 'border-top-width')).toBe('0px');
+    expect(computedValue(track, 'inline-size')).toBe(computedValue(plainTrack, 'inline-size'));
+    expect(computedValue(track, 'block-size')).toBe(computedValue(plainTrack, 'block-size'));
+
+    const offset = (selector: string): number[] => {
+      const t = query(root, `${selector} .cngx-toggle__track`).getBoundingClientRect();
+      const th = query(root, `${selector} .cngx-toggle__thumb`).getBoundingClientRect();
+      return [th.left - t.left, th.top - t.top, th.width, th.height];
+    };
+    expect(offset('.toggle-outlined')).toEqual(offset('.toggle-plain'));
   });
 });
 
