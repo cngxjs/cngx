@@ -48,6 +48,11 @@ interface PopoverController {
    * close resets the highlight, also one the trigger did not start.
    */
   readonly closed?: OutputRef<void>;
+  /**
+   * Open event of the popover (`CngxPopover.opened`). When present, a
+   * button-led trigger opens on the selected option.
+   */
+  readonly opened?: OutputRef<void>;
 }
 
 /**
@@ -61,11 +66,19 @@ interface PopoverController {
  *
  * | State | Key | Action |
  * |-|-|-|
- * | closed | Enter / Space / ArrowDown | open + highlight first enabled |
- * | closed | ArrowUp | open + highlight last enabled |
+ * | closed | Enter / Space / ArrowDown | open + highlight the selected option on a button host, else the first enabled |
+ * | closed | ArrowUp | open + highlight the selected option on a button host, else the last enabled |
+ * | closed | Alt+ArrowDown | open without moving the highlight |
  * | open | ArrowDown / ArrowUp / Home / End | delegate to AD primitives |
  * | open | Enter / Space | activate the highlighted option |
  * | any | Escape | close and restore focus to trigger |
+ *
+ * A button-led trigger (no co-hosted `CngxListboxSearch`) opens on the first
+ * selected option in list order that is enabled and not hidden, by key or by
+ * click, as long as the popover reports `opened`. An input-led trigger opens on
+ * the first option. A listbox whose active descendant reads a bound `[items]`
+ * source owns its open highlight itself (the select family does), so the
+ * trigger leaves it alone.
  *
  * While `closeOnSelect()` holds, any pick closes the panel: a pointer or
  * touch pick as well as Enter and Space. Focus moves back to the trigger
@@ -181,6 +194,8 @@ export class CngxListboxTrigger<T = unknown> {
   /** The co-located debounce owner, present whenever `search` is. Used to settle a pending term. */
   private readonly searchCtrl = inject(CngxSearch, { optional: true, self: true });
   private readonly injector = inject(Injector);
+  /** `true` while an Alt+ArrowDown opens the panel: that open keeps the highlight where it is. */
+  private altOpen = false;
   /** Keys deferred behind a settling search term, waiting for their render. */
   private readonly deferredKeys = new Set<AfterRenderRef>();
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -213,6 +228,45 @@ export class CngxListboxTrigger<T = unknown> {
       );
       onCleanup(() => sub.unsubscribe());
     });
+
+    // `opened` emits at the end of show(), in the caller's task: after the key
+    // path's first / last highlight, which the selected option then replaces.
+    effect((onCleanup) => {
+      const opened = this.popover().opened;
+      if (!opened) {
+        return;
+      }
+      const sub = opened.subscribe(() => untracked(() => this.handleOpened()));
+      onCleanup(() => sub.unsubscribe());
+    });
+  }
+
+  /**
+   * Highlights the first selected option on a button-led open. Reads the
+   * selection from the listbox, not from `CngxOption.isSelected()`, which an
+   * effect pushes and which is stale after a value write and a show() in one
+   * task. With no option rendered yet the active descendant keeps the value as
+   * a pending intent until the rows arrive.
+   */
+  private handleOpened(): void {
+    const listbox = this.listbox();
+    if (this.search || this.altOpen || listbox.ad.items() !== undefined) {
+      return;
+    }
+    const options = listbox.options();
+    if (options.length === 0) {
+      const [first] = listbox.selected();
+      if (first !== undefined) {
+        listbox.ad.highlightByValue(first);
+      }
+      return;
+    }
+    const match = options.find(
+      (opt) => !opt.disabled() && !opt.hidden() && listbox.isSelected(opt.value() as T),
+    );
+    if (match) {
+      listbox.ad.highlightByValue(match.value());
+    }
   }
 
   /**
@@ -241,7 +295,12 @@ export class CngxListboxTrigger<T = unknown> {
     if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       if (event.key === 'ArrowDown' && !this.isOpen() && !this.hostGuard.isBlockedNow()) {
         event.preventDefault();
-        this.popover().show();
+        this.altOpen = true;
+        try {
+          this.popover().show();
+        } finally {
+          this.altOpen = false;
+        }
         return;
       }
       if (event.key === 'ArrowUp' && this.isOpen()) {
@@ -302,8 +361,8 @@ export class CngxListboxTrigger<T = unknown> {
       // form: the native implicit submit must run, opening belongs to
       // Alt+ArrowDown. Space already reached the input as an editing key above.
       // The highlight goes first, so a handler of the popover's `opened`
-      // output (a host opening on its selected option) can replace it in the
-      // same task. A deferred-render panel holds no rows yet; the active
+      // output (this trigger's own on a button host, or a host opening on its
+      // selected option) can replace it in the same task. A deferred-render panel holds no rows yet; the active
       // descendant keeps the gesture until they render.
       const buffer = this.typeaheadBuffer();
       const termRunning = key === ' ' && buffer !== undefined && buffer() !== '';

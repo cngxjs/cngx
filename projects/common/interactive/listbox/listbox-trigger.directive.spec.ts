@@ -1230,3 +1230,156 @@ describe('CngxListboxTrigger - closes on every activation', () => {
     });
   }
 });
+
+// C5 second half: a button-led trigger opens on its selected option.
+@Component({
+  template: `
+    <button type="button" [cngxListboxTrigger]="lb" [popover]="pop">Select</button>
+    <div cngxPopover #pop="cngxPopover">
+      <div cngxListbox [label]="'Fruit'" tabindex="0" [(value)]="value" #lb="cngxListbox">
+        @if (!deferred() || pop.isVisible()) {
+          <div cngxOption value="a">Apple</div>
+          <div cngxOption value="b">Banana</div>
+          <div cngxOption value="c">Cherry</div>
+        }
+      </div>
+    </div>
+  `,
+  imports: [CngxListbox, CngxOption, CngxListboxTrigger, CngxPopover],
+})
+class SelectedOpenHost {
+  readonly value = signal<string | undefined>('c');
+  readonly deferred = signal(false);
+}
+
+@Component({
+  template: `
+    <button type="button" [cngxListboxTrigger]="lb" [popover]="pop">Select</button>
+    <div cngxPopover #pop="cngxPopover">
+      <div cngxListbox [label]="'Fruit'" tabindex="0" [items]="items" value="c" #lb="cngxListbox">
+        <div id="it-a" role="option">Apple</div>
+        <div id="it-c" role="option">Cherry</div>
+      </div>
+    </div>
+  `,
+  imports: [CngxListbox, CngxListboxTrigger, CngxPopover],
+})
+class ItemsBoundOpenHost {
+  readonly items = [
+    { id: 'it-a', value: 'a', label: 'Apple' },
+    { id: 'it-c', value: 'c', label: 'Cherry' },
+  ];
+}
+
+@Component({
+  template: `
+    <input type="text" cngxListboxSearch [cngxListboxTrigger]="lb" [popover]="pop" />
+    <div cngxPopover #pop="cngxPopover">
+      <div cngxListbox [label]="'Fruit'" tabindex="0" value="c" #lb="cngxListbox">
+        <div cngxOption value="a">Apple</div>
+        <div cngxOption value="c">Cherry</div>
+      </div>
+    </div>
+  `,
+  imports: [CngxListbox, CngxOption, CngxListboxTrigger, CngxListboxSearch, CngxPopover],
+})
+class SearchOpenHost {}
+
+describe('CngxListboxTrigger - open on the selected option', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [SelectedOpenHost, ItemsBoundOpenHost, SearchOpenHost],
+    });
+  });
+
+  function setupOpen<C>(cmp: new () => C) {
+    const fixture = TestBed.createComponent(cmp);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const triggerEl = fixture.debugElement.query(By.directive(CngxListboxTrigger))
+      .nativeElement as HTMLElement;
+    const popover = fixture.debugElement.query(By.directive(CngxPopover)).injector.get(CngxPopover);
+    const listboxEntry = fixture.debugElement.query(By.directive(CngxListbox));
+    const listbox = listboxEntry.injector.get(CngxListbox);
+    const ad = listboxEntry.injector.get(CngxActiveDescendant);
+    const press = (key: string, altKey = false) => {
+      triggerEl.dispatchEvent(new KeyboardEvent('keydown', { key, altKey, bubbles: true }));
+      TestBed.flushEffects();
+      fixture.detectChanges();
+    };
+    return { fixture, host: fixture.componentInstance, triggerEl, popover, listbox, ad, press };
+  }
+
+  it('Enter opens with the selected option active', () => {
+    const { popover, ad, press } = setupOpen(SelectedOpenHost);
+    press('Enter');
+    expect(popover.isVisible()).toBe(true);
+    expect(ad.activeValue()).toBe('c');
+  });
+
+  it('ArrowUp opens with the selected option active, not the last', () => {
+    const { listbox, ad, press } = setupOpen(SelectedOpenHost);
+    listbox.value.set('b');
+    TestBed.flushEffects();
+    press('ArrowUp');
+    expect(ad.activeValue()).toBe('b');
+  });
+
+  it('a click-style toggle() opens with the selected option active', () => {
+    const { popover, ad } = setupOpen(SelectedOpenHost);
+    popover.toggle();
+    TestBed.flushEffects();
+    expect(ad.activeValue()).toBe('c');
+  });
+
+  // CngxOption.isSelected() is pushed by an effect and still names Cherry here.
+  it('a value write and show() in one task open on the new value', () => {
+    const { listbox, popover, ad } = setupOpen(SelectedOpenHost);
+    listbox.value.set('b');
+    popover.show();
+    TestBed.flushEffects();
+    expect(ad.activeValue()).toBe('b');
+  });
+
+  it('Alt+ArrowDown opens with a selection but no active option', () => {
+    const { popover, ad, press } = setupOpen(SelectedOpenHost);
+    press('ArrowDown', true);
+    expect(popover.isVisible()).toBe(true);
+    expect(ad.activeItem()).toBeNull();
+  });
+
+  it('options rendered only while open take the selected option after the render', () => {
+    const { fixture, host, ad, press } = setupOpen(SelectedOpenHost);
+    host.deferred.set(true);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    press('Enter');
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(ad.activeValue()).toBe('c');
+  });
+
+  it('no selection: Enter opens on the first enabled option', () => {
+    const { host, fixture, ad, press } = setupOpen(SelectedOpenHost);
+    host.value.set(undefined);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    press('Enter');
+    expect(ad.activeValue()).toBe('a');
+  });
+
+  it('a listbox with bound [items] sees no trigger write on open', () => {
+    const { popover, ad } = setupOpen(ItemsBoundOpenHost);
+    const spy = vi.spyOn(ad, 'highlightByValue');
+    popover.show();
+    TestBed.flushEffects();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('a co-hosted search input opens on the first option', () => {
+    const { ad, press } = setupOpen(SearchOpenHost);
+    press('ArrowDown');
+    expect(ad.activeValue()).toBe('a');
+  });
+});
