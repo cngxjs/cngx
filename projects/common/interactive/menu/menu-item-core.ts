@@ -11,7 +11,10 @@ import { injectMenuConfig } from './menu-config';
  * Options for {@link injectMenuItemCore}.
  */
 export interface CngxMenuItemCoreOptions<T = unknown> {
-  /** The item's payload value, forwarded to `highlightByValue`. */
+  /**
+   * The item's payload value: what the active-descendant emits on `activated`. It does not
+   * locate the item; click and pointer enter highlight the item by its `id`.
+   */
   readonly value: Signal<T | undefined>;
   /** Disabled state - gates click activation and pointer highlight. */
   readonly disabled: Signal<boolean>;
@@ -66,7 +69,7 @@ export interface CngxMenuItemCore {
  * the announcer factory, and the menu config). Interaction contract,
  * preserved verbatim from the variants: a disabled click announces and
  * stops; without a surrounding active-descendant a click is a complete
- * no-op; on the AD path a click highlights the item and calls
+ * no-op; on the AD path a click highlights the item by its `id` and calls
  * `activateCurrent()`, which runs the variant's `onActivate` hook before
  * `activated` emits (the same path Enter and Space take).
  *
@@ -91,6 +94,20 @@ export function injectMenuItemCore<T = unknown>(
 
   const id = nextUid('cngx-menu-item');
 
+  // A menu AD is never virtual (window offset 0), so the index into
+  // `resolvedItems()` is the absolute index `highlightByIndex` expects.
+  const highlightSelf = (): boolean => {
+    if (!ad) {
+      return false;
+    }
+    const index = ad.resolvedItems().findIndex((it) => it.id === id);
+    if (index < 0) {
+      return false;
+    }
+    ad.highlightByIndex(index);
+    return true;
+  };
+
   return {
     id,
     isHighlighted: computed<boolean>(() => ad?.activeId() === id),
@@ -107,17 +124,16 @@ export function injectMenuItemCore<T = unknown>(
         announcer.announce(ariaLabels().itemDisabled);
         return;
       }
-      if (!ad) {
+      if (!ad || !highlightSelf()) {
         return;
       }
-      ad.highlightByValue(options.value());
       ad.activateCurrent();
     },
     handlePointerEnter(): void {
       if (options.disabled()) {
         return;
       }
-      ad?.highlightByValue(options.value());
+      highlightSelf();
     },
     onActivate: (): void => {
       if (options.disabled()) {

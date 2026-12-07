@@ -39,8 +39,9 @@ import { injectMenuItemCore } from './menu-item-core';
 })
 export class CngxMenuItem<T = unknown> implements CngxAdItemHandle {
   /**
-   * Payload the active-descendant uses to find and highlight this item on click and pointer
-   * enter. Defaults to `undefined`.
+   * Payload the surrounding menu emits when this item is activated (`itemActivated`, the
+   * active-descendant's `activated`). It does not locate the item: click and pointer enter
+   * highlight it by its `id`. Defaults to `undefined`.
    */
   readonly value = input<T | undefined>(undefined);
   /**

@@ -218,3 +218,52 @@ describe('CngxMenu', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+@Component({
+  template: `
+    <ul cngxMenu [label]="'Overflow'" tabindex="0" (itemActivated)="activated.push($event)">
+      <li cngxMenuItem>Home</li>
+      <li cngxMenuItem>Library</li>
+      <li cngxMenuItem>Data</li>
+    </ul>
+  `,
+  imports: [CngxMenu, CngxMenuItem],
+})
+class ValuelessMenuHost {
+  readonly activated: unknown[] = [];
+}
+
+describe('CngxMenu with value-less items', () => {
+  beforeEach(() => TestBed.configureTestingModule({ imports: [ValuelessMenuHost] }));
+
+  function setupValueless() {
+    const fixture = TestBed.createComponent(ValuelessMenuHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const menu = fixture.debugElement.query(By.directive(CngxMenu)).injector.get(CngxMenu);
+    const items = fixture.debugElement
+      .queryAll(By.directive(CngxMenuItem))
+      .map((d) => d.nativeElement as HTMLElement);
+    return { fixture, menu, items };
+  }
+
+  it('pointer enter on the third item highlights the third', () => {
+    const { menu, items } = setupValueless();
+    items[2].dispatchEvent(new Event('pointerenter'));
+    TestBed.flushEffects();
+    expect(menu.ad.activeId()).toBe(items[2].id);
+  });
+
+  it('a click on the third item highlights and activates the third', () => {
+    const { fixture, menu, items } = setupValueless();
+    menu.ad.highlightByIndex(0);
+    const highlighted: Array<string | undefined> = [];
+    menu.ad.activated.subscribe(() => highlighted.push(menu.ad.activeId() ?? undefined));
+    items[2].click();
+    TestBed.flushEffects();
+    expect(highlighted).toEqual([items[2].id]);
+    expect(fixture.componentInstance.activated).toEqual([undefined]);
+    expect(menu.ad.activeId()).toBe(items[2].id);
+  });
+});

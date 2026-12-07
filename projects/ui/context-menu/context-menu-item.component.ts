@@ -36,10 +36,7 @@ import { CNGX_CONTEXT_MENU_PANEL } from './context-menu-panel';
  * works both as an element and as an attribute on a native `<button>` (the
  * `button[mat-menu-item]` precedent).
  *
- * Emits `select` when this item is activated by click or Enter/Space. Give
- * each item a distinct `[value]` (forwarded to the brain) so pointer
- * activation targets the right row - matching the base `CngxMenuItem`
- * convention; a value-less item still works when it is the only item.
+ * Emits `select` when this item is activated by click or Enter/Space.
  *
  * ### Submenu
  * Bind `[submenu]` to a sibling `<cngx-context-menu>` to open a nested menu.
