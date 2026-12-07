@@ -240,13 +240,15 @@ describe('CngxContextMenuItem select under the activation routing (no close tran
     expect(host.fired).toEqual([]);
   });
 
-  it('Enter on a leaf of an open submenu, focus on the root menu, emits once and closes the chain', async () => {
+  it('Enter on a leaf of an open submenu, focus in the submenu, emits once and closes the chain', async () => {
     const menuEl = await open();
     press(menuEl, 'ArrowDown');
     press(menuEl, 'ArrowRight');
     expect(sub.popover.isVisible()).toBe(true);
-    expect(document.activeElement).toBe(menuEl);
-    press(menuEl, 'Enter');
+    const subEl = document.activeElement as HTMLElement;
+    expect(subEl).not.toBe(menuEl);
+    expect(sub.menuHost.contains(subEl)).toBe(true);
+    press(subEl, 'Enter');
     expect(host.fired).toEqual([{ action: 'rename', context: { id: 7 } }]);
     expect(sub.popover.isVisible()).toBe(false);
     expect(root.popover.isVisible()).toBe(false);
@@ -256,9 +258,10 @@ describe('CngxContextMenuItem select under the activation routing (no close tran
     const menuEl = await open();
     press(menuEl, 'ArrowDown');
     press(menuEl, 'ArrowRight');
-    press(menuEl, 'ArrowDown');
+    const subEl = document.activeElement as HTMLElement;
+    press(subEl, 'ArrowDown');
     expect(sub.menuHost.ad.activeId()).toBe(item('Wrap').id);
-    press(menuEl, 'Enter');
+    press(subEl, 'Enter');
     expect(host.wrap()).toBe(true);
     expect(root.popover.isVisible()).toBe(false);
   });
@@ -270,10 +273,11 @@ describe('CngxContextMenuItem select under the activation routing (no close tran
     const menuEl = await open();
     press(menuEl, 'ArrowDown');
     press(menuEl, 'ArrowRight');
-    press(menuEl, 'ArrowDown');
-    expect(sub.menuHost.ad.activeId()).toBe(item('Wrap').id);
     const subEl = item('Wrap').closest<HTMLElement>('[role="menu"]');
     expect(subEl).not.toBe(menuEl);
+    expect(document.activeElement).toBe(subEl);
+    press(subEl!, 'ArrowDown');
+    expect(sub.menuHost.ad.activeId()).toBe(item('Wrap').id);
 
     press(subEl!, ' ');
     expect(host.wrap()).toBe(true);

@@ -134,6 +134,38 @@ describe('createContextMenuTriggerCore', () => {
     expect(announce.mock.calls.map((c) => c[0])).toEqual(['Menu dismissed', 'Menü geschlossen']);
   });
 
+  it('a second open() keeps focus in a submenu focused in between', async () => {
+    const innerEl = document.createElement('ul');
+    innerEl.tabIndex = 0;
+    document.body.appendChild(innerEl);
+    const inner: CngxMenuHost = {
+      ...mockMenu(),
+      focus: () => innerEl.focus(),
+      contains: (node) => node !== null && innerEl.contains(node),
+    };
+    const submenu = {
+      id: 'sub',
+      inner,
+      isOpen: signal(true),
+      open: vi.fn(),
+      close: vi.fn(),
+    };
+    menu = { ...menu, submenuItems: signal([submenu]) };
+    try {
+      const core = build();
+      core.handleContextMenu(mouse());
+      core.focusStack.openSubmenuFor(submenu);
+      expect(document.activeElement).toBe(innerEl);
+      core.syncOpenState(true);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(document.activeElement).toBe(innerEl);
+      expect(menu.focus).not.toHaveBeenCalled();
+    } finally {
+      innerEl.remove();
+    }
+  });
+
   it('default resolveOpen prevents default and opens the popover on contextmenu', () => {
     const core = build();
     const event = mouse();

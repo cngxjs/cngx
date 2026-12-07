@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CngxActiveDescendant } from '@cngx/common/a11y';
 
@@ -8,6 +8,7 @@ import {
   CNGX_MENU_FOCUS_STACK_FACTORY,
   connectSubmenuHoverToFocusStack,
   createMenuFocusStack,
+  isUnclaimedFocus,
   type CngxMenuFocusStackPopoverRef,
 } from './menu-focus-stack';
 import type { CngxMenuHost } from './menu-host.token';
@@ -455,6 +456,183 @@ describe('createMenuFocusStack', () => {
       other.remove();
     },
   );
+});
+
+describe('createMenuFocusStack - DOM focus per level', () => {
+  const els: HTMLElement[] = [];
+
+  function domMenu() {
+    const el = document.createElement('ul');
+    el.tabIndex = 0;
+    document.body.appendChild(el);
+    els.push(el);
+    const m = mockMenu();
+    const host: CngxMenuHost = {
+      ...m.host,
+      focus: vi.fn(() => el.focus()),
+      contains: (node) => node !== null && el.contains(node),
+    };
+    return { ...m, host, el };
+  }
+
+  afterEach(() => {
+    els.splice(0).forEach((el) => el.remove());
+  });
+
+  function build(root: ReturnType<typeof domMenu>) {
+    return createMenuFocusStack({
+      rootMenu: () => root.host,
+      popover: () => ({ hide: vi.fn() }),
+      nav: createW3CMenuStrategy(),
+      document,
+    });
+  }
+
+  // root -> L1 (via sub1) -> L2 (via sub2)
+  function chain() {
+    const root = domMenu();
+    const l1 = domMenu();
+    const l2 = domMenu();
+    const sub1 = mockSubmenu('sub-1', l1.host);
+    const sub2 = mockSubmenu('sub-2', l2.host);
+    root.submenus.set([sub1]);
+    l1.submenus.set([sub2]);
+    root.el.focus();
+    return { root, l1, l2, sub1, sub2, stack: build(root) };
+  }
+
+  it('openSubmenuFor focuses the inner menu after the stack holds it', () => {
+    const { l1, sub1, stack } = chain();
+    let seen: readonly CngxMenuHost[] = [];
+    l1.el.addEventListener('focusin', () => (seen = stack.stack()));
+    stack.openSubmenuFor(sub1);
+    expect(seen).toEqual([l1.host]);
+    expect(document.activeElement).toBe(l1.el);
+  });
+
+  it('openSubmenuFor(submenu, false) pushes without focus; a later openSubmenuFor focuses it', () => {
+    const { root, l1, sub1, stack } = chain();
+    stack.openSubmenuFor(sub1, false);
+    expect(stack.stack()).toEqual([l1.host]);
+    expect(document.activeElement).toBe(root.el);
+    stack.openSubmenuFor(sub1);
+    expect(stack.stack()).toEqual([l1.host]);
+    expect(sub1.open).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(l1.el);
+  });
+
+  it('noteSubmenuOpened moves no focus', () => {
+    const { root, l1, sub1, stack } = chain();
+    stack.noteSubmenuOpened(sub1);
+    expect(stack.stack()).toEqual([l1.host]);
+    expect(document.activeElement).toBe(root.el);
+  });
+
+  it('closeSubmenuFor returns focus to the parent only from the level that held it', () => {
+    const { root, sub1, stack } = chain();
+    stack.openSubmenuFor(sub1);
+    stack.closeSubmenuFor(sub1);
+    expect(stack.stack()).toEqual([]);
+    expect(document.activeElement).toBe(root.el);
+
+    const outside = document.createElement('button');
+    document.body.appendChild(outside);
+    els.push(outside);
+    stack.openSubmenuFor(sub1, false);
+    outside.focus();
+    stack.closeSubmenuFor(sub1);
+    expect(document.activeElement).toBe(outside);
+  });
+
+  it('closeSubmenuFor with body focused moves no focus', () => {
+    const { root, sub1, stack } = chain();
+    stack.openSubmenuFor(sub1, false);
+    root.el.blur();
+    stack.closeSubmenuFor(sub1);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('reset moves no focus', () => {
+    const { root, l1, sub1, stack } = chain();
+    stack.openSubmenuFor(sub1);
+    stack.reset();
+    expect(stack.stack()).toEqual([]);
+    expect(root.host.focus).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(l1.el);
+  });
+
+  it('[L1, L2] with focus in L1: handleArrowLeft(L1) and handleEscape(event, L1) close both and focus the root', () => {
+    for (const close of ['arrow', 'escape'] as const) {
+      const { root, l1, sub1, sub2, stack } = chain();
+      stack.openSubmenuFor(sub1);
+      stack.openSubmenuFor(sub2, false);
+      expect(document.activeElement).toBe(l1.el);
+      if (close === 'arrow') {
+        stack.handleArrowLeft(l1.host, keyEvent('ArrowLeft'));
+      } else {
+        stack.handleEscape(keyEvent('Escape'), l1.host);
+      }
+      expect(stack.stack()).toEqual([]);
+      expect(sub1.close).toHaveBeenCalledOnce();
+      expect(sub2.close).toHaveBeenCalledOnce();
+      expect(document.activeElement).toBe(root.el);
+      els.splice(0).forEach((el) => el.remove());
+    }
+  });
+
+  it('handleEscape without a menu pops the top level only and focuses its parent', () => {
+    const { l1, l2, sub1, sub2, stack } = chain();
+    stack.openSubmenuFor(sub1);
+    stack.openSubmenuFor(sub2);
+    expect(document.activeElement).toBe(l2.el);
+    stack.handleEscape(keyEvent('Escape'));
+    expect(stack.stack()).toEqual([l1.host]);
+    expect(document.activeElement).toBe(l1.el);
+  });
+
+  it('handleEscape with body focused pops and focuses the new effective menu', () => {
+    const { root, sub1, stack } = chain();
+    stack.openSubmenuFor(sub1, false);
+    root.el.blur();
+    stack.handleEscape(keyEvent('Escape'));
+    expect(stack.stack()).toEqual([]);
+    expect(document.activeElement).toBe(root.el);
+  });
+
+  it('hover A, highlight parent B, ArrowRight: A closes, the stack is [B], focus in B', () => {
+    const root = domMenu();
+    const a = domMenu();
+    const b = domMenu();
+    const subA = mockSubmenu('a', a.host);
+    const subB = mockSubmenu('b', b.host);
+    root.submenus.set([subA, subB]);
+    root.el.focus();
+    const stack = build(root);
+    stack.openSubmenuFor(subA, false);
+    root.ad.activeId.set('b');
+    stack.handleArrowRight(root.host, keyEvent('ArrowRight'));
+    expect(subA.close).toHaveBeenCalledOnce();
+    expect(stack.stack()).toEqual([b.host]);
+    expect(document.activeElement).toBe(b.el);
+  });
+
+  it('ArrowRight on a hover-opened parent enters it', () => {
+    const { l1, sub1, stack, root } = chain();
+    stack.openSubmenuFor(sub1, false);
+    (sub1.isOpen as ReturnType<typeof signal<boolean>>).set(true);
+    root.ad.activeId.set('sub-1');
+    stack.handleArrowRight(root.host, keyEvent('ArrowRight'));
+    expect(stack.stack()).toEqual([l1.host]);
+    expect(document.activeElement).toBe(l1.el);
+  });
+
+  it('isUnclaimedFocus: null, body and html are unclaimed, a button is not', () => {
+    const button = document.createElement('button');
+    expect(isUnclaimedFocus(null, document)).toBe(true);
+    expect(isUnclaimedFocus(document.body, document)).toBe(true);
+    expect(isUnclaimedFocus(document.documentElement, document)).toBe(true);
+    expect(isUnclaimedFocus(button, document)).toBe(false);
+  });
 });
 
 describe('connectSubmenuHoverToFocusStack', () => {

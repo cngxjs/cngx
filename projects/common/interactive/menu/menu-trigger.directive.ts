@@ -83,14 +83,16 @@ interface PopoverController extends CngxMenuDismissPopoverRef {
  * `CngxActiveDescendant` owns `aria-activedescendant` and Down / Up /
  * Home / End / Enter / Space / typeahead. Every open path moves focus; the
  * keyboard opens highlight the first or last item, a pointer open leaves
- * the highlight empty until the first arrow key. The trigger routes only
- * the submenu keys (ArrowRight / ArrowLeft) through a capture listener on
- * the popover, and while a submenu is open every navigation key and
- * Escape to the innermost menu. While a submenu is open, navigation keys
- * are routed to it and do not reach listeners inside the root menu; with
- * no submenu open, ArrowRight / ArrowLeft still reach a consumer
- * `(keydown)` on the menu (a `horizontal` menu excepted, whose own
- * navigation would act on them). Escape at the root, an item activation
+ * the highlight empty until the first arrow key. A keyboard or activation
+ * open of a submenu moves focus into its `role="menu"` (a hover open leaves
+ * it on the parent), so the focused menu's own `CngxActiveDescendant`
+ * handles its keys; ArrowLeft / Escape close the focused submenu and return
+ * focus to the parent. The trigger routes only the submenu keys
+ * (ArrowRight / ArrowLeft, and Escape while a submenu is open) through one
+ * `document` capture listener filtered by the open chain. ArrowRight /
+ * ArrowLeft still reach a consumer `(keydown)` on the focused menu (a
+ * `horizontal` menu excepted, whose own navigation would act on them).
+ * Escape at the root, an item activation
  * and every dismissal except a focus-out restore focus to the trigger. The
  * context-menu trigger runs the same model through the shared internal
  * menu-trigger lifecycle.

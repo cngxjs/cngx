@@ -8,11 +8,16 @@ import {
   type CngxMenuDismissSource,
 } from './dismiss-handler';
 import type { CngxMenuConfig } from './menu-config';
-import type { CngxMenuFocusStack } from './menu-focus-stack';
+import { isUnclaimedFocus, type CngxMenuFocusStack } from './menu-focus-stack';
 import type { CngxMenuHost } from './menu-host.token';
 import type { CngxMenuSubmenuLike } from './menu-submenu.token';
 
-/** Keys routed to the innermost menu while a submenu is open. */
+/**
+ * Keys a keydown on the trigger host routes to the innermost menu while a
+ * submenu is open (the window before focus lands, or a host that forwards
+ * keys). Keys from inside the chain are left to the focused menu's own
+ * `CngxActiveDescendant`; only the submenu keys are routed from there.
+ */
 const SUBMENU_ROUTED_KEYS: ReadonlySet<string> = new Set([
   'Escape',
   'ArrowDown',
@@ -104,17 +109,18 @@ export interface CngxMenuTriggerLifecycleDeps {
 /**
  * Open / close / key-routing lifecycle shared by `CngxMenuTrigger` and the
  * context-menu trigger core, so both triggers run one focus model (WAI-ARIA
- * APG Menu Button): focus moves into the root menu a microtask after open,
- * the root menu's `CngxActiveDescendant` owns navigation, and the trigger
- * routes the submenu keys plus, while a submenu is open, every navigation
- * key to the innermost menu.
+ * APG Menu Button): focus moves into the root menu a microtask after open and
+ * into each submenu as a keyboard or activation open pushes it (a hover open
+ * leaves it on the parent). The focused menu's own `CngxActiveDescendant`
+ * owns navigation, activation and typeahead; ArrowLeft / Escape return focus
+ * to the parent level.
  *
- * Propagation rule for keys that reach the root popover's capture listener:
- * while a submenu is open, navigation keys are routed to it and do not reach
- * listeners inside the root menu (the root `CngxActiveDescendant` must not
- * move too). With no submenu open, ArrowRight / ArrowLeft are routed (to
- * open a submenu) but keep propagating, since a vertical root menu ignores
- * them; only a `horizontal` root menu has them stopped.
+ * Propagation rule for keys from inside the open chain (one `document`
+ * capture listener): only ArrowRight / ArrowLeft and, with a submenu open,
+ * Escape are routed. The arrows keep propagating, since a vertical menu
+ * ignores them; only a `horizontal` focused menu has them stopped. A routed
+ * submenu Escape is stopped, so the popover's global Escape never hides a
+ * submenu past the stack.
  *
  * @internal
  */
@@ -123,7 +129,7 @@ export interface CngxMenuTriggerLifecycle {
   readonly lastDismissSource: Signal<CngxMenuDismissSource | null>;
   /**
    * Open branch: capture the pre-open focus, install the dismiss listeners
-   * and the popover's capture keydown, and schedule the focus move into the
+   * and the chain's `document` capture keydown, and schedule the focus move into the
    * root menu. Idempotent within one open cycle.
    */
   open(): void;
@@ -145,8 +151,8 @@ export interface CngxMenuTriggerLifecycle {
   /**
    * Open-state key routing for a keydown that reached the trigger host
    * (the microtask window before focus lands in the menu, or a host that
-   * forwards keys). Keys that originate inside the root popover are left to
-   * its capture listener, which saw them first.
+   * forwards keys). Keys that originate inside the open menu chain are left
+   * to the chain's `document` capture listener, which saw them first.
    */
   routeHostKey(event: KeyboardEvent): void;
   /**
@@ -192,11 +198,6 @@ export function createMenuTriggerLifecycle(
     onDismiss: (source) => deps.onDismiss?.(source),
   });
 
-  // Only the root popover carries the capture listener; a key forwarded from
-  // a submenu panel (the context-menu organism routes those up) still routes.
-  const isInsideRootPopover = (target: EventTarget | null): boolean =>
-    target instanceof Node && deps.popover().elementRef.nativeElement.contains(target);
-
   // Bumped on every close / destroy so a focus move queued by an earlier
   // open never lands after the menu closed or the trigger was destroyed.
   let focusTicket = 0;
@@ -208,20 +209,66 @@ export function createMenuTriggerLifecycle(
   const scheduleMenuFocus = (): void => {
     const ticket = ++focusTicket;
     // One microtask lets showPopover()'s top-layer mutation settle first.
+    // A context-menu shell calls open() twice (openAt and its isOpen effect);
+    // a submenu focused in between keeps focus.
     queueMicrotask(() => {
-      if (ticket === focusTicket && !destroyed && deps.popover().isVisible()) {
-        deps.menu().focus();
+      if (ticket !== focusTicket || destroyed || !deps.popover().isVisible()) {
+        return;
       }
+      const active = deps.hostElement.ownerDocument.activeElement;
+      if (focusStack.stack().some((m) => m.contains(active))) {
+        return;
+      }
+      deps.menu().focus();
     });
   };
 
-  const route = (event: KeyboardEvent, fromMenu: boolean): void => {
-    // A key an inner handler already took (a submenu panel's own AD, whose
-    // keydown the organism forwards up) must not act a second time.
-    if (event.defaultPrevented || isMenuShortcutCombo(event)) {
+  // The innermost chain menu that holds `target`; the effective menu when only
+  // a popover wrapper does. After a hover open the stack top is the hovered
+  // submenu while focus is still on its parent, so the keys act on the
+  // focused level, not on the stack top.
+  const focusedChainMenu = (target: EventTarget | null): CngxMenuHost => {
+    if (target instanceof Node) {
+      const chain = [deps.menu(), ...focusStack.stack()];
+      for (let i = chain.length - 1; i >= 0; i--) {
+        if (chain[i].contains(target)) {
+          return chain[i];
+        }
+      }
+    }
+    return focusStack.effectiveMenu();
+  };
+
+  // A key from inside the chain: the focused menu's own CngxActiveDescendant
+  // navigates, activates and runs typeahead. Only the submenu keys and, with a
+  // submenu open, Escape are routed. `stopPropagation` at the `document`
+  // capture node keeps a horizontal menu's AD from stepping on the arrows; it
+  // does not cancel other `document` capture listeners.
+  const routeChainKey = (event: KeyboardEvent, logical: string): void => {
+    const submenuKey = logical === 'ArrowRight' || logical === 'ArrowLeft';
+    const submenuEscape = logical === 'Escape' && focusStack.stack().length > 0;
+    if (!submenuKey && !submenuEscape) {
       return;
     }
-    const logical = resolveInlineArrowKey(event.key, deps.direction());
+    const menu = focusedChainMenu(event.target);
+    if (submenuKey && menu.ad.orientation() === 'horizontal') {
+      event.stopPropagation();
+    }
+    switch (logical) {
+      case 'Escape':
+        focusStack.handleEscape(event, menu);
+        return;
+      case 'ArrowRight':
+        focusStack.handleArrowRight(menu, event);
+        return;
+      case 'ArrowLeft':
+        focusStack.handleArrowLeft(menu, event);
+        return;
+    }
+  };
+
+  // A key that reached the trigger host: routed to the innermost menu.
+  const routeHostKeyTo = (event: KeyboardEvent, logical: string): void => {
     const submenuKey = logical === 'ArrowRight' || logical === 'ArrowLeft';
     const submenuOpen = focusStack.stack().length > 0;
     if (!submenuKey) {
@@ -232,24 +279,7 @@ export function createMenuTriggerLifecycle(
       if (logical === 'Escape' && !submenuOpen) {
         return;
       }
-      // From the focused root menu, its own CngxActiveDescendant navigates.
-      if (fromMenu && !submenuOpen) {
-        return;
-      }
     }
-    // Stop only when the root AD would also act. While a submenu is open the
-    // key belongs to the innermost menu. With the stack empty only the
-    // horizontal arrows get here: a vertical root AD ignores them (no move,
-    // no preventDefault), so they bubble on to consumer listeners; a
-    // horizontal root AD would step its highlight on them, so stop those.
-    // `stopImmediatePropagation`, because the root popover can be the menu
-    // element itself (the context-menu organism), where the AD listens on
-    // the same node.
-    const rootAdActs = submenuOpen || deps.menu().ad.orientation() === 'horizontal';
-    if (fromMenu && rootAdActs) {
-      event.stopImmediatePropagation();
-    }
-
     const menu = focusStack.effectiveMenu();
     const ad = menu.ad;
     switch (logical) {
@@ -279,8 +309,7 @@ export function createMenuTriggerLifecycle(
         focusStack.handleArrowLeft(menu, event);
         return;
       case ' ':
-        // Space extends a running typeahead term of the effective menu; an
-        // earlier return would let it fall through to the root AD.
+        // Space extends a running typeahead term of the effective menu.
         if (ad.typeahead() && ad.typeaheadActive()) {
           event.preventDefault();
           ad.typeaheadChar(' ');
@@ -292,6 +321,19 @@ export function createMenuTriggerLifecycle(
         focusStack.handleActivation(menu, event);
         return;
     }
+  };
+
+  const route = (event: KeyboardEvent, fromMenu: boolean): void => {
+    // A key an inner handler already took must not act a second time.
+    if (event.defaultPrevented || isMenuShortcutCombo(event)) {
+      return;
+    }
+    const logical = resolveInlineArrowKey(event.key, deps.direction());
+    if (fromMenu) {
+      routeChainKey(event, logical);
+      return;
+    }
+    routeHostKeyTo(event, logical);
   };
 
   // Shadow-DOM safe: the items live in the host's tree. A detached host
@@ -308,25 +350,45 @@ export function createMenuTriggerLifecycle(
     return el?.getAttribute('role') ?? null;
   };
 
-  // Capture phase on the popover element: once focus sits in the menu the
-  // trigger host no longer sees keys, so the submenu routing runs here,
-  // before the root menu's own CngxActiveDescendant.
-  const onMenuKeydown = (event: KeyboardEvent): void => route(event, true);
-  let keydownTarget: HTMLElement | null = null;
+  // One `document` capture listener reaches every chain level, submenu
+  // popovers included (DOM siblings of the root popover), with no per-level
+  // bookkeeping. Installed after the dismiss binding's capture listeners, so
+  // the Escape intent check sees the stack before a routed pop. An Escape
+  // while focus fell to <body> (a click on non-focusable panel padding) is
+  // routed too: otherwise the popover's global Escape hides the submenu past
+  // the stack.
+  let keydownDoc: Document | null = null;
+  // The last keydown routed from the chain: a host that forwards keys (the
+  // context-menu organism panels) hands the same event to routeHostKey after
+  // the routing already mutated the chain.
+  let lastChainKeyEvent: KeyboardEvent | null = null;
 
-  const attachKeydown = (): void => {
-    const el = deps.popover().elementRef.nativeElement;
-    if (keydownTarget === el) {
+  const onChainKeydown = (event: KeyboardEvent): void => {
+    const doc = deps.hostElement.ownerDocument;
+    const inChain = event.target instanceof Node && menuChainContains(event.target);
+    const strandedEscape =
+      event.key === 'Escape' &&
+      focusStack.stack().length > 0 &&
+      isUnclaimedFocus(event.target, doc);
+    if (!inChain && !strandedEscape) {
       return;
     }
-    detachKeydown();
-    el.addEventListener('keydown', onMenuKeydown, { capture: true });
-    keydownTarget = el;
+    lastChainKeyEvent = event;
+    route(event, true);
+  };
+
+  const attachKeydown = (): void => {
+    if (keydownDoc !== null) {
+      return;
+    }
+    keydownDoc = deps.hostElement.ownerDocument;
+    keydownDoc.addEventListener('keydown', onChainKeydown, true);
   };
 
   const detachKeydown = (): void => {
-    keydownTarget?.removeEventListener('keydown', onMenuKeydown, { capture: true });
-    keydownTarget = null;
+    keydownDoc?.removeEventListener('keydown', onChainKeydown, true);
+    keydownDoc = null;
+    lastChainKeyEvent = null;
   };
 
   // The close event of the popover, subscribed once per popover reference and
@@ -384,7 +446,10 @@ export function createMenuTriggerLifecycle(
       focusStack.discardFocus();
     },
     routeHostKey(event: KeyboardEvent): void {
-      if (isInsideRootPopover(event.target)) {
+      if (
+        event === lastChainKeyEvent ||
+        (event.target instanceof Node && menuChainContains(event.target))
+      ) {
         return;
       }
       route(event, false);
