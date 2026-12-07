@@ -242,7 +242,7 @@ After open, focus moves into the `role="menu"` element, which owns `aria-actived
 | Source | Default | Override |
 |-|-|-|
 | `Escape` | always on | `[closeOnEscape]="false"` on the popover |
-| `pointerdown` outside popover and host | on | `withDismissOnOutsideClick(false)` |
+| `pointerdown` outside the host and the open menu chain (root popover plus every open submenu panel) | on | `withDismissOnOutsideClick(false)` |
 | `scroll` (window) | off | `withDismissOnScroll(true)` |
 | `blur` + `pointercancel` (bundled) | on | `withDismissOnBlur(false)` |
 | focus leaving trigger and open menu chain (`'focus-out'`) | on | `withDismissOnFocusOut(false)` |

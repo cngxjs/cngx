@@ -44,10 +44,10 @@ export function withSubmenuCloseDelay(ms: number): CngxMenuConfigFeature {
 }
 
 /**
- * Whether `pointerdown` outside the trigger and the open menu chain
- * (root popover plus every open submenu panel) dismisses the menu. Default: `true`. Pass `false` for ESC-only
- * semantics (e.g. a tutorial overlay that wants to keep the menu open
- * while the user clicks through other UI).
+ * Whether `pointerdown` outside the trigger and the open menu chain (root
+ * popover plus every open submenu panel) dismisses the menu. Default: `true`.
+ * Pass `false` for ESC-only semantics (e.g. a tutorial overlay that wants to
+ * keep the menu open while the user clicks through other UI).
  */
 export function withDismissOnOutsideClick(dismiss: boolean): CngxMenuConfigFeature {
   return defineMenuConfigFeature((cfg) => ({ ...cfg, dismissOnOutsideClick: dismiss }));

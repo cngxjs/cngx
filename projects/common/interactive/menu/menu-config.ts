@@ -37,10 +37,10 @@ export interface CngxMenuConfig {
    */
   readonly submenuCloseDelay: number;
   /**
-   * Whether `pointerdown` outside the trigger and the open menu chain
-   * (root popover plus every open submenu panel) dismisses the menu. Native context menus, browser
-   * right-click menus, and major web apps all close on outside click.
-   * Default `true`.
+   * Whether `pointerdown` outside the trigger and the open menu chain (root
+   * popover plus every open submenu panel) dismisses the menu. Native context
+   * menus, browser right-click menus, and major web apps all close on outside
+   * click. Default `true`.
    */
   readonly dismissOnOutsideClick: boolean;
   /**
