@@ -215,8 +215,8 @@ describe('CngxMenu', () => {
 
   it('forwards [typeaheadDebounce] to the typeahead buffer window', () => {
     vi.useFakeTimers();
+    const fixture = TestBed.createComponent(MenuTypeaheadHost);
     try {
-      const fixture = TestBed.createComponent(MenuTypeaheadHost);
       fixture.detectChanges();
       TestBed.flushEffects();
       fixture.detectChanges();
@@ -239,6 +239,7 @@ describe('CngxMenu', () => {
       press('b');
       expect(menu.ad.activeValue()).toBe('beta');
     } finally {
+      fixture.destroy();
       vi.useRealTimers();
     }
   });
