@@ -54,7 +54,8 @@ export class CngxMenuItem<T = unknown> implements CngxAdItemHandle {
   readonly disabled = input<boolean>(false);
   /**
    * Binds as `[label]`. Explicit label that `label()` returns for the active-descendant;
-   * when unset, `label()` falls back to the host's trimmed text content.
+   * when unset, `label()` falls back to the host's live text without the icon, kbd and
+   * suffix slots.
    */
   readonly labelInput = input<string | undefined>(undefined, { alias: 'label' });
 
@@ -72,7 +73,7 @@ export class CngxMenuItem<T = unknown> implements CngxAdItemHandle {
 
   readonly isHighlighted = this.core.isHighlighted;
 
-  readonly label = (): string => this.core.label();
+  readonly label = this.core.label;
 
   /**
    * `CngxAdItemHandle` hook: runs the wrapping shell's activation step, no-op

@@ -18,7 +18,10 @@ function makeAd(calls: string[]) {
 
 /** Registers the core's id with the mock AD after `n` other items. */
 function register(ad: ReturnType<typeof makeAd>, id: string, before = 1): void {
-  ad.resolvedItems.set([...Array.from({ length: before }, (_, i) => ({ id: `other-${i}` })), { id }]);
+  ad.resolvedItems.set([
+    ...Array.from({ length: before }, (_, i) => ({ id: `other-${i}` })),
+    { id },
+  ]);
 }
 
 function setupCore(opts?: {
@@ -81,7 +84,7 @@ describe('injectMenuItemCore', () => {
     expect(announce).not.toHaveBeenCalled();
   });
 
-  it('the AD click path highlights, then calls activateCurrent; the hook is the AD\'s job', () => {
+  it("the AD click path highlights, then calls activateCurrent; the hook is the AD's job", () => {
     const calls: string[] = [];
     const ad = makeAd(calls);
     const { core } = setupCore({
@@ -133,6 +136,46 @@ describe('injectMenuItemCore', () => {
 
     const { core: fallbackCore } = setupCore({ text: '  Export as PDF  ' });
     expect(fallbackCore.label()).toBe('Export as PDF');
+  });
+
+  it('label leaves out the icon, kbd, suffix and indicator text', () => {
+    const { core } = setupCore({ text: '' });
+    const host = TestBed.inject(ElementRef).nativeElement as HTMLElement;
+    host.innerHTML =
+      '<span class="cngx-menu-item__indicator">x</span>' +
+      '<span class="cngx-menu-item__icon">✎</span>' +
+      '<span class="cngx-menu-item__label"> Rename </span>' +
+      '<span class="cngx-menu-item__kbd">F2</span>' +
+      '<span class="cngx-menu-item__suffix">›</span>' +
+      '<span class="cngx-menu-item__check">✓</span>';
+    TestBed.tick();
+    expect(core.label()).toBe('Rename');
+  });
+
+  it('label follows a text change of the host while no explicit label is bound', async () => {
+    const { core } = setupCore({ text: 'Save' });
+    TestBed.tick();
+    expect(core.label()).toBe('Save');
+
+    const host = TestBed.inject(ElementRef).nativeElement as HTMLElement;
+    host.textContent = 'Speichern';
+    await Promise.resolve();
+    TestBed.tick();
+    expect(core.label()).toBe('Speichern');
+  });
+
+  it('an explicit label wins over a later text change', async () => {
+    const labelInput = signal<string | undefined>('Save');
+    const { core } = setupCore({ options: { labelInput } });
+    TestBed.tick();
+    const host = TestBed.inject(ElementRef).nativeElement as HTMLElement;
+    host.textContent = 'Speichern';
+    await Promise.resolve();
+    TestBed.tick();
+    expect(core.label()).toBe('Save');
+
+    labelInput.set(undefined);
+    expect(core.label()).toBe('Speichern');
   });
 });
 

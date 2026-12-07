@@ -4,8 +4,15 @@ import { CngxActiveDescendant } from '@cngx/common/a11y';
 import { coerceSignal, nextUid } from '@cngx/core/utils';
 import { cngxDevWarn } from '@cngx/utils';
 
+import { injectHostTextLabel } from './host-text-label';
 import { CNGX_MENU_ANNOUNCER_FACTORY } from './menu-announcer';
 import { injectMenuConfig } from './menu-config';
+
+// Slot directives (`menu-item-slot.directives.ts`), the menu indicator
+// (`menu-item-indicator.ts`) and the organism check gutter: chrome, not name.
+const MENU_ITEM_CHROME_SELECTOR =
+  '.cngx-menu-item__icon, .cngx-menu-item__kbd, .cngx-menu-item__suffix, ' +
+  '.cngx-menu-item__indicator, .cngx-menu-item__check';
 
 /**
  * Options for {@link injectMenuItemCore}.
@@ -18,7 +25,10 @@ export interface CngxMenuItemCoreOptions<T = unknown> {
   readonly value: Signal<T | undefined>;
   /** Disabled state - gates click activation and pointer highlight. */
   readonly disabled: Signal<boolean>;
-  /** Explicit label input; `label()` falls back to the host's text content. */
+  /**
+   * Explicit label input; `label()` falls back to the host's live text minus the
+   * icon, kbd and suffix slots and the indicator gutters.
+   */
   readonly labelInput: Signal<string | undefined>;
   /**
    * Variant activation step (checkbox: toggle `checked`; radio: select in the
@@ -41,8 +51,12 @@ export interface CngxMenuItemCore {
   readonly id: string;
   /** `true` while the surrounding active-descendant highlights this item. */
   readonly isHighlighted: Signal<boolean>;
-  /** Label accessor: explicit input wins over the host's trimmed text content. */
-  label(): string;
+  /**
+   * Live label: the explicit input wins; otherwise the host's trimmed text without
+   * the icon, kbd and suffix slots and the indicator gutters, re-read after every
+   * text change (an interpolation, a language flip).
+   */
+  readonly label: Signal<string>;
   /** Bind to the host's `(click)` listener. */
   handleClick(): void;
   /** Bind to the host's `(pointerenter)` listener. */
@@ -117,14 +131,10 @@ export function injectMenuItemCore<T = unknown>(
   return {
     id,
     isHighlighted: computed<boolean>(() => ad?.activeId() === id),
-    label(): string {
-      const explicit = options.labelInput();
-      if (explicit) {
-        return explicit;
-      }
-      const el = elementRef.nativeElement as HTMLElement;
-      return (el.textContent ?? '').trim();
-    },
+    label: injectHostTextLabel({
+      labelInput: options.labelInput,
+      skipSelector: MENU_ITEM_CHROME_SELECTOR,
+    }),
     handleClick(): void {
       if (options.disabled()) {
         announcer.announce(ariaLabels().itemDisabled);

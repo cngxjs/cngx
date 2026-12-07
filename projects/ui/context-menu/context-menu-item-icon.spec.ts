@@ -1,7 +1,9 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { CngxActiveDescendant } from '@cngx/common/a11y';
 import { CngxMenuItemIcon } from '@cngx/common/interactive';
 
 import { CngxContextMenu } from './context-menu.component';
@@ -77,5 +79,36 @@ describe('CngxContextMenuItem icon slot', () => {
     const rendered = icons('attr');
     expect(rendered).toHaveLength(1);
     expect(rendered[0].tagName.toLowerCase()).toBe('svg');
+  });
+});
+
+@Component({
+  template: `
+    <cngx-context-menu ariaLabel="Edit">
+      <cngx-context-menu-item value="copy" icon="⎘">Copy</cngx-context-menu-item>
+      <cngx-context-menu-item value="rename" icon="✎" kbd="F2">Rename</cngx-context-menu-item>
+    </cngx-context-menu>
+  `,
+  imports: [CngxContextMenu, CngxContextMenuItem],
+})
+class TypeaheadHost {}
+
+describe('CngxContextMenuItem label without slot text', () => {
+  it('typeahead reaches an item whose [icon] glyph precedes its text', async () => {
+    TestBed.configureTestingModule({ imports: [TypeaheadHost] });
+    const fixture = TestBed.createComponent(TypeaheadHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const ad = fixture.debugElement
+      .query(By.directive(CngxActiveDescendant))
+      .injector.get(CngxActiveDescendant);
+    expect(ad.resolvedItems().map((it) => it.label)).toEqual(['Copy', 'Rename']);
+
+    ad.typeaheadChar('r');
+    const rename = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
+      '[role="menuitem"]',
+    )[1];
+    expect(ad.activeId()).toBe(rename.id);
   });
 });
