@@ -30,7 +30,7 @@ interface Fruit {
       tabindex="0"
       #lb="cngxListbox"
     >
-      @for (f of fruits(); track f.value) {
+      @for (f of fruits(); track f.label) {
         <div cngxOption [value]="f.value" [label]="f.label" [disabled]="f.disabled ?? false">
           {{ f.label }}
         </div>
