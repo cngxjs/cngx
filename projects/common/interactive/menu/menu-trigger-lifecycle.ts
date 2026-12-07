@@ -8,7 +8,7 @@ import {
   type CngxMenuDismissSource,
 } from './dismiss-handler';
 import type { CngxMenuConfig } from './menu-config';
-import { isUnclaimedFocus, type CngxMenuFocusStack } from './menu-focus-stack';
+import { deepActiveElement, isUnclaimedFocus, type CngxMenuFocusStack } from './menu-focus-stack';
 import type { CngxMenuHost } from './menu-host.token';
 import type { CngxMenuSubmenuLike } from './menu-submenu.token';
 
@@ -167,6 +167,11 @@ export interface CngxMenuTriggerLifecycle {
   destroy(): void;
 }
 
+// The node the key was pressed on. A `document` listener sees a key from
+// inside a shadow root retargeted to the shadow host.
+const composedTarget = (event: Event): EventTarget | null =>
+  event.composedPath()[0] ?? event.target;
+
 /**
  * Build a {@link CngxMenuTriggerLifecycle}. Pure factory - the caller
  * injects the collaborators and drives `open` / `close` from its `isOpen`
@@ -221,7 +226,7 @@ export function createMenuTriggerLifecycle(
       if (ticket !== focusTicket || destroyed || !deps.popover().isVisible()) {
         return;
       }
-      const active = deps.hostElement.ownerDocument.activeElement;
+      const active = deepActiveElement(deps.hostElement.ownerDocument);
       if (focusStack.stack().some((m) => m.contains(active))) {
         return;
       }
@@ -250,13 +255,13 @@ export function createMenuTriggerLifecycle(
   // submenu open, Escape are routed. `stopPropagation` at the `document`
   // capture node keeps a horizontal menu's AD from stepping on the arrows; it
   // does not cancel other `document` capture listeners.
-  const routeChainKey = (event: KeyboardEvent, logical: string): void => {
+  const routeChainKey = (event: KeyboardEvent, logical: string, target: EventTarget): void => {
     const submenuKey = logical === 'ArrowRight' || logical === 'ArrowLeft';
     const submenuEscape = logical === 'Escape' && focusStack.stack().length > 0;
     if (!submenuKey && !submenuEscape) {
       return;
     }
-    const menu = focusedChainMenu(event.target);
+    const menu = focusedChainMenu(target);
     if (submenuKey && menu.ad.orientation() === 'horizontal') {
       event.stopPropagation();
     }
@@ -329,14 +334,14 @@ export function createMenuTriggerLifecycle(
     }
   };
 
-  const route = (event: KeyboardEvent, fromMenu: boolean): void => {
+  const route = (event: KeyboardEvent, chainTarget: EventTarget | null): void => {
     // A key an inner handler already took must not act a second time.
     if (event.defaultPrevented || isMenuShortcutCombo(event)) {
       return;
     }
     const logical = resolveInlineArrowKey(event.key, deps.direction());
-    if (fromMenu) {
-      routeChainKey(event, logical);
+    if (chainTarget !== null) {
+      routeChainKey(event, logical, chainTarget);
       return;
     }
     routeHostKeyTo(event, logical);
@@ -371,16 +376,15 @@ export function createMenuTriggerLifecycle(
 
   const onChainKeydown = (event: KeyboardEvent): void => {
     const doc = deps.hostElement.ownerDocument;
-    const inChain = event.target instanceof Node && menuChainContains(event.target);
+    const target = composedTarget(event);
+    const inChain = target instanceof Node && menuChainContains(target);
     const strandedEscape =
-      event.key === 'Escape' &&
-      focusStack.stack().length > 0 &&
-      isUnclaimedFocus(event.target, doc);
+      event.key === 'Escape' && focusStack.stack().length > 0 && isUnclaimedFocus(target, doc);
     if (!inChain && !strandedEscape) {
       return;
     }
     lastChainKeyEvent = event;
-    route(event, true);
+    route(event, target ?? doc);
   };
 
   const attachKeydown = (): void => {
@@ -454,13 +458,15 @@ export function createMenuTriggerLifecycle(
       focusStack.discardFocus();
     },
     routeHostKey(event: KeyboardEvent): void {
+      // A key at the trigger host comes from the host's own tree, so
+      // `event.target` needs no composed path here.
       if (
         event === lastChainKeyEvent ||
         (event.target instanceof Node && menuChainContains(event.target))
       ) {
         return;
       }
-      route(event, false);
+      route(event, null);
     },
     routeActivation(menu: CngxMenuHost): void {
       const decision = resolveMenuActivation({

@@ -15,6 +15,20 @@ export function isUnclaimedFocus(el: unknown, doc: Document): boolean {
 }
 
 /**
+ * The focused element, followed through open shadow roots: inside one,
+ * `document.activeElement` is only the shadow host.
+ *
+ * @internal
+ */
+export function deepActiveElement(doc: Document): Element | null {
+  let active = doc.activeElement;
+  while (active?.shadowRoot?.activeElement) {
+    active = active.shadowRoot.activeElement;
+  }
+  return active;
+}
+
+/**
  * Minimal popover surface the focus stack hides when the outermost menu
  * level closes. Typed structurally to keep `@cngx/common/interactive` free
  * of a `@cngx/common/popover` import (menu-accepted-debt §7).
@@ -250,7 +264,7 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
     const top = stack[stack.length - 1];
     const parent = stack.length === 1 ? deps.rootMenu() : stack[stack.length - 2];
     const submenu = parent.submenuItems().find((s) => s.inner === top);
-    const heldFocus = top.contains(deps.document.activeElement);
+    const heldFocus = top.contains(deepActiveElement(deps.document));
     submenuStack.update((prev) => prev.slice(0, -1));
     // Focus leaves the panel before its close transition marks it inert, and
     // only from a level that held it: hover leave and the hover chain
@@ -273,7 +287,7 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
 
   const reset = (): void => {
     const stack = submenuStack();
-    if (stack.some((m) => m.contains(deps.document.activeElement))) {
+    if (stack.some((m) => m.contains(deepActiveElement(deps.document)))) {
       deps.rootMenu().focus();
     }
     for (let i = stack.length - 1; i >= 0; i--) {
@@ -346,7 +360,7 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
       if (savedFocus !== null) {
         return;
       }
-      const active = deps.document.activeElement;
+      const active = deepActiveElement(deps.document);
       const claimed = !isUnclaimedFocus(active, deps.document) && active instanceof HTMLElement;
       savedFocus = claimed ? active : (fallback ?? null);
     },
@@ -372,7 +386,7 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
         return;
       }
       queueMicrotask(() => {
-        const active = deps.document.activeElement;
+        const active = deepActiveElement(deps.document);
         if (isUnclaimedFocus(active, deps.document) || chain.some((m) => m.contains(active))) {
           target.focus();
         }
@@ -388,7 +402,7 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
       popFrom(menu);
       // A click on non-focusable panel padding drops focus to <body>; the
       // Escape then lands on the level that is left, not nowhere.
-      if (isUnclaimedFocus(deps.document.activeElement, deps.document)) {
+      if (isUnclaimedFocus(deepActiveElement(deps.document), deps.document)) {
         effectiveMenu().focus();
       }
     },
@@ -399,7 +413,7 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
       // ArrowRight enters it.
       const submenuOpen =
         (submenu?.isOpen() ?? false) &&
-        (submenu?.inner?.contains(deps.document.activeElement) ?? false);
+        (submenu?.inner?.contains(deepActiveElement(deps.document)) ?? false);
       const action = deps.nav.onArrowRight({ activeId, hasSubmenu: !!submenu, submenuOpen });
       if (action.kind === 'open-submenu' && submenu) {
         event.preventDefault();

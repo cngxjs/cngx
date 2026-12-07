@@ -1,4 +1,4 @@
-import { Component, Directive, signal } from '@angular/core';
+import { Component, Directive, signal, ViewEncapsulation } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -923,8 +923,7 @@ describe('CngxMenuTrigger without a co-hosted popover trigger', () => {
   });
 });
 
-@Component({
-  template: `
+const SUBMENU_HOST_TEMPLATE = `
     <button
       type="button"
       [cngxMenuTrigger]="outer"
@@ -948,17 +947,85 @@ describe('CngxMenuTrigger without a co-hosted popover trigger', () => {
         <li cngxMenuItem value="file2">file2.ts</li>
       </ul>
     </div>
-  `,
-  imports: [
-    CngxMenu,
-    CngxMenuItem,
-    CngxMenuItemSubmenu,
-    CngxMenuTrigger,
-    CngxPopover,
-    CngxPopoverTrigger,
-  ],
+  `;
+
+const SUBMENU_HOST_IMPORTS = [
+  CngxMenu,
+  CngxMenuItem,
+  CngxMenuItemSubmenu,
+  CngxMenuTrigger,
+  CngxPopover,
+  CngxPopoverTrigger,
+];
+
+@Component({
+  template: SUBMENU_HOST_TEMPLATE,
+  imports: SUBMENU_HOST_IMPORTS,
 })
 class SubmenuTriggerHost {}
+
+// The same chain rendered inside an open shadow root: keydown reaches the
+// document listener retargeted to the shadow host, and document.activeElement
+// is the host, so routing and focus checks must read through the shadow root.
+@Component({
+  template: SUBMENU_HOST_TEMPLATE,
+  imports: SUBMENU_HOST_IMPORTS,
+  encapsulation: ViewEncapsulation.ShadowDom,
+})
+class ShadowSubmenuTriggerHost {}
+
+describe('CngxMenuTrigger submenu keys inside a shadow root', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [ShadowSubmenuTriggerHost] });
+  });
+
+  afterEach(() => {
+    document.body.querySelectorAll('.cngx-menu-announcer').forEach((el) => el.remove());
+  });
+
+  it('ArrowRight enters the submenu, its AD navigates, ArrowLeft returns focus to the root menu', async () => {
+    const fixture = TestBed.createComponent(ShadowSubmenuTriggerHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const shadow = (fixture.nativeElement as HTMLElement).shadowRoot as ShadowRoot;
+    expect(shadow).not.toBeNull();
+    const triggerEl = fixture.debugElement.query(By.directive(CngxMenuTrigger))
+      .nativeElement as HTMLElement;
+    const [outer, inner] = fixture.debugElement
+      .queryAll(By.directive(CngxMenu))
+      .map((de) => de.injector.get(CngxMenu));
+    const innerPop = fixture.debugElement
+      .queryAll(By.directive(CngxPopover))[1]
+      .injector.get(CngxPopover);
+    const composed = { composed: true };
+
+    triggerEl.focus();
+    press(triggerEl, 'ArrowDown', composed);
+    await settle();
+    const rootMenuEl = shadow.activeElement as HTMLElement;
+    expect(rootMenuEl.getAttribute('role')).toBe('menu');
+
+    press(rootMenuEl, 'ArrowDown', composed);
+    TestBed.flushEffects();
+    expect(outer.ad.activeValue()).toBe('recent');
+
+    press(rootMenuEl, 'ArrowRight', composed);
+    TestBed.flushEffects();
+    expect(innerPop.isVisible()).toBe(true);
+    const innerMenuEl = shadow.activeElement as HTMLElement;
+    expect(inner.contains(innerMenuEl)).toBe(true);
+
+    press(innerMenuEl, 'ArrowDown', composed);
+    TestBed.flushEffects();
+    expect(inner.ad.activeValue()).toBe('file2');
+    expect(outer.ad.activeValue()).toBe('recent');
+
+    press(innerMenuEl, 'ArrowLeft', composed);
+    TestBed.flushEffects();
+    expect(shadow.activeElement).toBe(rootMenuEl);
+  });
+});
 
 describe('CngxMenuTrigger submenu keys on the focused menu', () => {
   beforeEach(() => {
