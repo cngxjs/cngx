@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ActiveDescendantItem } from '@cngx/common/a11y';
 
@@ -373,5 +373,24 @@ describe('CngxListbox - compareWith reaches the active descendant', () => {
     TestBed.flushEffects();
     expect((lb.ad.activeValue() as Row | null)?.id).toBe(1);
     expect(lb.ad.activeIndex()).toBe(2);
+  });
+});
+
+describe('CngxListbox - server render', () => {
+  beforeEach(() => {
+    // afterNextRender reads the ngServerMode global, not PLATFORM_ID.
+    vi.stubGlobal('ngServerMode', true);
+    TestBed.configureTestingModule({ imports: [ListboxHost] });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('marks the seeded option selected on the first change detection', () => {
+    const fixture = TestBed.createComponent(ListboxHost);
+    fixture.componentInstance.valueIn.set('b');
+    fixture.detectChanges();
+    const banana = fixture.debugElement
+      .queryAll(By.directive(CngxOption))
+      .find((de) => de.nativeElement.textContent.trim() === 'Banana')!;
+    expect(banana.nativeElement.getAttribute('aria-selected')).toBe('true');
   });
 });

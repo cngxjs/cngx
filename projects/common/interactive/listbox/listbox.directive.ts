@@ -1,5 +1,4 @@
 import {
-  afterNextRender,
   computed,
   contentChildren,
   Directive,
@@ -7,7 +6,6 @@ import {
   inject,
   input,
   model,
-  signal,
 } from '@angular/core';
 
 import { CngxActiveDescendant } from '@cngx/common/a11y';
@@ -186,16 +184,8 @@ export class CngxListbox<T = unknown> {
     () => this.explicitOptions() ?? this.contentOptions(),
   );
 
-  /** Whether content-children have been initialised (guards effects from running early). */
-  private readonly initialized = signal(false);
-
   constructor() {
-    afterNextRender(() => this.initialized.set(true));
-
     effect(() => {
-      if (!this.initialized()) {
-        return;
-      }
       const selected = this.selected();
       const eq = this.compareWith();
       for (const opt of this.options()) {
