@@ -72,6 +72,13 @@ export class CngxMenuItemRadio<T = unknown> implements CngxAdItemHandle {
 
   readonly label = (): string => this.core.label();
 
+  /**
+   * `CngxAdItemHandle` hook: selects this radio in its group, no-op while disabled. The
+   * surrounding active-descendant runs it inside `activateCurrent()` for click, Enter and
+   * Space.
+   */
+  readonly onActivate = this.core.onActivate;
+
   constructor() {
     injectMenuItemIndicator(this.checked, CNGX_ICON_DOT);
   }

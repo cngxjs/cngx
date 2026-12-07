@@ -75,7 +75,7 @@ describe('injectMenuItemCore', () => {
     expect(announce).not.toHaveBeenCalled();
   });
 
-  it('the AD click path runs highlight, then the activation hook, then activateCurrent', () => {
+  it('the AD click path highlights, then calls activateCurrent; the hook is the AD\'s job', () => {
     const calls: string[] = [];
     const ad = makeAd(calls);
     const { core } = setupCore({
@@ -83,8 +83,19 @@ describe('injectMenuItemCore', () => {
       options: { onActivate: () => calls.push('variant') },
     });
     core.handleClick();
-    expect(calls).toEqual(['highlight', 'variant', 'activate']);
+    expect(calls).toEqual(['highlight', 'activate']);
     expect(ad.highlightByValue).toHaveBeenCalledWith('save');
+  });
+
+  it('onActivate runs the variant step while enabled and stays inert while disabled', () => {
+    const onActivate = vi.fn();
+    const disabled = signal(false);
+    const { core } = setupCore({ ad: makeAd([]), options: { disabled, onActivate } });
+    core.onActivate();
+    expect(onActivate).toHaveBeenCalledTimes(1);
+    disabled.set(true);
+    core.onActivate();
+    expect(onActivate).toHaveBeenCalledTimes(1);
   });
 
   it('pointerenter highlights while enabled and stays inert while disabled', () => {

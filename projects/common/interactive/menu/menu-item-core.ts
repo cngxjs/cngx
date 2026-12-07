@@ -18,9 +18,11 @@ export interface CngxMenuItemCoreOptions<T = unknown> {
   /** Explicit label input; `label()` falls back to the host's text content. */
   readonly labelInput: Signal<string | undefined>;
   /**
-   * Variant activation step, run between `highlightByValue` and
-   * `activateCurrent` on the active-descendant path only (checkbox:
-   * toggle `checked`; radio: select in the group; plain item: omitted).
+   * Variant activation step (checkbox: toggle `checked`; radio: select in the
+   * group; plain item: omitted). Runs from the surrounding
+   * `CngxActiveDescendant` inside `activateCurrent()`, before `activated`
+   * emits, on every activation path (click, Enter, Space), through the
+   * returned `onActivate()` the variant exposes on its `CNGX_AD_ITEM` handle.
    */
   readonly onActivate?: () => void;
 }
@@ -42,6 +44,13 @@ export interface CngxMenuItemCore {
   handleClick(): void;
   /** Bind to the host's `(pointerenter)` listener. */
   handlePointerEnter(): void;
+  /**
+   * The variant's activation step, gated on `disabled()` (a disabled item
+   * highlighted by keyboard while `skipDisabled` is off never toggles).
+   * Expose it as `onActivate` on the variant's `CNGX_AD_ITEM` handle; the
+   * active-descendant calls it inside `activateCurrent()`.
+   */
+  readonly onActivate: () => void;
 }
 
 /**
@@ -57,8 +66,9 @@ export interface CngxMenuItemCore {
  * the announcer factory, and the menu config). Interaction contract,
  * preserved verbatim from the variants: a disabled click announces and
  * stops; without a surrounding active-descendant a click is a complete
- * no-op (no `onActivate` either); on the AD path the order is
- * `highlightByValue` -> `onActivate` -> `activateCurrent`.
+ * no-op; on the AD path a click highlights the item and calls
+ * `activateCurrent()`, which runs the variant's `onActivate` hook before
+ * `activated` emits (the same path Enter and Space take).
  *
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/menu-item-core.ts
  * @since 0.3.0
@@ -101,7 +111,6 @@ export function injectMenuItemCore<T = unknown>(
         return;
       }
       ad.highlightByValue(options.value());
-      options.onActivate?.();
       ad.activateCurrent();
     },
     handlePointerEnter(): void {
@@ -109,6 +118,12 @@ export function injectMenuItemCore<T = unknown>(
         return;
       }
       ad?.highlightByValue(options.value());
+    },
+    onActivate: (): void => {
+      if (options.disabled()) {
+        return;
+      }
+      options.onActivate?.();
     },
   };
 }

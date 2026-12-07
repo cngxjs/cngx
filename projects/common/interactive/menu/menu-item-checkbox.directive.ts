@@ -7,9 +7,9 @@ import { injectMenuItemCore } from './menu-item-core';
 import { injectMenuItemIndicator } from './menu-item-indicator';
 
 /**
- * Checkable menu item (`role="menuitemcheckbox"`). Activation toggles
- * `checked` and emits `checkedChange`. Unlike `CngxMenuItem`, the item
- * carries its own selection state.
+ * Checkable menu item (`role="menuitemcheckbox"`). Activation (click, Enter
+ * or Space) toggles `checked` and emits `checkedChange`. Unlike
+ * `CngxMenuItem`, the item carries its own selection state.
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/menu-item-checkbox.directive.ts
@@ -54,8 +54,8 @@ export class CngxMenuItemCheckbox<T = unknown> implements CngxAdItemHandle {
    */
   readonly labelInput = input<string | undefined>(undefined, { alias: 'label' });
   /**
-   * Checked state, two-way bindable as `[(checked)]`. A click inside a surrounding
-   * `[cngxMenu]` flips it and emits `checkedChange`; it is mirrored to `aria-checked`, the
+   * Checked state, two-way bindable as `[(checked)]`. A click, Enter or Space inside a
+   * surrounding `[cngxMenu]` flips it and emits `checkedChange`; it is mirrored to `aria-checked`, the
    * `cngx-menu-item--checked` class and the check indicator. Defaults to `false`.
    */
   readonly checked = model<boolean>(false);
@@ -72,6 +72,12 @@ export class CngxMenuItemCheckbox<T = unknown> implements CngxAdItemHandle {
   readonly isHighlighted = this.core.isHighlighted;
 
   readonly label = (): string => this.core.label();
+
+  /**
+   * `CngxAdItemHandle` hook: toggles `checked`, no-op while disabled. The surrounding
+   * active-descendant runs it inside `activateCurrent()` for click, Enter and Space.
+   */
+  readonly onActivate = this.core.onActivate;
 
   constructor() {
     injectMenuItemIndicator(this.checked, CNGX_ICON_CHECK);
