@@ -3,7 +3,7 @@ import type { DemoSpec } from '../../../../dev-tools/demo-spec';
 export const STORY: DemoSpec = {
   title: 'CngxListboxTrigger: select dropdown',
   subtitle:
-    'Closed: Down/Enter/Space opens and highlights the first option, Up opens and highlights the last. Open: arrows, Home, End navigate; Enter/Space activates and closes, a click on an option closes too; Escape closes. Focus stays on the trigger throughout.',
+    'Closed: Down/Enter/Space opens and highlights the selected option (the first option while nothing is selected), Up opens on the selected option (else the last), Alt+Down opens without a highlight; a click opens on the selected option too. Open: arrows, Home, End navigate; Enter/Space activates and closes, a click on an option closes too; Escape closes. Focus stays on the trigger throughout.',
   description:
     'Select-only combobox composition: CngxListboxTrigger owns the keyboard model, CngxPopover owns the open/close state, a click outside the panel closes it ([closeOnOutsideClick]) and the panel flips when it would overflow the viewport ([positionTryFallbacks]). CngxPopoverTrigger wires aria-haspopup="listbox" onto the trigger and, through [controls], aria-controls naming the listbox. The trigger carries role="combobox", so it can name the highlighted option in aria-activedescendant; a combobox takes no name from its content, so aria-labelledby points at the visible label.',
   level: 'molecule',
