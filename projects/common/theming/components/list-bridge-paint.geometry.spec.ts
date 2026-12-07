@@ -14,7 +14,9 @@ import { cdp } from 'vitest/browser';
 // bridge (`--cngx-color-primary-strong`), with no component bridge token. The
 // host loads `layers.css` first, so the spec also proves the system bridge
 // (`cngx.components`) wins over the core tokens (`cngx.tokens`, OS-dark block
-// included).
+// included). The bridged `[cngxMenu]` drops its border for mat-menu fidelity;
+// under forced colors the shadow goes too, so the bridge restores a CanvasText
+// edge there, and an unlayered host strip (`--cngx-menu-border: 0`) still wins.
 
 const SCHEMES = ['light', 'dark'] as const;
 
@@ -28,6 +30,8 @@ const SCHEMES = ['light', 'dark'] as const;
     './cngx-menu.css',
     './list-bridge-paint.spec-host.scss',
   ],
+  // Unlayered, as the breadcrumb overflow host strip is.
+  styles: ['.menu-strip { --cngx-menu-border: 0; }'],
   encapsulation: ViewEncapsulation.None,
   template: `
     <span class="probe-primary" style="color: var(--mat-sys-primary)"></span>
@@ -45,6 +49,9 @@ const SCHEMES = ['light', 'dark'] as const;
       <div cngxMenuItem class="cngx-menu-item--highlighted menu-cursor">
         <span class="cngx-menu-item__label">Copy</span>
       </div>
+    </div>
+    <div cngxMenu class="menu-strip">
+      <div cngxMenuItem><span class="cngx-menu-item__label">Paste</span></div>
     </div>
   `,
 })
@@ -132,5 +139,30 @@ describe('Material bridge scheme switch', () => {
       mountedRoot?.remove();
     }
     expect(rasterise(rings[0])).not.toEqual(rasterise(rings[1]));
+  });
+});
+
+describe('bridged menu edge', () => {
+  it('draws a solid opaque border under forced colors', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    const root = mount();
+    expect(read(root, '.menu', 'border-top-style')).toBe('solid');
+    expect(parseFloat(read(root, '.menu', 'border-top-width'))).toBeGreaterThan(0);
+    expect(rasterise(read(root, '.menu', 'border-top-color'))[3]).toBe(255);
+  });
+
+  it('keeps the bridge without a border when colors are not forced', () => {
+    const root = mount();
+    expect(read(root, '.menu', 'border-top-style')).toBe('none');
+  });
+
+  it('lets an unlayered host strip keep the menu edgeless under forced colors', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    const root = mount();
+    expect(read(root, '.menu-strip', 'border-top-width')).toBe('0px');
   });
 });

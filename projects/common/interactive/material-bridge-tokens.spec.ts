@@ -234,6 +234,9 @@ describe('menu Material bridge', () => {
 $theme: mat.define-theme((color: (theme-type: light, primary: mat.$azure-palette)));
 @include bridge.theme($theme);`);
     expect(m3).toContain('--cngx-menu-border: none');
+    expect(m3).toMatch(
+      /@layer cngx\.components\s*\{[^]*@media \(forced-colors: active\)\s*\{\s*:where\(\[cngxMenu\]\)\s*\{\s*--cngx-menu-border: 1px solid CanvasText;/,
+    );
     expect(m3).toContain('--cngx-menu-bg: var(--mat-sys-surface-container)');
     expect(m3).toContain('--cngx-menu-item-padding: calc(var(--cngx-space-sm, 8px) * 1.75) calc(var(--cngx-space-sm, 8px) * 1.5)');
     expect(m3).toContain('font-size: var(--mat-sys-label-large-size, 0.875rem)');
