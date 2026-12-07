@@ -78,6 +78,7 @@ import { CNGX_PAGINATOR_PAGE_WINDOW_FACTORY } from './paginator-page-window.toke
             [cngxPopoverTrigger]="morePopover"
             [haspopup]="'listbox'"
             [popover]="morePopover"
+            [closeOnSelect]="false"
             [attr.aria-label]="ariaLabels().morePages"
             (click)="openOverflow(morePopover, moreUl)"
           >

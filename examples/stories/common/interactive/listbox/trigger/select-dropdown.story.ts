@@ -3,7 +3,7 @@ import type { DemoSpec } from '../../../../dev-tools/demo-spec';
 export const STORY: DemoSpec = {
   title: 'CngxListboxTrigger: select dropdown',
   subtitle:
-    'Closed: Down/Enter/Space opens and highlights the first option, Up opens and highlights the last. Open: arrows, Home, End navigate; Enter/Space activates and closes; Escape closes. Focus stays on the trigger throughout.',
+    'Closed: Down/Enter/Space opens and highlights the first option, Up opens and highlights the last. Open: arrows, Home, End navigate; Enter/Space activates and closes, a click on an option closes too; Escape closes. Focus stays on the trigger throughout.',
   description:
     'Button-with-listbox-popup composition: CngxListboxTrigger owns the keyboard model, CngxPopover owns the open/close state and dialog-style focus return, CngxPopoverTrigger wires aria-haspopup="listbox" and aria-controls onto the trigger.',
   level: 'molecule',

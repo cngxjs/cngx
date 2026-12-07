@@ -3,6 +3,7 @@ import {
   type AfterRenderRef,
   computed,
   Directive,
+  effect,
   ElementRef,
   inject,
   Injector,
@@ -10,6 +11,7 @@ import {
   output,
   type OutputRef,
   type Signal,
+  untracked,
 } from '@angular/core';
 import { CNGX_NESTED_INTERACTIVE_SELECTOR, isComposingKeydown } from '@cngx/core/utils';
 
@@ -61,8 +63,13 @@ interface PopoverController {
  * | closed | Enter / Space / ArrowDown | open + highlight first enabled |
  * | closed | ArrowUp | open + highlight last enabled |
  * | open | ArrowDown / ArrowUp / Home / End | delegate to AD primitives |
- * | open | Enter / Space | activate; close if `closeOnSelect()` |
+ * | open | Enter / Space | activate the highlighted option |
  * | any | Escape | close and restore focus to trigger |
+ *
+ * While `closeOnSelect()` holds, any pick closes the panel: a pointer or
+ * touch pick as well as Enter and Space. Focus moves back to the trigger
+ * first. A pick on a disabled or readonly listbox writes nothing and keeps
+ * the panel open.
  *
  * On an `<input>` host with a co-located `CngxListboxSearch` (a combobox),
  * Space, Home and End are text-editing keys: they reach the input, open or
@@ -113,7 +120,11 @@ export class CngxListboxTrigger<T = unknown> {
   readonly listbox = input.required<CngxListbox<T>>({ alias: 'cngxListboxTrigger' });
   /** Popover that wraps the listbox panel. */
   readonly popover = input.required<PopoverController>();
-  /** Whether activating an option closes the popover. */
+  /**
+   * Whether a pick closes the popover, by pointer or by key. Focus moves back
+   * to the trigger before the close. Bind `false` when the host closes the
+   * panel itself after a pick.
+   */
   readonly closeOnSelect = input<boolean>(true);
   /**
    * The buffer of a typeahead the host runs itself while the panel is closed.
@@ -181,6 +192,33 @@ export class CngxListboxTrigger<T = unknown> {
         this.listbox().ad.resetHighlight();
       },
     );
+
+    // One close path for every pick: pointer, touch and key activations all
+    // reach the active descendant's `activated` output.
+    effect((onCleanup) => {
+      const sub = this.listbox().ad.activated.subscribe(() =>
+        untracked(() => this.handleActivated()),
+      );
+      onCleanup(() => sub.unsubscribe());
+    });
+  }
+
+  /**
+   * Closes after a pick while `closeOnSelect()` holds. `activated` also fires
+   * on a closed panel (a programmatic `activateCurrent`) and on a disabled or
+   * readonly listbox, which writes nothing; neither closes.
+   */
+  private handleActivated(): void {
+    if (!this.closeOnSelect() || !this.isOpenNotClosing() || this.listbox().writeBlocked()) {
+      return;
+    }
+    // The popover blurs focus inside the panel on hide; a pointer pick may
+    // have moved it there.
+    const host = this.el.nativeElement;
+    if (!host.contains(host.ownerDocument.activeElement)) {
+      host.focus();
+    }
+    this.closePanel();
   }
 
   protected handleKeydown(event: KeyboardEvent): void {
@@ -410,9 +448,6 @@ export class CngxListboxTrigger<T = unknown> {
         }
         event?.preventDefault();
         ad.activateCurrent();
-        if (this.closeOnSelect()) {
-          this.closePanel();
-        }
         return;
     }
 

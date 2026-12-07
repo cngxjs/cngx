@@ -52,6 +52,7 @@ import { injectPaginatorHost } from '../paginator-host.token';
       [cngxPopoverTrigger]="pop"
       [haspopup]="'listbox'"
       [popover]="pop"
+      [closeOnSelect]="false"
       [attr.aria-label]="ariaLabels().itemsPerPage"
       [disabled]="host.isBusy()"
       (click)="pop.toggle()"

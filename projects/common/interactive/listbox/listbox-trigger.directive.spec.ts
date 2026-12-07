@@ -1031,3 +1031,149 @@ describe('CngxListboxTrigger - reset on a popover close event', () => {
     expect(ad.activeValue()).toBe('red');
   });
 });
+
+@Component({
+  template: `
+    <button type="button" [cngxListboxTrigger]="lb" [popover]="pop" [closeOnSelect]="closeOnSelect()">
+      Select
+    </button>
+    <div cngxPopover #pop="cngxPopover">
+      <div
+        cngxListbox
+        [label]="'Colors'"
+        tabindex="0"
+        #lb="cngxListbox"
+        [readonly]="readonly()"
+        [disabled]="disabled()"
+        (activated)="consumerHides() && pop.hide()"
+      >
+        <div cngxOption value="red">Red</div>
+        <div cngxOption value="green">Green</div>
+      </div>
+    </div>
+  `,
+  imports: [CngxListbox, CngxOption, CngxListboxTrigger, CngxPopover],
+})
+class CloseOnSelectHost {
+  readonly closeOnSelect = signal(true);
+  readonly readonly = signal(false);
+  readonly disabled = signal(false);
+  readonly consumerHides = signal(false);
+}
+
+describe('CngxListboxTrigger - closes on every activation', () => {
+  const roots: HTMLElement[] = [];
+  afterEach(() => roots.splice(0).forEach((el) => el.remove()));
+
+  function setup(): {
+    fixture: ReturnType<typeof TestBed.createComponent<CloseOnSelectHost>>;
+    host: CloseOnSelectHost;
+    triggerEl: HTMLElement;
+    listboxEl: HTMLElement;
+    popover: CngxPopover;
+    ad: CngxActiveDescendant;
+    option: (value: string) => HTMLElement;
+    flush: () => void;
+  } {
+    TestBed.configureTestingModule({ imports: [CloseOnSelectHost] });
+    const fixture = TestBed.createComponent(CloseOnSelectHost);
+    const root = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(root);
+    roots.push(root);
+    const flush = () => {
+      fixture.detectChanges();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+    };
+    flush();
+    const listboxDe = fixture.debugElement.query(By.directive(CngxListbox));
+    return {
+      fixture,
+      host: fixture.componentInstance,
+      triggerEl: fixture.debugElement.query(By.directive(CngxListboxTrigger))
+        .nativeElement as HTMLElement,
+      listboxEl: listboxDe.nativeElement as HTMLElement,
+      popover: fixture.debugElement.query(By.directive(CngxPopover)).injector.get(CngxPopover),
+      ad: listboxDe.injector.get(CngxActiveDescendant),
+      option: (value) => root.querySelector<HTMLElement>(`[cngxOption][value="${value}"]`)!,
+      flush,
+    };
+  }
+
+  function openAndFocusListbox(ctx: ReturnType<typeof setup>): void {
+    ctx.popover.show();
+    ctx.flush();
+    // A listbox that is its own tab stop takes focus from the press.
+    ctx.listboxEl.focus();
+    expect(document.activeElement).toBe(ctx.listboxEl);
+  }
+
+  it('a click on an option closes and leaves focus on the trigger', () => {
+    const ctx = setup();
+    openAndFocusListbox(ctx);
+    ctx.option('green').click();
+    ctx.flush();
+    expect(ctx.popover.isVisible()).toBe(false);
+    expect(document.activeElement).toBe(ctx.triggerEl);
+  });
+
+  it('a click keeps the panel open with closeOnSelect=false', () => {
+    const ctx = setup();
+    ctx.host.closeOnSelect.set(false);
+    ctx.flush();
+    openAndFocusListbox(ctx);
+    ctx.option('green').click();
+    ctx.flush();
+    expect(ctx.popover.isVisible()).toBe(true);
+  });
+
+  it('Enter closes once', () => {
+    const ctx = setup();
+    ctx.popover.show();
+    ctx.flush();
+    ctx.ad.highlightByValue('green');
+    const hide = vi.spyOn(ctx.popover, 'hide');
+    ctx.triggerEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    ctx.flush();
+    expect(ctx.popover.isVisible()).toBe(false);
+    expect(hide).toHaveBeenCalledTimes(1);
+  });
+
+  it('activateCurrent() on a closed panel does not hide', () => {
+    const ctx = setup();
+    ctx.ad.highlightByValue('green');
+    const hide = vi.spyOn(ctx.popover, 'hide');
+    ctx.ad.activateCurrent();
+    ctx.flush();
+    expect(hide).not.toHaveBeenCalled();
+  });
+
+  it('a consumer (activated) handler that hides first leaves hide called once', () => {
+    const ctx = setup();
+    ctx.host.consumerHides.set(true);
+    ctx.flush();
+    openAndFocusListbox(ctx);
+    const hide = vi.spyOn(ctx.popover, 'hide');
+    ctx.option('green').click();
+    ctx.flush();
+    expect(ctx.popover.isVisible()).toBe(false);
+    expect(hide).toHaveBeenCalledTimes(1);
+  });
+
+  for (const flag of ['readonly', 'disabled'] as const) {
+    it(`a click and an Enter on a ${flag} listbox keep the panel open`, () => {
+      const ctx = setup();
+      ctx.host[flag].set(true);
+      ctx.flush();
+      openAndFocusListbox(ctx);
+      ctx.option('green').click();
+      ctx.flush();
+      expect(ctx.popover.isVisible()).toBe(true);
+
+      ctx.ad.highlightByValue('green');
+      ctx.triggerEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      ctx.flush();
+      expect(ctx.popover.isVisible()).toBe(true);
+    });
+  }
+});

@@ -1,11 +1,6 @@
 import { expect, test } from '../../_test';
 import { gotoDemo } from '../../_helpers';
 
-// Story: CngxListboxTrigger drives an overlay listbox built from
-// CngxPopover + CngxListbox. The trigger's label reflects the selected
-// option. In this demo the consumer wires only valueChange — closing the
-// popover is the user's responsibility (click the trigger again).
-
 test.describe('common/interactive/listbox-trigger', () => {
   test('select-dropdown: click opens listbox, choosing closes and updates label', async ({
     page,
@@ -34,10 +29,10 @@ test.describe('common/interactive/listbox-trigger', () => {
       .locator('.event-value');
     await expect(selected).toHaveText('green');
 
-    // Clicking the trigger again closes the popover.
+    // A pointer pick closes like Enter does and hands focus back to the trigger.
     const renamedTrigger = page.getByRole('button', { name: 'Green' });
-    await renamedTrigger.click();
     await expect(listbox).toBeHidden();
-
+    await expect(renamedTrigger).toBeFocused();
+    await expect(renamedTrigger).toHaveAttribute('aria-expanded', 'false');
   });
 });
