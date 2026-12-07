@@ -151,3 +151,22 @@ describe('CNGX_OPTION_FILTER_HOST', () => {
     expect(optionEls[0].el.hasAttribute('hidden')).toBe(false);
   });
 });
+
+describe('CNGX_OPTION_FILTER_HOST - active descendant item list', () => {
+  it('leaves hidden options out of navigation', () => {
+    const { fixture, host } = setup();
+    host.searchTerm.set('an');
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const adDe = fixture.debugElement.query(By.directive(CngxActiveDescendant));
+    const ad = adDe.injector.get(CngxActiveDescendant);
+    expect(ad.resolvedItems().map((i) => i.value)).toEqual(['b']);
+
+    const adEl = adDe.nativeElement as HTMLElement;
+    adEl.focus();
+    adEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(ad.activeValue()).toBe('b');
+  });
+});

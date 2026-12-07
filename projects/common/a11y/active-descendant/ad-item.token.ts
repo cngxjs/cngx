@@ -50,4 +50,6 @@ export interface CngxAdItemHandle {
    */
   readonly label: Signal<string> | (() => string);
   readonly disabled?: Signal<boolean>;
+  /** Hidden handles are not navigable and not typeahead targets. */
+  readonly hidden?: Signal<boolean>;
 }
