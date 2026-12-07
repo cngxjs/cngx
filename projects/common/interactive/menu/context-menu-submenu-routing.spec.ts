@@ -135,42 +135,6 @@ describe('context-menu trigger core - submenu keyboard routing', () => {
     }
   });
 
-  it('openActiveSubmenu opens the active parent submenu and highlights its first item', () => {
-    const inner = mockMenu();
-    const submenu = mockSubmenu('sub-1', inner.host);
-    root.submenus.set([submenu]);
-    root.activeId.set('sub-1');
-
-    core.openActiveSubmenu();
-
-    expect(submenu.open).toHaveBeenCalledOnce();
-    expect(inner.highlightFirst).toHaveBeenCalledOnce();
-  });
-
-  it('openActiveSubmenu is a no-op on a leaf item', () => {
-    const inner = mockMenu();
-    const submenu = mockSubmenu('sub-1', inner.host);
-    root.submenus.set([submenu]);
-    root.activeId.set('leaf-item');
-
-    core.openActiveSubmenu();
-
-    expect(submenu.open).not.toHaveBeenCalled();
-  });
-
-  it('openActiveSubmenu does not double-push an already-open submenu', () => {
-    const inner = mockMenu();
-    const submenu = mockSubmenu('sub-1', inner.host);
-    root.submenus.set([submenu]);
-    root.activeId.set('sub-1');
-
-    core.openActiveSubmenu();
-    core.openActiveSubmenu();
-
-    expect(submenu.open).toHaveBeenCalledOnce();
-    expect(inner.highlightFirst).toHaveBeenCalledOnce();
-  });
-
   it('routeActivation opens the submenu of an active parent', () => {
     const inner = mockMenu();
     const submenu = mockSubmenu('sub-1', inner.host);
@@ -183,6 +147,19 @@ describe('context-menu trigger core - submenu keyboard routing', () => {
     expect(submenu.open).toHaveBeenCalledOnce();
     expect(inner.highlightFirst).toHaveBeenCalledOnce();
     expect(visible()).toBe(true);
+  });
+
+  it('routeActivation does not double-push an already-open submenu', () => {
+    const inner = mockMenu();
+    const submenu = mockSubmenu('sub-1', inner.host);
+    root.submenus.set([submenu]);
+    root.activeId.set('sub-1');
+
+    core.routeActivation(root.host);
+    core.routeActivation(root.host);
+
+    expect(submenu.open).toHaveBeenCalledOnce();
+    expect(inner.highlightFirst).toHaveBeenCalledOnce();
   });
 
   it('routeActivation on a leaf closes the menu', () => {

@@ -134,17 +134,6 @@ export interface CngxContextMenuTriggerCore {
    */
   handleKeydown(event: KeyboardEvent): void;
   /**
-   * Open the submenu of the effective menu's active item through the focus
-   * stack. No-op when the active item is a leaf (or nothing is active) and
-   * idempotent when that submenu is already open. The DI host wires the
-   * surrounding menu's `CngxActiveDescendant.activated` output to this method
-   * so pointer click and Enter/Space open a submenu parent deterministically,
-   * off the `activated` event rather than a forwarded keydown that races the
-   * AD's own listener. No `activated` subscription lives inside this pure
-   * factory - only the imperative open.
-   */
-  openActiveSubmenu(): void;
-  /**
    * Route an item activation of `menu` (the root or any menu of the open
    * submenu chain) through the shared menu activation routing: a submenu
    * parent opens its submenu, a checkable item stays open on click and Space,
@@ -314,12 +303,6 @@ export function createContextMenuTriggerCore(
       }
       if (deps.popover().isVisible()) {
         lifecycle.routeHostKey(event);
-      }
-    },
-    openActiveSubmenu(): void {
-      const submenu = focusStack.activeSubmenu();
-      if (submenu) {
-        focusStack.openSubmenuFor(submenu);
       }
     },
     routeActivation(menu: CngxMenuHost): void {

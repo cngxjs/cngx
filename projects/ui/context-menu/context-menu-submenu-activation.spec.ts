@@ -118,7 +118,7 @@ describe('CngxContextMenuItem submenu activation', () => {
     expect(host.parentSelects()).toBe(0);
   });
 
-  it('click on a leaf item still emits select and opens no submenu', () => {
+  it('click on a leaf item emits select once and closes the menu', () => {
     openParent();
 
     itemByText('Copy').dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -126,9 +126,10 @@ describe('CngxContextMenuItem submenu activation', () => {
 
     expect(host.leafSelects()).toBe(1);
     expect(sub.popover.isVisible()).toBe(false);
+    expect(parent.popover.isVisible()).toBe(false);
   });
 
-  it('Enter on a leaf item still emits select', () => {
+  it('Enter on a leaf item emits select once and closes the menu', () => {
     openParent();
     // Move the highlight off the parent onto the Copy leaf, then activate.
     key(parentEl(), 'ArrowDown');
@@ -138,6 +139,7 @@ describe('CngxContextMenuItem submenu activation', () => {
 
     expect(host.leafSelects()).toBe(1);
     expect(sub.popover.isVisible()).toBe(false);
+    expect(parent.popover.isVisible()).toBe(false);
   });
 
   it('ArrowLeft pops an Enter-opened submenu, proving stack tracking', () => {
@@ -239,6 +241,16 @@ describe('CngxContextMenuItem submenu activation at depth 2', () => {
     expect(fixture.componentInstance.midSelects()).toBe(0);
   });
 
+  it('click on a leaf in the open depth-2 panel closes the whole chain', () => {
+    openTwoLevels();
+    const pdf = panelEl(1).querySelectorAll('[role="menuitem"]')[1] as HTMLElement;
+    pdf.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    settle();
+
+    expect(panels[1].popover.isVisible()).toBe(false);
+    expect(panels[0].popover.isVisible()).toBe(false);
+  });
+
   it('ArrowLeft from depth 3 pops back to depth 2', () => {
     openTwoLevels();
     key(panelEl(1), 'Enter');
@@ -313,8 +325,8 @@ describe('CngxContextMenu parent link', () => {
     const parent = spyParent();
     second.openAsSubmenu(null, parent.panel);
     settle();
-    second.handleActivated();
-    expect(parent.activated).toHaveBeenCalledTimes(1);
+    second.handleActivated(second.menuHost);
+    expect(parent.activated).toHaveBeenCalledExactlyOnceWith(second.menuHost);
 
     second.popover.hide();
     settle();
@@ -323,7 +335,7 @@ describe('CngxContextMenu parent link', () => {
     // A direct reopen (no trigger, no parent item) must not reach the old parent.
     second.popover.show();
     settle();
-    second.handleActivated();
+    second.handleActivated(second.menuHost);
     expect(parent.activated).toHaveBeenCalledTimes(1);
   });
 
@@ -332,7 +344,7 @@ describe('CngxContextMenu parent link', () => {
     second.openAsSubmenu(null, first);
     settle();
 
-    expect(() => first.handleActivated()).not.toThrow();
+    expect(() => first.handleActivated(first.menuHost)).not.toThrow();
     expect(() =>
       first.routeKeydown(new KeyboardEvent('keydown', { key: 'ArrowLeft' })),
     ).not.toThrow();

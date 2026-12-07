@@ -1,7 +1,8 @@
-import { Directive, input } from '@angular/core';
+import { Directive, inject, input } from '@angular/core';
 
 import { CNGX_AD_ITEM, type CngxAdItemHandle } from '@cngx/common/a11y';
 
+import { CNGX_MENU_ITEM_ACTIVATION } from './menu-item-activation.token';
 import { injectMenuItemCore } from './menu-item-core';
 
 /**
@@ -57,10 +58,14 @@ export class CngxMenuItem<T = unknown> implements CngxAdItemHandle {
    */
   readonly labelInput = input<string | undefined>(undefined, { alias: 'label' });
 
+  /** Activation step of a wrapping component shell (`CNGX_MENU_ITEM_ACTIVATION`). */
+  private readonly activation = inject(CNGX_MENU_ITEM_ACTIVATION, { self: true, optional: true });
+
   private readonly core = injectMenuItemCore<T>({
     value: this.value,
     disabled: this.disabled,
     labelInput: this.labelInput,
+    onActivate: () => this.activation?.activate(),
   });
 
   readonly id = this.core.id;
@@ -68,6 +73,13 @@ export class CngxMenuItem<T = unknown> implements CngxAdItemHandle {
   readonly isHighlighted = this.core.isHighlighted;
 
   readonly label = (): string => this.core.label();
+
+  /**
+   * `CngxAdItemHandle` hook: runs the wrapping shell's activation step, no-op
+   * without one and while disabled. The surrounding active-descendant runs it
+   * inside `activateCurrent()` for click, Enter and Space.
+   */
+  readonly onActivate = this.core.onActivate;
 
   protected handleClick(): void {
     this.core.handleClick();

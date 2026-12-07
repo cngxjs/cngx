@@ -220,6 +220,20 @@ describe('CngxContextMenuFor', () => {
       expect(panel.openOwner()).toBeNull();
     });
 
+    it('the registered activation forwarder routes the menu it is given', () => {
+      const { fixture, targetA, panel } = setupShared();
+      const activationSpy = vi.spyOn(panel, 'setActivationHandler');
+
+      rightClick(targetA);
+      flush(fixture);
+      const forward = activationSpy.mock.lastCall?.[0];
+      expect(forward).toEqual(expect.any(Function));
+      panel.menuHost.ad.highlightFirst();
+      forward?.(panel.menuHost);
+      flush(fixture);
+      expect(panel.popover.isVisible()).toBe(false);
+    });
+
     it('Shift+F10 claims ownership and commits the keyboard opener datum', () => {
       const { fixture, targetA, targetB, triggerB, panel } = setupShared();
 
