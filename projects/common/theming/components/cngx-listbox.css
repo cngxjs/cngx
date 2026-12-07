@@ -19,8 +19,10 @@
  *
  * **State modifiers**
  *
- * - `--highlighted` - low-alpha primary tint (keyboard cursor via
- *   `aria-activedescendant`)
+ * - `--highlighted` - low-alpha primary tint plus a 2px inset ring
+ *   (keyboard cursor via `aria-activedescendant`, pointer highlight
+ *   too); the ring survives the selected tint, so a selected cursor
+ *   row still reads as the cursor
  * - `--selected` - higher-alpha primary tint so committed state
  *   reads stronger than the transient cursor
  * - `--disabled` - 38% text (the disabled field recipe), never opacity;
@@ -34,6 +36,8 @@
  *
  * - `--cngx-listbox-focus-outline-color` -> `--cngx-color-primary`,
  *   read at the use site, so it follows a dark or light island
+ * - `--cngx-option-cursor-ring-color` -> `--cngx-color-primary-strong`,
+ *   read at the use site
  * - `--cngx-option-highlight-bg`, `--cngx-option-selected-bg` ->
  *   `--cngx-color-primary`, mixed with `transparent` at 10% / 18%.
  *   Assigned on `:root` and re-assigned on any `[data-color-scheme]`,
@@ -124,6 +128,22 @@
     syntax: '<color>';
     inherits: true;
     initial-value: oklch(0.66 0.19 50 / 0.18);
+  }
+
+  /**
+   * Colour of the inset ring that marks the keyboard-highlighted option.
+   * The highlight tint alone reads about 1.1:1 against the surface, so
+   * the ring is the cursor's own channel (2px, inset, direction-neutral).
+   * Unset by default, so the ring paints `--cngx-color-primary-strong`
+   * (the Material system bridge maps it to `--mat-sys-primary`);
+   * measured floor 3.7:1 against the cursor tint, the selected tint and
+   * the surface in the default theme.
+   * @group State / Highlighted
+   * @see [[--cngx-color-primary-strong]]
+   */
+  @property --cngx-option-cursor-ring-color {
+    syntax: '*';
+    inherits: true;
   }
 
   /**
@@ -269,8 +289,20 @@
     min-block-size: max(var(--cngx-option-min-height, 0px), var(--cngx-target-min, 0px));
   }
 
+  /* The tint reads about 1.1:1 against the surface, so the inset ring is the
+     cursor's channel. It survives the later selected tint: --selected only sets
+     the background. */
   .cngx-option--highlighted {
     background: var(--cngx-option-highlight-bg);
+    outline: 2px solid
+      var(
+        --cngx-option-cursor-ring-color,
+        var(
+          --cngx-color-primary-strong,
+          oklch(from var(--cngx-color-primary, oklch(0.66 0.19 50)) 0.58 c h)
+        )
+      );
+    outline-offset: -2px;
   }
 
   .cngx-option--selected {
@@ -293,8 +325,9 @@
  * both flatten to Canvas - the committed selection and the cursor vanish.
  * Re-signal the committed selection with the Highlight pair, and draw the
  * transient cursor as an inset CanvasText outline so the two stay distinct and
- * combinable. Unlayered + direct selectors (outside @layer) to beat the layered
- * component rule. */
+ * combinable. Normal mode draws the same 2px inset ring shape in the strong
+ * primary; this rule recolours it CanvasText. Unlayered + direct selectors
+ * (outside @layer) to beat the layered component rule. */
 @media (forced-colors: active) {
   .cngx-option--selected {
     /* The option is a <div cngxOption> (not a form control), so no

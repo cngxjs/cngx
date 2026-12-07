@@ -1,0 +1,30 @@
+// Test-only entry for list-bridge-paint.geometry.spec.ts: the M3 system tokens
+// (a color-scheme theme, the material lab palette shape), the system bridge and
+// the working-tree option and menu bridges, the way a consumer stylesheet
+// includes them. Not shipped.
+@use '@angular/material' as mat;
+@use '../../../themes/material/system-bridge' as system;
+@use '../../../themes/material/option-theme' as option;
+@use '../../../themes/material/menu-theme' as menu;
+
+$palette: (
+  theme-type: color-scheme,
+  primary: mat.$azure-palette,
+);
+$theme: mat.define-theme(
+  (
+    color: $palette,
+  )
+);
+
+html {
+  @include mat.theme(
+    (
+      color: $palette,
+      density: 0,
+    )
+  );
+  @include system.theme($theme);
+  @include option.theme($theme);
+  @include menu.theme($theme);
+}

@@ -23,8 +23,8 @@
  *
  * **State modifiers**
  *
- * - `--highlighted` - tinted background (keyboard cursor via
- *   `aria-activedescendant`)
+ * - `--highlighted` - tinted background plus a 2px inset ring (keyboard
+ *   cursor via `aria-activedescendant`, pointer highlight too)
  * - `--disabled` - 38% text (the disabled field recipe), never opacity,
  *   shortcut and checked glyph included; `cursor: not-allowed`; GrayText
  *   under forced colors
@@ -44,6 +44,7 @@
  * - `--cngx-menu-item-checked-color` -> `--cngx-color-primary`
  * - `--cngx-menu-separator-color` -> `--cngx-color-border`
  * - `--cngx-menu-item-kbd-color` -> `--cngx-color-text-muted`
+ * - `--cngx-menu-item-cursor-ring-color` -> `--cngx-color-primary-strong`
  * - `--cngx-menu-bg` -> `--cngx-color-surface`
  * - `--cngx-menu-border` -> 1px `--cngx-color-border`
  * - `--cngx-menu-radius` -> `--cngx-radius-md`
@@ -121,6 +122,22 @@
     syntax: '<color>';
     inherits: true;
     initial-value: oklch(0.66 0.19 50 / 0.1);
+  }
+
+  /**
+   * Colour of the inset ring that marks the keyboard-highlighted item.
+   * The highlight tint alone reads about 1.1:1 against the surface, so
+   * the ring is the cursor's own channel (2px, inset, direction-neutral).
+   * Unset by default, so the ring paints `--cngx-color-primary-strong`
+   * (the Material system bridge maps it to `--mat-sys-primary`);
+   * measured floor 3.7:1 against the cursor tint, the selected tint and
+   * the surface in the default theme.
+   * @group State / Highlighted
+   * @see [[--cngx-color-primary-strong]]
+   */
+  @property --cngx-menu-item-cursor-ring-color {
+    syntax: '*';
+    inherits: true;
   }
 
   /**
@@ -374,8 +391,19 @@
     margin-block-start: var(--cngx-target-gap, 0px);
   }
 
+  /* The tint reads about 1.1:1 against the surface, so the inset ring is the
+     cursor's channel. */
   .cngx-menu-item--highlighted {
     background: var(--cngx-menu-item-highlight-bg);
+    outline: 2px solid
+      var(
+        --cngx-menu-item-cursor-ring-color,
+        var(
+          --cngx-color-primary-strong,
+          oklch(from var(--cngx-color-primary, oklch(0.66 0.19 50)) 0.58 c h)
+        )
+      );
+    outline-offset: -2px;
   }
 
   /* Disabled by colour, never opacity (the field recipe). The shortcut and
@@ -481,7 +509,10 @@
  * direct selectors (outside @layer) to beat the layered component rule.
  * The highlighted item opts out of forcing, so its children see the UNFORCED
  * author colours: it declares `--_cngx-forced-ink` and the shortcut and the
- * checked indicator (both carry their own colours) paint that ink. */
+ * checked indicator (both carry their own colours) paint that ink. The opt-out
+ * would also leave the author cursor ring on the Highlight plate, so the rule
+ * repaints it HighlightText with the full shorthand: the forced ring survives a
+ * consumer `outline: none` in normal mode. */
 @media (forced-colors: active) {
   .cngx-menu-item--highlighted {
     /* Menu items are typically <button>s; the UA forces a form-control
@@ -493,6 +524,8 @@
     background: Highlight;
     color: HighlightText;
     --_cngx-forced-ink: HighlightText;
+    outline: 2px solid HighlightText;
+    outline-offset: -2px;
   }
   .cngx-menu-item--highlighted .cngx-menu-item__kbd,
   .cngx-menu-item--highlighted > .cngx-menu-item__indicator {
