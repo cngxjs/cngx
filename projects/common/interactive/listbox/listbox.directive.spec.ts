@@ -310,17 +310,35 @@ describe('CngxListbox', () => {
       fixture.componentInstance[flag].set(true);
       TestBed.flushEffects();
       fixture.detectChanges();
+      const ariaDisabled = () =>
+        Array.from(hostEl.querySelectorAll('[role="option"]')).map((o) =>
+          o.getAttribute('aria-disabled'),
+        );
+      // Disabled reaches every option; readonly leaves only the disabled Date.
+      expect(ariaDisabled()).toEqual(
+        flag === 'disabledIn' ? ['true', 'true', 'true', 'true'] : [null, null, null, 'true'],
+      );
       hostEl.focus();
       hostEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
       TestBed.flushEffects();
       fixture.detectChanges();
-      expect(hostEl.getAttribute('aria-activedescendant')).not.toBeNull();
+      const firstActive = hostEl.getAttribute('aria-activedescendant');
+      expect(firstActive).not.toBeNull();
+      hostEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      TestBed.flushEffects();
+      fixture.detectChanges();
+      expect(hostEl.getAttribute('aria-activedescendant')).not.toBe(firstActive);
 
       hostEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       TestBed.flushEffects();
       fixture.detectChanges();
       expect(listbox.selected()).toEqual([]);
       expect(fixture.componentInstance.lastValue()).toBeNull();
+
+      fixture.componentInstance[flag].set(false);
+      TestBed.flushEffects();
+      fixture.detectChanges();
+      expect(ariaDisabled()).toEqual([null, null, null, 'true']);
     });
   }
 

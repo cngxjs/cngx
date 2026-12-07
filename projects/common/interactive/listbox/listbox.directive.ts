@@ -193,6 +193,14 @@ export class CngxListbox<T = unknown> {
       }
     });
 
+    // Separate from the selection walk, so a disabled flip does not re-run it.
+    effect(() => {
+      const disabled = this.disabled();
+      for (const opt of this.options()) {
+        opt.markListboxDisabled(disabled);
+      }
+    });
+
     this.ad.activated.subscribe((value) => this.handleActivation(value));
   }
 
