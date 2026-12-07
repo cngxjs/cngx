@@ -12,6 +12,7 @@ import { stripBidiIsolates } from '@cngx/testing';
 import { createManualState, type ManualAsyncState } from '@cngx/common/data';
 
 import { describeCommitControllerCascade } from '../shared/__test-helpers/commit-controller-cascade';
+import { CngxFormField } from '@cngx/forms/field';
 import { createMockField } from '@cngx/forms/field/testing';
 import { describeFieldSkinHost } from '../shared/__test-helpers/field-skin-host';
 import { describeFieldAriaHost } from '../shared/__test-helpers/field-aria-host';
@@ -1265,6 +1266,156 @@ describe('CngxCombobox - PageUp/PageDown through CNGX_FLAT_NAV_STRATEGY', () => 
   it('honours a custom page step', () => {
     const strategy = createDefaultFlatNavStrategy({ pageStep: 1 });
     expect(pageDown([{ provide: CNGX_FLAT_NAV_STRATEGY, useValue: strategy }])).toBe(1);
+  });
+});
+
+// ── closeOnSelect: the dispatcher closes, pointer and key picks alike ──
+
+@Component({
+  template: `
+    <cngx-combobox
+      [label]="'Farbe'"
+      [options]="options"
+      [closeOnSelect]="closeOnSelect()"
+      [commitAction]="commitAction()"
+      [commitMode]="'pessimistic'"
+      [(values)]="values"
+    />
+  `,
+  imports: [CngxCombobox],
+})
+class CloseOnSelectHost {
+  readonly options = OPTIONS;
+  readonly values = signal<string[]>([]);
+  readonly closeOnSelect = signal(true);
+  pending: Subject<string[] | undefined> | null = null;
+  private readonly pessimisticAction: CngxSelectCommitAction<string[]> = () => {
+    this.pending = new Subject<string[] | undefined>();
+    return this.pending.asObservable() as Observable<string[] | undefined>;
+  };
+  readonly commitAction = signal<CngxSelectCommitAction<string[]> | null>(null);
+  useCommitAction(): void {
+    this.commitAction.set(this.pessimisticAction);
+  }
+}
+
+@Component({
+  template: `
+    <cngx-form-field [field]="field">
+      <cngx-combobox [label]="'Farbe'" [options]="options" [closeOnSelect]="true" />
+    </cngx-form-field>
+  `,
+  imports: [CngxFormField, CngxCombobox],
+})
+class ReadonlyCloseOnSelectHost {
+  readonly options = OPTIONS;
+  readonly field = createMockField<string[]>({ name: 'farbe', readonly: true, value: [] })
+    .accessor;
+}
+
+describe('CngxCombobox - closeOnSelect', () => {
+  const roots: HTMLElement[] = [];
+  afterEach(() => roots.splice(0).forEach((el) => el.remove()));
+
+  function setup<H>(type: new () => H): {
+    fixture: ReturnType<typeof TestBed.createComponent<H>>;
+    combo: CngxCombobox<string>;
+    input: HTMLInputElement;
+    optionAt: (idx: number) => HTMLElement;
+  } {
+    const fixture = TestBed.createComponent(type);
+    const root = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(root);
+    roots.push(root);
+    fixture.detectChanges();
+    flush(fixture);
+    const comboDe = fixture.debugElement.query(By.directive(CngxCombobox));
+    const input = comboDe.nativeElement.querySelector('.cngx-combobox__input') as HTMLInputElement;
+    return {
+      fixture,
+      combo: comboDe.componentInstance as CngxCombobox<string>,
+      input,
+      optionAt: (idx) => comboDe.nativeElement.querySelectorAll('[cngxOption]')[idx] as HTMLElement,
+    };
+  }
+
+  function openFromInput(fixture: { detectChanges: () => void }, input: HTMLInputElement): void {
+    input.focus();
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    flush(fixture);
+  }
+
+  it('a pointer pick closes the panel and leaves focus on the input', () => {
+    const { fixture, combo, input, optionAt } = setup(CloseOnSelectHost);
+    openFromInput(fixture, input);
+    expect(combo.panelOpen()).toBe(true);
+
+    optionAt(0).click();
+    flush(fixture);
+
+    expect(fixture.componentInstance.values()).toEqual(['red']);
+    expect(combo.panelOpen()).toBe(false);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('an Enter pick closes the panel and leaves focus on the input', () => {
+    const { fixture, combo, input } = setup(CloseOnSelectHost);
+    openFromInput(fixture, input);
+    expect(combo.panelOpen()).toBe(true);
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    flush(fixture);
+
+    expect(fixture.componentInstance.values()).toEqual(['red']);
+    expect(combo.panelOpen()).toBe(false);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it('keeps the panel open on a pick by default', () => {
+    const { fixture, combo, input, optionAt } = setup(CloseOnSelectHost);
+    fixture.componentInstance.closeOnSelect.set(false);
+    flush(fixture);
+    openFromInput(fixture, input);
+
+    optionAt(0).click();
+    flush(fixture);
+
+    expect(fixture.componentInstance.values()).toEqual(['red']);
+    expect(combo.panelOpen()).toBe(true);
+  });
+
+  it('keeps the panel open while a pessimistic commit is pending, on both paths', () => {
+    const { fixture, combo, input, optionAt } = setup(CloseOnSelectHost);
+    fixture.componentInstance.useCommitAction();
+    flush(fixture);
+    openFromInput(fixture, input);
+
+    optionAt(0).click();
+    flush(fixture);
+    expect(combo.isCommitting()).toBe(true);
+    expect(combo.panelOpen()).toBe(true);
+
+    fixture.componentInstance.pending!.next(['red']);
+    fixture.componentInstance.pending!.complete();
+    flush(fixture);
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    flush(fixture);
+    expect(combo.isCommitting()).toBe(true);
+    expect(combo.panelOpen()).toBe(true);
+  });
+
+  it('keeps the panel open when a readonly field drops the pick', () => {
+    const { fixture, combo, optionAt } = setup(ReadonlyCloseOnSelectHost);
+    combo.open();
+    flush(fixture);
+    expect(combo.panelOpen()).toBe(true);
+
+    optionAt(0).click();
+    flush(fixture);
+
+    expect(combo.values()).toEqual([]);
+    expect(combo.panelOpen()).toBe(true);
   });
 });
 

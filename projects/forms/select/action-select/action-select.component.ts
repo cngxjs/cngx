@@ -1050,6 +1050,8 @@ export class CngxActionSelect<T = unknown> implements CngxFormFieldControl {
       this.display.writeFromValue(this.value());
     });
 
+    // A pick closes the panel on both paths: the dispatcher's closeOnSelect
+    // without a commitAction, onCommit / onCommitFinalize with one.
     createADActivationDispatcher<T, T>({
       beforeHide: () => this.hostFocus.refocusOwnerBeforeClose(),
       listboxRef: this.listboxRef,
@@ -1057,7 +1059,14 @@ export class CngxActionSelect<T = unknown> implements CngxFormFieldControl {
       popoverRef: this.popoverRef,
       closeOnSelect: true,
       commitAction: this.commitAction,
-      onCommit: (intended, opt) => this.scalarHandler.dispatchFromActivation(intended, opt),
+      onCommit: (intended, opt) => {
+        this.scalarHandler.dispatchFromActivation(intended, opt);
+        // Pessimistic stays open while pending and closes on success
+        // (onCommitFinalize), so a commit error stays visible.
+        if (this.commitMode() !== 'pessimistic') {
+          this.close();
+        }
+      },
       onActivate: (intended, opt) => {
         const previous = untracked(() => this.value());
         this.scalarHandler.finalizeSelection(intended, opt, previous);
@@ -1257,6 +1266,9 @@ export class CngxActionSelect<T = unknown> implements CngxFormFieldControl {
     core: this.core,
     commitAction: this.commitAction,
     onCommitFinalize: (option, finalValue, previousValue) => {
+      if (this.commitMode() === 'pessimistic' && this.panelOpen()) {
+        this.close();
+      }
       this.createErrorCleared.set(true);
       this.selectionChange.emit({
         source: this,

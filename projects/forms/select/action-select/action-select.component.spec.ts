@@ -991,5 +991,8 @@ describe('CngxActionSelect - PageUp/PageDown through CNGX_FLAT_NAV_STRATEGY', ()
 });
 
 import { describeCommitControllerCascade } from '../shared/__test-helpers/commit-controller-cascade';
+import { describePickCloseTiming } from '../shared/__test-helpers/pick-close-timing';
 
 describeCommitControllerCascade('CngxActionSelect');
+
+describePickCloseTiming('actionSelect');

@@ -1878,5 +1878,8 @@ describe('CngxSelectShell - searchDebounceMs', () => {
 });
 
 import { describeCommitControllerCascade } from '../shared/__test-helpers/commit-controller-cascade';
+import { describePickCloseTiming } from '../shared/__test-helpers/pick-close-timing';
 
 describeCommitControllerCascade('CngxSelectShell');
+
+describePickCloseTiming('shell');

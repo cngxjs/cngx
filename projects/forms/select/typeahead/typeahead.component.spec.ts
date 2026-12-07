@@ -23,6 +23,7 @@ import {
   withTypeaheadDebounce,
 } from '../shared/config';
 import { CngxSelectInputPrefix, CngxSelectInputSuffix } from '../shared/template-slots';
+import { describePickCloseTiming } from '../shared/__test-helpers/pick-close-timing';
 
 type User = { readonly id: number; readonly name: string };
 
@@ -999,3 +1000,5 @@ describe('CngxTypeahead - placeholder falls back to the label', () => {
     expect(input.placeholder).toBe('Search users');
   });
 });
+
+describePickCloseTiming('typeahead');
