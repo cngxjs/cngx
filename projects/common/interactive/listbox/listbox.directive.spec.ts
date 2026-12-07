@@ -198,6 +198,42 @@ describe('CngxListbox', () => {
     expect(listbox.isAllSelected()).toBe(true);
   });
 
+  it('selectAll() keeps disabled and unrendered selections', () => {
+    const { fixture, listbox } = setup();
+    fixture.componentInstance.multiple.set(true);
+    fixture.componentInstance.selectedIn.set(['d', 'z']);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    listbox.selectAll();
+    TestBed.flushEffects();
+    expect(listbox.selected().sort()).toEqual(['a', 'b', 'c', 'd', 'z']);
+  });
+
+  it('selectAll() from a partial selection keeps it and adds the rest', () => {
+    const { fixture, listbox } = setup();
+    fixture.componentInstance.multiple.set(true);
+    fixture.componentInstance.selectedIn.set(['b']);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    listbox.selectAll();
+    TestBed.flushEffects();
+    expect(listbox.selected()).toEqual(['b', 'a', 'c']);
+  });
+
+  it('selectAll() adds a value shared by two enabled options once', () => {
+    const { fixture, listbox } = setup();
+    fixture.componentInstance.multiple.set(true);
+    fixture.componentInstance.fruits.set([
+      { value: 'a', label: 'Apple' },
+      { value: 'a', label: 'Apple again' },
+    ]);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    listbox.selectAll();
+    TestBed.flushEffects();
+    expect(listbox.selected()).toEqual(['a']);
+  });
+
   it('selectedLabels returns labels in the same order as selected', () => {
     const { fixture, listbox } = setup();
     fixture.componentInstance.multiple.set(true);
