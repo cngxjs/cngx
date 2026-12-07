@@ -108,7 +108,10 @@ describe('context-menu trigger core - submenu keyboard routing', () => {
     });
   });
 
+  // Destroy detaches the core's `document` keydown listener; a leaked one
+  // with an open submenu swallows Escape in every later spec file.
   afterEach(() => {
+    core.destroy();
     popoverEl.remove();
   });
 

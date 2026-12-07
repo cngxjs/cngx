@@ -1,10 +1,11 @@
 import { computed, signal } from '@angular/core';
-import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import type { CngxActiveDescendant } from '@cngx/common/a11y';
 
 import {
   createContextMenuTriggerCore,
+  type CngxContextMenuTriggerCore,
   type CngxContextMenuTriggerPopoverRef,
 } from './context-menu-trigger-core';
 import type {
@@ -70,13 +71,21 @@ describe('createContextMenuTriggerCore', () => {
   let menu: ReturnType<typeof mockMenu>;
   const host = document.createElement('div');
 
+  // Every core built here is destroyed after its test: a leaked `document`
+  // keydown listener with an open submenu swallows Escape in later spec files.
+  const built: CngxContextMenuTriggerCore[] = [];
+
   beforeEach(() => {
     popover = mockPopover();
     menu = mockMenu();
   });
 
+  afterEach(() => {
+    built.splice(0).forEach((core) => core.destroy());
+  });
+
   function build(over: Partial<Parameters<typeof createContextMenuTriggerCore>[0]> = {}) {
-    return createContextMenuTriggerCore({
+    const core = createContextMenuTriggerCore({
       menu: () => menu,
       popover: () => popover,
       hostElement: host,
@@ -89,6 +98,8 @@ describe('createContextMenuTriggerCore', () => {
       focusStackFactory: createMenuFocusStack,
       ...over,
     });
+    built.push(core);
+    return core;
   }
 
   function spyFocusStack() {
