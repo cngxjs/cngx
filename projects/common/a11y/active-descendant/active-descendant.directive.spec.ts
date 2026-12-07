@@ -1,6 +1,7 @@
 import {
   Component,
   Directive,
+  HostAttributeToken,
   computed,
   effect,
   inject,
@@ -1974,5 +1975,138 @@ describe('CngxActiveDescendant - provideNestedInteractiveSelector', () => {
       prevented: false,
       activated: false,
     });
+  });
+});
+
+/* --- Item activation hook ------------------------------------------------- */
+
+const activationLog: string[] = [];
+
+@Directive({
+  selector: '[testHookItem]',
+  standalone: true,
+  providers: [{ provide: CNGX_AD_ITEM, useExisting: TestHookItem }],
+  host: { '[id]': 'id' },
+})
+class TestHookItem implements CngxAdItemHandle {
+  readonly id = inject(new HostAttributeToken('testHookItem'));
+  readonly value = input<unknown>(undefined);
+  readonly label = input<string>('');
+  readonly withHook = input<boolean>(true);
+  private readonly ad = inject(CngxActiveDescendant);
+  readonly onActivate = (): void => {
+    if (this.withHook()) {
+      activationLog.push(`hook:${this.id}:${String(this.ad.activationKey())}`);
+    }
+  };
+}
+
+@Component({
+  template: `
+    <div
+      cngxActiveDescendant
+      [items]="explicitItems()"
+      (activated)="onActivated($event)"
+      tabindex="0"
+    >
+      <div testHookItem="h-a" value="a" label="Alpha"></div>
+      <div testHookItem="h-b" value="b" label="Bravo" [withHook]="secondHasHook()"></div>
+    </div>
+  `,
+  imports: [CngxActiveDescendant, TestHookItem],
+})
+class HookHost {
+  readonly explicitItems = signal<ActiveDescendantItem[] | undefined>(undefined);
+  readonly secondHasHook = signal(true);
+  ad!: CngxActiveDescendant;
+  onActivated(value: unknown): void {
+    activationLog.push(`activated:${String(value)}:${String(this.ad.activationKey())}`);
+  }
+}
+
+describe('CngxActiveDescendant - item activation hook', () => {
+  beforeEach(() => {
+    activationLog.length = 0;
+    TestBed.configureTestingModule({ imports: [HookHost] });
+  });
+
+  function setupHook() {
+    const fixture = TestBed.createComponent(HookHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    const container = fixture.debugElement.query(By.directive(CngxActiveDescendant));
+    const ad = container.injector.get(CngxActiveDescendant);
+    fixture.componentInstance.ad = ad;
+    const press = (k: string): void => {
+      container.triggerEventHandler(
+        'keydown',
+        new KeyboardEvent('keydown', { key: k, cancelable: true }),
+      );
+      TestBed.flushEffects();
+    };
+    return { fixture, ad, press };
+  }
+
+  it('runs the active item hook once, before activated emits', () => {
+    const { ad } = setupHook();
+    ad.highlightByIndex(0);
+    ad.activateCurrent();
+    expect(activationLog).toEqual(['hook:h-a:null', 'activated:a:null']);
+  });
+
+  it('runs only the active item hook', () => {
+    const { ad } = setupHook();
+    ad.highlightByIndex(1);
+    ad.activateCurrent();
+    expect(activationLog).toEqual(['hook:h-b:null', 'activated:b:null']);
+  });
+
+  it('still emits activated for an item without a hook', () => {
+    const { fixture, ad } = setupHook();
+    fixture.componentInstance.secondHasHook.set(false);
+    fixture.detectChanges();
+    ad.highlightByIndex(1);
+    ad.activateCurrent();
+    expect(activationLog).toEqual(['activated:b:null']);
+  });
+
+  it('skips the hook when an explicit items list is bound', () => {
+    const { fixture, ad } = setupHook();
+    fixture.componentInstance.explicitItems.set([
+      { id: 'h-a', value: 'a', label: 'Alpha' },
+      { id: 'h-b', value: 'b', label: 'Bravo' },
+    ]);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    ad.highlightByIndex(0);
+    ad.activateCurrent();
+    expect(activationLog).toEqual(['activated:a:null']);
+  });
+
+  it('is a no-op with nothing active', () => {
+    const { ad } = setupHook();
+    ad.activateCurrent('Enter');
+    expect(activationLog).toEqual([]);
+  });
+
+  it('reads the activation key inside the hook and the activated listener', () => {
+    const { ad, press } = setupHook();
+    ad.highlightByIndex(0);
+    press('Enter');
+    press(' ');
+    expect(activationLog).toEqual([
+      'hook:h-a:Enter',
+      'activated:a:Enter',
+      'hook:h-a: ',
+      'activated:a: ',
+    ]);
+  });
+
+  it('reads null after the emission', () => {
+    const { ad } = setupHook();
+    ad.highlightByIndex(0);
+    ad.activateCurrent('Enter');
+    expect(activationLog).toEqual(['hook:h-a:Enter', 'activated:a:Enter']);
+    expect(ad.activationKey()).toBeNull();
   });
 });

@@ -50,4 +50,12 @@ export interface CngxAdItemHandle {
    */
   readonly label: Signal<string> | (() => string);
   readonly disabled?: Signal<boolean>;
+  /**
+   * The item's own activation step (a checkbox toggle, a radio select).
+   * `activateCurrent()` calls it for the active registered item, after
+   * setting `activationKey()` and before `activated` emits, so click, Enter
+   * and Space share one path. Not called when the AD has an explicit `items`
+   * list: those items have no handle.
+   */
+  onActivate?(): void;
 }
