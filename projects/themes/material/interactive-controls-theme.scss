@@ -4,23 +4,30 @@
 // Material bridge for the form-control atoms: CngxCheckbox, CngxRadio,
 // CngxToggle, CngxCheckboxIndicator, CngxRadioIndicator. All share the
 // pattern "neutral border in idle state, primary fill when checked".
-// CngxCheckboxIndicator reads the same `--cngx-checkbox-*` family as
-// CngxCheckbox; the radio indicator owns `--cngx-radio-indicator-*`.
+// CngxCheckboxIndicator owns `--cngx-checkbox-indicator-*` and the radio
+// indicator `--cngx-radio-indicator-*`; the shells keep their own
+// `--cngx-checkbox-*` / `--cngx-radio-*` tokens.
+//
+// The toggle twin is `<mat-slide-toggle hideIcon>`: the default with-icon
+// switch grows the handle to 24px in both states and draws a glyph, which a
+// bridge cannot add.
 //
 //   @use '@cngx/themes/material/interactive-controls-theme' as controls;
 //   html { @include controls.theme($theme); }
 
 @mixin color($theme) {
   @if mat.get-theme-version($theme) == 1 {
-    // Checkbox + indicator (shared family). The border token is a full
-    // shorthand - mirror the component's 1.5px default width.
-    --cngx-checkbox-border: 1.5px solid var(--mat-sys-outline);
-    --cngx-checkbox-checked-bg: var(--mat-sys-primary);
-    --cngx-checkbox-checked-color: var(--mat-sys-on-primary);
+    // Checkbox indicator. The border token is a full shorthand: the 2px
+    // edge of the mat-checkbox box, in on-surface-variant
+    // (`_m3-checkbox.scss`), not outline.
+    --cngx-checkbox-indicator-border: 2px solid var(--mat-sys-on-surface-variant);
+    --cngx-checkbox-indicator-checked-bg: var(--mat-sys-primary);
+    --cngx-checkbox-indicator-checked-color: var(--mat-sys-on-primary);
 
     // Radio indicator - the idle circle border rides the -color
-    // currentColor chain; checked circle + dot read -checked-color.
-    --cngx-radio-indicator-color: var(--mat-sys-outline);
+    // currentColor chain; checked circle + dot read -checked-color. The
+    // unchecked ring is on-surface-variant, as on mat-radio-button.
+    --cngx-radio-indicator-color: var(--mat-sys-on-surface-variant);
     --cngx-radio-indicator-checked-color: var(--mat-sys-primary);
     // check skin: the mark sits on the primary-filled disc.
     --cngx-radio-indicator-mark-color: var(--mat-sys-on-primary);
@@ -30,6 +37,8 @@
     --cngx-toggle-track-bg-off: var(--mat-sys-surface-variant);
     --cngx-toggle-track-bg-on: var(--mat-sys-primary);
     --cngx-toggle-thumb-bg: var(--mat-sys-outline);
+    // The unselected track carries a 2px outline; the selected one clears it.
+    --cngx-toggle-track-outline-color: var(--mat-sys-outline);
     // Disabled tracks: mat-slide-toggle fades both tracks to 0.12 opacity,
     // surface-variant off and on-surface on; sRGB like its opacity.
     --cngx-toggle-track-bg-disabled-off: color-mix(in srgb, var(--mat-sys-surface-variant) 12%, transparent);
@@ -37,16 +46,39 @@
   }
 }
 
-// mat-checkbox draws its box with a fixed 2px corner (no
-// Material token); the cngx default reads --cngx-radius-sm (4px).
+// mat-checkbox draws an 18px box with a 2px edge (the edge width rides the
+// border shorthand in color()) and a fixed 2px corner, none of them a
+// Material token. These are M3 component metrics, not density rungs. The
+// cngx defaults are a 1em box and --cngx-radius-sm (4px). CngxCheckbox
+// renders the md indicator, so only the md size maps.
 @mixin base($theme) {
-  --cngx-checkbox-radius: 2px;
+  --cngx-checkbox-indicator-radius: 2px;
+  --cngx-checkbox-indicator-size-md: 18px;
+
+  // mat-slide-toggle: a 52x32 track with a 2px outline and a 16px handle off
+  // (24px on, in the checked arm), fixed M3 metrics. The component derives
+  // the centring inset from track height and thumb size on the host; the
+  // travel follows from the same tokens, resolved on the host per state.
+  --cngx-toggle-track-width: 52px;
+  --cngx-toggle-track-height: 32px;
+  --cngx-toggle-track-outline-width: 2px;
+  --cngx-toggle-thumb-size: 16px;
+  --cngx-toggle-thumb-travel: calc(
+    var(--cngx-toggle-track-width) - var(--cngx-toggle-thumb-size) - 2 * var(--cngx-toggle-thumb-inset)
+  );
 }
 
 @mixin _checked-thumb($theme) {
   @if mat.get-theme-version($theme) == 1 {
     --cngx-toggle-thumb-bg: var(--mat-sys-on-primary);
+    --cngx-toggle-track-outline-color: transparent;
   }
+}
+
+// The 24px selected handle. Scoped to the element host the metrics arm
+// reaches: on a `[cngxToggle]` host the track keeps its default size.
+@mixin _checked-metrics($theme) {
+  --cngx-toggle-thumb-size: 24px;
 }
 
 // mat-slide-toggle fades the disabled unselected handle to on-surface at
@@ -56,12 +88,17 @@
 @mixin _disabled-thumb($theme) {
   @if mat.get-theme-version($theme) == 1 {
     --cngx-toggle-thumb-bg: color-mix(in srgb, var(--mat-sys-on-surface) 38%, var(--mat-sys-surface));
+    // The disabled unselected outline is on-surface under the 0.12 track
+    // opacity. An alpha mix would stack over the 12% track fill, so it is
+    // composited onto the surface opaque, in sRGB like the opacity.
+    --cngx-toggle-track-outline-color: color-mix(in srgb, var(--mat-sys-on-surface) 12%, var(--mat-sys-surface));
   }
 }
 
 @mixin _disabled-checked-thumb($theme) {
   @if mat.get-theme-version($theme) == 1 {
     --cngx-toggle-thumb-bg: var(--mat-sys-surface);
+    --cngx-toggle-track-outline-color: transparent;
   }
 }
 
@@ -89,6 +126,9 @@
   // checked state re-scopes it to on-primary, inherited by the __thumb.
   @include bridge.on('.cngx-toggle--checked') {
     @include _checked-thumb($theme);
+  }
+  @include bridge.on('cngx-toggle.cngx-toggle--checked') {
+    @include _checked-metrics($theme);
   }
   // Every arm is a zero-specificity :where(), so source order alone decides
   // a disabled checked toggle: checked, then disabled, then both.

@@ -121,7 +121,7 @@ test.describe('material-bridge rendered values: timeline', () => {
 });
 
 test.describe('material-bridge rendered values: checkbox box corner', () => {
-  // The indicator SETs --cngx-checkbox-radius from --cngx-radius-sm in
+  // The indicator SETs --cngx-checkbox-indicator-radius from --cngx-radius-sm in
   // cngx.tokens; the stand-in below plays the system bridge, which maps
   // radius-sm to corner-extra-small (4px). mat-checkbox draws a fixed 2px
   // box corner, so the bridge has to win over the derived 4px.
@@ -150,6 +150,37 @@ test.describe('material-bridge rendered values: checkbox box corner', () => {
       html: CHECKBOX_HTML,
     });
     expect(await computedValue(page, '#box', 'border-top-left-radius')).toBe('4px');
+  });
+
+  // CngxCheckbox renders the md indicator; the bridge maps the md size token
+  // and the edge width in the border shorthand onto the 18px / 2px box.
+  const MD_HTML = `
+<cngx-checkbox-indicator id="md" class="cngx-checkbox-indicator cngx-checkbox-indicator--checkbox cngx-checkbox-indicator--md">
+  <span id="md-box" class="cngx-checkbox-indicator__box"></span>
+</cngx-checkbox-indicator>`;
+
+  test('the bridge sizes the md box like the 18px mat-checkbox box with a 2px edge', async ({
+    page,
+  }) => {
+    await renderFixture(page, {
+      componentCss: CHECKBOX_CSS,
+      bridgeCss: compileBridge('interactive-controls-theme') + SYSTEM_RADIUS,
+      html: MD_HTML,
+    });
+    expect(await computedValue(page, '#md', 'width')).toBe('18px');
+    expect(await computedValue(page, '#md-box', 'width')).toBe('18px');
+    expect(await computedValue(page, '#md-box', 'height')).toBe('18px');
+    expect(await computedValue(page, '#md-box', 'border-top-width')).toBe('2px');
+  });
+
+  test('without the bridge the md box keeps its 1em size', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: CHECKBOX_CSS,
+      bridgeCss: SYSTEM_RADIUS,
+      html: `<div style="font-size: 20px">${MD_HTML}</div>`,
+    });
+    expect(await computedValue(page, '#md-box', 'width')).toBe('20px');
+    expect(await computedValue(page, '#md-box', 'height')).toBe('20px');
   });
 });
 
@@ -229,7 +260,7 @@ test.describe('material-bridge rendered values: disabled selection indicators', 
     ).toBe(disabled);
     expect(
       await computedValue(page, '#cb-unchecked-enabled .cngx-checkbox-indicator__box', 'border-top-color'),
-    ).toBe(matSys('outline'));
+    ).toBe(matSys('on-surface-variant'));
   });
 
   test('the enabled twins keep the primary role', async ({ page }) => {
@@ -246,7 +277,8 @@ test.describe('material-bridge rendered values: disabled slider thumb', () => {
   // The bridge paints a solid primary handle; the slider disabled recipes
   // re-point fill, ring and track but not the thumb colour. mat-slider paints
   // the disabled handle on-surface under a 0.38 container opacity; cngx mixes
-  // that over the surface so the handle stays opaque over the track.
+  // that over the surface in sRGB, as the opacity composites, so the handle
+  // stays opaque over the track.
   const SLIDER_CSS = [
     'projects/common/interactive/slider/slider.component.css',
     'projects/common/interactive/slider/range-slider.component.css',
@@ -270,7 +302,7 @@ test.describe('material-bridge rendered values: disabled slider thumb', () => {
   <span class="cngx-slider__track"><span class="cngx-slider__fill"></span></span>
   <span class="cngx-slider__thumb"></span>
 </div>
-<span id="probe-thumb" style="color: color-mix(in oklab, var(--mat-sys-on-surface) 38%, var(--mat-sys-surface))"></span>`;
+<span id="probe-thumb" style="color: color-mix(in srgb, var(--mat-sys-on-surface) 38%, var(--mat-sys-surface))"></span>`;
 
   test.beforeEach(async ({ page }) => {
     await renderFixture(page, {
@@ -367,6 +399,83 @@ test.describe('material-bridge rendered values: disabled toggle', () => {
     expect(
       await computedValue(page, '#toggle-on .cngx-toggle__track', 'background-color'),
     ).not.toBe(await resolvedColor(page, `color-mix(in srgb, ${matSys('on-surface')} 12%, transparent)`));
+  });
+});
+
+test.describe('material-bridge rendered values: toggle metrics', () => {
+  // The bridge sets the track, the thumb size per state and the outline on
+  // the host; the component derives the centring inset there and the bridge
+  // travel follows from the same tokens.
+  const TOGGLE_CSS = ['projects/common/interactive/toggle/toggle.component.css'] as const;
+  const part = (id: string, classes: string): string => `
+<cngx-toggle id="${id}" class="cngx-toggle ${classes}">
+  <span class="cngx-toggle__track" aria-hidden="true"><span class="cngx-toggle__thumb"></span></span>
+</cngx-toggle>`;
+  const TOGGLE_HTML =
+    part('toggle-off', '') +
+    part('toggle-on', 'cngx-toggle--checked') +
+    `<div dir="rtl">${part('toggle-rtl-off', '') + part('toggle-rtl-on', 'cngx-toggle--checked')}</div>` +
+    `<button id="toggle-attr-on" class="cngx-toggle cngx-toggle--checked">
+  <span class="cngx-toggle__track" aria-hidden="true"><span class="cngx-toggle__thumb"></span></span>
+</button>`;
+
+  /** Track size, then the thumb box against the track's left edge. */
+  async function geometry(page: Page, id: string): Promise<number[]> {
+    return page.evaluate((host) => {
+      const track = document.querySelector(`#${host} .cngx-toggle__track`)!.getBoundingClientRect();
+      const thumb = document.querySelector(`#${host} .cngx-toggle__thumb`)!.getBoundingClientRect();
+      return [track.width, track.height, thumb.left - track.left, thumb.top - track.top, thumb.width, thumb.height];
+    }, id);
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: TOGGLE_CSS,
+      bridgeCss: compileBridge('interactive-controls-theme'),
+      html: TOGGLE_HTML,
+    });
+  });
+
+  test('the track is 52x32 with a 16px thumb centred at the start and a 24px one at the end', async ({
+    page,
+  }) => {
+    expect(await geometry(page, 'toggle-off')).toEqual([52, 32, 8, 8, 16, 16]);
+    expect(await geometry(page, 'toggle-on')).toEqual([52, 32, 24, 4, 24, 24]);
+  });
+
+  test('under dir=rtl the thumbs sit mirrored at both ends', async ({ page }) => {
+    expect(await geometry(page, 'toggle-rtl-off')).toEqual([52, 32, 28, 8, 16, 16]);
+    expect(await geometry(page, 'toggle-rtl-on')).toEqual([52, 32, 4, 4, 24, 24]);
+  });
+
+  test('the resting track carries the 2px outline, the checked one clears it', async ({ page }) => {
+    expect(await computedValue(page, '#toggle-off .cngx-toggle__track', 'box-shadow')).toBe(
+      `${matSys('outline')} 0px 0px 0px 2px inset`,
+    );
+    expect(await computedValue(page, '#toggle-on .cngx-toggle__track', 'box-shadow')).toBe(
+      'rgba(0, 0, 0, 0) 0px 0px 0px 2px inset',
+    );
+  });
+
+  test('a [cngxToggle] host outside the metrics arm keeps the default track and thumb', async ({
+    page,
+  }) => {
+    expect(await geometry(page, 'toggle-attr-on')).toEqual([36, 20, 18, 2, 16, 16]);
+  });
+
+  test('without the bridge the toggle keeps its default metrics and draws no outline', async ({
+    page,
+  }) => {
+    await renderFixture(page, {
+      componentCss: TOGGLE_CSS,
+      bridgeCss: '/* no bridge */',
+      html: TOGGLE_HTML,
+    });
+    expect(await geometry(page, 'toggle-off')).toEqual([36, 20, 2, 2, 16, 16]);
+    expect(await geometry(page, 'toggle-on')).toEqual([36, 20, 18, 2, 16, 16]);
+    expect(await computedValue(page, '#toggle-off .cngx-toggle__track', 'box-shadow')).toBe(
+      'rgba(0, 0, 0, 0) 0px 0px 0px 0px inset',
+    );
   });
 });
 

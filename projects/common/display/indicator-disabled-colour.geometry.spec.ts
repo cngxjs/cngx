@@ -158,7 +158,10 @@ describe.each(SCHEMES)('disabled indicators, %s', (scheme) => {
     const colour = disabledColour(root);
     expect(computedValue(at(root, '.cbi-unchecked .cngx-checkbox-indicator__box'), 'border-top-color')).toBe(colour);
     expect(computedValue(at(root, '.cbi-checked .cngx-checkbox-indicator__box'), 'background-color')).toBe(colour);
-    expect(computedValue(at(root, '.cbi-checked .cngx-checkbox-indicator__box'), 'border-top-color')).toBe(colour);
+    // The border clears: the translucent fill already paints under it.
+    expect(computedValue(at(root, '.cbi-checked .cngx-checkbox-indicator__box'), 'border-top-color')).toBe(
+      'rgba(0, 0, 0, 0)',
+    );
   });
 
   it('switches the checked glyph to the surface so it reads on the grey fill', () => {
@@ -242,7 +245,7 @@ describe.each(SCHEMES)('disabled indicators, %s', (scheme) => {
       ></span>
       <span class="probe-surface" style="color: var(--cngx-color-surface)"></span>
       <span class="probe-primary" style="color: var(--mat-sys-primary)"></span>
-      <span class="probe-outline" style="color: var(--mat-sys-outline)"></span>
+      <span class="probe-on-surface-variant" style="color: var(--mat-sys-on-surface-variant)"></span>
     </div>
   `,
 })
@@ -267,7 +270,7 @@ describe('disabled indicators under the Material bridge', () => {
     for (const host of ['.cb-disabled', '.cbi-standalone']) {
       const box = one(root, `${host} .cngx-checkbox-indicator__box`);
       expect(computedValue(box, 'background-color'), host).toBe(disabled);
-      expect(computedValue(box, 'border-top-color'), host).toBe(disabled);
+      expect(computedValue(box, 'border-top-color'), host).toBe('rgba(0, 0, 0, 0)');
       expect(computedValue(box, 'background-color'), host).not.toBe(primary);
       expect(computedValue(one(root, `${host} .cngx-checkbox-indicator__check`), 'color'), host).toBe(
         probe(root, 'surface'),
@@ -297,7 +300,7 @@ describe('disabled indicators under the Material bridge', () => {
     }
     expect(
       computedValue(one(root, '.cb-unchecked-enabled .cngx-checkbox-indicator__box'), 'border-top-color'),
-    ).toBe(probe(root, 'outline'));
+    ).toBe(probe(root, 'on-surface-variant'));
   });
 
   it('keeps the primary role on the enabled twins', () => {

@@ -20,7 +20,7 @@ import { CngxIconSvg } from '../icon/icon-svg.component';
  * regardless of which list-like component they originated from. This atom
  * unifies all three surfaces behind a single presentational molecule -
  * purely decorative (`aria-hidden="true"`), zero outputs, two variants,
- * full `--cngx-checkbox-*` theming.
+ * full `--cngx-checkbox-indicator-*` theming.
  *
  * **Responsibilities (intentionally narrow).**
  * - Render a boxed checkbox or a bare checkmark glyph (`variant`).
@@ -119,12 +119,12 @@ export class CngxCheckboxIndicator {
    * Disabled visual state. Purely cosmetic (paints stroke, glyph and a
    * checked fill in a muted colour) - the indicator never intercepts
    * events, so this is a hint, not a block. The bare `checkmark` glyph
-   * mutes only while `--cngx-checkbox-color` is unset; a consumer that
+   * mutes only while `--cngx-checkbox-indicator-color` is unset; a consumer that
    * sets it keeps that colour while disabled.
    */
   readonly disabled = input<boolean>(false);
 
-  /** Size preset. Maps to a `--cngx-checkbox-size` custom property. */
+  /** Size preset. Maps to a `--cngx-checkbox-indicator-size` custom property. */
   readonly size = input<'sm' | 'md' | 'lg'>('md');
 
   /**

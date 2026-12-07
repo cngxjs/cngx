@@ -461,7 +461,7 @@
        disabled field. The twisty and the checkbox border are currentColor;
        a checked box takes the faded colour as its fill. */
     .cngx-tree-select__node[aria-disabled='true'] {
-      --cngx-checkbox-checked-bg: currentColor;
+      --cngx-checkbox-indicator-checked-bg: currentColor;
       cursor: not-allowed;
       color: color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 38%, transparent);
     }

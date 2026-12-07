@@ -41,18 +41,25 @@ describe('interactive-controls Material bridge', () => {
   // every name is consumed by checkbox-indicator.component.css,
   // radio-indicator.component.css, or toggle.component.css
   const CONSUMED = [
-    '--cngx-checkbox-border',
-    '--cngx-checkbox-checked-bg',
-    '--cngx-checkbox-checked-color',
-    '--cngx-checkbox-radius',
+    '--cngx-checkbox-indicator-border',
+    '--cngx-checkbox-indicator-checked-bg',
+    '--cngx-checkbox-indicator-checked-color',
+    '--cngx-checkbox-indicator-radius',
+    '--cngx-checkbox-indicator-size-md',
     '--cngx-radio-indicator-checked-color',
     '--cngx-radio-indicator-color',
     '--cngx-radio-indicator-mark-color',
     '--cngx-toggle-thumb-bg',
+    '--cngx-toggle-thumb-size',
+    '--cngx-toggle-thumb-travel',
     '--cngx-toggle-track-bg-disabled-off',
     '--cngx-toggle-track-bg-disabled-on',
     '--cngx-toggle-track-bg-off',
     '--cngx-toggle-track-bg-on',
+    '--cngx-toggle-track-height',
+    '--cngx-toggle-track-outline-color',
+    '--cngx-toggle-track-outline-width',
+    '--cngx-toggle-track-width',
   ];
 
   it('emits only consumed token names (M3)', () => {
@@ -62,7 +69,21 @@ describe('interactive-controls Material bridge', () => {
   it('maps the checkbox box onto the fixed 2px mat-checkbox corner (M3)', () => {
     // The cngx default reads --cngx-radius-sm, which the system bridge maps
     // to corner-extra-small (4px); mat-checkbox draws 2px.
-    expect(bridgeCss('interactive-controls-theme')).toContain('--cngx-checkbox-radius: 2px');
+    expect(bridgeCss('interactive-controls-theme')).toContain('--cngx-checkbox-indicator-radius: 2px');
+  });
+
+  it('sizes the checkbox box like the 18px mat-checkbox box with its 2px edge (M3)', () => {
+    const css = bridgeCss('interactive-controls-theme');
+    expect(css).toContain('--cngx-checkbox-indicator-size-md: 18px');
+    expect(css).toMatch(/--cngx-checkbox-indicator-border: 2px solid /);
+  });
+
+  it('draws the unchecked checkbox box and radio ring in on-surface-variant (M3)', () => {
+    const css = bridgeCss('interactive-controls-theme');
+    expect(css).toContain(
+      '--cngx-checkbox-indicator-border: 2px solid var(--mat-sys-on-surface-variant)',
+    );
+    expect(css).toContain('--cngx-radio-indicator-color: var(--mat-sys-on-surface-variant)');
   });
 
   it('state-scopes the checked thumb to on-primary (M3)', () => {
@@ -111,6 +132,52 @@ $theme: mat.define-theme((
     expect(css).toContain(':where(cngx-checkbox,');
     expect(css).not.toMatch(
       /(cngx-(checkbox|radio|toggle)[\w-]*|\.cngx-(checkbox|radio)-indicator|\.cngx-toggle--checked) \*/,
+    );
+  });
+
+  // The arm body from its `:where(<selector>` opener to the next opener.
+  function arm(css: string, selector: string): string {
+    const start = css.indexOf(`:where(${selector}`);
+    expect(start, selector).toBeGreaterThan(-1);
+    const end = css.indexOf(':where(', start + 1);
+    return css.slice(start, end === -1 ? undefined : end);
+  }
+
+  it('maps the toggle onto the 52x32 M3 switch with an outlined 16px resting thumb (M3)', () => {
+    const host = arm(bridgeCss('interactive-controls-theme'), 'cngx-checkbox,');
+    expect(host).toContain('--cngx-toggle-track-width: 52px');
+    expect(host).toContain('--cngx-toggle-track-height: 32px');
+    expect(host).toContain('--cngx-toggle-thumb-size: 16px');
+    expect(host).toContain('--cngx-toggle-track-outline-width: 2px');
+    expect(host).toContain('--cngx-toggle-track-outline-color: var(--mat-sys-outline)');
+    // The travel resolves per state on the host from the same tokens, so the
+    // 24px checked thumb lands centred at the inline end.
+    expect(host).toMatch(
+      /--cngx-toggle-thumb-travel: calc\(\s*var\(--cngx-toggle-track-width\) - var\(--cngx-toggle-thumb-size\) - 2 \* var\(--cngx-toggle-thumb-inset\)\s*\)/,
+    );
+  });
+
+  it('grows the checked thumb to 24px on the element host only and clears the selected outline (M3)', () => {
+    const css = bridgeCss('interactive-controls-theme');
+    const checked = arm(css, '.cngx-toggle--checked)');
+    expect(checked).toContain('--cngx-toggle-track-outline-color: transparent');
+    expect(checked).not.toContain('--cngx-toggle-thumb-size');
+    // A [cngxToggle] host keeps the default track: the metrics arm names the
+    // element, after the shared checked arm.
+    const metrics = arm(css, 'cngx-toggle.cngx-toggle--checked)');
+    expect(metrics).toContain('--cngx-toggle-thumb-size: 24px');
+    expect(css.indexOf(':where(cngx-toggle.cngx-toggle--checked)')).toBeGreaterThan(
+      css.indexOf(':where(.cngx-toggle--checked)'),
+    );
+  });
+
+  it('paints the disabled outline opaque on the surface and clears it when checked (M3)', () => {
+    const css = bridgeCss('interactive-controls-theme');
+    expect(arm(css, '.cngx-toggle--disabled)')).toContain(
+      '--cngx-toggle-track-outline-color: color-mix(in srgb, var(--mat-sys-on-surface) 12%, var(--mat-sys-surface))',
+    );
+    expect(arm(css, '.cngx-toggle--disabled.cngx-toggle--checked)')).toContain(
+      '--cngx-toggle-track-outline-color: transparent',
     );
   });
 
@@ -482,5 +549,11 @@ describe('slider Material bridge', () => {
     expect(labels).toContain('font-weight: var(--mat-sys-label-medium-weight)');
     expect(labels).toContain('line-height: var(--mat-sys-label-medium-line-height)');
     expect(labels).toContain('letter-spacing: var(--mat-sys-label-medium-tracking)');
+  });
+
+  it('composites the disabled thumb in srgb, as the mat-slider opacity does (M3)', () => {
+    expect(bridgeCss('slider-theme')).toContain(
+      '--cngx-slider-thumb-color: color-mix(in srgb, var(--mat-sys-on-surface) 38%, var(--mat-sys-surface))',
+    );
   });
 });

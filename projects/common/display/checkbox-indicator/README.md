@@ -38,7 +38,7 @@ The host carries `aria-hidden="true"` unconditionally. The indicator never parti
 |Menu item with checkbox semantics|`role="menuitemcheckbox"` + `aria-checked`|
 |Custom row|whatever role/state matches its semantics|
 
-`disabled` is cosmetic only: the indicator paints by colour (box stroke, glyph and a checked fill take a 38% text mix), the element stays fully opaque. The bare `checkmark` glyph mutes only while `--cngx-checkbox-color` is unset; a consumer that sets it keeps that colour while disabled. It never intercepts events, so the consumer must also disable the row's hit area and set `aria-disabled` on the container.
+`disabled` is cosmetic only: the indicator paints by colour (box stroke, glyph and a checked fill take a 38% text mix), the element stays fully opaque. The bare `checkmark` glyph mutes only while `--cngx-checkbox-indicator-color` is unset; a consumer that sets it keeps that colour while disabled. It never intercepts events, so the consumer must also disable the row's hit area and set `aria-disabled` on the container.
 
 ## Variants
 
@@ -47,7 +47,7 @@ Two visual forms via `variant`:
 |Value|Render|
 |-|-|
 |`checkbox` (default)|Bordered box that fills on checked / indeterminate|
-|`checkmark`|Bare glyph, no box - paints in `--cngx-checkbox-color` (default `currentColor`)|
+|`checkmark`|Bare glyph, no box - paints in `--cngx-checkbox-indicator-color` (default `currentColor`)|
 
 `@cngx/forms/select` picks the form via its `selectionIndicatorVariant` config; consumers compose either directly.
 
@@ -61,15 +61,15 @@ Two visual forms via `variant`:
 
 ## Sizes
 
-`size` is `sm | md | lg` (default `md`). Each pins `--cngx-checkbox-size` to the matching token. Values are in `em`, so the indicator scales with the surrounding font.
+`size` is `sm | md | lg` (default `md`). Each pins `--cngx-checkbox-indicator-size` to the matching token. Values are in `em`, so the indicator scales with the surrounding font.
 
 |Variant|Default|Token|
 |-|-|-|
-|`sm`|`0.875em`|`--cngx-checkbox-size-sm`|
-|`md`|`1em`|`--cngx-checkbox-size-md`|
-|`lg`|`1.25em`|`--cngx-checkbox-size-lg`|
+|`sm`|`0.875em`|`--cngx-checkbox-indicator-size-sm`|
+|`md`|`1em`|`--cngx-checkbox-indicator-size-md`|
+|`lg`|`1.25em`|`--cngx-checkbox-indicator-size-lg`|
 
-For one-off overrides set `--cngx-checkbox-size` inline.
+For one-off overrides set `--cngx-checkbox-indicator-size` inline.
 
 ## Custom glyphs
 

@@ -24,7 +24,9 @@
  *
  * **Slots**
  *
- * - `.cngx-toggle__track` - the pill background
+ * - `.cngx-toggle__track` - the pill background, with an optional inset
+ *   outline from `--cngx-toggle-track-outline-width` /
+ *   `--cngx-toggle-track-outline-color` (none by default)
  * - `.cngx-toggle__thumb` - the sliding indicator (custom glyph drops
  *   the default white circle via `:has(*)`)
  * - `.cngx-toggle__label` - projected label content
@@ -261,6 +263,32 @@
   }
 
   /**
+   * Width of the outline drawn inside the track edge. An inset shadow,
+   * not a border, so the absolutely placed thumb keeps its position and
+   * the track its size. `0px` by default: no outline.
+   * @group Surface
+   * @see [[--cngx-toggle-track-outline-color]]
+   */
+  @property --cngx-toggle-track-outline-width {
+    syntax: '*';
+    inherits: true;
+    initial-value: 0px;
+  }
+
+  /**
+   * Colour of the outline drawn inside the track edge. Transparent by
+   * default; set it per state (for example transparent on the checked
+   * track) through the state classes.
+   * @group Surface
+   * @see [[--cngx-toggle-track-outline-width]]
+   */
+  @property --cngx-toggle-track-outline-color {
+    syntax: '<color>';
+    inherits: true;
+    initial-value: transparent;
+  }
+
+  /**
    * Drop-shadow applied to the thumb so it lifts off the track.
    * @group Surface
    */
@@ -355,6 +383,10 @@
       block-size: var(--cngx-toggle-track-height, 1.25rem);
       border-radius: var(--cngx-toggle-track-radius);
       background: var(--cngx-toggle-track-bg-off, oklch(0 0 0 / 0.25));
+      /* Inset, so it paints over the fill without moving the thumb or growing
+         the track. Forced colors drop it and outline the track instead. */
+      box-shadow: inset 0 0 0 var(--cngx-toggle-track-outline-width)
+        var(--cngx-toggle-track-outline-color);
       transition: background-color var(--cngx-toggle-transition, 150ms ease);
     }
 

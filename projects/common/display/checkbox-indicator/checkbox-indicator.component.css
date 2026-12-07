@@ -16,16 +16,16 @@
  * - `--disabled` - paints by colour, never opacity: box stroke, glyph
  *   and a checked fill take the 38% text recipe of a disabled field;
  *   GrayText under forced colors. A `--checkmark` glyph keeps a
- *   `--cngx-checkbox-color` set by the consumer
+ *   `--cngx-checkbox-indicator-color` set by the consumer
  *
  * **Variants**
  *
  * - `--checkmark` - bare glyph, no box; the inner `__check` / `__dash`
- *   paint in `--cngx-checkbox-color` (default `currentColor`)
+ *   paint in `--cngx-checkbox-indicator-color` (default `currentColor`)
  *
  * **Size variants**
  *
- * Each size pins `--cngx-checkbox-size`:
+ * Each size pins `--cngx-checkbox-indicator-size`:
  *
  * - `--sm` - 0.875em
  * - `--md` - 1em (default)
@@ -39,13 +39,13 @@
  *
  * **Inheritance**
  *
- * - `--cngx-checkbox-checked-bg` -> `--cngx-color-primary` (also
+ * - `--cngx-checkbox-indicator-checked-bg` -> `--cngx-color-primary` (also
  *   pinned via `:root` delegation so dark-mode primary cascades
  *   without the @property initial-value shadowing the chain)
- * - `--cngx-checkbox-radius` -> `--cngx-radius-sm`
- * - `--cngx-checkbox-color` - leaf token, `currentColor` by default
- * - `--cngx-checkbox-bg`, `--cngx-checkbox-border`,
- *   `--cngx-checkbox-checked-color` - leaf tokens
+ * - `--cngx-checkbox-indicator-radius` -> `--cngx-radius-sm`
+ * - `--cngx-checkbox-indicator-color` - leaf token, `currentColor` by default
+ * - `--cngx-checkbox-indicator-bg`, `--cngx-checkbox-indicator-border`,
+ *   `--cngx-checkbox-indicator-checked-color` - leaf tokens
  */
 
 @layer cngx.tokens {
@@ -58,18 +58,20 @@
    * inside a variable-sized host frame.
    * @group Layout
    */
-  @property --cngx-checkbox-size {
+  @property --cngx-checkbox-indicator-size {
     syntax: '*';
     inherits: true;
     initial-value: 1em;
   }
 
   /**
-   * Text color of the inner glyph in the bare `checkmark` variant.
-   * Defaults to `currentColor`.
+   * Text color of the indicator host and of the inner glyph in the bare
+   * `checkmark` variant. Defaults to `currentColor`, so a colour set on
+   * an enclosing `CngxCheckbox` shell reaches the indicator through
+   * inheritance.
    * @group Surface
    */
-  @property --cngx-checkbox-color {
+  @property --cngx-checkbox-indicator-color {
     syntax: '*';
     inherits: true;
     initial-value: currentColor;
@@ -80,7 +82,7 @@
    * override reaches the `__box` child that consumes it.
    * @group Surface
    */
-  @property --cngx-checkbox-bg {
+  @property --cngx-checkbox-indicator-bg {
     syntax: '*';
     inherits: true;
     initial-value: transparent;
@@ -93,7 +95,7 @@
    * `__box` child that consumes it.
    * @group Surface
    */
-  @property --cngx-checkbox-border {
+  @property --cngx-checkbox-indicator-border {
     syntax: '*';
     inherits: true;
     initial-value: 1.5px solid currentColor;
@@ -104,7 +106,7 @@
    * so a host-level override reaches the `__box` child that consumes it.
    * @group Layout
    */
-  @property --cngx-checkbox-radius {
+  @property --cngx-checkbox-indicator-radius {
     syntax: '<length>';
     inherits: true;
     initial-value: 2px;
@@ -116,7 +118,7 @@
    * @group State / Checked
    * @see [[--cngx-color-primary]]
    */
-  @property --cngx-checkbox-checked-bg {
+  @property --cngx-checkbox-indicator-checked-bg {
     syntax: '<color>';
     inherits: true;
     initial-value: oklch(0.66 0.19 50);
@@ -126,7 +128,7 @@
    * Glyph color inside the checked/indeterminate box.
    * @group State / Checked
    */
-  @property --cngx-checkbox-checked-color {
+  @property --cngx-checkbox-indicator-checked-color {
     syntax: '<color>';
     inherits: true;
     initial-value: oklch(1 0 0);
@@ -139,7 +141,7 @@
    * `0px` as well, so the glyph shrinks with the box.
    * @group Variant / Size
    */
-  @property --cngx-checkbox-size-sm {
+  @property --cngx-checkbox-indicator-size-sm {
     syntax: '*';
     inherits: true;
     initial-value: 0.875em;
@@ -149,7 +151,7 @@
    * Size token for the `.cngx-checkbox-indicator--md` variant (default).
    * @group Variant / Size
    */
-  @property --cngx-checkbox-size-md {
+  @property --cngx-checkbox-indicator-size-md {
     syntax: '*';
     inherits: true;
     initial-value: 1em;
@@ -159,7 +161,7 @@
    * Size token for the `.cngx-checkbox-indicator--lg` variant.
    * @group Variant / Size
    */
-  @property --cngx-checkbox-size-lg {
+  @property --cngx-checkbox-indicator-size-lg {
     syntax: '*';
     inherits: true;
     initial-value: 1.25em;
@@ -171,7 +173,7 @@
    * legible at checkbox size.
    * @group Glyph
    */
-  @property --cngx-checkbox-glyph-stroke-width {
+  @property --cngx-checkbox-indicator-glyph-stroke-width {
     syntax: '<number>';
     inherits: true;
     initial-value: 3;
@@ -184,14 +186,14 @@
    * var() fallback chain, freezing the checked bg at light primary
    * regardless of color scheme. */
   :root {
-    --cngx-checkbox-checked-bg: var(--cngx-color-primary);
+    --cngx-checkbox-indicator-checked-bg: var(--cngx-color-primary);
   }
 
   /* Derive the box radius from the theme: the registered initial defeats a
    * use-site fallback. Kept in this layer so a bridge and a consumer override
    * still win. */
   .cngx-checkbox-indicator {
-    --cngx-checkbox-radius: var(--cngx-radius-sm);
+    --cngx-checkbox-indicator-radius: var(--cngx-radius-sm);
   }
 }
 
@@ -204,33 +206,33 @@
       vertical-align: middle;
       line-height: 1;
       flex: 0 0 auto;
-      color: var(--cngx-checkbox-color, currentColor);
+      color: var(--cngx-checkbox-indicator-color, currentColor);
 
       /* Reserve a constant box even when the inner glyph isn't rendered
        * (the 'checkmark' variant has empty content while unchecked) and
        * regardless of glyph intrinsic width (some checkmark fonts overrun
        * the em box). Without this the host collapses or expands as the
        * checked state toggles and adjacent labels jump horizontally. */
-      width: var(--cngx-checkbox-size, 1em);
-      height: var(--cngx-checkbox-size, 1em);
+      width: var(--cngx-checkbox-indicator-size, 1em);
+      height: var(--cngx-checkbox-indicator-size, 1em);
       box-sizing: border-box;
       overflow: hidden;
     }
 
     :scope.cngx-checkbox-indicator--sm {
-      --cngx-checkbox-size: var(--cngx-checkbox-size-sm, 0.875em);
+      --cngx-checkbox-indicator-size: var(--cngx-checkbox-indicator-size-sm, 0.875em);
     }
     :scope.cngx-checkbox-indicator--md {
-      --cngx-checkbox-size: var(--cngx-checkbox-size-md, 1em);
+      --cngx-checkbox-indicator-size: var(--cngx-checkbox-indicator-size-md, 1em);
     }
     :scope.cngx-checkbox-indicator--lg {
-      --cngx-checkbox-size: var(--cngx-checkbox-size-lg, 1.25em);
+      --cngx-checkbox-indicator-size: var(--cngx-checkbox-indicator-size-lg, 1.25em);
 
       /* lg boxed lands on the exact 16px small box: 0.8 of the 20px lg box. The
          shared box rule reads this inherited factor (0.75 would give 15px,
          hinted not exact; raising the shared default would push md to 12.8px,
          off the 12px micro box). sm and md keep the 0.75 default. */
-      --cngx-checkbox-glyph-box-factor: 0.8;
+      --cngx-checkbox-indicator-glyph-box-factor: 0.8;
     }
 
     .cngx-checkbox-indicator__box {
@@ -243,18 +245,18 @@
        * declared on the host. Without this the box overruns the host
        * by 3px on each axis and gets clipped by overflow: hidden. */
       box-sizing: border-box;
-      width: var(--cngx-checkbox-size, 1em);
-      height: var(--cngx-checkbox-size, 1em);
-      border: var(--cngx-checkbox-border, 1.5px solid currentColor);
-      border-radius: var(--cngx-checkbox-radius);
-      background: var(--cngx-checkbox-bg, transparent);
+      width: var(--cngx-checkbox-indicator-size, 1em);
+      height: var(--cngx-checkbox-indicator-size, 1em);
+      border: var(--cngx-checkbox-indicator-border, 1.5px solid currentColor);
+      border-radius: var(--cngx-checkbox-indicator-radius);
+      background: var(--cngx-checkbox-indicator-bg, transparent);
     }
 
     :scope.cngx-checkbox-indicator--checked .cngx-checkbox-indicator__box,
     :scope.cngx-checkbox-indicator--indeterminate .cngx-checkbox-indicator__box {
-      background: var(--cngx-checkbox-checked-bg);
-      border-color: var(--cngx-checkbox-checked-bg);
-      color: var(--cngx-checkbox-checked-color, oklch(1 0 0));
+      background: var(--cngx-checkbox-indicator-checked-bg);
+      border-color: var(--cngx-checkbox-indicator-checked-bg);
+      color: var(--cngx-checkbox-indicator-checked-color, oklch(1 0 0));
     }
 
     /* Disabled by colour, never opacity (the field recipe): the stroke and
@@ -264,16 +266,24 @@
      * surface so it stays readable on the grey fill in both schemes. The
      * border shorthand token can carry a fixed colour (a themed one under the
      * Material bridge), so the unchecked box re-points only the colour and
-     * keeps the token's width and style. */
+     * keeps the token's width and style. The checked and indeterminate box
+     * clear their border instead: the translucent fill already paints under
+     * it (border-box background), and a border in the same colour would
+     * stack a second 38% layer into a darker rim. The box keeps its size. */
     :scope.cngx-checkbox-indicator--disabled {
-      --cngx-checkbox-checked-bg: color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 38%, transparent);
-      --cngx-checkbox-checked-color: var(--cngx-color-surface, oklch(1 0 0));
+      --cngx-checkbox-indicator-checked-bg: color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 38%, transparent);
+      --cngx-checkbox-indicator-checked-color: var(--cngx-color-surface, oklch(1 0 0));
       color: color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 38%, transparent);
     }
 
     :scope.cngx-checkbox-indicator--disabled:not(.cngx-checkbox-indicator--checked, .cngx-checkbox-indicator--indeterminate)
       .cngx-checkbox-indicator__box {
       border-color: currentColor;
+    }
+
+    :scope.cngx-checkbox-indicator--disabled:is(.cngx-checkbox-indicator--checked, .cngx-checkbox-indicator--indeterminate)
+      .cngx-checkbox-indicator__box {
+      border-color: transparent;
     }
 
     .cngx-checkbox-indicator__check,
@@ -292,14 +302,14 @@
          The stroke width reaches the 24-grid path only. The svg base rule
          rounds the box to whole pixels. */
       --cngx-icon-svg-size: max(
-        calc(var(--cngx-checkbox-size, 1em) * var(--cngx-checkbox-glyph-box-factor, 0.75)),
+        calc(var(--cngx-checkbox-indicator-size, 1em) * var(--cngx-checkbox-indicator-glyph-box-factor, 0.75)),
         var(--cngx-icon-svg-micro-floor, 0.75rem)
       );
 
-      --cngx-icon-svg-stroke-width: var(--cngx-checkbox-glyph-stroke-width, 3);
+      --cngx-icon-svg-stroke-width: var(--cngx-checkbox-indicator-glyph-stroke-width, 3);
     }
 
-    /* checkmark variant - bare glyph, no box, painted in --cngx-checkbox-color.
+    /* checkmark variant - bare glyph, no box, painted in --cngx-checkbox-indicator-color.
        The glyph fills the whole box once the box rounds out of the micro band
        (14.5px and up, so 16px md and 20px lg); a smaller box keeps the boxed
        rule's 12px micro glyph. The min() term is the box size from 14.5px up
@@ -309,11 +319,11 @@
        that rounds out of the band. Moving the band edge moves this step. */
     :scope.cngx-checkbox-indicator--checkmark .cngx-checkbox-indicator__check,
     :scope.cngx-checkbox-indicator--checkmark .cngx-checkbox-indicator__dash {
-      color: var(--cngx-checkbox-color);
+      color: var(--cngx-checkbox-indicator-color);
       --cngx-icon-svg-size: max(
-        calc(var(--cngx-checkbox-size, 1em) * 0.75),
+        calc(var(--cngx-checkbox-indicator-size, 1em) * 0.75),
         var(--cngx-icon-svg-micro-floor, 0.75rem),
-        min(var(--cngx-checkbox-size, 1em), calc((var(--cngx-checkbox-size, 1em) - 14.5px) * 1000))
+        min(var(--cngx-checkbox-indicator-size, 1em), calc((var(--cngx-checkbox-indicator-size, 1em) - 14.5px) * 1000))
       );
     }
   }
