@@ -471,13 +471,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: var(--cngx-menu-item-icon-min-width, 1.25rem);
+    min-inline-size: var(--cngx-menu-item-icon-min-width, 1.25rem);
     flex-shrink: 0;
   }
 
   .cngx-menu-item__label {
     flex: 1;
-    min-width: 0;
+    min-inline-size: 0;
   }
 
   .cngx-menu-item__suffix {
