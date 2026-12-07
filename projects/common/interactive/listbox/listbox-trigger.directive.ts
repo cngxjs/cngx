@@ -5,6 +5,7 @@ import {
   Directive,
   effect,
   ElementRef,
+  HostAttributeToken,
   inject,
   Injector,
   input,
@@ -93,10 +94,14 @@ interface PopoverController {
  * the one writer of `aria-haspopup`, `aria-expanded` and `aria-controls`.
  * This trigger writes none of them.
  *
- * The trigger keeps DOM focus, so it carries `aria-activedescendant`: the
- * listbox's active option id while the popover is open, no attribute while
- * closed (ARIA 1.2 combobox). It is the only writer of the attribute on
- * the trigger host; the listbox keeps its own for focus-in-listbox setups.
+ * The trigger keeps DOM focus. On a host with a static `role="combobox"`
+ * it carries `aria-activedescendant`: the listbox's active option id while
+ * the popover is open, no attribute while closed (ARIA 1.2 combobox, the APG
+ * select-only and editable combobox patterns). ARIA 1.2 allows the attribute
+ * on a combobox but not on a button, so a host without that role (a plain
+ * `<button>`) never carries it, and the trigger writes no role itself. Only
+ * the static attribute counts: a bound `[attr.role]` is not seen. The
+ * listbox keeps its own `aria-activedescendant` for focus-in-listbox setups.
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/listbox/listbox-trigger.directive.ts
@@ -138,9 +143,16 @@ export class CngxListboxTrigger<T = unknown> {
   /** Mirrors `CngxPopover.isVisible()` for external read. */
   readonly isOpen = computed<boolean>(() => this.popover().isVisible());
 
-  /** Active option id while open, `null` while closed. */
+  /**
+   * Whether the host carries a static `role="combobox"`, the one role of a
+   * focus-keeping trigger that allows `aria-activedescendant`.
+   */
+  private readonly isCombobox =
+    inject(new HostAttributeToken('role'), { optional: true }) === 'combobox';
+
+  /** Active option id while open on a combobox host, `null` otherwise. */
   protected readonly activeDescendant = computed<string | null>(() =>
-    this.isOpen() ? this.listbox().ad.activeId() : null,
+    this.isCombobox && this.isOpen() ? this.listbox().ad.activeId() : null,
   );
 
   /**

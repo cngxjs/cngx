@@ -9,7 +9,7 @@ import {
 import { CngxIconSvg } from '@cngx/common/display';
 import { CngxListbox, CngxListboxTrigger, CngxOption } from '@cngx/common/interactive';
 import { CngxPopover, CngxPopoverTrigger } from '@cngx/common/popover';
-import { injectLocale, numberFormatterFor } from '@cngx/core/utils';
+import { injectLocale, nextUid, numberFormatterFor } from '@cngx/core/utils';
 import { CNGX_ICON_CARET_DOWN } from '@cngx/utils';
 
 import { injectPaginatorAriaLabels, injectPaginatorConfig } from '../paginator-config';
@@ -47,10 +47,12 @@ import { injectPaginatorHost } from '../paginator-host.token';
     <button
       #trigger
       type="button"
+      role="combobox"
       class="cngx-paginator__button cngx-paginator__select"
       [cngxListboxTrigger]="lb"
       [cngxPopoverTrigger]="pop"
       [haspopup]="'listbox'"
+      [controls]="listboxId"
       [popover]="pop"
       [closeOnSelect]="false"
       [attr.aria-label]="ariaLabels().itemsPerPage"
@@ -66,6 +68,7 @@ import { injectPaginatorHost } from '../paginator-host.token';
       <ul
         cngxListbox
         class="cngx-paginator__select-panel"
+        [id]="listboxId"
         tabindex="0"
         [label]="ariaLabels().itemsPerPage"
         [value]="host.pageSize()"
@@ -88,6 +91,8 @@ export class CngxPaginatorPageSize {
   /** Visible page numbers and sizes, formatted for the locale (`1.000` in German). */
   protected readonly numbers = computed(() => numberFormatterFor(this.locale(), {}));
   protected readonly caretIcon = CNGX_ICON_CARET_DOWN;
+  /** Id of the `role="listbox"` element, named by the trigger's `aria-controls`. */
+  protected readonly listboxId = nextUid('cngx-pgn-page-size-listbox');
 
   /**
    * Selectable page sizes. Pure data - the segment is content-agnostic. Leave

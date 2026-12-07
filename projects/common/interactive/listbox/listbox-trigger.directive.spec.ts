@@ -54,9 +54,45 @@ class TriggerHost {
 })
 class DeferredTriggerHost {}
 
+// APG select-only combobox: the focus-keeping trigger carries the combobox
+// role, the one role on which ARIA 1.2 allows aria-activedescendant.
+@Component({
+  template: `
+    <div role="combobox" tabindex="0" [cngxListboxTrigger]="lb" [popover]="pop">Select</div>
+    <div cngxPopover #pop="cngxPopover">
+      <div cngxListbox [label]="'Colors'" tabindex="0" #lb="cngxListbox">
+        <div cngxOption value="red">Red</div>
+        <div cngxOption value="green">Green</div>
+        <div cngxOption value="blue">Blue</div>
+      </div>
+    </div>
+  `,
+  imports: [CngxListbox, CngxOption, CngxListboxTrigger, CngxPopover],
+})
+class ComboboxTriggerHost {}
+
+function setupCombobox(): {
+  fixture: ReturnType<typeof TestBed.createComponent<ComboboxTriggerHost>>;
+  triggerEl: HTMLElement;
+  popover: CngxPopover;
+  ad: CngxActiveDescendant;
+} {
+  const fixture = TestBed.createComponent(ComboboxTriggerHost);
+  fixture.detectChanges();
+  TestBed.flushEffects();
+  fixture.detectChanges();
+  return {
+    fixture,
+    triggerEl: fixture.debugElement.query(By.directive(CngxListboxTrigger))
+      .nativeElement as HTMLElement,
+    popover: fixture.debugElement.query(By.directive(CngxPopover)).injector.get(CngxPopover),
+    ad: fixture.debugElement.query(By.directive(CngxListbox)).injector.get(CngxActiveDescendant),
+  };
+}
+
 describe('CngxListboxTrigger', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [TriggerHost] });
+    TestBed.configureTestingModule({ imports: [TriggerHost, ComboboxTriggerHost] });
   });
 
   function setup(): {
@@ -302,8 +338,8 @@ describe('CngxListboxTrigger', () => {
     expect(popover.isVisible()).toBe(true);
   });
 
-  it('writes aria-activedescendant on the trigger only while open', () => {
-    const { fixture, popover, triggerEl, ad } = setup();
+  it('writes aria-activedescendant on a combobox trigger only while open', () => {
+    const { fixture, popover, triggerEl, ad } = setupCombobox();
     expect(triggerEl.hasAttribute('aria-activedescendant')).toBe(false);
 
     popover.show();
@@ -319,6 +355,21 @@ describe('CngxListboxTrigger', () => {
     popover.hide();
     TestBed.flushEffects();
     fixture.detectChanges();
+    expect(triggerEl.hasAttribute('aria-activedescendant')).toBe(false);
+  });
+
+  // ARIA 1.2 does not allow aria-activedescendant on a button; the listbox
+  // keeps its own.
+  it('never writes aria-activedescendant on a button host', () => {
+    const { fixture, popover, triggerEl, ad } = setup();
+    triggerEl.focus();
+    triggerEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    TestBed.flushEffects();
+    ad.highlightByValue('green');
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(popover.isVisible()).toBe(true);
+    expect(ad.activeId()).toBeTruthy();
     expect(triggerEl.hasAttribute('aria-activedescendant')).toBe(false);
   });
 });
@@ -715,7 +766,9 @@ class InputComboHost {
 
 describe('CngxListboxTrigger - review 2 editable combobox and Alt shortcuts', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [TriggerHost, InputComboHost] });
+    TestBed.configureTestingModule({
+      imports: [TriggerHost, InputComboHost, ComboboxTriggerHost],
+    });
   });
 
   function setupButton(): {
@@ -777,7 +830,7 @@ describe('CngxListboxTrigger - review 2 editable combobox and Alt shortcuts', ()
 
   // I10 (verify first): closing clears aria-activedescendant.
   it('clears aria-activedescendant when the panel closes', () => {
-    const { triggerEl, popover } = setupButton();
+    const { triggerEl, popover } = setupCombobox();
     triggerEl.focus();
     triggerEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     TestBed.flushEffects();
