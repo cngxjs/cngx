@@ -1368,6 +1368,18 @@ describe('CngxListboxTrigger - open on the selected option', () => {
     expect(ad.activeItem()).toBeNull();
   });
 
+  it('Alt+ArrowDown after an Enter open and an Escape opens with no active option', () => {
+    const { popover, ad, press } = setupOpen(SelectedOpenHost);
+    press('Enter');
+    expect(ad.activeValue()).toBe('c');
+    press('Escape');
+    expect(popover.isVisible()).toBe(false);
+    expect(ad.activeItem()).toBeNull();
+    press('ArrowDown', true);
+    expect(popover.isVisible()).toBe(true);
+    expect(ad.activeItem()).toBeNull();
+  });
+
   it('options rendered only while open take the selected option after the render', () => {
     const { fixture, host, ad, press } = setupOpen(SelectedOpenHost);
     host.deferred.set(true);
