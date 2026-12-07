@@ -44,6 +44,13 @@ export interface CngxMenuFocusStackDeps {
  * context-menu trigger core. Owns the active submenu chain, the
  * saved-focus slot restored after close, and the W3C APG
  * ArrowRight / ArrowLeft / Escape / activation routing.
+ *
+ * Focus contract: the trigger routes only ArrowRight, ArrowLeft and, with a
+ * submenu open, Escape to the stack. Every other key goes to the focused
+ * menu's own `CngxActiveDescendant`. A replacement must therefore move DOM
+ * focus into each submenu it opens with `focus` set and back to the parent
+ * level when a level that held focus closes; a stack that leaves focus on the
+ * root sends the navigation keys of an open submenu to the root menu.
  */
 export interface CngxMenuFocusStack {
   /** Active submenu chain - empty when only the root menu is open. */
@@ -557,7 +564,8 @@ export function connectMenuActivationRouting(deps: CngxMenuActivationRoutingDeps
  * {@link createMenuFocusStack}; override via `providers` / `viewProviders`
  * to swap the submenu focus-stack model (non-W3C keyboard routing,
  * telemetry-wrapped traversal, test-doubled stack) without forking the
- * trigger.
+ * trigger. A replacement owns DOM focus per menu level; see the focus
+ * contract on {@link CngxMenuFocusStack}.
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/menu-focus-stack.ts

@@ -179,9 +179,10 @@ export function createMenuTriggerLifecycle(
 ): CngxMenuTriggerLifecycle {
   const { focusStack } = deps;
 
-  // The one chain predicate: root popover, root menu, every stacked menu and
-  // the panels of the open submenu companions (a panel is a DOM sibling of the
-  // root popover and can hold more than its inner menu).
+  // Chain containment for the dismiss binding and the key listener: root
+  // popover, root menu, every stacked menu and the panels of the open submenu
+  // companions (a panel is a DOM sibling of the root popover and can hold more
+  // than its inner menu).
   const menuChainContains = (node: Node): boolean =>
     deps.popover().elementRef.nativeElement.contains(node) ||
     [deps.menu(), ...focusStack.stack()].some(

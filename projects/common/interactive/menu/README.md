@@ -208,7 +208,7 @@ Substitutable seams. Override via `providers` / `viewProviders` to swap behaviou
 | `CNGX_MENU_ANNOUNCER_FACTORY` | `createMenuAnnouncer` (root singleton) | Telemetry-wrapping, locale-aware, or test-doubled announcer. |
 | `CNGX_MENU_RADIO_GROUP` | `CngxMenuGroup` (via `useExisting`) | Hand-built menu host that needs to provide a radio-group contract. |
 | `CNGX_MENU_SUBMENU_ITEM` | `CngxMenuItemSubmenu` (via `useExisting`) | DI-resolvable `CngxMenuSubmenuLike` contract for a submenu companion. The menu discovers submenus via `registerSubmenuItem`, not this token. |
-| `CNGX_MENU_FOCUS_STACK_FACTORY` | `createMenuFocusStack` | Swap the submenu focus-stack model (non-W3C keyboard routing, telemetry-wrapping, test-doubled stack). Shared by `CngxMenuTrigger` and the context-menu trigger core. |
+| `CNGX_MENU_FOCUS_STACK_FACTORY` | `createMenuFocusStack` | Swap the submenu focus-stack model (non-W3C keyboard routing, telemetry-wrapping, test-doubled stack). Shared by `CngxMenuTrigger` and the context-menu trigger core. A replacement must move DOM focus into each submenu it opens from the keyboard and back to the parent when that level closes: the focused menu's own active descendant handles every key except `ArrowRight`, `ArrowLeft` and a submenu `Escape`. |
 | `CNGX_MENU_SUBMENU_WIRING` | (none) | Provide from a component shell to wire `CngxMenuItemSubmenu`'s popover + inner menu from DI instead of `[cngxMenuItemSubmenu]` / `[submenuMenu]` inputs. |
 
 `createMenuRadioController({ selectedValue, name })` is the pure factory for the radio-group contract when there is no `CngxMenuGroup` directive in play.
@@ -233,7 +233,7 @@ Open menu:
 - `ArrowLeft` closes the current submenu if one is open.
 - Printable characters drive typeahead: the buffer accumulates within the `[typeaheadDebounce]` input on `cngxMenu` (default `300` ms) and jumps to the next item whose label starts with the buffer.
 
-After open, focus moves into the `role="menu"` element, which owns `aria-activedescendant` (WAI-ARIA APG Menu Button). Submenus keep focus on the root menu. Focus is captured at open time and restored to that element after the menu closes (via `queueMicrotask` so the DOM has settled), except after a focus-out close: `Tab` / `Shift+Tab` out of the menu leaves focus where it went.
+After open, focus moves into the `role="menu"` element, which owns `aria-activedescendant` (WAI-ARIA APG Menu Button). A submenu opened by keyboard or click takes DOM focus on its own `role="menu"`, and `ArrowLeft` / `Escape` hand it back to the parent menu; a hover open leaves focus on the parent. Focus is captured at open time and restored to that element after the menu closes (via `queueMicrotask` so the DOM has settled), except after a focus-out close: `Tab` / `Shift+Tab` out of the menu leaves focus where it went.
 
 ### Dismissal paths
 
