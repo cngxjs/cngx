@@ -77,7 +77,8 @@ describe('CngxContextMenuItem / CngxContextMenuDivider', () => {
   it('fires select on Enter for the highlighted item', () => {
     panel().menuHost.ad.highlightFirst();
     TestBed.flushEffects();
-    const menuHostEl = fixture.debugElement.query(By.directive(CngxContextMenu)).nativeElement as HTMLElement;
+    const menuHostEl = fixture.debugElement.query(By.directive(CngxContextMenu))
+      .nativeElement as HTMLElement;
     menuHostEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     TestBed.flushEffects();
     expect(host.fired).toEqual(['copy']);
@@ -225,12 +226,16 @@ describe('CngxContextMenuItem select under the activation routing (no close tran
     expect(root.popover.isVisible()).toBe(true);
   });
 
-  it('a leaf disabled while highlighted emits no select on Enter', async () => {
+  // Under the AD default `skipDisabled` the highlight drops when the item turns
+  // disabled, so Enter has no active item; the core's own disabled gate (the
+  // `skipDisabled` off case) is covered in `menu-item-core.spec.ts`.
+  it('a leaf disabled while highlighted loses the highlight and emits no select on Enter', async () => {
     const menuEl = await open();
     press(menuEl, 'End');
     expect(root.menuHost.ad.activeId()).toBe(item('Delete').id);
     host.locked.set(true);
     settle();
+    expect(root.menuHost.ad.activeId()).toBeNull();
     press(menuEl, 'Enter');
     expect(host.fired).toEqual([]);
   });
@@ -256,5 +261,26 @@ describe('CngxContextMenuItem select under the activation routing (no close tran
     press(menuEl, 'Enter');
     expect(host.wrap()).toBe(true);
     expect(root.popover.isVisible()).toBe(false);
+  });
+
+  // Keydown on the submenu panel: its own AD handles Space first, then the
+  // event bubbles through `CngxContextMenu.handleKeydown`; a second dispatch
+  // would toggle back within one press.
+  it('Space on the submenu panel toggles its checkbox exactly once and keeps both open', async () => {
+    const menuEl = await open();
+    press(menuEl, 'ArrowDown');
+    press(menuEl, 'ArrowRight');
+    press(menuEl, 'ArrowDown');
+    expect(sub.menuHost.ad.activeId()).toBe(item('Wrap').id);
+    const subEl = item('Wrap').closest<HTMLElement>('[role="menu"]');
+    expect(subEl).not.toBe(menuEl);
+
+    press(subEl!, ' ');
+    expect(host.wrap()).toBe(true);
+    expect(sub.popover.isVisible()).toBe(true);
+    expect(root.popover.isVisible()).toBe(true);
+
+    press(subEl!, ' ');
+    expect(host.wrap()).toBe(false);
   });
 });
