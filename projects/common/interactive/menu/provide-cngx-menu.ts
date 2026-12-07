@@ -27,7 +27,7 @@ export type CngxMenuFeature = CngxMenuConfigFeature;
  *   providers: [
  *     provideCngxMenu(
  *       withAriaLabels({ submenuOpened: 'Untermenü geöffnet' }),
- *       withTypeaheadDebounce(500),
+ *       withDismissOnScroll(true),
  *     ),
  *   ],
  * });

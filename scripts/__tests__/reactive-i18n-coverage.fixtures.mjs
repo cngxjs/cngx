@@ -181,10 +181,8 @@ export const COPY_TOKENS = [
     kind: 'config',
     copyKeys: ['ariaLabels'],
     settingsKeys: [
-      'typeaheadDebounce',
       'submenuOpenDelay',
       'submenuCloseDelay',
-      'closeOnSelect',
       'dismissOnOutsideClick',
       'dismissOnScroll',
       'dismissOnBlur',

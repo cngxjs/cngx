@@ -355,7 +355,6 @@ export {
 } from './menu/menu-config';
 export {
   withAriaLabels,
-  withCloseOnSelect,
   withDismissOnBlur,
   withDismissOnFocusOut,
   withDismissOnOutsideClick,
@@ -363,7 +362,6 @@ export {
   withSubmenuCloseDelay,
   withSubmenuOpenDelay,
   withTryFallbacks,
-  withTypeaheadDebounce,
 } from './menu/menu-config-features';
 export {
   CNGX_MENU_DISMISS_HANDLER_FACTORY,

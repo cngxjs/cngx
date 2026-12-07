@@ -30,6 +30,7 @@ const warnedFocusHosts = new WeakSet<HTMLElement>();
  * Uses `CngxActiveDescendant` as a `hostDirective` so items rendered with
  * `CngxMenuItem` (or its sub-roles) are tracked automatically. No selection
  * state - menus fire actions through the `itemActivated` output.
+ * Typeahead timing is the forwarded `[typeaheadDebounce]` input (default `300`).
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/menu.directive.ts
@@ -48,7 +49,7 @@ const warnedFocusHosts = new WeakSet<HTMLElement>();
   hostDirectives: [
     {
       directive: CngxActiveDescendant,
-      inputs: ['orientation', 'loop', 'typeahead', 'autoHighlightFirst'],
+      inputs: ['orientation', 'loop', 'typeahead', 'typeaheadDebounce', 'autoHighlightFirst'],
     },
   ],
   providers: [{ provide: CNGX_MENU_HOST, useExisting: CngxMenu }],

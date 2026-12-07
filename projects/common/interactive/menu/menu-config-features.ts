@@ -22,14 +22,6 @@ export function withAriaLabels(
 }
 
 /**
- * Override the typeahead debounce window (milliseconds) for menu
- * navigation. Default: `300`.
- */
-export function withTypeaheadDebounce(ms: number): CngxMenuConfigFeature {
-  return defineMenuConfigFeature((cfg) => ({ ...cfg, typeaheadDebounce: ms }));
-}
-
-/**
  * Override the hover dwell (milliseconds) before a hovered submenu parent
  * opens its submenu. Feeds the enter delay of the hover intent
  * `CngxMenuItemSubmenu` composes - a pointer that merely sweeps across the
@@ -49,14 +41,6 @@ export function withSubmenuOpenDelay(ms: number): CngxMenuConfigFeature {
  */
 export function withSubmenuCloseDelay(ms: number): CngxMenuConfigFeature {
   return defineMenuConfigFeature((cfg) => ({ ...cfg, submenuCloseDelay: ms }));
-}
-
-/**
- * Whether activating a leaf item closes the menu. Default: `true`
- * (menu semantics - distinct from listbox/combobox which stay open).
- */
-export function withCloseOnSelect(close: boolean): CngxMenuConfigFeature {
-  return defineMenuConfigFeature((cfg) => ({ ...cfg, closeOnSelect: close }));
 }
 
 /**
