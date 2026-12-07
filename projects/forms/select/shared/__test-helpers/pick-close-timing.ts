@@ -76,7 +76,7 @@ export function describePickCloseTiming(kindKey: 'select' | 'shell' | 'typeahead
         m.fixture.debugElement.query(By.directive(CngxPopover)).injector.get(CngxPopover),
         'hide',
       );
-      const announce = vi.mocked(TestBed.inject(CngxSelectAnnouncer).announce);
+      const announce = vi.spyOn(TestBed.inject(CngxSelectAnnouncer), 'announce');
       announce.mockClear();
       resolve(m, pending());
       expect(m.events.some((e) => e.name === 'selectionChange')).toBe(true);
