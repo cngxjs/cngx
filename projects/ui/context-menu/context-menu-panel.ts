@@ -68,20 +68,21 @@ export interface CngxContextMenuPanel<T = unknown> {
   /**
    * @internal Register the trigger core's activation handler. The panel
    * subscribes to its menu brain's `CngxActiveDescendant.activated` output and
-   * invokes this on every activation, so pointer click and Enter/Space open a
-   * submenu-parent deterministically off the `activated` event rather than a
-   * forwarded keydown that races the AD's own listener. `null` deregisters.
-   * Optional: an ejected panel skin may omit it.
+   * invokes this with its menu on every activation (click, Enter, Space); the
+   * handler routes it: a submenu parent opens, a checkable item stays open on
+   * click and Space, every other activation closes the whole menu. `null`
+   * deregisters. Optional: an ejected panel skin may omit it.
    */
-  setActivationHandler?(handler: (() => void) | null): void;
+  setActivationHandler?(handler: ((menu: CngxMenuHost) => void) | null): void;
   /**
-   * @internal Run the activation routing for an `activated` event of this
-   * panel or of a submenu opened from it: the trigger's activation handler
-   * when this panel was opened by a trigger, else the parent panel's. Optional:
-   * an ejected panel skin may omit it, in which case activation inside its
-   * submenus is not routed.
+   * @internal Run the activation routing for an `activated` event of `menu`,
+   * this panel's menu or that of a submenu opened from it: the trigger's
+   * activation handler when this panel was opened by a trigger, else the
+   * parent panel's, so the routing decides against the menu the item sits in.
+   * Optional: an ejected panel skin may omit it, in which case activation
+   * inside its submenus is not routed.
    */
-  handleActivated?(): void;
+  handleActivated?(menu: CngxMenuHost): void;
   /**
    * @internal Route a keydown of this panel or of a submenu opened from it:
    * the trigger's keydown handler when this panel was opened by a trigger,

@@ -10,7 +10,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 // a micro-frontend shell produces. The skin sits in the nested
 // `cngx.components.skin` layer, so the select row rules (directly in
 // `cngx.components`) still win; the skin keeps painting where the select does
-// not, here the listbox padding.
+// not, here the listbox padding. A data-mode cursor row keeps its inline-start
+// bar and sets the skin's ring hook to transparent, so it shows one cursor
+// indicator.
 
 @Component({
   selector: 'cngx-select-skin-order-host',
@@ -32,8 +34,15 @@ import { afterEach, describe, expect, it } from 'vitest';
       >
         Red
       </div>
-      <div cngxOption role="option" class="cngx-select__option cngx-select__option--pending pending">
+      <div
+        cngxOption
+        role="option"
+        class="cngx-select__option cngx-select__option--pending pending"
+      >
         Green
+      </div>
+      <div cngxOption role="option" class="cngx-select__option cngx-option--highlighted cursor">
+        Blue
       </div>
     </div>
   `,
@@ -77,6 +86,13 @@ describe('select row vs the listbox skin loaded last', () => {
   it('keeps the pending cursor', () => {
     const root = mount();
     expect(computedValue(query(root, '.pending'), 'cursor')).toBe('progress');
+  });
+
+  it('keeps the bar as the only cursor indicator on a data-mode row', () => {
+    const cursor = query(mount(), '.cursor');
+    expect(computedValue(cursor, 'outline-color')).toBe('rgba(0, 0, 0, 0)');
+    expect(computedValue(cursor, 'box-shadow')).toContain('inset');
+    expect(computedValue(cursor, 'box-shadow')).toContain('3px 0px 0px 0px');
   });
 
   it('still paints the listbox padding the select does not own', () => {

@@ -54,8 +54,9 @@ function mockSubmenu(id: string, inner: CngxMenuHost): CngxMenuSubmenuLike {
   };
 }
 
-function keyEvent(): KeyboardEvent {
+function keyEvent(key = ''): KeyboardEvent {
   return {
+    key,
     preventDefault: vi.fn(),
     stopPropagation: vi.fn(),
   } as unknown as KeyboardEvent;
@@ -240,9 +241,13 @@ describe('createMenuFocusStack', () => {
     const stack = build();
     stack.openSubmenuFor(inert);
     stack.noteSubmenuOpened(inert);
-    stack.handleArrowRight(root.host, keyEvent());
+    const arrowRight = keyEvent('ArrowRight');
+    stack.handleArrowRight(root.host, arrowRight);
 
     expect(stack.stack().length).toBe(0);
+    expect(stack.activeSubmenu()).toBeUndefined();
+    expect(arrowRight.preventDefault).not.toHaveBeenCalled();
+    expect(inert.open).not.toHaveBeenCalled();
   });
 
   it('openSubmenuFor on an inert brain leaves an open sibling branch untouched (leaf hover sweep)', () => {
@@ -336,13 +341,31 @@ describe('createMenuFocusStack', () => {
     expect(popover.hide).toHaveBeenCalledOnce();
   });
 
-  it('activation on a leaf activates the item then closes the whole stack', () => {
+  it('activation on a leaf activates the item with the key and leaves stack and popover to the routing', () => {
     root.ad.activeItem.set({});
+    root.ad.activeId.set('leaf');
     const stack = build();
-    stack.handleActivation(root.host, keyEvent());
+    const enter = keyEvent('Enter');
+    stack.handleActivation(root.host, enter);
 
-    expect(root.ad.activateCurrent).toHaveBeenCalledOnce();
-    expect(popover.hide).toHaveBeenCalledOnce();
+    expect(root.ad.activateCurrent).toHaveBeenCalledExactlyOnceWith('Enter');
+    expect(enter.preventDefault).toHaveBeenCalledOnce();
+    expect(popover.hide).not.toHaveBeenCalled();
+  });
+
+  it('activation on a submenu parent activates it with the key and opens nothing itself', () => {
+    const inner = mockMenu();
+    const submenu = mockSubmenu('sub-1', inner.host);
+    root.submenus.set([submenu]);
+    root.ad.activeItem.set({});
+    root.ad.activeId.set('sub-1');
+    const stack = build();
+    stack.handleActivation(root.host, keyEvent(' '));
+
+    expect(root.ad.activateCurrent).toHaveBeenCalledExactlyOnceWith(' ');
+    expect(submenu.open).not.toHaveBeenCalled();
+    expect(stack.stack().length).toBe(0);
+    expect(popover.hide).not.toHaveBeenCalled();
   });
 
   it('activation with no active item is a no-op', () => {

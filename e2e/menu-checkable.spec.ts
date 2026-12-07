@@ -20,6 +20,21 @@ test.describe('CngxMenuItemCheckbox + CngxMenuItemRadio demo', () => {
     await expect(italic).toHaveAttribute('aria-checked', 'false');
   });
 
+  test('Enter and Space on the highlighted checkbox toggle it', async ({ page }) => {
+    await page.goto(ROUTE);
+    const menu = page.locator('[role="menu"]');
+    const italic = page.locator('[role="menuitemcheckbox"]').nth(1);
+    const italicId = await italic.getAttribute('id');
+    await menu.focus();
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowDown');
+    await expect(menu).toHaveAttribute('aria-activedescendant', italicId ?? '');
+    await page.keyboard.press('Enter');
+    await expect(italic).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Space');
+    await expect(italic).toHaveAttribute('aria-checked', 'false');
+  });
+
   test('radio group enforces mutual exclusion', async ({ page }) => {
     await page.goto(ROUTE);
     const radios = page.locator('[role="menuitemradio"]');

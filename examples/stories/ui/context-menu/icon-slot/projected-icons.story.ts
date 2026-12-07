@@ -45,7 +45,7 @@ protected act(action: string): void {
   </div>
 
   <cngx-context-menu ariaLabel="File actions" #menu="cngxContextMenu">
-    <cngx-context-menu-item value="new" (select)="act('New'); menu.popover.hide()">
+    <cngx-context-menu-item value="new" (select)="act('New')">
       <svg cngxMenuItemIcon viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4">
         <path d="M9 1.5H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V5.5L9 1.5Z" />
         <path d="M9 1.5v4h4M8 8v4M6 10h4" />
@@ -53,7 +53,7 @@ protected act(action: string): void {
       New file
     </cngx-context-menu-item>
 
-    <cngx-context-menu-item value="duplicate" (select)="act('Duplicate'); menu.popover.hide()">
+    <cngx-context-menu-item value="duplicate" (select)="act('Duplicate')">
       <svg cngxMenuItemIcon viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4">
         <rect x="5.5" y="5.5" width="8" height="8" rx="1" />
         <path d="M10.5 5.5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v6.5a1 1 0 0 0 1 1h2.5" />
@@ -61,11 +61,11 @@ protected act(action: string): void {
       Duplicate
     </cngx-context-menu-item>
 
-    <cngx-context-menu-item value="rename" icon="✎" (select)="act('Rename'); menu.popover.hide()">
+    <cngx-context-menu-item value="rename" icon="✎" (select)="act('Rename')">
       Rename (string shorthand)
     </cngx-context-menu-item>
 
-    <cngx-context-menu-item value="delete" (select)="act('Delete'); menu.popover.hide()">
+    <cngx-context-menu-item value="delete" (select)="act('Delete')">
       <svg cngxMenuItemIcon viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4">
         <path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9L12 4" />
       </svg>

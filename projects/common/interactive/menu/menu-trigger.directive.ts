@@ -11,7 +11,6 @@ import {
   untracked,
   type Signal,
 } from '@angular/core';
-import { outputToObservable } from '@angular/core/rxjs-interop';
 import { injectDirection } from '@cngx/core';
 import { coerceSignal } from '@cngx/core/utils';
 import { cngxDevWarn } from '@cngx/utils';
@@ -23,7 +22,11 @@ import {
 } from './dismiss-handler';
 import { CNGX_MENU_ANNOUNCER_FACTORY } from './menu-announcer';
 import { injectMenuConfig } from './menu-config';
-import { CNGX_MENU_FOCUS_STACK_FACTORY, connectSubmenuHoverToFocusStack } from './menu-focus-stack';
+import {
+  CNGX_MENU_FOCUS_STACK_FACTORY,
+  connectMenuActivationRouting,
+  connectSubmenuHoverToFocusStack,
+} from './menu-focus-stack';
 import type { CngxMenuHost } from './menu-host.token';
 import { CNGX_MENU_NAV_STRATEGY } from './menu-nav-strategy';
 import { createMenuTriggerLifecycle, isMenuShortcutCombo } from './menu-trigger-lifecycle';
@@ -225,19 +228,13 @@ export class CngxMenuTrigger {
       const open = this.isOpen();
       untracked(() => (open ? this.lifecycle.open() : this.lifecycle.close()));
     });
-    // A pointer click on an item routes through its menu's `activated` output
-    // (CngxMenuItem funnels click into `activateCurrent`), not the keydown
-    // path: a submenu parent opens its submenu, a leaf closes the menu, the
-    // pointer half of the hardcoded closeOnSelect. Every menu of the open
-    // chain is listened to, so a leaf inside a submenu closes the whole menu.
-    // Enter/Space reach the same idempotent `openSubmenuFor` / `closeAll`
-    // through `handleActivation`, so nothing opens or closes twice.
-    effect((onCleanup) => {
-      const menus = [this.menu(), ...this.focusStack.stack()];
-      const subs = menus.map((menu) =>
-        outputToObservable(menu.ad.activated).subscribe(() => this.handleActivated(menu)),
-      );
-      onCleanup(() => subs.forEach((sub) => sub.unsubscribe()));
+    // Click, Enter and Space all end in the menu's `activated` output, so
+    // one routing decides: a submenu parent opens, a checkable item stays
+    // open on click and Space, everything else closes the whole chain.
+    connectMenuActivationRouting({
+      rootMenu: () => this.menu(),
+      focusStack: this.focusStack,
+      route: (menu) => this.lifecycle.routeActivation(menu),
     });
     // Hover routing: submenu companions only derive debounced hover intent;
     // this connector routes the edges through the same openSubmenuFor /
@@ -261,16 +258,6 @@ export class CngxMenuTrigger {
         );
       });
     }
-  }
-
-  private handleActivated(menu: CngxMenuHost): void {
-    const activeId = menu.ad.activeId();
-    const submenu = menu.submenuItems().find((s) => s.id === activeId);
-    if (submenu) {
-      this.focusStack.openSubmenuFor(submenu);
-      return;
-    }
-    this.focusStack.closeAll();
   }
 
   protected handleKeydown(event: KeyboardEvent): void {

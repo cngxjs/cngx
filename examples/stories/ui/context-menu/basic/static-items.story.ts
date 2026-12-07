@@ -40,17 +40,17 @@ protected act(action: string): void {
   </div>
 
   <cngx-context-menu ariaLabel="Clipboard actions" #menu="cngxContextMenu">
-    <cngx-context-menu-item value="copy" kbd="⌘C" (select)="act('Copy'); menu.popover.hide()">
+    <cngx-context-menu-item value="copy" kbd="⌘C" (select)="act('Copy')">
       Copy
     </cngx-context-menu-item>
-    <cngx-context-menu-item value="cut" kbd="⌘X" (select)="act('Cut'); menu.popover.hide()">
+    <cngx-context-menu-item value="cut" kbd="⌘X" (select)="act('Cut')">
       Cut
     </cngx-context-menu-item>
-    <cngx-context-menu-item value="paste" kbd="⌘V" (select)="act('Paste'); menu.popover.hide()">
+    <cngx-context-menu-item value="paste" kbd="⌘V" (select)="act('Paste')">
       Paste
     </cngx-context-menu-item>
     <cngx-context-menu-divider />
-    <cngx-context-menu-item value="delete" (select)="act('Delete'); menu.popover.hide()">
+    <cngx-context-menu-item value="delete" (select)="act('Delete')">
       Delete
     </cngx-context-menu-item>
   </cngx-context-menu>`,

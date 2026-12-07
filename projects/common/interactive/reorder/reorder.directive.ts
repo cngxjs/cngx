@@ -149,14 +149,17 @@ interface ActiveDrag {
  * starts a drag. Pointer capture stays on the host so the gesture keeps
  * tracking when the user drifts outside the container. The drop target is
  * resolved from `document.elementFromPoint` on every `pointermove`. The
- * drag ends on `pointerup`, `pointercancel`, or a top-level `Escape`
- * press - only the first two emit `reordered`; Escape cancels the drag
- * without a mutation.
+ * drag ends on `pointerup`, `pointercancel`, or an `Escape` press - only
+ * `pointerup` emits `reordered`; `pointercancel` and Escape cancel the
+ * drag without a mutation. The cancelling Escape is consumed, so an
+ * enclosing popover, dialog or drawer stays open.
  *
  * **Keyboard flow.** When the focused element is inside an item and the
- * configured modifier + `ArrowLeft` / `ArrowRight` / `Home` / `End` is
- * pressed, the directive emits `reordered` with the new array and lets
- * the consumer re-focus the moved item (usually via `afterNextRender`).
+ * configured modifier + `ArrowLeft` / `ArrowRight` / `ArrowUp` /
+ * `ArrowDown` / `Home` / `End` is pressed, the directive emits
+ * `reordered` with the new array and lets the consumer re-focus the
+ * moved item (usually via `afterNextRender`). A press at the boundary
+ * is consumed without emission.
  *
  * **Forms / commit action agnostic.** The directive never writes to the
  * source signal; it only emits events. Composers (e.g.
@@ -252,7 +255,7 @@ export class CngxReorder<T = unknown> {
   /** Informational - index of the item picked up by pointer drag. */
   readonly dragStart = output<number>();
 
-  /** Informational - fires after `reordered` (or alone, if Escape cancelled). */
+  /** Informational - fires after `reordered`, or alone when Escape or `pointercancel` cancelled the drag. */
   readonly dragEnd = output<void>();
 
   private readonly activeDrag = signal<ActiveDrag | null>(null);
@@ -306,8 +309,21 @@ export class CngxReorder<T = unknown> {
     const move$ = fromEvent<PointerEvent>(this.doc, 'pointermove');
     const up$ = fromEvent<PointerEvent>(this.doc, 'pointerup');
     const cancel$ = fromEvent<PointerEvent>(this.doc, 'pointercancel');
-    const escape$ = fromEvent<KeyboardEvent>(this.doc, 'keydown').pipe(
+    // Window capture, not document: CngxPopover installs its document
+    // bubble listener before any drag starts, and the document-capture
+    // Escape listeners of the menu dismiss handler, the drawer and the
+    // nav-rail tooltip would still run before a later document-capture
+    // listener. Window capture precedes all of them, so the cancelling
+    // Escape never also closes the surface around the list. Subscribed
+    // only while a drag is active (inside the switchMap below).
+    const escape$ = fromEvent<KeyboardEvent>(this.doc.defaultView ?? this.doc, 'keydown', {
+      capture: true,
+    }).pipe(
       filter((e) => e.key === 'Escape'),
+      tap((e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }),
     );
 
     interface PointerStart {
@@ -473,10 +489,12 @@ export class CngxReorder<T = unknown> {
             default:
               return;
           }
+          // A claimed press at the boundary is consumed too: Alt+ArrowLeft
+          // must not navigate the browser back.
+          e.preventDefault();
           if (toIndex < 0 || toIndex >= len || toIndex === fromIndex) {
             return;
           }
-          e.preventDefault();
           this.emitMove(fromIndex, toIndex, current);
         }),
         takeUntilDestroyed(),

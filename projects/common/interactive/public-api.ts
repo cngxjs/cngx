@@ -314,6 +314,10 @@ export {
 } from './menu/menu-submenu.token';
 export { CngxMenuItem } from './menu/menu-item.directive';
 export {
+  CNGX_MENU_ITEM_ACTIVATION,
+  type CngxMenuItemActivation,
+} from './menu/menu-item-activation.token';
+export {
   CngxMenuItemIcon,
   CngxMenuItemKbd,
   CngxMenuItemLabel,
@@ -355,7 +359,6 @@ export {
 } from './menu/menu-config';
 export {
   withAriaLabels,
-  withCloseOnSelect,
   withDismissOnBlur,
   withDismissOnFocusOut,
   withDismissOnOutsideClick,
@@ -363,7 +366,6 @@ export {
   withSubmenuCloseDelay,
   withSubmenuOpenDelay,
   withTryFallbacks,
-  withTypeaheadDebounce,
 } from './menu/menu-config-features';
 export {
   CNGX_MENU_DISMISS_HANDLER_FACTORY,

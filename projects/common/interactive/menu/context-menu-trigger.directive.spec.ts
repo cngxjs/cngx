@@ -17,6 +17,8 @@ import {
   withDismissOnScroll,
 } from './menu-config-features';
 import { CngxMenuItem } from './menu-item.directive';
+import { CngxMenuItemCheckbox } from './menu-item-checkbox.directive';
+import { CngxMenuItemSubmenu } from './menu-item-submenu.directive';
 import { CngxMenu } from './menu.directive';
 
 @Component({
@@ -559,5 +561,122 @@ describe('CngxContextMenuTrigger', () => {
       TestBed.flushEffects();
       expect(getTrigger(fixture).lastDismissSource()).toBe('escape');
     });
+  });
+});
+
+@Component({
+  template: `
+    <div class="zone" tabindex="0" [cngxContextMenuTrigger]="menu" [popover]="pop">
+      Right-click me
+    </div>
+    <div cngxPopover #pop="cngxPopover">
+      <ul cngxMenu [label]="'Context'" tabindex="0" #menu="cngxMenu">
+        <li cngxMenuItem value="copy">Copy</li>
+        <li cngxMenuItem [cngxMenuItemSubmenu]="innerPop" [submenuMenu]="inner" value="more">
+          More
+        </li>
+        <li cngxMenuItemCheckbox value="wrap" [(checked)]="wrap">Wrap</li>
+      </ul>
+    </div>
+    <div cngxPopover #innerPop="cngxPopover" [exclusive]="false">
+      <ul cngxMenu [label]="'More'" tabindex="0" #inner="cngxMenu">
+        <li cngxMenuItem value="rename">Rename</li>
+      </ul>
+    </div>
+  `,
+  imports: [
+    CngxMenu,
+    CngxMenuItem,
+    CngxMenuItemCheckbox,
+    CngxMenuItemSubmenu,
+    CngxContextMenuTrigger,
+    CngxPopover,
+  ],
+})
+class RoutedContextHost {
+  readonly wrap = signal(false);
+}
+
+describe('CngxContextMenuTrigger activation routing', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [RoutedContextHost] });
+  });
+
+  afterEach(() => {
+    document.body
+      .querySelectorAll('.cngx-context-menu-anchor, .cngx-menu-announcer')
+      .forEach((el) => el.remove());
+  });
+
+  async function open() {
+    const fixture = TestBed.createComponent(RoutedContextHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const zone = fixture.debugElement.query(By.directive(CngxContextMenuTrigger))
+      .nativeElement as HTMLElement;
+    const [rootPop, innerPop] = fixture.debugElement
+      .queryAll(By.directive(CngxPopover))
+      .map((de) => de.injector.get(CngxPopover));
+    const [rootMenu] = fixture.debugElement
+      .queryAll(By.directive(CngxMenu))
+      .map((de) => de.injector.get(CngxMenu));
+    zone.focus();
+    zone.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 50, clientY: 50 }));
+    TestBed.flushEffects();
+    await Promise.resolve();
+    await Promise.resolve();
+    const menuEl = document.activeElement as HTMLElement;
+    expect(menuEl.getAttribute('role')).toBe('menu');
+    const press = (k: string): void => {
+      menuEl.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+      TestBed.flushEffects();
+    };
+    return { fixture, zone, rootPop, innerPop, rootMenu, press };
+  }
+
+  it('Enter on a leaf closes the menu and restores focus to the zone', async () => {
+    const { zone, rootPop, rootMenu, press } = await open();
+    expect(rootMenu.ad.activeValue()).toBe('copy');
+    press('Enter');
+    await Promise.resolve();
+    expect(rootPop.isVisible()).toBe(false);
+    expect(document.activeElement).toBe(zone);
+  });
+
+  it('a click on a leaf closes the menu', async () => {
+    const { fixture, rootPop } = await open();
+    (fixture.nativeElement.querySelector('[role="menuitem"]') as HTMLElement).click();
+    TestBed.flushEffects();
+    expect(rootPop.isVisible()).toBe(false);
+  });
+
+  it('Enter on a submenu parent opens the submenu and keeps the root open', async () => {
+    const { rootPop, innerPop, press } = await open();
+    press('ArrowDown');
+    press('Enter');
+    expect(innerPop.isVisible()).toBe(true);
+    expect(rootPop.isVisible()).toBe(true);
+  });
+
+  it('Enter on a leaf inside the open submenu closes the whole chain', async () => {
+    const { rootPop, innerPop, press } = await open();
+    press('ArrowDown');
+    press('ArrowRight');
+    expect(innerPop.isVisible()).toBe(true);
+    press('Enter');
+    expect(innerPop.isVisible()).toBe(false);
+    expect(rootPop.isVisible()).toBe(false);
+  });
+
+  it('Space on a checkbox toggles it and stays open, Enter toggles it and closes', async () => {
+    const { fixture, rootPop, press } = await open();
+    press('End');
+    press(' ');
+    expect(fixture.componentInstance.wrap()).toBe(true);
+    expect(rootPop.isVisible()).toBe(true);
+    press('Enter');
+    expect(fixture.componentInstance.wrap()).toBe(false);
+    expect(rootPop.isVisible()).toBe(false);
   });
 });

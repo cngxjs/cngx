@@ -21,6 +21,7 @@ import { CNGX_MENU_ANNOUNCER_FACTORY } from './menu-announcer';
 import { injectMenuConfig } from './menu-config';
 import {
   CNGX_MENU_FOCUS_STACK_FACTORY,
+  connectMenuActivationRouting,
   connectSubmenuHoverToFocusStack,
 } from './menu-focus-stack';
 import type { CngxMenuHost } from './menu-host.token';
@@ -237,6 +238,14 @@ export class CngxContextMenuTrigger {
       focusStack: this.core.focusStack,
       rootMenu: () => this.menu(),
       rootOpen: () => this.isOpen(),
+    });
+    // Click, Enter and Space on any menu of the open chain route through the
+    // shared activation routing (see CngxMenuTrigger). A leaf close settles
+    // through the isOpen effect above (menu-accepted-debt §22).
+    connectMenuActivationRouting({
+      rootMenu: () => this.menu(),
+      focusStack: this.core.focusStack,
+      route: (menu) => this.core.routeActivation(menu),
     });
   }
 

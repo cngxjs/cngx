@@ -91,6 +91,9 @@ test.describe('CngxContextMenuTrigger demo', () => {
 
     const lastAction = page.locator('.event-row', { hasText: 'Last action' });
     await expect(lastAction.locator('.event-value')).toHaveText('copy');
+    // The activation routing closes on a leaf; the story no longer hides it.
+    await expect(page.locator('[role="menu"]')).toBeHidden();
+    await expect(zone).toBeFocused();
   });
 
   test('typeahead jumps to the matching item', async ({ page }) => {
@@ -104,6 +107,26 @@ test.describe('CngxContextMenuTrigger demo', () => {
 
     const lastAction = page.locator('.event-row', { hasText: 'Last action' });
     await expect(lastAction.locator('.event-value')).toHaveText('delete');
+  });
+});
+
+test.describe('CngxContextMenu leaf activation', () => {
+  test('with reduced motion, Enter on a leaf runs the action and hides the menu', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/#/ui/context-menu/basic/static-items');
+    const zone = page.locator('.demo-ctx-zone');
+    await zone.focus();
+    await page.keyboard.press('Shift+F10');
+    const menu = page.getByRole('menu', { name: 'Clipboard actions' });
+    await expect(menu).toBeVisible();
+
+    await page.keyboard.press('Enter');
+
+    const lastAction = page.locator('.event-row', { hasText: 'Last action' });
+    await expect(lastAction.locator('.event-value')).toHaveText('Copy');
+    await expect(menu).toBeHidden();
   });
 });
 

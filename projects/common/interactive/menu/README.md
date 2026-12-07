@@ -178,7 +178,6 @@ bootstrapApplication(AppComponent, {
         itemActivated: 'Eintrag aktiviert',
         itemDisabled: 'Eintrag deaktiviert',
       }),
-      withTypeaheadDebounce(500),
     ),
   ],
 });
@@ -191,10 +190,8 @@ For a component-scoped override use `provideMenuConfigAt(...)` in `viewProviders
 | Feature | Default | Purpose |
 |-|-|-|
 | `withAriaLabels(partial)` | English strings | Partial override of the four announced strings. Unset keys keep their default. |
-| `withTypeaheadDebounce(ms)` | `300` | Reset window for the typeahead buffer. |
 | `withSubmenuOpenDelay(ms)` | `0` | Reserved for hover-driven menubar implementations. |
 | `withSubmenuCloseDelay(ms)` | `150` | Grace period before a hover-out closes the submenu. |
-| `withCloseOnSelect(close)` | `true` | Whether activating a leaf item closes the menu. |
 | `withTryFallbacks(chain)` | `CNGX_MENU_TRY_FALLBACKS` | `position-try-fallbacks` chain the menu trigger and the context-menu triggers claim on their popover, so a clipped menu flips. `[]` opts out; a `[positionTryFallbacks]` binding on the popover still wins. |
 
 `provideMenuConfig(...)` and `provideMenuConfigAt(...)` are the lower-level entry points if a consumer wants to bypass the aggregator. `injectMenuConfig()` resolves the merged config from the current injection scope.
@@ -234,7 +231,7 @@ Open menu:
 - `Escape` closes the top submenu if one is open, otherwise closes the whole menu.
 - `ArrowRight` on a submenu parent opens the submenu (W3C strategy). Other keys are noop per the default strategy.
 - `ArrowLeft` closes the current submenu if one is open.
-- Printable characters drive typeahead: the buffer accumulates within `typeaheadDebounce` ms and jumps to the next item whose label starts with the buffer.
+- Printable characters drive typeahead: the buffer accumulates within the `[typeaheadDebounce]` input on `cngxMenu` (default `300` ms) and jumps to the next item whose label starts with the buffer.
 
 After open, focus moves into the `role="menu"` element, which owns `aria-activedescendant` (WAI-ARIA APG Menu Button). Submenus keep focus on the root menu. Focus is captured at open time and restored to that element after the menu closes (via `queueMicrotask` so the DOM has settled), except after a focus-out close: `Tab` / `Shift+Tab` out of the menu leaves focus where it went.
 

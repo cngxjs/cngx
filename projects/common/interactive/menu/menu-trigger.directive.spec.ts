@@ -24,7 +24,10 @@ import {
   withTryFallbacks,
 } from './menu-config-features';
 import { CngxMenuTrigger } from './menu-trigger.directive';
+import { CngxMenuGroup } from './menu-group.directive';
 import { CngxMenuItem } from './menu-item.directive';
+import { CngxMenuItemCheckbox } from './menu-item-checkbox.directive';
+import { CngxMenuItemRadio } from './menu-item-radio.directive';
 import { CngxMenuItemSubmenu } from './menu-item-submenu.directive';
 import { CngxMenu } from './menu.directive';
 
@@ -1068,6 +1071,34 @@ describe('CngxMenuTrigger submenu keys on the focused menu', () => {
     await settle();
     expect(outerPop.isVisible()).toBe(true);
   });
+
+  it('a mousedown on an item of the open submenu leaves focus on the root menu', async () => {
+    const fixture = TestBed.createComponent(SubmenuTriggerHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const triggerEl = fixture.debugElement.query(By.directive(CngxMenuTrigger))
+      .nativeElement as HTMLElement;
+    const [, innerPop] = fixture.debugElement
+      .queryAll(By.directive(CngxPopover))
+      .map((de) => de.injector.get(CngxPopover));
+    triggerEl.focus();
+    press(triggerEl, 'ArrowDown');
+    await settle();
+    const rootMenuEl = document.activeElement as HTMLElement;
+    press(rootMenuEl, 'ArrowDown');
+    press(rootMenuEl, 'ArrowRight');
+    TestBed.flushEffects();
+    expect(innerPop.isVisible()).toBe(true);
+
+    const innerItem = (innerPop.elementRef.nativeElement as HTMLElement).querySelector(
+      '[role="menuitem"]',
+    ) as HTMLElement;
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    innerItem.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(rootMenuEl);
+  });
 });
 
 @Component({
@@ -1120,5 +1151,217 @@ describe('CngxMenuTrigger - an open gesture does not outlive the close', () => {
     fixture.detectChanges();
     expect(menu.ad.activeIndex()).toBe(-1);
     expect((menuDe.nativeElement as HTMLElement).hasAttribute('aria-activedescendant')).toBe(false);
+  });
+});
+
+@Component({
+  template: `
+    <button
+      type="button"
+      [cngxMenuTrigger]="outer"
+      [popover]="outerPop"
+      [cngxPopoverTrigger]="outerPop"
+    >
+      Format
+    </button>
+    <div cngxPopover #outerPop="cngxPopover">
+      <ul cngxMenu [label]="'Format'" tabindex="0" #outer="cngxMenu">
+        <li cngxMenuItemCheckbox value="bold" [(checked)]="bold">Bold</li>
+        <div cngxMenuGroup [label]="'Alignment'" name="align">
+          <li cngxMenuItemRadio value="left">Left</li>
+          <li cngxMenuItemRadio value="right">Right</li>
+        </div>
+        <li cngxMenuItem [cngxMenuItemSubmenu]="innerPop" [submenuMenu]="inner" value="more">
+          More
+        </li>
+      </ul>
+    </div>
+    <div cngxPopover #innerPop="cngxPopover" [exclusive]="false">
+      <ul cngxMenu [label]="'More'" tabindex="0" #inner="cngxMenu">
+        <li cngxMenuItemCheckbox value="underline" [(checked)]="underline">Underline</li>
+        <li cngxMenuItem value="open">Open</li>
+      </ul>
+    </div>
+  `,
+  imports: [
+    CngxMenu,
+    CngxMenuGroup,
+    CngxMenuItem,
+    CngxMenuItemCheckbox,
+    CngxMenuItemRadio,
+    CngxMenuItemSubmenu,
+    CngxMenuTrigger,
+    CngxPopover,
+    CngxPopoverTrigger,
+  ],
+})
+class CheckableTriggerHost {
+  readonly bold = signal(false);
+  readonly underline = signal(false);
+}
+
+describe('CngxMenuTrigger activation routing', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [CheckableTriggerHost] });
+  });
+
+  afterEach(() => {
+    document.body.querySelectorAll('.cngx-menu-announcer').forEach((el) => el.remove());
+  });
+
+  async function open() {
+    const fixture = TestBed.createComponent(CheckableTriggerHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const triggerEl = fixture.debugElement.query(By.directive(CngxMenuTrigger))
+      .nativeElement as HTMLElement;
+    const [outer, inner] = fixture.debugElement
+      .queryAll(By.directive(CngxMenu))
+      .map((de) => de.injector.get(CngxMenu));
+    const [outerPop, innerPop] = fixture.debugElement
+      .queryAll(By.directive(CngxPopover))
+      .map((de) => de.injector.get(CngxPopover));
+    const item = (value: string): HTMLElement =>
+      fixture.nativeElement.ownerDocument.querySelector(
+        `[role^="menuitem"][id="${idOf(value)}"]`,
+      ) as HTMLElement;
+    const idOf = (value: string): string =>
+      [...outer.ad.resolvedItems(), ...inner.ad.resolvedItems()].find((it) => it.value === value)
+        ?.id ?? '';
+    triggerEl.focus();
+    press(triggerEl, 'ArrowDown');
+    await settle();
+    const rootMenuEl = document.activeElement as HTMLElement;
+    expect(rootMenuEl.getAttribute('role')).toBe('menu');
+    return { fixture, triggerEl, outer, inner, outerPop, innerPop, rootMenuEl, item };
+  }
+
+  async function openSubmenu() {
+    const ctx = await open();
+    press(ctx.rootMenuEl, 'End');
+    press(ctx.rootMenuEl, 'ArrowRight');
+    TestBed.flushEffects();
+    expect(ctx.innerPop.isVisible()).toBe(true);
+    expect(ctx.inner.ad.activeValue()).toBe('underline');
+    return ctx;
+  }
+
+  it('a click on a checkbox toggles it and keeps the menu open', async () => {
+    const { fixture, outerPop, item } = await open();
+    item('bold').click();
+    TestBed.flushEffects();
+    expect(fixture.componentInstance.bold()).toBe(true);
+    expect(outerPop.isVisible()).toBe(true);
+  });
+
+  it('Space on a checkbox toggles it and keeps the menu open', async () => {
+    const { fixture, outerPop, rootMenuEl } = await open();
+    press(rootMenuEl, ' ');
+    TestBed.flushEffects();
+    expect(fixture.componentInstance.bold()).toBe(true);
+    expect(outerPop.isVisible()).toBe(true);
+  });
+
+  it('Enter on a checkbox toggles it, closes the menu and restores focus', async () => {
+    const { fixture, outerPop, rootMenuEl, triggerEl } = await open();
+    press(rootMenuEl, 'Enter');
+    await settle();
+    expect(fixture.componentInstance.bold()).toBe(true);
+    expect(outerPop.isVisible()).toBe(false);
+    expect(document.activeElement).toBe(triggerEl);
+  });
+
+  it('a radio stays open on click and Space and closes on Enter', async () => {
+    const { outerPop, rootMenuEl, item, triggerEl } = await open();
+    item('right').click();
+    TestBed.flushEffects();
+    expect(item('right').getAttribute('aria-checked')).toBe('true');
+    expect(outerPop.isVisible()).toBe(true);
+
+    press(rootMenuEl, 'ArrowUp');
+    press(rootMenuEl, ' ');
+    TestBed.flushEffects();
+    expect(item('left').getAttribute('aria-checked')).toBe('true');
+    expect(outerPop.isVisible()).toBe(true);
+
+    press(rootMenuEl, 'ArrowDown');
+    press(rootMenuEl, 'Enter');
+    await settle();
+    expect(item('right').getAttribute('aria-checked')).toBe('true');
+    expect(outerPop.isVisible()).toBe(false);
+    expect(document.activeElement).toBe(triggerEl);
+  });
+
+  it('Space on a checkbox inside an open submenu toggles it and keeps both menus open', async () => {
+    const { fixture, outerPop, innerPop, rootMenuEl } = await openSubmenu();
+    press(rootMenuEl, ' ');
+    TestBed.flushEffects();
+    expect(fixture.componentInstance.underline()).toBe(true);
+    expect(innerPop.isVisible()).toBe(true);
+    expect(outerPop.isVisible()).toBe(true);
+  });
+
+  it('Enter on a plain leaf inside an open submenu closes the whole chain', async () => {
+    const { outerPop, innerPop, inner, rootMenuEl, triggerEl } = await openSubmenu();
+    const picked: unknown[] = [];
+    inner.itemActivated.subscribe((v) => picked.push(v));
+    press(rootMenuEl, 'ArrowDown');
+    press(rootMenuEl, 'Enter');
+    await settle();
+    expect(picked).toEqual(['open']);
+    expect(innerPop.isVisible()).toBe(false);
+    expect(outerPop.isVisible()).toBe(false);
+    expect(document.activeElement).toBe(triggerEl);
+  });
+
+  it('a click on a plain leaf inside an open submenu closes the whole chain', async () => {
+    const { outerPop, innerPop, item } = await openSubmenu();
+    item('open').click();
+    TestBed.flushEffects();
+    expect(innerPop.isVisible()).toBe(false);
+    expect(outerPop.isVisible()).toBe(false);
+  });
+
+  it('Space during a root typeahead types instead of toggling', async () => {
+    const { fixture, outer, outerPop, rootMenuEl } = await open();
+    const activated: unknown[] = [];
+    outer.ad.activated.subscribe((v) => activated.push(v));
+    press(rootMenuEl, 'b');
+    press(rootMenuEl, ' ');
+    TestBed.flushEffects();
+    expect(outer.ad.typeaheadActive()).toBe(true);
+    expect(activated).toEqual([]);
+    expect(fixture.componentInstance.bold()).toBe(false);
+    expect(outerPop.isVisible()).toBe(true);
+  });
+
+  it('Space during a submenu typeahead extends its term and activates neither menu', async () => {
+    const { fixture, outer, inner, outerPop, innerPop, rootMenuEl } = await openSubmenu();
+    const activated: unknown[] = [];
+    outer.ad.activated.subscribe((v) => activated.push(v));
+    inner.ad.activated.subscribe((v) => activated.push(v));
+    inner.ad.typeaheadChar('u');
+    const space = press(rootMenuEl, ' ');
+    TestBed.flushEffects();
+    expect(space.defaultPrevented).toBe(true);
+    expect(inner.ad.typeaheadActive()).toBe(true);
+    expect(activated).toEqual([]);
+    expect(fixture.componentInstance.underline()).toBe(false);
+    expect(innerPop.isVisible()).toBe(true);
+    expect(outerPop.isVisible()).toBe(true);
+  });
+
+  it('ignores a keydown another handler already prevented', async () => {
+    const { inner, rootMenuEl } = await openSubmenu();
+    const prevent = (event: Event): void => event.preventDefault();
+    document.addEventListener('keydown', prevent, { capture: true });
+    try {
+      press(rootMenuEl, 'ArrowDown');
+      TestBed.flushEffects();
+    } finally {
+      document.removeEventListener('keydown', prevent, { capture: true });
+    }
+    expect(inner.ad.activeValue()).toBe('underline');
   });
 });

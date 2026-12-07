@@ -22,6 +22,7 @@ interface MockMenu {
   highlightNext: ReturnType<typeof vi.fn>;
   submenus: ReturnType<typeof signal<readonly CngxMenuSubmenuLike[]>>;
   orientation: ReturnType<typeof signal<'vertical' | 'horizontal'>>;
+  activationKey: ReturnType<typeof signal<string | null>>;
 }
 
 function mockMenu(): MockMenu {
@@ -30,12 +31,14 @@ function mockMenu(): MockMenu {
   const highlightNext = vi.fn();
   const submenus = signal<readonly CngxMenuSubmenuLike[]>([]);
   const orientation = signal<'vertical' | 'horizontal'>('vertical');
+  const activationKey = signal<string | null>(null);
   const ad = {
     activeId,
     activeItem: signal<unknown>(null),
     highlightFirst,
     highlightNext,
     activateCurrent: vi.fn(),
+    activationKey,
     orientation,
   } as unknown as CngxActiveDescendant;
   return {
@@ -52,6 +55,7 @@ function mockMenu(): MockMenu {
     highlightNext,
     submenus,
     orientation,
+    activationKey,
   };
 }
 
@@ -131,40 +135,59 @@ describe('context-menu trigger core - submenu keyboard routing', () => {
     }
   });
 
-  it('openActiveSubmenu opens the active parent submenu and highlights its first item', () => {
+  it('routeActivation opens the submenu of an active parent', () => {
+    const inner = mockMenu();
+    const submenu = mockSubmenu('sub-1', inner.host);
+    root.submenus.set([submenu]);
+    root.activeId.set('sub-1');
+    root.activationKey.set('Enter');
+
+    core.routeActivation(root.host);
+
+    expect(submenu.open).toHaveBeenCalledOnce();
+    expect(inner.highlightFirst).toHaveBeenCalledOnce();
+    expect(visible()).toBe(true);
+  });
+
+  it('routeActivation does not double-push an already-open submenu', () => {
     const inner = mockMenu();
     const submenu = mockSubmenu('sub-1', inner.host);
     root.submenus.set([submenu]);
     root.activeId.set('sub-1');
 
-    core.openActiveSubmenu();
+    core.routeActivation(root.host);
+    core.routeActivation(root.host);
 
     expect(submenu.open).toHaveBeenCalledOnce();
     expect(inner.highlightFirst).toHaveBeenCalledOnce();
   });
 
-  it('openActiveSubmenu is a no-op on a leaf item', () => {
-    const inner = mockMenu();
-    const submenu = mockSubmenu('sub-1', inner.host);
-    root.submenus.set([submenu]);
+  it('routeActivation on a leaf closes the menu', () => {
     root.activeId.set('leaf-item');
 
-    core.openActiveSubmenu();
+    core.routeActivation(root.host);
 
-    expect(submenu.open).not.toHaveBeenCalled();
+    expect(visible()).toBe(false);
   });
 
-  it('openActiveSubmenu does not double-push an already-open submenu', () => {
-    const inner = mockMenu();
-    const submenu = mockSubmenu('sub-1', inner.host);
-    root.submenus.set([submenu]);
-    root.activeId.set('sub-1');
-
-    core.openActiveSubmenu();
-    core.openActiveSubmenu();
-
-    expect(submenu.open).toHaveBeenCalledOnce();
-    expect(inner.highlightFirst).toHaveBeenCalledOnce();
+  it('routeActivation keeps a checkable item open on click and Space and closes it on Enter', () => {
+    const el = document.createElement('li');
+    el.id = 'check-item';
+    el.setAttribute('role', 'menuitemcheckbox');
+    document.body.appendChild(el);
+    try {
+      root.activeId.set('check-item');
+      for (const k of [null, ' ']) {
+        root.activationKey.set(k);
+        core.routeActivation(root.host);
+        expect(visible()).toBe(true);
+      }
+      root.activationKey.set('Enter');
+      core.routeActivation(root.host);
+      expect(visible()).toBe(false);
+    } finally {
+      el.remove();
+    }
   });
 
   it('noteActiveSubmenuOpened stack-tracks the active submenu without opening it, so ArrowLeft pops it', () => {

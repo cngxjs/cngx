@@ -7,9 +7,6 @@ import {
   output,
   ViewEncapsulation,
 } from '@angular/core';
-import { outputToObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-
-import { CngxActiveDescendant } from '@cngx/common/a11y';
 import { CngxIconSvg } from '@cngx/common/display';
 import {
   CngxMenuItem,
@@ -18,8 +15,10 @@ import {
   CngxMenuItemLabel,
   CngxMenuItemSubmenu,
   CngxMenuItemSuffix,
+  CNGX_MENU_ITEM_ACTIVATION,
   CNGX_MENU_SUBMENU_WIRING,
   type CngxMenuHost,
+  type CngxMenuItemActivation,
   type CngxMenuSubmenuPopoverRef,
   type CngxMenuSubmenuWiring,
 } from '@cngx/common/interactive';
@@ -36,10 +35,7 @@ import { CNGX_CONTEXT_MENU_PANEL } from './context-menu-panel';
  * works both as an element and as an attribute on a native `<button>` (the
  * `button[mat-menu-item]` precedent).
  *
- * Emits `select` when this item is activated by click or Enter/Space. Give
- * each item a distinct `[value]` (forwarded to the brain) so pointer
- * activation targets the right row - matching the base `CngxMenuItem`
- * convention; a value-less item still works when it is the only item.
+ * Emits `select` when this item is activated by click or Enter/Space.
  *
  * ### Submenu
  * Bind `[submenu]` to a sibling `<cngx-context-menu>` to open a nested menu.
@@ -74,7 +70,10 @@ import { CNGX_CONTEXT_MENU_PANEL } from './context-menu-panel';
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
   exportAs: 'cngxContextMenuItem',
-  providers: [{ provide: CNGX_MENU_SUBMENU_WIRING, useExisting: CngxContextMenuItem }],
+  providers: [
+    { provide: CNGX_MENU_SUBMENU_WIRING, useExisting: CngxContextMenuItem },
+    { provide: CNGX_MENU_ITEM_ACTIVATION, useExisting: CngxContextMenuItem },
+  ],
   hostDirectives: [
     { directive: CngxMenuItem, inputs: ['disabled', 'value'] },
     CngxMenuItemSubmenu,
@@ -94,7 +93,7 @@ import { CNGX_CONTEXT_MENU_PANEL } from './context-menu-panel';
   `,
   styleUrl: './context-menu-item.component.css',
 })
-export class CngxContextMenuItem implements CngxMenuSubmenuWiring {
+export class CngxContextMenuItem implements CngxMenuSubmenuWiring, CngxMenuItemActivation {
   /**
    * Leading glyph shorthand rendered in the icon slot (decorative,
    * `aria-hidden`). A convenience for single-character icons; suppressed when
@@ -141,25 +140,17 @@ export class CngxContextMenuItem implements CngxMenuSubmenuWiring {
       () => this.openSubmenu(),
     );
 
-  constructor() {
-    const brain = inject(CngxMenuItem);
-    const ad = inject(CngxActiveDescendant, { optional: true });
-    if (!ad) {
-      return;
+  /**
+   * @internal `CngxMenuItemActivation` - the `CngxMenuItem` brain runs it
+   * inside `activateCurrent()` for this item only, skipped while disabled. It
+   * runs before `activated` emits, so `select` handlers see the open menu and
+   * its `context()` before the panel routes a leaf to close. A submenu parent
+   * emits nothing: its activation opens the submenu.
+   */
+  activate(): void {
+    if (!this.submenu()) {
+      this.select.emit();
     }
-    // Activation flows through the surrounding CngxActiveDescendant (click and
-    // keyboard both funnel into activateCurrent). Filter to this item's brain
-    // id so only the activated row emits - the same identity CngxMenu uses. A
-    // submenu parent never emits a leaf action: activating it opens the submenu
-    // (the panel routes `activated` to the trigger core), so gate on
-    // `!submenu()` to keep leaf `select` from firing on a parent.
-    outputToObservable(ad.activated)
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => {
-        if (ad.activeId() === brain.id && !this.submenu()) {
-          this.select.emit();
-        }
-      });
   }
 
   /** @internal `CngxMenuSubmenuWiring` - the nested panel's menu brain, or

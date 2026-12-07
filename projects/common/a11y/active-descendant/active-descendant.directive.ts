@@ -481,12 +481,45 @@ export class CngxActiveDescendant {
     this.activeIndexState.set(-1);
   }
 
-  /** Emit `activated` with the current item's value. No-op if nothing active. */
-  activateCurrent(): void {
+  /** Key of the activation in flight; `null` outside `activateCurrent()`. */
+  private activationKeyState: string | null = null;
+
+  /**
+   * Activate the current item. No-op if nothing is active. In order: sets
+   * `activationKey()` to `key`, runs the active registered item's
+   * `onActivate` hook (skipped when an explicit `items` list is bound, the
+   * same gate as `resolvedItems`), emits `activated` with the item's value,
+   * and resets the key.
+   *
+   * @param key The key that triggered the activation (`'Enter'`, `' '`), or
+   *   `null` for pointer and programmatic activations.
+   */
+  activateCurrent(key: string | null = null): void {
     const item = this.activeItem();
-    if (item) {
-      this.activated.emit(item.value);
+    if (!item) {
+      return;
     }
+    this.activationKeyState = key;
+    try {
+      if (!this.items()) {
+        this.registered()
+          .find((h) => h.id === item.id)
+          ?.onActivate?.();
+      }
+      this.activated.emit(item.value);
+    } finally {
+      this.activationKeyState = null;
+    }
+  }
+
+  /**
+   * The key of the activation in flight: `'Enter'` or `' '` for a keyboard
+   * activation, `null` for pointer and programmatic ones. Meaningful only
+   * inside an item's `onActivate` hook or an `activated` listener; `null`
+   * everywhere else.
+   */
+  activationKey(): string | null {
+    return this.activationKeyState;
   }
 
   /**
@@ -589,7 +622,7 @@ export class CngxActiveDescendant {
 
     if (this.activeItem()) {
       event.preventDefault();
-      this.activateCurrent();
+      this.activateCurrent(key);
       return;
     }
 

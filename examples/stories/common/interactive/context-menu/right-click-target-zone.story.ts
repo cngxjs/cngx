@@ -46,7 +46,7 @@ export const STORY: DemoSpec = {
       [label]="'Context actions'"
       tabindex="0"
       #ctx="cngxMenu"
-      (itemActivated)="lastAction.set($any($event)); pop.hide()"
+      (itemActivated)="lastAction.set($any($event))"
     >
       <li cngxMenuItem value="cut">Cut</li>
       <li cngxMenuItem value="copy">Copy</li>
