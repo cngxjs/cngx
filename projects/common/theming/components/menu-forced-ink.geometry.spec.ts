@@ -23,6 +23,9 @@ const SCHEMES = ['light', 'dark'] as const;
   styleUrls: [
     '../../../core/theming/layers.css',
     '../../../core/theming/system-tokens.css',
+    // The base layer paints <kbd> as a light key cap, the case the forced
+    // cursor row must override.
+    '../../../core/theming/base.css',
     './cngx-menu.css',
   ],
   // An inline style would beat the unlayered forced rule; a layered consumer
@@ -185,6 +188,19 @@ describe.each(SCHEMES)('menu item ink under forced colors, %s', (scheme) => {
     expect(computedValue(at(root, '.item-off'), 'color')).toBe(gray);
     expect(computedValue(at(root, '.item-off .cngx-menu-item__kbd'), 'color')).toBe(gray);
     expect(glyphColour(at(root, '.item-off'))).toBe(gray);
+  });
+
+  it('lets the Highlight plate show through a <kbd> shortcut on the cursor item', async () => {
+    await forceColors(scheme);
+    const root = mount();
+    const ink = computedValue(one(root, '.probe-highlight-text'), 'color');
+    const gray = computedValue(one(root, '.probe-gray'), 'color');
+    const kbd = at(root, '.item-kbd .cngx-menu-item__kbd');
+    expect(computedValue(kbd, 'background-color')).toBe('rgba(0, 0, 0, 0)');
+    expect(computedValue(kbd, 'border-top-color')).toBe(ink);
+    const off = at(root, '.item-off .cngx-menu-item__kbd');
+    expect(computedValue(off, 'background-color')).toBe('rgba(0, 0, 0, 0)');
+    expect(computedValue(off, 'border-top-color')).toBe(gray);
   });
 
   it('rings the cursor item in HighlightText, also when a consumer removes the ring', async () => {

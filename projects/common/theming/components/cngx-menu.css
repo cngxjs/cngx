@@ -531,6 +531,14 @@
   .cngx-menu-item--highlighted > .cngx-menu-item__indicator {
     color: var(--_cngx-forced-ink, currentColor);
   }
+  /* A `<kbd>` shortcut keeps its unforced key-cap surface from the base layer
+   * (the item opted out of forcing), so its forced ink would sit on a light
+   * chip. Let the Highlight plate show through and draw the cap edge in the
+   * same ink. */
+  .cngx-menu-item--highlighted .cngx-menu-item__kbd {
+    background: transparent;
+    border-color: currentColor;
+  }
   [cngxMenuSeparator] {
     background: CanvasText;
   }
