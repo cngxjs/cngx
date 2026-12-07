@@ -146,6 +146,12 @@ describe('CngxReorder', () => {
     );
   }
 
+  function pointerCancel(pointerId = 1): void {
+    document.dispatchEvent(
+      new PointerEvent('pointercancel', { bubbles: true, pointerId }),
+    );
+  }
+
   function pressEscape(): void {
     document.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
@@ -225,6 +231,31 @@ describe('CngxReorder', () => {
     expect(host.reorders).toHaveLength(0);
     expect(host.dragEnds).toBe(1);
     expect(dir.dragging()).toBe(false);
+  });
+
+  it('pointercancel with the drag pointer cancels the move - no (reordered), dragEnd fires', () => {
+    const { host, listEl, dir } = setup();
+    pointerDown(handleOf(itemAt(listEl, 0)), { pointerId: 7 });
+    pointerMoveOver(itemAt(listEl, 2), 7);
+    expect(dir.dragging()).toBe(true);
+    pointerCancel(7);
+    expect(host.reorders).toHaveLength(0);
+    expect(host.dragEnds).toBe(1);
+    expect(dir.dragging()).toBe(false);
+  });
+
+  it('ignores pointercancel from another pointer; the following pointerup commits', () => {
+    const { host, listEl, dir } = setup();
+    pointerDown(handleOf(itemAt(listEl, 0)), { pointerId: 1 });
+    pointerMoveOver(itemAt(listEl, 2), 1);
+    pointerCancel(2);
+    expect(dir.dragging()).toBe(true);
+    expect(host.dragEnds).toBe(0);
+    pointerUp(1);
+    expect(host.dragEnds).toBe(1);
+    expect(host.reorders).toHaveLength(1);
+    expect(host.reorders[0].fromIndex).toBe(0);
+    expect(host.reorders[0].toIndex).toBe(2);
   });
 
   it('consumes the cancelling Escape so no document listener sees it during a drag', () => {
