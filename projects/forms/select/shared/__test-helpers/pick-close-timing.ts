@@ -66,7 +66,7 @@ export function describePickCloseTiming(kindKey: 'select' | 'shell' | 'typeahead
     it('pessimistic pick stays open after a commit error', () => {
       const { m, pending } = setup('pessimistic');
       m.pickAt(0);
-      pending().error(new Error('server down'));
+      pending().error('server down');
       m.settle();
       expect(m.v.panelOpen()).toBe(true);
     });
