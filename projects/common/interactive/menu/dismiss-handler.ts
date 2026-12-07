@@ -20,33 +20,42 @@ export interface CngxMenuDismissPopoverRef {
    * waiting for items.
    */
   readonly closed?: OutputRef<void>;
+  /**
+   * `true` while the popover's own Escape close is on
+   * (`CngxPopover.escapeEnabled`, from `closeOnEscape`). Optional: absent
+   * counts as on. The trigger binding reads it to commit an `'escape'` report
+   * only when the Escape closes the menu.
+   */
+  readonly escapeEnabled?: () => boolean;
 }
 
 /**
  * Identifier for the dismissal path that fired most recently.
  *
- * - `outside-click` - pointerdown outside both the popover and the trigger
- *   host.
+ * - `outside-click` - pointerdown outside the trigger host and the open
+ *   menu chain (root popover plus every open submenu panel).
  * - `scroll` - window scroll while the menu is open.
  * - `blur` - window blur (system notification, OS-native context menu
  *   overlaying the cngx menu).
- * - `pointer-cancel` - document pointercancel originating OUTSIDE the
- *   popover and host (palm rejection from outside the menu, gesture
- *   cancelled by the browser). In-menu palm rejections do not dismiss.
+ * - `pointer-cancel` - document pointercancel originating outside the
+ *   trigger host and the open menu chain (palm rejection from outside the
+ *   menu, gesture cancelled by the browser). In-menu palm rejections do
+ *   not dismiss.
  * - `escape` - document `keydown` matching the `Escape` key while the
  *   popover is visible. Detected by the factory's capture-phase keydown
  *   listener so the source is recorded regardless of where DOM focus
  *   sits (trigger button, menu container, or elsewhere).
  *
- *   **Intent, not effect.** The factory records `'escape'` synchronously
- *   on the keystroke and does NOT call `popover.hide()`. Whether the
- *   menu actually closes is owned by `CngxPopover.closeOnEscape`:
- *   consumers who set `[closeOnEscape]="false"` keep their menu open
- *   even though `lastSource` reports `'escape'`. The other sources
- *   (`outside-click`, `scroll`, `blur`, `pointer-cancel`, `focus-out`)
- *   call `popover.hide()` themselves and so always coincide with an
- *   actual close - `'escape'` is the one source where intent and effect
- *   can diverge.
+ *   **The handler reports intent, the trigger binding commits it.** The
+ *   handler reports `'escape'` synchronously on the keystroke and does NOT
+ *   call `popover.hide()`; `CngxPopover.closeOnEscape` owns the close. A
+ *   trigger binding ({@link createMenuTriggerDismissBinding}) commits the
+ *   report (`lastSource`, `closedBy()`, the announcement) only when the
+ *   Escape closes the root: no submenu is open (a submenu Escape closes
+ *   that level only) and the root popover's Escape close is on. The other
+ *   sources (`outside-click`, `scroll`, `blur`, `pointer-cancel`,
+ *   `focus-out`) call `popover.hide()` themselves and so always coincide
+ *   with an actual close.
  * - `focus-out` - focus leaves the trigger and the open menu chain: a
  *   `Tab` out of the menu, a `Shift+Tab` that lands back on the trigger,
  *   or focus landing anywhere outside the trigger host, the popover and
@@ -87,8 +96,8 @@ export interface CngxMenuDismissHandlerOptions {
   /**
    * Install window `blur` AND document `pointercancel` listeners.
    * Bundled together because both signal context loss. `pointercancel`
-   * events whose target lies inside the popover or trigger host are
-   * filtered out (in-menu palm rejection must not dismiss).
+   * events whose target lies outside the trigger host and the open menu
+   * chain dismiss; in-menu palm rejection does not.
    */
   readonly dismissOnBlur: boolean;
   /**
@@ -100,7 +109,9 @@ export interface CngxMenuDismissHandlerOptions {
   /**
    * `true` when a node lies inside the open menu chain. Submenu popovers
    * are siblings of the root popover, so the popover element alone cannot
-   * tell a focus move into a submenu from one that leaves the menu.
+   * tell a pointer or focus move into a submenu from one that leaves the
+   * menu. Read by every pointer source (`outside-click`, `pointer-cancel`)
+   * and by `focus-out`.
    */
   readonly menuChainContains?: (node: Node) => boolean;
   /**
@@ -174,16 +185,6 @@ export type CngxMenuDismissHandlerFactory = (
 export function createMenuDismissHandler(
   opts: CngxMenuDismissHandlerOptions,
 ): CngxMenuDismissHandler {
-  const isInsidePopoverOrHost = (target: EventTarget | null): boolean => {
-    if (!(target instanceof Node)) {
-      return false;
-    }
-    return (
-      opts.popover.elementRef.nativeElement.contains(target) ||
-      opts.hostElement.contains(target)
-    );
-  };
-
   const isInsideMenu = (target: EventTarget | null): boolean => {
     if (!(target instanceof Node)) {
       return false;
@@ -193,6 +194,9 @@ export function createMenuDismissHandler(
       (opts.menuChainContains?.(target) ?? false)
     );
   };
+
+  const isInsideMenuOrHost = (target: EventTarget | null): boolean =>
+    isInsideMenu(target) || (target instanceof Node && opts.hostElement.contains(target));
 
   const fire = (source: CngxMenuDismissSource): void => {
     if (!opts.popover.isVisible()) {
@@ -277,7 +281,7 @@ export function createMenuDismissHandler(
         if (!opts.popover.isVisible()) {
           return;
         }
-        if (isInsidePopoverOrHost(event.target)) {
+        if (isInsideMenuOrHost(event.target)) {
           return;
         }
         fire('outside-click');
@@ -304,8 +308,9 @@ export function createMenuDismissHandler(
           win.removeEventListener('blur', onBlur);
         });
       }
-      // Filter pointercancel against the popover and host so in-menu palm
-      // rejection (touch noise inside the open menu) does not dismiss.
+      // Filter pointercancel against the host and the open menu chain so
+      // in-menu palm rejection (touch noise inside any open level) does not
+      // dismiss.
       // Outside-targeted cancellation still fires - matches the
       // "context lost" semantics the blur listener covers.
       if (!skip?.has('pointer-cancel')) {
@@ -313,7 +318,7 @@ export function createMenuDismissHandler(
           if (!opts.popover.isVisible()) {
             return;
           }
-          if (isInsidePopoverOrHost(event.target)) {
+          if (isInsideMenuOrHost(event.target)) {
             return;
           }
           fire('pointer-cancel');
@@ -365,10 +370,18 @@ export interface CngxMenuTriggerDismissBindingOptions {
   readonly menuConfig: CngxMenuConfig;
   readonly factory: CngxMenuDismissHandlerFactory;
   /**
-   * `true` when a node lies inside the open menu chain (root menu plus the
-   * open submenus). Forwarded to the handler for the `focus-out` source.
+   * `true` when a node lies inside the open menu chain (root popover, root
+   * menu, the open submenus and their panels). Forwarded to the handler for
+   * the pointer sources and `focus-out`.
    */
   readonly menuChainContains?: (node: Node) => boolean;
+  /**
+   * `false` when an Escape keystroke would not close the root menu (a
+   * submenu is open, or the root popover's Escape close is off). Read at the
+   * keystroke: an `'escape'` report is then dropped (no `lastSource`, no
+   * `closedBy()`, no `onDismiss`). Absent: every Escape commits.
+   */
+  readonly escapeClosesMenu?: () => boolean;
   /**
    * Synchronous notification invoked from the DOM event handler after
    * the binding's `lastSource` signal is updated. Trigger directives
@@ -445,6 +458,16 @@ export function createMenuTriggerDismissBinding(
       dismissOnFocusOut: opts.menuConfig.dismissOnFocusOut,
       menuChainContains: opts.menuChainContains,
       onDismiss: (source) => {
+        // One committed dismiss per open cycle: a popover in its close
+        // transition still reports visible, so an outside click on a
+        // focusable control reports 'outside-click' and then 'focus-out', and
+        // an Escape during 'closing' reports again. The first source wins.
+        if (cycleSource !== null) {
+          return;
+        }
+        if (source === 'escape' && opts.escapeClosesMenu?.() === false) {
+          return;
+        }
         cycleSource = source;
         _lastSource.set(source);
         opts.onDismiss?.(source);

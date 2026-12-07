@@ -130,3 +130,85 @@ describe('CngxContextMenuItem submenu wiring', () => {
     expect(parent.popover.isVisible()).toBe(true);
   });
 });
+
+@Component({
+  template: `
+    <div class="target" tabindex="0" [cngxContextMenuFor]="l1">Right-click</div>
+    <cngx-context-menu ariaLabel="Level 1" #l1="cngxContextMenu" style="transition: none">
+      <cngx-context-menu-item value="export" [submenu]="l2">Export</cngx-context-menu-item>
+    </cngx-context-menu>
+    <cngx-context-menu ariaLabel="Level 2" #l2="cngxContextMenu" style="transition: none">
+      <cngx-context-menu-item value="image" [submenu]="l3">Image</cngx-context-menu-item>
+      <cngx-context-menu-item value="pdf">PDF</cngx-context-menu-item>
+      <cngx-context-menu-item value="csv">CSV</cngx-context-menu-item>
+    </cngx-context-menu>
+    <cngx-context-menu ariaLabel="Level 3" #l3="cngxContextMenu" style="transition: none">
+      <cngx-context-menu-item value="png">PNG</cngx-context-menu-item>
+    </cngx-context-menu>
+  `,
+  imports: [CngxContextMenu, CngxContextMenuFor, CngxContextMenuItem],
+})
+class ThreeLevelHost {}
+
+describe('CngxContextMenu focused submenu panels', () => {
+  let fixture: ReturnType<typeof TestBed.createComponent<ThreeLevelHost>>;
+  let panels: CngxContextMenu[];
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [ThreeLevelHost] });
+    fixture = TestBed.createComponent(ThreeLevelHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    panels = fixture.debugElement
+      .queryAll(By.directive(CngxContextMenu))
+      .map((d) => d.componentInstance as CngxContextMenu);
+  });
+
+  afterEach(() => {
+    document.body
+      .querySelectorAll('.cngx-context-menu-anchor, .cngx-menu-announcer')
+      .forEach((el) => el.remove());
+  });
+
+  function press(key: string): void {
+    arrow(document.activeElement as HTMLElement, key);
+    TestBed.flushEffects();
+    fixture.detectChanges();
+  }
+
+  async function openTwoLevels(): Promise<void> {
+    const target = fixture.nativeElement.querySelector('.target') as HTMLElement;
+    target.focus();
+    rightClick(target);
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    await Promise.resolve();
+    await Promise.resolve();
+    press('ArrowRight');
+    expect(panels[1].popover.isVisible()).toBe(true);
+    expect(panels[1].menuHost.contains(document.activeElement)).toBe(true);
+  }
+
+  it('ArrowLeft in the focused level-3 panel pops exactly one level', async () => {
+    await openTwoLevels();
+    press('ArrowRight');
+    expect(panels[2].popover.isVisible()).toBe(true);
+    expect(panels[2].menuHost.contains(document.activeElement)).toBe(true);
+
+    press('ArrowLeft');
+    expect(panels[2].popover.isVisible()).toBe(false);
+    expect(panels[1].popover.isVisible()).toBe(true);
+    expect(panels[0].popover.isVisible()).toBe(true);
+    expect(panels[1].menuHost.contains(document.activeElement)).toBe(true);
+  });
+
+  it('ArrowDown in the focused level-2 panel moves its highlight by one', async () => {
+    await openTwoLevels();
+    const ad = panels[1].menuHost.ad;
+    const first = ad.activeId();
+    press('ArrowDown');
+    const ids = ad.resolvedItems().map((it) => it.id);
+    expect(ids.indexOf(ad.activeId() ?? '')).toBe(ids.indexOf(first ?? '') + 1);
+  });
+});

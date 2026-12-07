@@ -44,10 +44,10 @@ export function withSubmenuCloseDelay(ms: number): CngxMenuConfigFeature {
 }
 
 /**
- * Whether `pointerdown` outside the menu's popover and the trigger host
- * dismisses the menu. Default: `true`. Pass `false` for ESC-only
- * semantics (e.g. a tutorial overlay that wants to keep the menu open
- * while the user clicks through other UI).
+ * Whether `pointerdown` outside the trigger and the open menu chain (root
+ * popover plus every open submenu panel) dismisses the menu. Default: `true`.
+ * Pass `false` for ESC-only semantics (e.g. a tutorial overlay that wants to
+ * keep the menu open while the user clicks through other UI).
  */
 export function withDismissOnOutsideClick(dismiss: boolean): CngxMenuConfigFeature {
   return defineMenuConfigFeature((cfg) => ({ ...cfg, dismissOnOutsideClick: dismiss }));
@@ -68,7 +68,7 @@ export function withDismissOnScroll(dismiss: boolean): CngxMenuConfigFeature {
  * Whether the "context lost" bundle dismisses the menu. The bundle
  * covers BOTH window `blur` (system notification, OS-native menu
  * overlaying, tab switch) AND document `pointercancel` outside the
- * popover and trigger host (palm rejection on touch, gesture cancelled
+ * trigger and the open menu chain (palm rejection on touch, gesture cancelled
  * by the browser). The two sources share one toggle because consumers
  * who want one rarely want the other off; consumers needing one
  * without the other replace the entire handler via

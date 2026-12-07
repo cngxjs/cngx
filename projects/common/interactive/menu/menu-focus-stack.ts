@@ -6,6 +6,29 @@ import type { CngxMenuNavStrategy } from './menu-nav-strategy';
 import type { CngxMenuSubmenuLike } from './menu-submenu.token';
 
 /**
+ * `true` when no element claims focus: `null`, `<body>` or `<html>`.
+ *
+ * @internal
+ */
+export function isUnclaimedFocus(el: unknown, doc: Document): boolean {
+  return el === null || el === undefined || el === doc.body || el === doc.documentElement;
+}
+
+/**
+ * The focused element, followed through open shadow roots: inside one,
+ * `document.activeElement` is only the shadow host.
+ *
+ * @internal
+ */
+export function deepActiveElement(doc: Document): Element | null {
+  let active = doc.activeElement;
+  while (active?.shadowRoot?.activeElement) {
+    active = active.shadowRoot.activeElement;
+  }
+  return active;
+}
+
+/**
  * Minimal popover surface the focus stack hides when the outermost menu
  * level closes. Typed structurally to keep `@cngx/common/interactive` free
  * of a `@cngx/common/popover` import (menu-accepted-debt §7).
@@ -35,6 +58,13 @@ export interface CngxMenuFocusStackDeps {
  * context-menu trigger core. Owns the active submenu chain, the
  * saved-focus slot restored after close, and the W3C APG
  * ArrowRight / ArrowLeft / Escape / activation routing.
+ *
+ * Focus contract: the trigger routes only ArrowRight, ArrowLeft and, with a
+ * submenu open, Escape to the stack. Every other key goes to the focused
+ * menu's own `CngxActiveDescendant`. A replacement must therefore move DOM
+ * focus into each submenu it opens with `focus` set and back to the parent
+ * level when a level that held focus closes; a stack that leaves focus on the
+ * root sends the navigation keys of an open submenu to the root menu.
  */
 export interface CngxMenuFocusStack {
   /** Active submenu chain - empty when only the root menu is open. */
@@ -48,8 +78,13 @@ export interface CngxMenuFocusStack {
    * result and route it to {@link openSubmenuFor} / {@link noteSubmenuOpened}.
    */
   activeSubmenu(): CngxMenuSubmenuLike | undefined;
-  /** Capture the currently focused element (once) for post-close restore. */
-  captureFocus(): void;
+  /**
+   * Capture the currently focused element (once) for post-close restore. When
+   * no element claims focus (`<body>`, `<html>`, nothing - a pointer open that
+   * did not focus the trigger, as in Safari), `fallback` is stored instead
+   * (the trigger host).
+   */
+  captureFocus(fallback?: HTMLElement): void;
   /** Restore focus to the captured element after the close DOM settles. */
   restoreFocus(): void;
   /**
@@ -61,15 +96,33 @@ export interface CngxMenuFocusStack {
    * Settle focus after the menu closed, given the dismissal source that
    * closed it (`null` for an item activation or a toggle). The default
    * discards the saved focus for `'focus-out'` (focus stays where the user
-   * moved it) and restores it for every other source. A custom factory
-   * owns this policy per source.
+   * moved it). After `'outside-click'` it restores only while focus is lost
+   * (nothing, `<body>`, `<html>`, or still inside the closing menu chain), so
+   * a click on another control keeps focus there. Every other source restores
+   * unconditionally. Call it before the chain is reset: the outside-click
+   * check snapshots the open menus synchronously. A custom factory owns this
+   * policy per source.
    */
   settleFocus(source: CngxMenuDismissSource | null): void;
-  /** Escape: pop the innermost submenu, or hide the popover at the root. */
-  handleEscape(event: KeyboardEvent): void;
-  /** ArrowRight: open the active item's submenu when the policy allows. */
+  /**
+   * Escape: with a submenu open, close the given (focused) level and every
+   * level above it - for the focused root, every hover-opened level at once -
+   * and return focus to its parent when the closed level held it, or when
+   * focus fell to `<body>`. With no submenu open, hide the popover. `menu`
+   * defaults to {@link effectiveMenu}.
+   */
+  handleEscape(event: KeyboardEvent, menu?: CngxMenuHost): void;
+  /**
+   * ArrowRight: open the active item's submenu and move focus into it when the
+   * policy allows. A submenu that is open but does not hold focus (a hover
+   * open) counts as closed, so ArrowRight enters it.
+   */
   handleArrowRight(menu: CngxMenuHost, event: KeyboardEvent): void;
-  /** ArrowLeft: pop the current submenu level when one is open. */
+  /**
+   * ArrowLeft: close the given (focused) level and every level above it when
+   * a submenu is open - for the focused root, every hover-opened level at
+   * once - and return focus to its parent when the closed level held it.
+   */
   handleArrowLeft(menu: CngxMenuHost, event: KeyboardEvent): void;
   /**
    * Enter/Space: activate the active item of `menu` with the pressed key
@@ -82,10 +135,14 @@ export interface CngxMenuFocusStack {
    * Open a specific submenu through the stack - the single open-only primitive
    * shared by keyboard activation, pointer click, and hover. Delegates to the
    * same private open the ArrowRight path uses: opens the submenu popover
-   * (flipping its `aria-expanded`), pushes the inner menu onto the stack, and
-   * highlights the inner menu's first item. Idempotent - a no-op when the
-   * submenu's inner menu is already on the stack, so repeated activation or
-   * hover never double-pushes. Chain-correcting: hover can target a submenu
+   * (flipping its `aria-expanded`), pushes the inner menu onto the stack,
+   * highlights the inner menu's first item and, when `focus` is `true` (the
+   * default: keyboard and activation opens), moves DOM focus into the inner
+   * menu. Hover passes `false`, so a pointer open leaves focus on the parent
+   * menu. Idempotent - when the inner menu is already on the stack it only
+   * moves focus into it (when `focus` is set), so repeated activation or hover
+   * never double-pushes and Enter or a click on a hover-opened parent enters
+   * it. Chain-correcting: hover can target a submenu
    * whose parent menu is not the top of the stack (a sibling parent while
    * another branch is open), so any levels above the submenu's parent menu
    * are popped first and the stack stays a strict chain. A no-op on an inert
@@ -95,13 +152,14 @@ export interface CngxMenuFocusStack {
    * (its branch was popped since the caller resolved the submenu) - opening
    * there would show an orphaned popover and fork the stack.
    */
-  openSubmenuFor(submenu: CngxMenuSubmenuLike): void;
+  openSubmenuFor(submenu: CngxMenuSubmenuLike, focus?: boolean): void;
   /**
    * Close a specific submenu through the stack - the close counterpart to
    * {@link openSubmenuFor} shared by hover leave and programmatic close.
    * Pops the stack innermost-first until the submenu's inner menu is off it
    * (closing any open descendants on the way), so keyboard routing falls
-   * back to the parent level. When the submenu is not stack-tracked (already
+   * back to the parent level; focus returns to the parent only from a level
+   * that held it. When the submenu is not stack-tracked (already
    * popped by a sibling's chain-correcting open) it only ensures the popover
    * is hidden. Idempotent on a closed submenu; a no-op on an inert brain.
    */
@@ -112,7 +170,9 @@ export interface CngxMenuFocusStack {
    * Safety net for opens the stack did not perform itself - e.g. the
    * organism's programmatic `openAsSubmenu` seam - so an externally opened
    * submenu is stack-tracked (ArrowLeft / Escape pop it) exactly like a
-   * keyboard-opened one, with no risk of re-entering the open path. Hover
+   * keyboard-opened one, with no risk of re-entering the open path. Never
+   * moves focus: the organism pushes through here from inside every
+   * `submenu.open()`, hover opens included. Hover
    * does not need it: it routes through {@link openSubmenuFor} via
    * `connectSubmenuHoverToFocusStack`, and this call is then an idempotent
    * no-op because the submenu is already on the stack.
@@ -125,7 +185,9 @@ export interface CngxMenuFocusStack {
    * hiding the root popover. Called on the trigger's close path so a stale
    * submenu chain never survives a non-Escape dismissal (outside-click, blur,
    * scroll): the root popover is already closing, and a reopened menu must
-   * start from the root, not a submenu that no longer exists.
+   * start from the root, not a submenu that no longer exists. Focus held by
+   * a stacked level moves to the root menu first, so it never stays on a
+   * closing panel.
    */
   reset(): void;
 }
@@ -181,9 +243,17 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
     inner.ad.highlightFirst();
   };
 
-  const openSubmenu = (submenu: CngxMenuSubmenuLike): void => {
+  // Stack first, then focus: `focus()` fires `focusin` synchronously and the
+  // focus-out source asks the chain, which must already hold the inner menu.
+  // Not inside `pushIfAbsent`: the organism's `noteSubmenuOpened` pushes from
+  // inside `submenu.open()` on every path, hover included.
+  const openSubmenu = (submenu: CngxMenuSubmenuLike, focus: boolean): void => {
     submenu.open();
     pushIfAbsent(submenu);
+    const inner = submenu.inner;
+    if (focus && inner !== null && submenuStack().includes(inner)) {
+      inner.focus();
+    }
   };
 
   const popSubmenu = (): void => {
@@ -194,12 +264,32 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
     const top = stack[stack.length - 1];
     const parent = stack.length === 1 ? deps.rootMenu() : stack[stack.length - 2];
     const submenu = parent.submenuItems().find((s) => s.inner === top);
-    submenu?.close();
+    const heldFocus = top.contains(deepActiveElement(deps.document));
     submenuStack.update((prev) => prev.slice(0, -1));
+    // Focus leaves the panel before its close transition marks it inert, and
+    // only from a level that held it: hover leave and the hover chain
+    // correction pop through here too and must never move focus.
+    if (heldFocus) {
+      parent.focus();
+    }
+    submenu?.close();
+  };
+
+  // Close the given (focused) level and every level above it. A menu off the
+  // stack is the focused root under hover-opened levels: they close together,
+  // so the next key acts on the root itself.
+  const popFrom = (menu: CngxMenuHost): void => {
+    const keep = Math.max(submenuStack().indexOf(menu), 0);
+    while (submenuStack().length > keep) {
+      popSubmenu();
+    }
   };
 
   const reset = (): void => {
     const stack = submenuStack();
+    if (stack.some((m) => m.contains(deepActiveElement(deps.document)))) {
+      deps.rootMenu().focus();
+    }
     for (let i = stack.length - 1; i >= 0; i--) {
       const inner = stack[i];
       const parent = i === 0 ? deps.rootMenu() : stack[i - 1];
@@ -212,6 +302,40 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
   const closeAll = (): void => {
     reset();
     deps.popover().hide();
+  };
+
+  const openSubmenuFor = (submenu: CngxMenuSubmenuLike, focus = true): void => {
+    // Inert brain (organism leaf item - no popover, `inner` never resolves):
+    // nothing to open, and chain-correcting for it would tear down the open
+    // branch on an incidental pointer sweep across a leaf row.
+    const inner = submenu.inner;
+    if (inner === null) {
+      return;
+    }
+    if (submenuStack().includes(inner)) {
+      // Enter or a click on a hover-opened parent enters the open level.
+      if (focus) {
+        inner.focus();
+      }
+      return;
+    }
+    // Chain correction: locate the submenu's parent menu in the open chain
+    // and pop any levels above it, so a hover onto a sibling parent while
+    // another branch is open never produces a forked stack. Keyboard paths
+    // need it too: after a hover open the stack top is the hovered submenu
+    // while focus and the highlight are still on its parent.
+    const chain = [deps.rootMenu(), ...submenuStack()];
+    const parentIndex = chain.findIndex((menu) => menu.submenuItems().includes(submenu));
+    if (parentIndex < 0) {
+      // Parent menu is not part of the open chain (its branch was popped
+      // between the intent edge and this call): opening would show an
+      // orphaned popover and push a forked stack entry.
+      return;
+    }
+    while (submenuStack().length > parentIndex) {
+      popSubmenu();
+    }
+    openSubmenu(submenu, focus);
   };
 
   const restoreFocus = (): void => {
@@ -232,11 +356,13 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
       const menu = effectiveMenu();
       return findSubmenu(menu, menu.ad.activeId());
     },
-    captureFocus(): void {
-      if (savedFocus === null) {
-        const active = deps.document.activeElement;
-        savedFocus = active instanceof HTMLElement ? active : null;
+    captureFocus(fallback?: HTMLElement): void {
+      if (savedFocus !== null) {
+        return;
       }
+      const active = deepActiveElement(deps.document);
+      const claimed = !isUnclaimedFocus(active, deps.document) && active instanceof HTMLElement;
+      savedFocus = claimed ? active : (fallback ?? null);
     },
     restoreFocus,
     discardFocus(): void {
@@ -247,28 +373,51 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
         savedFocus = null;
         return;
       }
-      restoreFocus();
+      if (source !== 'outside-click') {
+        restoreFocus();
+        return;
+      }
+      // The CngxFocusRestore "focus lost" rule: restore unless the click
+      // moved focus to another control outside the menu chain.
+      const chain = [deps.rootMenu(), ...submenuStack()];
+      const target = savedFocus;
+      savedFocus = null;
+      if (!target) {
+        return;
+      }
+      queueMicrotask(() => {
+        const active = deepActiveElement(deps.document);
+        if (isUnclaimedFocus(active, deps.document) || chain.some((m) => m.contains(active))) {
+          target.focus();
+        }
+      });
     },
-    handleEscape(event: KeyboardEvent): void {
+    handleEscape(event: KeyboardEvent, menu: CngxMenuHost = effectiveMenu()): void {
       event.preventDefault();
-      if (submenuStack().length > 0) {
-        event.stopPropagation();
-        popSubmenu();
-      } else {
+      if (submenuStack().length === 0) {
         deps.popover().hide();
+        return;
+      }
+      event.stopPropagation();
+      popFrom(menu);
+      // A click on non-focusable panel padding drops focus to <body>; the
+      // Escape then lands on the level that is left, not nowhere.
+      if (isUnclaimedFocus(deepActiveElement(deps.document), deps.document)) {
+        effectiveMenu().focus();
       }
     },
     handleArrowRight(menu: CngxMenuHost, event: KeyboardEvent): void {
       const activeId = menu.ad.activeId();
       const submenu = findSubmenu(menu, activeId);
-      const action = deps.nav.onArrowRight({
-        activeId,
-        hasSubmenu: !!submenu,
-        submenuOpen: submenu?.isOpen() ?? false,
-      });
+      // Open and holding focus: a hover-opened submenu counts as closed, so
+      // ArrowRight enters it.
+      const submenuOpen =
+        (submenu?.isOpen() ?? false) &&
+        (submenu?.inner?.contains(deepActiveElement(deps.document)) ?? false);
+      const action = deps.nav.onArrowRight({ activeId, hasSubmenu: !!submenu, submenuOpen });
       if (action.kind === 'open-submenu' && submenu) {
         event.preventDefault();
-        openSubmenu(submenu);
+        openSubmenuFor(submenu, true);
       }
     },
     handleArrowLeft(menu: CngxMenuHost, event: KeyboardEvent): void {
@@ -280,7 +429,7 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
       });
       if (action.kind === 'close-submenu' && stackOpen) {
         event.preventDefault();
-        popSubmenu();
+        popFrom(menu);
       }
     },
     handleActivation(menu: CngxMenuHost, event: KeyboardEvent): void {
@@ -291,31 +440,7 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
       event.preventDefault();
       ad.activateCurrent(event.key);
     },
-    openSubmenuFor(submenu: CngxMenuSubmenuLike): void {
-      // Inert brain (organism leaf item - no popover, `inner` never resolves):
-      // nothing to open, and chain-correcting for it would tear down the open
-      // branch on an incidental pointer sweep across a leaf row.
-      const inner = submenu.inner;
-      if (inner === null || submenuStack().includes(inner)) {
-        return;
-      }
-      // Chain correction: locate the submenu's parent menu in the open chain
-      // and pop any levels above it, so a hover onto a sibling parent while
-      // another branch is open never produces a forked stack. Keyboard paths
-      // always call with the parent already on top, so the loop no-ops there.
-      const chain = [deps.rootMenu(), ...submenuStack()];
-      const parentIndex = chain.findIndex((menu) => menu.submenuItems().includes(submenu));
-      if (parentIndex < 0) {
-        // Parent menu is not part of the open chain (its branch was popped
-        // between the intent edge and this call): opening would show an
-        // orphaned popover and push a forked stack entry.
-        return;
-      }
-      while (submenuStack().length > parentIndex) {
-        popSubmenu();
-      }
-      openSubmenu(submenu);
-    },
+    openSubmenuFor,
     closeSubmenuFor(submenu: CngxMenuSubmenuLike): void {
       const inner = submenu.inner;
       if (inner === null) {
@@ -365,8 +490,9 @@ export interface CngxSubmenuHoverRoutingDeps {
  * {@link CngxMenuSubmenuLike.hoverIntent} signal of every submenu companion
  * registered anywhere in the menu tree and routes its edges through the same
  * primitives keyboard and click use: a settled hover opens via
- * {@link CngxMenuFocusStack.openSubmenuFor} (stack-tracked, first item
- * highlighted, keyboard-visible), a settled un-hover closes via
+ * {@link CngxMenuFocusStack.openSubmenuFor} with `focus` off (stack-tracked,
+ * first item highlighted, keyboard-visible; DOM focus stays on the parent
+ * menu), a settled un-hover closes via
  * {@link CngxMenuFocusStack.closeSubmenuFor} (stack popped innermost-first).
  * The submenu companion itself owns NO open/close mechanics for hover - it
  * only derives intent.
@@ -403,7 +529,7 @@ export function connectSubmenuHoverToFocusStack(deps: CngxSubmenuHoverRoutingDep
             if (deps.rootOpen?.() === false) {
               return;
             }
-            deps.focusStack.openSubmenuFor(submenu);
+            deps.focusStack.openSubmenuFor(submenu, false);
           } else {
             deps.focusStack.closeSubmenuFor(submenu);
           }
@@ -454,7 +580,8 @@ export function connectMenuActivationRouting(deps: CngxMenuActivationRoutingDeps
  * {@link createMenuFocusStack}; override via `providers` / `viewProviders`
  * to swap the submenu focus-stack model (non-W3C keyboard routing,
  * telemetry-wrapped traversal, test-doubled stack) without forking the
- * trigger.
+ * trigger. A replacement owns DOM focus per menu level; see the focus
+ * contract on {@link CngxMenuFocusStack}.
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/menu-focus-stack.ts

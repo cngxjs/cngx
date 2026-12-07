@@ -628,8 +628,11 @@ describe('CngxContextMenuTrigger activation routing', () => {
     await Promise.resolve();
     const menuEl = document.activeElement as HTMLElement;
     expect(menuEl.getAttribute('role')).toBe('menu');
+    // Keys go to the focused menu: the root, or a submenu after ArrowRight.
     const press = (k: string): void => {
-      menuEl.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+      (document.activeElement ?? menuEl).dispatchEvent(
+        new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }),
+      );
       TestBed.flushEffects();
     };
     return { fixture, zone, rootPop, innerPop, rootMenu, press };
@@ -664,6 +667,7 @@ describe('CngxContextMenuTrigger activation routing', () => {
     press('ArrowDown');
     press('ArrowRight');
     expect(innerPop.isVisible()).toBe(true);
+    expect(innerPop.elementRef.nativeElement.contains(document.activeElement)).toBe(true);
     press('Enter');
     expect(innerPop.isVisible()).toBe(false);
     expect(rootPop.isVisible()).toBe(false);

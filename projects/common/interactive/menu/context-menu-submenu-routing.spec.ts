@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CngxActiveDescendant } from '@cngx/common/a11y';
 
@@ -83,6 +83,7 @@ describe('context-menu trigger core - submenu keyboard routing', () => {
     root = mockMenu();
     visible = signal(true);
     popoverEl = document.createElement('div');
+    document.body.appendChild(popoverEl);
     const popover: CngxContextMenuTriggerPopoverRef = {
       isVisible: () => visible(),
       hide: () => visible.set(false),
@@ -105,6 +106,13 @@ describe('context-menu trigger core - submenu keyboard routing', () => {
       direction: signal<'ltr' | 'rtl'>('ltr'),
       focusStackFactory: createMenuFocusStack,
     });
+  });
+
+  // Destroy detaches the core's `document` keydown listener; a leaked one
+  // with an open submenu swallows Escape in every later spec file.
+  afterEach(() => {
+    core.destroy();
+    popoverEl.remove();
   });
 
   it('ArrowRight opens the active item submenu and transfers focus into it', () => {
@@ -216,27 +224,34 @@ describe('context-menu trigger core - submenu keyboard routing', () => {
     expect(inner.highlightFirst).not.toHaveBeenCalled();
   });
 
-  it('routes navigation keys from the focused menu to an open submenu, not the root', () => {
+  it('leaves navigation keys from a focused submenu to its own active descendant', () => {
     const inner = mockMenu();
+    const innerEl = document.createElement('ul');
+    document.body.appendChild(innerEl);
+    inner.host = { ...inner.host, contains: (node) => node !== null && innerEl.contains(node) };
     const submenu = mockSubmenu('sub-1', inner.host);
     root.submenus.set([submenu]);
     root.activeId.set('sub-1');
-    core.syncOpenState(true);
-    core.handleKeydown(key('ArrowRight'));
+    try {
+      core.syncOpenState(true);
+      core.handleKeydown(key('ArrowRight'));
 
-    const rootListener = vi.fn();
-    popoverEl.addEventListener('keydown', rootListener);
-    const event = new KeyboardEvent('keydown', {
-      key: 'ArrowDown',
-      bubbles: true,
-      cancelable: true,
-    });
-    popoverEl.dispatchEvent(event);
+      const innerListener = vi.fn();
+      innerEl.addEventListener('keydown', innerListener);
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowDown',
+        bubbles: true,
+        cancelable: true,
+      });
+      innerEl.dispatchEvent(event);
 
-    expect(inner.highlightNext).toHaveBeenCalledOnce();
-    expect(root.highlightNext).not.toHaveBeenCalled();
-    expect(rootListener).not.toHaveBeenCalled();
-    expect(event.defaultPrevented).toBe(true);
+      expect(innerListener).toHaveBeenCalledOnce();
+      expect(inner.highlightNext).not.toHaveBeenCalled();
+      expect(root.highlightNext).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(false);
+    } finally {
+      innerEl.remove();
+    }
   });
 
   it('leaves navigation keys from the focused root menu to its own active descendant', () => {
