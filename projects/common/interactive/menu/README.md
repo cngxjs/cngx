@@ -228,9 +228,9 @@ Open menu:
 - `ArrowDown` / `ArrowUp` moves the highlight one item, looping at the ends. Separators and disabled items are skipped.
 - `Home` / `End` jumps to the first / last item.
 - `Enter` / `Space` activates the highlighted item. On a submenu parent it opens the submenu and transfers focus to its first item instead.
-- `Escape` closes the top submenu if one is open, otherwise closes the whole menu.
+- `Escape` closes the focused submenu and any level above it, otherwise the whole menu. On the root with hover-opened submenus, it closes those first.
 - `ArrowRight` on a submenu parent opens the submenu (W3C strategy). Other keys are noop per the default strategy.
-- `ArrowLeft` closes the current submenu if one is open.
+- `ArrowLeft` closes the focused submenu and returns focus to its parent; on the root it closes hover-opened submenus.
 - Printable characters drive typeahead: the buffer accumulates within the `[typeaheadDebounce]` input on `cngxMenu` (default `300` ms) and jumps to the next item whose label starts with the buffer.
 
 After open, focus moves into the `role="menu"` element, which owns `aria-activedescendant` (WAI-ARIA APG Menu Button). A submenu opened by keyboard or click takes DOM focus on its own `role="menu"`, and `ArrowLeft` / `Escape` hand it back to the parent menu; a hover open leaves focus on the parent. Focus is captured at open time and restored to that element after the menu closes (via `queueMicrotask` so the DOM has settled), except after a focus-out close: `Tab` / `Shift+Tab` out of the menu leaves focus where it went.

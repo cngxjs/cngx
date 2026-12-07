@@ -671,6 +671,26 @@ describe('createMenuFocusStack - DOM focus per level', () => {
     }
   });
 
+  it('[L1, L2] hover-opened with focus on the root: one Escape or ArrowLeft closes both, focus stays', () => {
+    for (const close of ['arrow', 'escape'] as const) {
+      const { root, sub1, sub2, stack } = chain();
+      stack.openSubmenuFor(sub1, false);
+      stack.openSubmenuFor(sub2, false);
+      expect(stack.stack()).toHaveLength(2);
+      expect(document.activeElement).toBe(root.el);
+      if (close === 'arrow') {
+        stack.handleArrowLeft(root.host, keyEvent('ArrowLeft'));
+      } else {
+        stack.handleEscape(keyEvent('Escape'), root.host);
+      }
+      expect(stack.stack()).toEqual([]);
+      expect(sub1.close).toHaveBeenCalledOnce();
+      expect(sub2.close).toHaveBeenCalledOnce();
+      expect(document.activeElement).toBe(root.el);
+      els.splice(0).forEach((el) => el.remove());
+    }
+  });
+
   it('handleEscape without a menu pops the top level only and focuses its parent', () => {
     const { l1, l2, sub1, sub2, stack } = chain();
     stack.openSubmenuFor(sub1);

@@ -91,11 +91,11 @@ export interface CngxMenuFocusStack {
    */
   settleFocus(source: CngxMenuDismissSource | null): void;
   /**
-   * Escape: with a submenu open, close the given (focused) level - every
-   * level from `menu` up when it is on the stack, else the innermost one - and
-   * return focus to its parent when the closed level held it, or when focus
-   * fell to `<body>`. With no submenu open, hide the popover. `menu` defaults
-   * to {@link effectiveMenu}.
+   * Escape: with a submenu open, close the given (focused) level and every
+   * level above it - for the focused root, every hover-opened level at once -
+   * and return focus to its parent when the closed level held it, or when
+   * focus fell to `<body>`. With no submenu open, hide the popover. `menu`
+   * defaults to {@link effectiveMenu}.
    */
   handleEscape(event: KeyboardEvent, menu?: CngxMenuHost): void;
   /**
@@ -105,9 +105,9 @@ export interface CngxMenuFocusStack {
    */
   handleArrowRight(menu: CngxMenuHost, event: KeyboardEvent): void;
   /**
-   * ArrowLeft: close the given (focused) level when a submenu is open - every
-   * level from `menu` up when it is on the stack, else the innermost one - and
-   * return focus to its parent when the closed level held it.
+   * ArrowLeft: close the given (focused) level and every level above it when
+   * a submenu is open - for the focused root, every hover-opened level at
+   * once - and return focus to its parent when the closed level held it.
    */
   handleArrowLeft(menu: CngxMenuHost, event: KeyboardEvent): void;
   /**
@@ -259,15 +259,12 @@ export function createMenuFocusStack(deps: CngxMenuFocusStackDeps): CngxMenuFocu
     submenu?.close();
   };
 
-  // Close the given (focused) level: every level from `menu` up when it is on
-  // the stack, else the innermost one (a hover-opened level above the focused
-  // root).
+  // Close the given (focused) level and every level above it. A menu off the
+  // stack is the focused root under hover-opened levels: they close together,
+  // so the next key acts on the root itself.
   const popFrom = (menu: CngxMenuHost): void => {
-    if (!submenuStack().includes(menu)) {
-      popSubmenu();
-      return;
-    }
-    while (submenuStack().includes(menu)) {
+    const keep = Math.max(submenuStack().indexOf(menu), 0);
+    while (submenuStack().length > keep) {
       popSubmenu();
     }
   };
