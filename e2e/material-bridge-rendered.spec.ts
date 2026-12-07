@@ -402,6 +402,83 @@ test.describe('material-bridge rendered values: disabled toggle', () => {
   });
 });
 
+test.describe('material-bridge rendered values: toggle metrics', () => {
+  // The bridge sets the track, the thumb size per state and the outline on
+  // the host; the component derives the centring inset there and the bridge
+  // travel follows from the same tokens.
+  const TOGGLE_CSS = ['projects/common/interactive/toggle/toggle.component.css'] as const;
+  const part = (id: string, classes: string): string => `
+<cngx-toggle id="${id}" class="cngx-toggle ${classes}">
+  <span class="cngx-toggle__track" aria-hidden="true"><span class="cngx-toggle__thumb"></span></span>
+</cngx-toggle>`;
+  const TOGGLE_HTML =
+    part('toggle-off', '') +
+    part('toggle-on', 'cngx-toggle--checked') +
+    `<div dir="rtl">${part('toggle-rtl-off', '') + part('toggle-rtl-on', 'cngx-toggle--checked')}</div>` +
+    `<button id="toggle-attr-on" class="cngx-toggle cngx-toggle--checked">
+  <span class="cngx-toggle__track" aria-hidden="true"><span class="cngx-toggle__thumb"></span></span>
+</button>`;
+
+  /** Track size, then the thumb box against the track's left edge. */
+  async function geometry(page: Page, id: string): Promise<number[]> {
+    return page.evaluate((host) => {
+      const track = document.querySelector(`#${host} .cngx-toggle__track`)!.getBoundingClientRect();
+      const thumb = document.querySelector(`#${host} .cngx-toggle__thumb`)!.getBoundingClientRect();
+      return [track.width, track.height, thumb.left - track.left, thumb.top - track.top, thumb.width, thumb.height];
+    }, id);
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: TOGGLE_CSS,
+      bridgeCss: compileBridge('interactive-controls-theme'),
+      html: TOGGLE_HTML,
+    });
+  });
+
+  test('the track is 52x32 with a 16px thumb centred at the start and a 24px one at the end', async ({
+    page,
+  }) => {
+    expect(await geometry(page, 'toggle-off')).toEqual([52, 32, 8, 8, 16, 16]);
+    expect(await geometry(page, 'toggle-on')).toEqual([52, 32, 24, 4, 24, 24]);
+  });
+
+  test('under dir=rtl the thumbs sit mirrored at both ends', async ({ page }) => {
+    expect(await geometry(page, 'toggle-rtl-off')).toEqual([52, 32, 28, 8, 16, 16]);
+    expect(await geometry(page, 'toggle-rtl-on')).toEqual([52, 32, 4, 4, 24, 24]);
+  });
+
+  test('the resting track carries the 2px outline, the checked one clears it', async ({ page }) => {
+    expect(await computedValue(page, '#toggle-off .cngx-toggle__track', 'box-shadow')).toBe(
+      `${matSys('outline')} 0px 0px 0px 2px inset`,
+    );
+    expect(await computedValue(page, '#toggle-on .cngx-toggle__track', 'box-shadow')).toBe(
+      'rgba(0, 0, 0, 0) 0px 0px 0px 2px inset',
+    );
+  });
+
+  test('a [cngxToggle] host outside the metrics arm keeps the default track and thumb', async ({
+    page,
+  }) => {
+    expect(await geometry(page, 'toggle-attr-on')).toEqual([36, 20, 18, 2, 16, 16]);
+  });
+
+  test('without the bridge the toggle keeps its default metrics and draws no outline', async ({
+    page,
+  }) => {
+    await renderFixture(page, {
+      componentCss: TOGGLE_CSS,
+      bridgeCss: '/* no bridge */',
+      html: TOGGLE_HTML,
+    });
+    expect(await geometry(page, 'toggle-off')).toEqual([36, 20, 2, 2, 16, 16]);
+    expect(await geometry(page, 'toggle-on')).toEqual([36, 20, 18, 2, 16, 16]);
+    expect(await computedValue(page, '#toggle-off .cngx-toggle__track', 'box-shadow')).toBe(
+      'rgba(0, 0, 0, 0) 0px 0px 0px 0px inset',
+    );
+  });
+});
+
 test.describe('material-bridge rendered values: button-toggle', () => {
   const BUTTON_TOGGLE_CSS = [
     'projects/common/theming/components/cngx-button-toggle.css',

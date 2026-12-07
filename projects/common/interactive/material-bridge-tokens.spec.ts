@@ -50,10 +50,16 @@ describe('interactive-controls Material bridge', () => {
     '--cngx-radio-indicator-color',
     '--cngx-radio-indicator-mark-color',
     '--cngx-toggle-thumb-bg',
+    '--cngx-toggle-thumb-size',
+    '--cngx-toggle-thumb-travel',
     '--cngx-toggle-track-bg-disabled-off',
     '--cngx-toggle-track-bg-disabled-on',
     '--cngx-toggle-track-bg-off',
     '--cngx-toggle-track-bg-on',
+    '--cngx-toggle-track-height',
+    '--cngx-toggle-track-outline-color',
+    '--cngx-toggle-track-outline-width',
+    '--cngx-toggle-track-width',
   ];
 
   it('emits only consumed token names (M3)', () => {
@@ -126,6 +132,52 @@ $theme: mat.define-theme((
     expect(css).toContain(':where(cngx-checkbox,');
     expect(css).not.toMatch(
       /(cngx-(checkbox|radio|toggle)[\w-]*|\.cngx-(checkbox|radio)-indicator|\.cngx-toggle--checked) \*/,
+    );
+  });
+
+  // The arm body from its `:where(<selector>` opener to the next opener.
+  function arm(css: string, selector: string): string {
+    const start = css.indexOf(`:where(${selector}`);
+    expect(start, selector).toBeGreaterThan(-1);
+    const end = css.indexOf(':where(', start + 1);
+    return css.slice(start, end === -1 ? undefined : end);
+  }
+
+  it('maps the toggle onto the 52x32 M3 switch with an outlined 16px resting thumb (M3)', () => {
+    const host = arm(bridgeCss('interactive-controls-theme'), 'cngx-checkbox,');
+    expect(host).toContain('--cngx-toggle-track-width: 52px');
+    expect(host).toContain('--cngx-toggle-track-height: 32px');
+    expect(host).toContain('--cngx-toggle-thumb-size: 16px');
+    expect(host).toContain('--cngx-toggle-track-outline-width: 2px');
+    expect(host).toContain('--cngx-toggle-track-outline-color: var(--mat-sys-outline)');
+    // The travel resolves per state on the host from the same tokens, so the
+    // 24px checked thumb lands centred at the inline end.
+    expect(host).toMatch(
+      /--cngx-toggle-thumb-travel: calc\(\s*var\(--cngx-toggle-track-width\) - var\(--cngx-toggle-thumb-size\) - 2 \* var\(--cngx-toggle-thumb-inset\)\s*\)/,
+    );
+  });
+
+  it('grows the checked thumb to 24px on the element host only and clears the selected outline (M3)', () => {
+    const css = bridgeCss('interactive-controls-theme');
+    const checked = arm(css, '.cngx-toggle--checked)');
+    expect(checked).toContain('--cngx-toggle-track-outline-color: transparent');
+    expect(checked).not.toContain('--cngx-toggle-thumb-size');
+    // A [cngxToggle] host keeps the default track: the metrics arm names the
+    // element, after the shared checked arm.
+    const metrics = arm(css, 'cngx-toggle.cngx-toggle--checked)');
+    expect(metrics).toContain('--cngx-toggle-thumb-size: 24px');
+    expect(css.indexOf(':where(cngx-toggle.cngx-toggle--checked)')).toBeGreaterThan(
+      css.indexOf(':where(.cngx-toggle--checked)'),
+    );
+  });
+
+  it('paints the disabled outline opaque on the surface and clears it when checked (M3)', () => {
+    const css = bridgeCss('interactive-controls-theme');
+    expect(arm(css, '.cngx-toggle--disabled)')).toContain(
+      '--cngx-toggle-track-outline-color: color-mix(in srgb, var(--mat-sys-on-surface) 12%, var(--mat-sys-surface))',
+    );
+    expect(arm(css, '.cngx-toggle--disabled.cngx-toggle--checked)')).toContain(
+      '--cngx-toggle-track-outline-color: transparent',
     );
   });
 

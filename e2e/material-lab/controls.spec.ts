@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 // Selection-control pairs of /material-lab/controls: only the axes that
 // measure equal against the Material twin are pinned. Every other axis is a
-// numbered row in the material-fixes roadmap and stays unpinned until fixed:
-// the toggle metrics.
+// numbered row in the material-fixes roadmap and stays unpinned until fixed.
+// The toggle twin is `<mat-slide-toggle hideIcon>`.
 //
 // Material fades its disabled parts with `opacity` on the element or an
 // ancestor and writes colours as `color(srgb ...)`; cngx mixes in oklab into
@@ -325,6 +325,75 @@ for (const scheme of ['light', 'dark'] as const) {
           'background-color',
         );
       }
+    });
+
+    test('toggle: the track and thumb take the mat-slide-toggle metrics in every state', async ({
+      page,
+    }) => {
+      // Track size, then the thumb box relative to the track: centred at both
+      // ends, 16px off and 24px on.
+      const geometry = async (track: string, thumb: string): Promise<number[]> => {
+        const t = (await page.locator(track).boundingBox())!;
+        const h = (await page.locator(thumb).boundingBox())!;
+        return [t.width, t.height, h.x - t.x, h.y - t.y, h.width, h.height];
+      };
+      for (const state of ['off', 'on', 'disabled-off', 'disabled-on'] as const) {
+        expect(
+          await geometry(
+            probe('toggle', 'cngx', state, '.cngx-toggle__track'),
+            probe('toggle', 'cngx', state, '.cngx-toggle__thumb'),
+          ),
+          state,
+        ).toEqual(
+          await geometry(
+            probe('toggle', 'mat', state, '.mdc-switch__track'),
+            probe('toggle', 'mat', state, '.mdc-switch__handle'),
+          ),
+        );
+      }
+    });
+
+    test('toggle: the track outline paints the mat-slide-toggle outline in every state', async ({
+      page,
+    }) => {
+      const outlineWidth = (selector: string, pseudo: string | null): Promise<string> =>
+        page.evaluate(
+          ([sel, ps]) => getComputedStyle(document.querySelector(sel)!, ps).borderTopWidth,
+          [selector, pseudo] as const,
+        );
+      for (const state of ['off', 'disabled-off'] as const) {
+        const cngxTrack = probe('toggle', 'cngx', state, '.cngx-toggle__track');
+        await expect(page.locator(cngxTrack)).toHaveCSS('--cngx-toggle-track-outline-width', '2px');
+        expect(await outlineWidth(probe('toggle', 'mat', state, '.mdc-switch__track'), '::before')).toBe(
+          '2px',
+        );
+        await expectSamePaint(
+          page,
+          `${probe('toggle', 'mat', state, '.mdc-switch__track')}|::before`,
+          'border-top-color',
+          cngxTrack,
+          '--cngx-toggle-track-outline-color',
+        );
+      }
+      // Selected: mat clears the outline; disabled, it paints the fill colour
+      // over the fill, so the edge reads as the fill on both sides.
+      await expectSamePaint(
+        page,
+        `${probe('toggle', 'mat', 'on', '.mdc-switch__track')}|::after`,
+        'border-top-color',
+        probe('toggle', 'cngx', 'on', '.cngx-toggle__track'),
+        '--cngx-toggle-track-outline-color',
+      );
+      await expect(
+        page.locator(probe('toggle', 'cngx', 'disabled-on', '.cngx-toggle__track')),
+      ).toHaveCSS('--cngx-toggle-track-outline-color', 'rgba(0, 0, 0, 0)');
+      await expectSamePaint(
+        page,
+        `${probe('toggle', 'mat', 'disabled-on', '.mdc-switch__track')}|::after`,
+        'border-top-color',
+        probe('toggle', 'cngx', 'disabled-on', '.cngx-toggle__track'),
+        'background-color',
+      );
     });
 
     test('slider: the disabled thumb paints the mat-slider disabled handle', async ({ page }) => {

@@ -138,14 +138,15 @@ import { LabPages } from '../lab-pages';
       </section>
 
       <section class="lab-wide" data-pair="toggle">
-        <h3>toggle vs mat-slide-toggle (Material top, cngx bottom)</h3>
+        <h3>toggle vs mat-slide-toggle hideIcon (Material top, cngx bottom)</h3>
         <div class="lab-pair">
-          <mat-slide-toggle class="probe-mat" data-state="off">Off</mat-slide-toggle>
-          <mat-slide-toggle class="probe-mat" data-state="on" [checked]="true">On</mat-slide-toggle>
-          <mat-slide-toggle class="probe-mat" data-state="disabled-off" [disabled]="true">
+          <mat-slide-toggle hideIcon class="probe-mat" data-state="off">Off</mat-slide-toggle>
+          <mat-slide-toggle hideIcon class="probe-mat" data-state="on" [checked]="true">On</mat-slide-toggle>
+          <mat-slide-toggle hideIcon class="probe-mat" data-state="disabled-off" [disabled]="true">
             Disabled off
           </mat-slide-toggle>
           <mat-slide-toggle
+            hideIcon
             class="probe-mat"
             data-state="disabled-on"
             [checked]="true"
