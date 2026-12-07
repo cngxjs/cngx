@@ -193,6 +193,20 @@ describe('createContextMenuTriggerCore', () => {
     }
   });
 
+  it('a second right click with a submenu open clears the chain before re-anchoring', () => {
+    const inner = mockMenu();
+    const submenu = { id: 'sub', inner, isOpen: signal(true), open: vi.fn(), close: vi.fn() };
+    menu = { ...menu, submenuItems: signal([submenu]) };
+    const core = build();
+    core.handleContextMenu(mouse());
+    core.focusStack.openSubmenuFor(submenu);
+    expect(core.focusStack.stack()).toEqual([inner]);
+
+    core.handleContextMenu(mouse({ clientX: 200, clientY: 120 }));
+    expect(core.focusStack.stack()).toEqual([]);
+    expect(submenu.close).toHaveBeenCalledOnce();
+  });
+
   it('default resolveOpen prevents default and opens the popover on contextmenu', () => {
     const core = build();
     const event = mouse();
