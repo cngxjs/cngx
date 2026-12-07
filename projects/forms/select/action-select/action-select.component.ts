@@ -1266,9 +1266,6 @@ export class CngxActionSelect<T = unknown> implements CngxFormFieldControl {
     core: this.core,
     commitAction: this.commitAction,
     onCommitFinalize: (option, finalValue, previousValue) => {
-      if (this.commitMode() === 'pessimistic' && this.panelOpen()) {
-        this.close();
-      }
       this.createErrorCleared.set(true);
       this.selectionChange.emit({
         source: this,
@@ -1278,6 +1275,10 @@ export class CngxActionSelect<T = unknown> implements CngxFormFieldControl {
         action: 'select',
       });
       this.core.announce(option, 'added', option ? 1 : 0, false);
+      // Pessimistic: close on success, after the pick is emitted and announced.
+      if (this.commitMode() === 'pessimistic' && this.panelOpen()) {
+        this.close();
+      }
     },
     onClearFinalize: (previousValue) => this.finalizeClear(previousValue),
     onCommitError: this.announceCommitError,

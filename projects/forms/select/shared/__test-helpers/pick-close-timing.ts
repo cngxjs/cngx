@@ -1,5 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Subject } from 'rxjs';
+
+import { CngxPopover } from '@cngx/common/popover';
+
+import { CngxSelectAnnouncer } from '../announcer';
 
 import { KINDS, cleanupRoots, mount, type Mount } from './review-probe-host';
 
@@ -61,6 +67,24 @@ export function describePickCloseTiming(kindKey: 'select' | 'shell' | 'typeahead
       expect(m.v.panelOpen()).toBe(true);
       resolve(m, pending());
       expect(m.v.panelOpen()).toBe(false);
+    });
+
+    it('pessimistic success announces the pick before the close', () => {
+      const { m, pending } = setup('pessimistic');
+      m.pickAt(0);
+      const hide = vi.spyOn(
+        m.fixture.debugElement.query(By.directive(CngxPopover)).injector.get(CngxPopover),
+        'hide',
+      );
+      const announce = vi.mocked(TestBed.inject(CngxSelectAnnouncer).announce);
+      announce.mockClear();
+      resolve(m, pending());
+      expect(m.events.some((e) => e.name === 'selectionChange')).toBe(true);
+      expect(announce).toHaveBeenCalled();
+      expect(hide).toHaveBeenCalled();
+      expect(Math.max(...announce.mock.invocationCallOrder)).toBeLessThan(
+        Math.min(...hide.mock.invocationCallOrder),
+      );
     });
 
     it('pessimistic pick stays open after a commit error', () => {

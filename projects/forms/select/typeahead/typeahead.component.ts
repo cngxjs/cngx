@@ -899,19 +899,19 @@ export class CngxTypeahead<T = unknown> implements CngxFormFieldControl {
     core: this.core,
     commitAction: this.commitAction,
     onCommitFinalize: (option, finalValue, previousValue) => {
+      if (finalValue !== undefined) {
+        this.selectionChange.emit({
+          source: this,
+          value: finalValue,
+          previousValue,
+          option,
+        });
+        this.core.announce(option, 'added', option ? 1 : 0, false);
+      }
+      // Pessimistic: close on success, after the pick is emitted and announced.
       if (this.commitMode() === 'pessimistic' && this.panelOpen()) {
         this.close();
       }
-      if (finalValue === undefined) {
-        return;
-      }
-      this.selectionChange.emit({
-        source: this,
-        value: finalValue,
-        previousValue,
-        option,
-      });
-      this.core.announce(option, 'added', option ? 1 : 0, false);
     },
     onClearFinalize: (previousValue) => this.finalizeClear(previousValue),
     onCommitError: this.announceCommitError,
