@@ -5,7 +5,7 @@ export const STORY: DemoSpec = {
   subtitle:
     'Closed: Down/Enter/Space opens and highlights the first option, Up opens and highlights the last. Open: arrows, Home, End navigate; Enter/Space activates and closes, a click on an option closes too; Escape closes. Focus stays on the trigger throughout.',
   description:
-    'Button-with-listbox-popup composition: CngxListboxTrigger owns the keyboard model, CngxPopover owns the open/close state and dialog-style focus return, CngxPopoverTrigger wires aria-haspopup="listbox" and aria-controls onto the trigger.',
+    'Select-only combobox composition: CngxListboxTrigger owns the keyboard model, CngxPopover owns the open/close state, a click outside the panel closes it ([closeOnOutsideClick]) and the panel flips when it would overflow the viewport ([positionTryFallbacks]). CngxPopoverTrigger wires aria-haspopup="listbox" onto the trigger and, through [controls], aria-controls naming the listbox. The trigger carries role="combobox", so it can name the highlighted option in aria-activedescendant; a combobox takes no name from its content, so aria-labelledby points at the visible label.',
   level: 'molecule',
   audience: ['dev', 'a11y'],
   artifact: 'building-block',
@@ -41,21 +41,31 @@ export const STORY: DemoSpec = {
     'CngxPopoverTrigger',
   ],
   setup: `protected readonly selectedColor = signal<string | null>(null);`,
-  template: `  <button
+  template: `  <span id="color-label">Color</span>
+  <button
     type="button"
+    role="combobox"
+    aria-labelledby="color-label"
     class="demo-listbox-trigger"
     [cngxListboxTrigger]="lb"
     [cngxPopoverTrigger]="pop"
     [haspopup]="'listbox'"
+    [controls]="'color-listbox'"
     [popover]="pop"
     (click)="pop.toggle()"
     #trigger="cngxListboxTrigger"
   >
     <span>{{ lb.selectedLabel() ?? 'Choose a color' }}</span>
   </button>
-  <div cngxPopover #pop="cngxPopover">
+  <div
+    cngxPopover
+    #pop="cngxPopover"
+    [closeOnOutsideClick]="true"
+    [positionTryFallbacks]="['flip-block', 'flip-inline', 'flip-block flip-inline']"
+  >
     <div
       cngxListbox
+      id="color-listbox"
       [label]="'Color'"
       tabindex="0"
       class="demo-listbox-surface"

@@ -23,10 +23,14 @@ export const STORY: DemoSpec = {
   ],
   imports: ['CngxSelectOption', 'CngxSelectOptgroup', 'CngxSelectDivider', 'CngxListbox', 'CngxListboxTrigger', 'CngxPopoverPanel', 'CngxPopoverTrigger'],
   setup: `protected readonly assembledValue = signal<string | undefined>(undefined);`,
-  template: `  <button type="button"
+  template: `  <span id="assembled-color-label">Color</span>
+  <button type="button"
+          role="combobox"
+          aria-labelledby="assembled-color-label"
           class="chip"
           [cngxPopoverTrigger]="myPanel.popover"
           [haspopup]="'listbox'"
+          [controls]="'assembled-color-listbox'"
           [cngxListboxTrigger]="myLb"
           [popover]="myPanel.popover"
           (click)="myPanel.popover.toggle()">
@@ -34,6 +38,7 @@ export const STORY: DemoSpec = {
   </button>
   <cngx-popover-panel #myPanel="cngxPopoverPanel" role="group" placement="bottom">
     <div cngxListbox
+         id="assembled-color-listbox"
          #myLb="cngxListbox"
          [label]="'Color'"
          [(value)]="assembledValue"

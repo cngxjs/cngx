@@ -23,6 +23,12 @@ test.describe('declarative options in an assembled listbox', () => {
     await expect(artifact.locator('cngx-select')).toHaveCount(0);
   });
 
+  test('the trigger aria-controls names the listbox element', async ({ page }) => {
+    const id = await triggerOf(page).getAttribute('aria-controls');
+    expect(id).toBeTruthy();
+    await expect(page.locator(`[id="${id}"]`)).toHaveAttribute('role', 'listbox');
+  });
+
   test('renders the divider between the two groups', async ({ page }) => {
     await triggerOf(page).click();
     const listbox = listboxOf(page);

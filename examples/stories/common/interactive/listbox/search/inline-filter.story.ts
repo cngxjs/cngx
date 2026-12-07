@@ -3,7 +3,7 @@ import type { DemoSpec } from '../../../../dev-tools/demo-spec';
 export const STORY: DemoSpec = {
   title: 'CngxListboxSearch: inline search-within-view',
   subtitle:
-    'Focus the input to open the popover, then type to filter a local list in place. Arrows navigate, Enter picks, Escape closes; typing (incl. Space) reaches the input. No form value, no command registry - just CngxSearch + CngxListbox + CngxPopover composed.',
+    'Focus the input to open the popover, then type to filter a local list in place. Arrows navigate, Enter picks, Escape or a click outside closes; typing (incl. Space) reaches the input. No form value, no command registry - just CngxSearch + CngxListbox + CngxPopover composed.',
   description:
     'The search-within-view recipe: what you reach for instead of a command palette when the goal is filtering the current view, not running actions. A composed pattern, not a component - CngxListboxSearch drives the debounced term, the listbox reads it via [cngxSearchRef], and CngxPopover owns open/close under the input. The command-palette organism lives at /ui/command-palette/basic.',
   level: 'molecule',
@@ -37,20 +37,21 @@ export const STORY: DemoSpec = {
   protected readonly picked = signal<string | null>(null);`,
   template: `  <input
     type="search"
+    role="combobox"
     class="demo-listbox-search"
     cngxListboxSearch
     [cngxListboxTrigger]="lb"
     [cngxPopoverTrigger]="pop"
     [haspopup]="'listbox'"
+    [controls]="'inline-filter-list'"
     [popover]="pop"
     placeholder="Filter fruit..."
     aria-label="Filter fruit"
-    aria-controls="inline-filter-list"
     (focus)="pop.show()"
     #search="cngxListboxSearch"
     #trigger="cngxListboxTrigger"
   />
-  <div cngxPopover #pop="cngxPopover">
+  <div cngxPopover #pop="cngxPopover" [closeOnOutsideClick]="true">
     <div
       cngxListbox
       id="inline-filter-list"
