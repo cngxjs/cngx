@@ -145,6 +145,15 @@ export interface CngxContextMenuTriggerCore {
    */
   openActiveSubmenu(): void;
   /**
+   * Route an item activation of `menu` (the root or any menu of the open
+   * submenu chain) through the shared menu activation routing: a submenu
+   * parent opens its submenu, a checkable item stays open on click and Space,
+   * every other activation closes the whole chain. The DI host calls it from
+   * the `activated` output of each menu in the chain; the pure factory holds
+   * no subscription.
+   */
+  routeActivation(menu: CngxMenuHost): void;
+  /**
    * Record that the active item's submenu is already open, pushing it onto
    * the focus stack WITHOUT re-opening it. Safety net for opens the stack did
    * not perform itself - the organism panel forwards it from the item's
@@ -312,6 +321,9 @@ export function createContextMenuTriggerCore(
       if (submenu) {
         focusStack.openSubmenuFor(submenu);
       }
+    },
+    routeActivation(menu: CngxMenuHost): void {
+      lifecycle.routeActivation(menu);
     },
     noteActiveSubmenuOpened(): void {
       const submenu = focusStack.activeSubmenu();
