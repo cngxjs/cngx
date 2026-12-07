@@ -255,7 +255,7 @@ export class CngxReorder<T = unknown> {
   /** Informational - index of the item picked up by pointer drag. */
   readonly dragStart = output<number>();
 
-  /** Informational - fires after `reordered` (or alone, if Escape cancelled). */
+  /** Informational - fires after `reordered`, or alone when Escape or `pointercancel` cancelled the drag. */
   readonly dragEnd = output<void>();
 
   private readonly activeDrag = signal<ActiveDrag | null>(null);
