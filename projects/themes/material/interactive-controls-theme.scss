@@ -12,6 +12,11 @@
 // switch grows the handle to 24px in both states and draws a glyph, which a
 // bridge cannot add.
 //
+// The checkbox, radio and toggle labels take the M3 body-medium role of
+// their twins' label text (font, size, line height, weight, tracking) on
+// the element hosts only; a `[cngxCheckbox]` / `[cngxRadio]` / `[cngxToggle]`
+// host keeps the inherited font.
+//
 //   @use '@cngx/themes/material/interactive-controls-theme' as controls;
 //   html { @include controls.theme($theme); }
 
@@ -102,6 +107,24 @@
   }
 }
 
+// The labels write no font property, so a zero-specificity arm sets the
+// type without a token (slider value-label precedent).
+@mixin -label-type($theme) {
+  @if mat.get-theme-version($theme) == 1 {
+    @include bridge.on(
+      'cngx-checkbox .cngx-checkbox__label',
+      'cngx-radio .cngx-radio__label',
+      'cngx-toggle .cngx-toggle__label'
+    ) {
+      font-family: var(--mat-sys-body-medium-font);
+      font-size: var(--mat-sys-body-medium-size);
+      line-height: var(--mat-sys-body-medium-line-height);
+      font-weight: var(--mat-sys-body-medium-weight);
+      letter-spacing: var(--mat-sys-body-medium-tracking);
+    }
+  }
+}
+
 @mixin theme($theme) {
   // Host arm only: every token emitted here is registered `inherits: true`
   // (or unregistered), so it reaches the indicator internals by inheritance.
@@ -138,4 +161,5 @@
   @include bridge.on('.cngx-toggle--disabled.cngx-toggle--checked') {
     @include _disabled-checked-thumb($theme);
   }
+  @include -label-type($theme);
 }

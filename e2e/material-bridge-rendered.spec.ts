@@ -479,6 +479,76 @@ test.describe('material-bridge rendered values: toggle metrics', () => {
   });
 });
 
+test.describe('material-bridge rendered values: selection-control labels', () => {
+  // The twins set their label text in body-medium. The labels write no font
+  // property, so without the bridge they inherit the row font; the arm names
+  // the element hosts, so an attribute host keeps the inherited font too.
+  const CONTROL_CSS = [
+    'projects/common/interactive/checkbox/checkbox.component.css',
+    'projects/common/interactive/radio/radio.component.css',
+    'projects/common/interactive/toggle/toggle.component.css',
+  ] as const;
+  const ROW_FONT = 'font: 300 13px / 17px serif; letter-spacing: 0.5px';
+  const CONTROLS_HTML = `
+<div style="${ROW_FONT}">
+  <cngx-checkbox class="cngx-checkbox"><span id="cb-label" class="cngx-checkbox__label">Accept</span></cngx-checkbox>
+  <cngx-radio class="cngx-radio"><span id="rb-label" class="cngx-radio__label">Small</span></cngx-radio>
+  <cngx-toggle class="cngx-toggle"><span id="tg-label" class="cngx-toggle__label">Wi-Fi</span></cngx-toggle>
+  <label class="cngx-checkbox"><span id="cb-attr-label" class="cngx-checkbox__label">Accept</span></label>
+  <label class="cngx-radio"><span id="rb-attr-label" class="cngx-radio__label">Small</span></label>
+  <label class="cngx-toggle"><span id="tg-attr-label" class="cngx-toggle__label">Wi-Fi</span></label>
+</div>`;
+  const ELEMENT_LABELS = ['#cb-label', '#rb-label', '#tg-label'] as const;
+  const ATTR_LABELS = ['#cb-attr-label', '#rb-attr-label', '#tg-attr-label'] as const;
+
+  async function type(page: Page, selector: string): Promise<string[]> {
+    const props = ['font-family', 'font-size', 'line-height', 'font-weight', 'letter-spacing'];
+    return Promise.all(props.map((prop) => computedValue(page, selector, prop)));
+  }
+  const ROW_TYPE = ['serif', '13px', '17px', '300', '0.5px'];
+
+  test('each element-host label paints the body-medium role', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: CONTROL_CSS,
+      bridgeCss: compileBridge('interactive-controls-theme'),
+      html: CONTROLS_HTML,
+    });
+    for (const label of ELEMENT_LABELS) {
+      expect(await type(page, label), label).toEqual([
+        matSysExtra('body-medium-font'),
+        matSysExtra('body-medium-size'),
+        matSysExtra('body-medium-line-height'),
+        matSysExtra('body-medium-weight'),
+        matSysExtra('body-medium-tracking'),
+      ]);
+    }
+  });
+
+  test('an attribute-host label keeps the inherited row font under the bridge', async ({
+    page,
+  }) => {
+    await renderFixture(page, {
+      componentCss: CONTROL_CSS,
+      bridgeCss: compileBridge('interactive-controls-theme'),
+      html: CONTROLS_HTML,
+    });
+    for (const label of ATTR_LABELS) {
+      expect(await type(page, label), label).toEqual(ROW_TYPE);
+    }
+  });
+
+  test('without the bridge every label keeps the inherited row font', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: CONTROL_CSS,
+      bridgeCss: '/* no bridge */',
+      html: CONTROLS_HTML,
+    });
+    for (const label of [...ELEMENT_LABELS, ...ATTR_LABELS]) {
+      expect(await type(page, label), label).toEqual(ROW_TYPE);
+    }
+  });
+});
+
 test.describe('material-bridge rendered values: button-toggle', () => {
   const BUTTON_TOGGLE_CSS = [
     'projects/common/theming/components/cngx-button-toggle.css',

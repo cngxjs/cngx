@@ -181,6 +181,21 @@ $theme: mat.define-theme((
     );
   });
 
+  it('sets the checkbox, radio and toggle labels in body-medium on the element hosts only (M3)', () => {
+    const css = bridgeCss('interactive-controls-theme');
+    const labels = arm(css, 'cngx-checkbox .cngx-checkbox__label');
+    expect(labels).toContain(
+      ':where(cngx-checkbox .cngx-checkbox__label, cngx-radio .cngx-radio__label, cngx-toggle .cngx-toggle__label)',
+    );
+    expect(labels).toContain('font-family: var(--mat-sys-body-medium-font)');
+    expect(labels).toContain('font-size: var(--mat-sys-body-medium-size)');
+    expect(labels).toContain('line-height: var(--mat-sys-body-medium-line-height)');
+    expect(labels).toContain('font-weight: var(--mat-sys-body-medium-weight)');
+    expect(labels).toContain('letter-spacing: var(--mat-sys-body-medium-tracking)');
+    // No bare label class: a `[cngxCheckbox]` row keeps the inherited font.
+    expect(css).not.toMatch(/[(,]\s*\.cngx-(checkbox|radio|toggle)__label/);
+  });
+
   it('maps the check skin mark onto on-primary (M3)', () => {
     const css = compileThemeEntry(`
 @use '@angular/material' as mat;

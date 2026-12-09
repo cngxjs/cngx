@@ -397,6 +397,37 @@ for (const scheme of ['light', 'dark'] as const) {
       );
     });
 
+    test('checkbox, radio and toggle: the labels take the body-medium type of their twins', async ({
+      page,
+    }) => {
+      const LABELS = [
+        [
+          probe('checkbox', 'mat', 'off', 'label'),
+          probe('checkbox', 'cngx', 'off', '.cngx-checkbox__label'),
+        ],
+        [
+          probe('radio', 'mat', 'on', 'mat-radio-button:first-child label'),
+          probe('radio', 'cngx', 'on', 'cngx-radio:first-child .cngx-radio__label'),
+        ],
+        [
+          probe('toggle', 'mat', 'off', 'label'),
+          probe('toggle', 'cngx', 'off', '.cngx-toggle__label'),
+        ],
+      ] as const;
+      for (const [mat, cngx] of LABELS) {
+        for (const property of ['font-size', 'line-height', 'font-weight', 'letter-spacing']) {
+          const expected = await page
+            .locator(mat)
+            .first()
+            .evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), property);
+          await expect(page.locator(cngx).first(), `${cngx} ${property}`).toHaveCSS(
+            property,
+            expected,
+          );
+        }
+      }
+    });
+
     test('slider: the disabled thumb paints the mat-slider disabled handle', async ({ page }) => {
       // mat-slider fades the handle with opacity; the cngx thumb is one opaque
       // sRGB mix over the surface.
