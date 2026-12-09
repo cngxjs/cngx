@@ -1,0 +1,46 @@
+name: Feature request
+description: Propose a new API or a change in behaviour.
+type: Feature
+labels: ['status: needs triage']
+body:
+  - type: dropdown
+    id: packages
+    attributes:
+      label: Package(s)
+      multiple: true
+      options:
+        - '@cngx/utils'
+        - '@cngx/core'
+        - '@cngx/common'
+        - '@cngx/forms'
+        - '@cngx/ui'
+        - '@cngx/data-display'
+        - '@cngx/interop'
+        - '@cngx/themes'
+        - '@cngx/mcp'
+        - '@cngx/cli'
+        - '@cngx/doctor'
+        - '@cngx/eslint-plugin'
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what stops you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed API or behaviour
+      description: The inputs, outputs, tokens or template you would write, or the behaviour you expect.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds you use now, or other designs you ruled out and why.
+    validations:
+      required: false
