@@ -9,6 +9,7 @@ import {
   signal,
   type Signal,
 } from '@angular/core';
+import { isUnclaimedFocus } from '@cngx/core/utils';
 
 /**
  * Clipboard copy behavior - forms-free version for `@cngx/common`.
@@ -195,7 +196,7 @@ export class CngxCopyText {
       return this.doc.execCommand('copy');
     } finally {
       textarea.remove();
-      if (previousFocus instanceof HTMLElement && previousFocus !== this.doc.body) {
+      if (previousFocus instanceof HTMLElement && !isUnclaimedFocus(previousFocus, this.doc)) {
         previousFocus.focus();
       }
     }

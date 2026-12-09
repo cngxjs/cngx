@@ -13,7 +13,7 @@ import {
   ViewContainerRef,
 } from '@angular/core';
 import { CNGX_FOCUSABLE_SELECTOR } from '@cngx/common/a11y';
-import type { CngxAsyncState } from '@cngx/core/utils';
+import { isUnclaimedFocus, type CngxAsyncState } from '@cngx/core/utils';
 import { cngxDevWarn } from '@cngx/utils';
 
 import { resolveAsyncView, type AsyncView } from '../async-state/resolve-view';
@@ -204,17 +204,16 @@ export class CngxAsync<T> {
 
   private renderedViewHoldsFocus(): boolean {
     const active = this.doc.activeElement;
-    if (!active || active === this.doc.body) {
+    if (isUnclaimedFocus(active, this.doc)) {
       return false;
     }
     return this.renderedRoots().some((node) => node.contains(active));
   }
 
-  // Restores focus only when it was lost to the body; a view without a
-  // focusable element leaves the remaining switch budget to the next one.
+  // Restores focus only when it was lost to the body or html; a view without
+  // a focusable element leaves the remaining switch budget to the next one.
   private restoreFocus(): void {
-    const active = this.doc.activeElement;
-    if (active && active !== this.doc.body) {
+    if (!isUnclaimedFocus(this.doc.activeElement, this.doc)) {
       this.focusSwitchesLeft = 0;
       return;
     }
