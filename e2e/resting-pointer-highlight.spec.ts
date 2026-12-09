@@ -161,11 +161,14 @@ test.describe('a panel opened by keyboard under a resting pointer keeps the keyb
     await trigger.focus();
     await page.keyboard.press('Enter');
     await expect(submenuItem).toBeVisible();
-    // Longer than the hover-intent open dwell.
-    await page.waitForTimeout(600);
+    // The window is longer than the hover-intent open dwell.
+    const opened = await submenu.waitFor({ state: 'visible', timeout: 1000 }).then(
+      () => true,
+      () => false,
+    );
     test.info().annotations.push({
       type: 'resting-pointer-submenu',
-      description: `submenu visible after a keyboard open under a resting pointer: ${await submenu.isVisible()}`,
+      description: `submenu visible after a keyboard open under a resting pointer: ${opened}`,
     });
   });
 });
