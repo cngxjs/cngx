@@ -321,6 +321,23 @@ $-trigger-invalid: ':is([aria-invalid="true"], :has(> [role="combobox"][aria-inv
     @include density($theme);
     @include typography($theme);
   }
+  // `.mat-mdc-select` renders its trigger with grayscale smoothing on its own
+  // element, inside a form field or not, and `.mat-mdc-option` its panel rows;
+  // the hosts carry the trigger and, as DOM ancestors, the panel rows.
+  @include bridge.on(
+    cngx-select,
+    cngx-multi-select,
+    cngx-combobox,
+    cngx-typeahead,
+    cngx-tree-select,
+    cngx-reorderable-multi-select,
+    cngx-action-select,
+    cngx-action-multi-select,
+    cngx-select-shell
+  ) {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
   // A standalone <cngx-optgroup> (inside [cngxListbox], no select host) takes
   // the group header type on its own host; the tokens are unregistered and
   // inherit to the header.

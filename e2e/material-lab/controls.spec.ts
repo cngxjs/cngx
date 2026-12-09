@@ -447,7 +447,7 @@ for (const scheme of ['light', 'dark'] as const) {
       );
     });
 
-    test('checkbox, radio and toggle: the labels take the body-medium type of their twins', async ({
+    test('checkbox, radio and toggle: the labels take the body-medium type and smoothing of their twins', async ({
       page,
     }) => {
       const LABELS = [
@@ -465,7 +465,17 @@ for (const scheme of ['light', 'dark'] as const) {
         ],
       ] as const;
       for (const [mat, cngx] of LABELS) {
-        for (const property of ['font-size', 'line-height', 'font-weight', 'letter-spacing']) {
+        // The twin row renders with grayscale smoothing: -webkit- in chromium
+        // and webkit, -moz-osx- in firefox on macOS. Both sides must report the
+        // same value for both.
+        for (const property of [
+          'font-size',
+          'line-height',
+          'font-weight',
+          'letter-spacing',
+          '-webkit-font-smoothing',
+          '-moz-osx-font-smoothing',
+        ]) {
           const expected = await page
             .locator(mat)
             .first()

@@ -176,7 +176,10 @@
 }
 
 // The labels write no font property, so a zero-specificity arm sets the
-// type without a token (slider value-label precedent).
+// type without a token (slider value-label precedent). The twin's
+// `.mat-internal-form-field` renders its row with grayscale smoothing; the
+// label is the only text of the row, so the smoothing sits here, never on
+// the theme host.
 @mixin _label-type($theme) {
   @if mat.get-theme-version($theme) == 1 {
     @include bridge.on(
@@ -189,6 +192,8 @@
       line-height: var(--mat-sys-body-medium-line-height);
       font-weight: var(--mat-sys-body-medium-weight);
       letter-spacing: var(--mat-sys-body-medium-tracking);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
   }
 }

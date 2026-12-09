@@ -140,4 +140,11 @@
     @include typography($theme);
     @include density($theme);
   }
+  // `mat-paginator` renders its text with grayscale smoothing from its root.
+  // Outside `typography()`, so the published axis mixin never carries it to a
+  // theme host.
+  @include bridge.on(cngx-paginator) {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 }

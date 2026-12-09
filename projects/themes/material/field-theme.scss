@@ -196,6 +196,12 @@ $-affix-box: '.cngx-field-box.cngx-field-box:is([data-skin="fill"], [data-skin="
   @include -metrics($theme);
   @include -affix($theme);
   @include -type($theme);
+  // `mat-form-field` renders its label, control and subscript with grayscale
+  // smoothing from its root; the same weight reads bolder on macOS without it.
+  @include bridge.on(cngx-form-field) {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
   @include bridge.on(cngx-form-errors) {
     @include form-errors-color($theme);

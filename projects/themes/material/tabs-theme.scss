@@ -165,6 +165,12 @@
     @include color($theme);
     @include density($theme);
   }
+  // Each `.mdc-tab` renders its label with grayscale smoothing on its own
+  // element; the cngx counterpart is the tab button of both hosts.
+  @include bridge.on('.cngx-tabs__tab') {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
   @include bridge.on('.cngx-tab-overflow__panel') {
     @include _overflow-panel($theme);
   }
