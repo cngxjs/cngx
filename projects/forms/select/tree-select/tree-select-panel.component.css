@@ -11,6 +11,11 @@
  * **State modifiers**
  *
  * - `:hover` on `.cngx-tree-select__node` - hover-tinted background
+ * - `.cngx-tree-select__node--active` - the keyboard-active node
+ *   (active-descendant cursor): the flat-list highlight tint plus a 2px
+ *   inset cursor ring, the same ring as a flat option row; under forced
+ *   colors a Highlight plate with a HighlightText ring (a disabled node
+ *   keeps GrayText instead)
  * - `[aria-checked='true']` on a node - the checked checkbox plus a
  *   heavier label weight; no row fill (the checkbox and `aria-checked`
  *   are the one selection channel, like an M3 checkbox list). A consumer
@@ -52,6 +57,10 @@
  *   light 10%, dark 16%
  * - `--cngx-tree-select-node-selected-bg` - transparent (opt-in fill)
  * - `--cngx-tree-select-node-selected-font-weight` - 600
+ * - `--cngx-select-option-highlight-bg` -> `--cngx-color-primary` at
+ *   10% alpha (the `--active` tint, shared with the flat option rows)
+ * - `--cngx-option-cursor-ring-color` -> `--cngx-select-option-active-indicator`
+ *   -> `--cngx-color-primary-strong` (the `--active` cursor ring colour)
  *
  * **Dark mode**
  *
