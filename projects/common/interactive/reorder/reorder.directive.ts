@@ -158,8 +158,11 @@ interface ActiveDrag {
  * configured modifier + `ArrowLeft` / `ArrowRight` / `ArrowUp` /
  * `ArrowDown` / `Home` / `End` is pressed, the directive emits
  * `reordered` with the new array and lets the consumer re-focus the
- * moved item (usually via `afterNextRender`). A press at the boundary
- * is consumed without emission.
+ * moved item (usually via `afterNextRender`). `ArrowUp` / `Home` move
+ * toward the start, `ArrowDown` / `End` toward the end; `ArrowLeft` /
+ * `ArrowRight` follow the inline direction from `injectDirection()`, so
+ * under `rtl` `ArrowLeft` moves the item toward the end. A press at the
+ * boundary is consumed without emission.
  *
  * **Forms / commit action agnostic.** The directive never writes to the
  * source signal; it only emits events. Composers (e.g.
