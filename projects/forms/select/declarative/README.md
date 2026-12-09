@@ -31,18 +31,23 @@ Inside `<cngx-select-shell>` (full select trigger, popover, form-field bridge, a
 Or inside a consumer-assembled `[cngxListbox]` + `[cngxPopover]` surface:
 
 ```html
+<span id="color-label">Color</span>
 <button
   type="button"
+  role="combobox"
+  aria-labelledby="color-label"
   [cngxPopoverTrigger]="pop"
+  [haspopup]="'listbox'"
+  [controls]="'color-listbox'"
   [cngxListboxTrigger]="lb"
   [popover]="pop"
   (click)="pop.toggle()"
 >
-  Choose a color
+  {{ color() ?? 'Choose a color' }}
 </button>
 
 <div cngxPopover #pop="cngxPopover" placement="bottom">
-  <div cngxListbox #lb="cngxListbox" [label]="'Color'" [(value)]="color">
+  <div cngxListbox id="color-listbox" #lb="cngxListbox" [label]="'Color'" [(value)]="color">
     <cngx-optgroup label="Warm">
       <cngx-option [value]="'red'">Red</cngx-option>
       <cngx-option [value]="'orange'">Orange</cngx-option>
@@ -54,6 +59,8 @@ Or inside a consumer-assembled `[cngxListbox]` + `[cngxPopover]` surface:
   </div>
 </div>
 ```
+
+The static `role="combobox"` lets `CngxListboxTrigger` write `aria-activedescendant` on the button; on a plain `<button>` it writes none. A combobox takes no name from its content, so `aria-labelledby` points at the visible label.
 
 ## Elements
 
