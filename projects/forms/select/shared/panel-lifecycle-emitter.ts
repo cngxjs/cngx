@@ -7,7 +7,7 @@ import {
   type OutputEmitterRef,
   type Signal,
 } from '@angular/core';
-import { createTransitionTracker } from '@cngx/core/utils';
+import { createTransitionTracker, isUnclaimedFocus } from '@cngx/core/utils';
 
 /**
  * Inputs a composite hands to its panel lifecycle emitter.
@@ -55,7 +55,7 @@ export interface PanelLifecycleEmitterOptions {
  * The restore is skipped when focus already sits on an element outside
  * the host (Tab out of an open panel, a click into another input): the
  * user moved it there, and pulling it back would cost them a second
- * Tab. Focus on `body` or inside the host is restored as before.
+ * Tab. Focus on `body`, on `<html>` or inside the host is restored as before.
  */
 export function createPanelLifecycleEmitter(opts: PanelLifecycleEmitterOptions): void {
   const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -95,11 +95,11 @@ export function createPanelLifecycleEmitter(opts: PanelLifecycleEmitterOptions):
   });
 }
 
-/** Focus sits on an element outside `host` that is not `body`. */
+/** Focus sits on an element outside `host` that is not `body` or `<html>`. */
 function focusMovedOutside(host: HTMLElement): boolean {
   const doc = host.ownerDocument;
   const active = doc.activeElement;
-  return active !== null && active !== doc.body && !host.contains(active);
+  return !isUnclaimedFocus(active, doc) && !host.contains(active);
 }
 
 /**

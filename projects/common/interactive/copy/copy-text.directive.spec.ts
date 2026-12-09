@@ -291,5 +291,24 @@ describe('CngxCopyText', () => {
       expect(copyFailed).not.toHaveBeenCalled();
       expect(document.body.querySelector('textarea')).toBeNull();
     });
+
+    it('does not hand focus back to <html> after the copy', async () => {
+      const { dir } = setup();
+      const root = document.documentElement;
+      root.setAttribute('tabindex', '-1');
+      root.focus();
+      const focusSpy = vi.spyOn(root, 'focus');
+      try {
+        expect(document.activeElement).toBe(root);
+
+        await dir.copy();
+
+        expect(focusSpy).not.toHaveBeenCalled();
+      } finally {
+        focusSpy.mockRestore();
+        root.blur();
+        root.removeAttribute('tabindex');
+      }
+    });
   });
 });

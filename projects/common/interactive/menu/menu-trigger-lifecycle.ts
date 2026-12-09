@@ -1,5 +1,6 @@
 import { type Signal } from '@angular/core';
 import { resolveInlineArrowKey, type CngxDirection } from '@cngx/core';
+import { isUnclaimedFocus } from '@cngx/core/utils';
 
 import {
   createMenuTriggerDismissBinding,
@@ -8,7 +9,7 @@ import {
   type CngxMenuDismissSource,
 } from './dismiss-handler';
 import type { CngxMenuConfig } from './menu-config';
-import { deepActiveElement, isUnclaimedFocus, type CngxMenuFocusStack } from './menu-focus-stack';
+import { deepActiveElement, type CngxMenuFocusStack } from './menu-focus-stack';
 import type { CngxMenuHost } from './menu-host.token';
 import type { CngxMenuSubmenuLike } from './menu-submenu.token';
 

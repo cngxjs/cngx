@@ -15,6 +15,7 @@ import {
   createKeyedRegistry,
   isComposingKeydown,
   isTextEntryTarget,
+  isUnclaimedFocus,
   type KeyCombo,
   matchesKeyCombo,
   nextUid,
@@ -342,8 +343,7 @@ export function createHotkeyRegistry(deps: CngxHotkeyRegistryDeps): CngxHotkeyRe
   // Focus that dropped out of an open modal (window switch, removed focused
   // node) lands on the body; the modal still owns the keyboard then.
   function contextOf(target: EventTarget | null): Element {
-    const outsideEveryScope =
-      !(target instanceof Element) || target === doc.body || target === doc.documentElement;
+    const outsideEveryScope = !(target instanceof Element) || isUnclaimedFocus(target, doc);
     if (!outsideEveryScope) {
       return target;
     }

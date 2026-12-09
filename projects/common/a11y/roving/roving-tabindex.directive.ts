@@ -22,7 +22,12 @@ import {
   resolveInlineStep,
   resolveStepFrom,
 } from '@cngx/core';
-import { injectLazySelf, isComposingKeydown, isTextEntryTarget } from '@cngx/core/utils';
+import {
+  injectLazySelf,
+  isComposingKeydown,
+  isTextEntryTarget,
+  isUnclaimedFocus,
+} from '@cngx/core/utils';
 
 /**
  * Widgets whose arrow keys are their own. A key from inside one that sits in
@@ -183,8 +188,8 @@ export class CngxRovingItem implements OnInit {
  * ### Removing the focused item
  *
  * When the item that holds focus leaves the list and focus dropped to
- * `body`, focus moves after render to the item that now holds the tab stop:
- * the next item, else the previous one, the first enabled one when that is
+ * `body` or `<html>`, focus moves after render to the item that now holds
+ * the tab stop: the next item, else the previous one, the first enabled one when that is
  * disabled. A removed disabled item that held focus without the tab stop
  * hands focus back to the stop. Focus a consumer moved elsewhere stays; an
  * empty list and virtual mode move no focus.
@@ -419,7 +424,8 @@ export class CngxRovingTabindex {
 
   /**
    * Moves focus to `successor` after render when the focused item was removed
-   * and focus dropped to `body`. Focus a consumer already moved elsewhere wins.
+   * and focus dropped to `body` (or `<html>`). Focus a consumer already moved
+   * elsewhere wins.
    */
   private scheduleHandOff(successor: CngxRovingItem | null): void {
     afterNextRender(
@@ -438,7 +444,7 @@ export class CngxRovingTabindex {
           }
           // The focusout Firefox and WebKit never fire for a removed node.
           this.focusWithin.set(false);
-          if (active !== null && active !== this.document.body) {
+          if (!isUnclaimedFocus(active, this.document)) {
             return;
           }
           if (successor === null || !this.items().includes(successor) || successor.disabled()) {

@@ -22,6 +22,7 @@ import {
   CNGX_NESTED_INTERACTIVE_SELECTOR,
   CNGX_STATEFUL,
   injectLocale,
+  isUnclaimedFocus,
   type AsyncStatus,
   type CngxAsyncState,
 } from '@cngx/core/utils';
@@ -1417,7 +1418,7 @@ export class CngxReorderableMultiSelect<T = unknown> implements CngxFormFieldCon
         const strip = this.stripContainer();
         const active = strip?.ownerDocument.activeElement ?? null;
         const focusOnStripOrLost =
-          !active || active === strip?.ownerDocument.body || !!strip?.contains(active);
+          !strip || isUnclaimedFocus(active, strip.ownerDocument) || strip.contains(active);
         const at = this.indexOfValue(moved.value);
         if (focusOnStripOrLost && at >= 0) {
           this.chipStripRoving.focusAt(at);

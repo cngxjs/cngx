@@ -1,7 +1,7 @@
 import { Component, Directive, effect, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CNGX_FOCUS_RESTORE_DRIVER, CngxFocusRestore } from './focus-restore.directive';
 
 @Component({
@@ -127,7 +127,19 @@ class DriverHost {
   readonly inputOpen = signal(false);
 }
 
+function focusDocumentRoot(): HTMLElement {
+  const root = document.documentElement;
+  root.setAttribute('tabindex', '-1');
+  root.focus();
+  return root;
+}
+
 describe('CngxFocusRestore', () => {
+  afterEach(() => {
+    document.documentElement.blur();
+    document.documentElement.removeAttribute('tabindex');
+  });
+
   describe('basic restore', () => {
     beforeEach(() => TestBed.configureTestingModule({ imports: [TestHost] }));
 
@@ -277,6 +289,22 @@ describe('CngxFocusRestore', () => {
       const fallback = fixture.debugElement.query(By.css('.fallback')).nativeElement as HTMLElement;
       expect(document.activeElement).toBe(fallback);
     });
+
+    it('skips a stored <html> and restores to the fallback when focus is still on <html>', () => {
+      const fixture = TestBed.createComponent(FallbackHost);
+      document.body.appendChild(fixture.nativeElement as HTMLElement);
+      fixture.detectChanges();
+      const root = focusDocumentRoot();
+      expect(document.activeElement).toBe(root);
+
+      fixture.componentInstance.showPanel.set(true);
+      fixture.detectChanges();
+      fixture.componentInstance.showPanel.set(false);
+      fixture.detectChanges();
+
+      const fallback = fixture.debugElement.query(By.css('.fallback')).nativeElement as HTMLElement;
+      expect(document.activeElement).toBe(fallback);
+    });
   });
 
   describe('cngxFocusRestoreWhile', () => {
@@ -316,6 +344,19 @@ describe('CngxFocusRestore', () => {
       q('.inside').focus();
       q('.inside').blur();
       expect(document.activeElement).toBe(document.body);
+
+      set(false);
+
+      expect(document.activeElement).toBe(q('.trigger'));
+    });
+
+    it('restores when focus moved to <html>', () => {
+      const { q, set } = setup();
+      q('.trigger').focus();
+      set(true);
+      q('.inside').focus();
+      const root = focusDocumentRoot();
+      expect(document.activeElement).toBe(root);
 
       set(false);
 

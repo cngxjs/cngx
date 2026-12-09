@@ -8,7 +8,6 @@ import {
   CNGX_MENU_FOCUS_STACK_FACTORY,
   connectSubmenuHoverToFocusStack,
   createMenuFocusStack,
-  isUnclaimedFocus,
   type CngxMenuFocusStackPopoverRef,
 } from './menu-focus-stack';
 import type { CngxMenuHost } from './menu-host.token';
@@ -749,14 +748,6 @@ describe('createMenuFocusStack - DOM focus per level', () => {
     stack.handleArrowRight(root.host, keyEvent('ArrowRight'));
     expect(stack.stack()).toEqual([l1.host]);
     expect(document.activeElement).toBe(l1.el);
-  });
-
-  it('isUnclaimedFocus: null, body and html are unclaimed, a button is not', () => {
-    const button = document.createElement('button');
-    expect(isUnclaimedFocus(null, document)).toBe(true);
-    expect(isUnclaimedFocus(document.body, document)).toBe(true);
-    expect(isUnclaimedFocus(document.documentElement, document)).toBe(true);
-    expect(isUnclaimedFocus(button, document)).toBe(false);
   });
 });
 

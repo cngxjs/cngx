@@ -1,18 +1,10 @@
 import { effect, InjectionToken, signal, untracked, type Signal } from '@angular/core';
+import { isUnclaimedFocus } from '@cngx/core/utils';
 
 import type { CngxMenuDismissSource } from './dismiss-handler';
 import type { CngxMenuHost } from './menu-host.token';
 import type { CngxMenuNavStrategy } from './menu-nav-strategy';
 import type { CngxMenuSubmenuLike } from './menu-submenu.token';
-
-/**
- * `true` when no element claims focus: `null`, `<body>` or `<html>`.
- *
- * @internal
- */
-export function isUnclaimedFocus(el: unknown, doc: Document): boolean {
-  return el === null || el === undefined || el === doc.body || el === doc.documentElement;
-}
 
 /**
  * The focused element, followed through open shadow roots: inside one,
@@ -108,7 +100,7 @@ export interface CngxMenuFocusStack {
    * Escape: with a submenu open, close the given (focused) level and every
    * level above it - for the focused root, every hover-opened level at once -
    * and return focus to its parent when the closed level held it, or when
-   * focus fell to `<body>`. With no submenu open, hide the popover. `menu`
+   * focus fell to `<body>` or `<html>`. With no submenu open, hide the popover. `menu`
    * defaults to {@link effectiveMenu}.
    */
   handleEscape(event: KeyboardEvent, menu?: CngxMenuHost): void;

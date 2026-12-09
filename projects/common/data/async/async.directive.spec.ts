@@ -332,6 +332,24 @@ describe('CngxAsync focus across a view switch', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it('moves focus into the next view when it dropped to <html> during the skeleton', async () => {
+    const { fixture, el } = await setup();
+    el.querySelector<HTMLButtonElement>('.retry')!.focus();
+    const root = document.documentElement;
+    try {
+      await errorAgain(fixture, () => {
+        root.setAttribute('tabindex', '-1');
+        root.focus();
+        expect(document.activeElement).toBe(root);
+      });
+
+      expect(document.activeElement).toBe(el.querySelector('.retry'));
+    } finally {
+      root.blur();
+      root.removeAttribute('tabindex');
+    }
+  });
+
   it('does not pull back focus the user moved elsewhere during the skeleton', async () => {
     const { fixture, el } = await setup();
     el.querySelector<HTMLButtonElement>('.retry')!.focus();

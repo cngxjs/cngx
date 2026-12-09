@@ -140,3 +140,9 @@ export {
   type CngxOverrideProvenance,
   type CngxValueSource,
 } from './dev-descriptors';
+// `@internal` runtime helper shared by the focus restore and claim paths of
+// `@cngx/common`, `@cngx/forms` and `@cngx/ui`. Exported here because
+// ng-packagr has no cross-entry private surface; the declaration carries its
+// own `@internal` tag, which keeps it out of generated docs and the LLM-md
+// export.
+export { isUnclaimedFocus } from './focus.util';

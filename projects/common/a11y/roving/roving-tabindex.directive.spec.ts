@@ -1212,6 +1212,26 @@ describe('CngxRovingTabindex - focus after removal', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it('moves focus to the successor when the removal leaves focus on <html>', async () => {
+    const { flush, focus, remove, item } = setup();
+    focus('Two');
+    const three = item('Three');
+    const focusSpy = vi.spyOn(three, 'focus');
+    // The hand-off reads activeElement after render; a browser reports
+    // `<html>` there when the document element holds focus.
+    const activeSpy = vi
+      .spyOn(document, 'activeElement', 'get')
+      .mockReturnValue(document.documentElement);
+    try {
+      remove('Two');
+      await flush();
+      expect(focusSpy).toHaveBeenCalled();
+    } finally {
+      activeSpy.mockRestore();
+      focusSpy.mockRestore();
+    }
+  });
+
   it('keeps focus a consumer moved outside after the removal', async () => {
     const { fixture, focus, remove, outsideInput } = setup();
     focus('Two');

@@ -431,6 +431,27 @@ describe('CngxReorderableMultiSelect - focus follows the moved chip', () => {
     root.remove();
   });
 
+  it('optimistic: a rolled-back move refocuses the moved chip when focus sits on <html>', async () => {
+    const { fixture, root, settleWith } = mount('optimistic');
+    const docRoot = document.documentElement;
+    try {
+      chipAt(root, 0).focus();
+      fireKey(chipAt(root, 0), 'ArrowRight', { alt: true });
+      flush(fixture);
+      docRoot.setAttribute('tabindex', '-1');
+      docRoot.focus();
+      expect(document.activeElement).toBe(docRoot);
+      settleWith(false);
+      await settle(fixture);
+      expect(fixture.componentInstance.values()).toEqual(['a', 'b', 'c', 'd']);
+      expect(focusedValue(root, fixture.componentInstance.values())).toBe('a');
+    } finally {
+      docRoot.blur();
+      docRoot.removeAttribute('tabindex');
+      root.remove();
+    }
+  });
+
   it('pessimistic: a rejected move keeps focus on the chip the user moved', async () => {
     const { fixture, root, settleWith } = mount('pessimistic');
     chipAt(root, 2).focus();

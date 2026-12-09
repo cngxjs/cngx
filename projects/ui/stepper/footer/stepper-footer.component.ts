@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 
 import { CNGX_FOCUSABLE_SELECTOR } from '@cngx/common/a11y';
+import { isUnclaimedFocus } from '@cngx/core/utils';
 import {
   CNGX_STEPPER_HOST,
   createStepperHostProxy,
@@ -41,8 +42,8 @@ const REGIONS =
  *
  * **Keeps focus in a region when its control is replaced:** \
  * When the focused control of a region leaves the DOM (Continue swapped
- * for Finish by an `@if`) and focus fell to `body`, the footer focuses
- * the first focusable control of the same region after that render. Focus
+ * for Finish by an `@if`) and focus fell to `body` or `<html>`, the footer
+ * focuses the first focusable control of the same region after that render. Focus
  * the user had already moved out of the footer stays where it is.
  *
  * ```html
@@ -161,7 +162,7 @@ export class CngxStepperFooter {
       return;
     }
     this.lastFocus = null;
-    if (this.document.activeElement !== this.document.body) {
+    if (!isUnclaimedFocus(this.document.activeElement, this.document)) {
       return;
     }
     last.region.querySelector<HTMLElement>(CNGX_FOCUSABLE_SELECTOR)?.focus();

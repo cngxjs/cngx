@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   CngxStep,
@@ -164,6 +164,31 @@ describe('CngxStepperFooter', () => {
 
       expect(document.activeElement).toBe(el.querySelector('.finish'));
     });
+
+    // The browser reports `<html>` when the document element holds focus, and
+    // `null` in a document without one; both count as unclaimed.
+    for (const [label, reported] of [
+      ['<html>', () => document.documentElement],
+      ['null', () => null],
+    ] as const) {
+      it(`moves focus to the replacement when the removal leaves ${label} active`, async () => {
+        const fixture = TestBed.createComponent(SwapFooterHost);
+        fixture.detectChanges();
+        const el = fixture.nativeElement as HTMLElement;
+        (el.querySelector('.continue') as HTMLButtonElement).focus();
+
+        const activeSpy = vi.spyOn(document, 'activeElement', 'get').mockImplementation(reported);
+        try {
+          fixture.componentInstance.last.set(true);
+          fixture.detectChanges();
+          await fixture.whenStable();
+        } finally {
+          activeSpy.mockRestore();
+        }
+
+        expect(document.activeElement).toBe(el.querySelector('.finish'));
+      });
+    }
 
     it('leaves focus alone when the focused control stays rendered', async () => {
       const fixture = TestBed.createComponent(SwapFooterHost);
