@@ -90,7 +90,9 @@ test.describe('common/interactive/menu-trigger dismissal and placement', () => {
     await expect(readout('Open')).toHaveText('yes');
     await expect(menu).toBeVisible();
 
-    await menu.focus();
+    // The outside click leaves focus on the page, not in the menu; Escape
+    // still closes it.
+    await expect(menu).not.toBeFocused();
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
     await expect(readout('Open')).toHaveText('no');
