@@ -4,7 +4,10 @@ const ROUTE = '/#/common/interactive/context-menu/right-click-target-zone';
 
 // `toBeVisible()` also passes during the 200 ms close transition. Checking the
 // closing class first means a close that starts between the two checks fails
-// the positive one instead of passing a retried negation.
+// the positive one instead of passing a retried negation. A parent that a
+// submenu pick wrongly dismisses still reads open right after the click and
+// starts closing about 100 ms later, so check the parents only once the
+// deeper panel has settled open too.
 async function expectSettledOpen(popover: Locator): Promise<void> {
   await expect(popover).not.toHaveClass(/cngx-popover--closing/);
   await expect(popover).toHaveClass(/cngx-popover--open/);
@@ -173,7 +176,7 @@ test.describe('CngxContextMenu three-level submenu', () => {
 
     await exportMenu.getByRole('menuitem', { name: 'Image' }).click();
     const imageMenu = page.getByRole('menu', { name: 'Image format' });
-    await expect(imageMenu).toBeVisible();
+    await expectSettledOpen(imageMenu);
     await expectSettledOpen(root);
     await expectSettledOpen(exportMenu);
     // The third panel highlights its first item through its own
@@ -202,7 +205,7 @@ test.describe('CngxContextMenu three-level submenu', () => {
 
     await page.keyboard.press('Enter');
     const imageMenu = page.getByRole('menu', { name: 'Image format' });
-    await expect(imageMenu).toBeVisible();
+    await expectSettledOpen(imageMenu);
     await expectSettledOpen(root);
     await expectSettledOpen(exportMenu);
     const png = imageMenu.getByRole('menuitem', { name: 'PNG' });
