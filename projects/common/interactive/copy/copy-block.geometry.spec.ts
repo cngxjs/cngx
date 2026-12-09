@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { computedValue } from '@cngx/testing/geometry';
+import { computedKeyword, computedValue } from '@cngx/testing/geometry';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { CngxCopyBlock } from './copy-block';
@@ -100,7 +100,7 @@ describe('CngxCopyBlock geometry', () => {
   it('lays the content and button on one flex row', () => {
     const host = mount();
     expect(computedValue(host, 'display')).toBe('flex');
-    expect(computedValue(host, 'align-items')).toBe('flex-start');
+    expect(computedValue(host, 'align-items')).toBe(computedKeyword('align-items', 'flex-start'));
     // Content grows and may shrink below its intrinsic width.
     const content = query(host, '.cngx-copy-block__content');
     expect(computedValue(content, 'flex-grow')).toBe('1');

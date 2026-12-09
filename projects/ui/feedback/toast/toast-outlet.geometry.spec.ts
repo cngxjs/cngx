@@ -2,7 +2,7 @@
 
 import { Component, type TemplateRef, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { computedValue } from '@cngx/testing/geometry';
+import { computedKeyword, computedValue } from '@cngx/testing/geometry';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cdp } from 'vitest/browser';
 
@@ -171,7 +171,7 @@ describe('CngxToastOutlet geometry', () => {
   it('keeps the icon level with the title and centres the action on the text block', () => {
     const outlet = mount(true, true, 'Offline');
     const toast = query(outlet, '.cngx-toast');
-    expect(computedValue(toast, 'align-items')).toBe('flex-start');
+    expect(computedValue(toast, 'align-items')).toBe(computedKeyword('align-items', 'flex-start'));
     expect(centreOffset(outlet, '.cngx-toast__action', '.cngx-toast__text')).toBeLessThanOrEqual(1);
   });
 
