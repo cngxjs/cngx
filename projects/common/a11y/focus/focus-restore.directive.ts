@@ -13,7 +13,7 @@ import {
   type Signal,
   untracked,
 } from '@angular/core';
-import { createTransitionTracker } from '@cngx/core/utils';
+import { createTransitionTracker, isUnclaimedFocus } from '@cngx/core/utils';
 
 /**
  * CSS selector matching natively-focusable elements: links with an
@@ -261,7 +261,7 @@ export class CngxFocusRestore {
   // element or `<body>`.
   private focusLost(): boolean {
     const activeEl = this.doc.activeElement;
-    return !activeEl || activeEl === this.doc.body || this.host().contains(activeEl);
+    return isUnclaimedFocus(activeEl, this.doc) || this.host().contains(activeEl);
   }
 
   private host(): HTMLElement {
@@ -270,18 +270,18 @@ export class CngxFocusRestore {
 
   /**
    * Walks the fallback chain:
-   * 1. Stored element (if still in DOM and not body/self)
+   * 1. Stored element (if still in DOM and not body/html/self)
    * 2. The driver's fallback, else the explicit fallback input
    * 3. Nearest focusable ancestor
    */
   private resolveTarget(): HTMLElement | null {
     const stored = this.storedElement;
-    // Skip body - it signals "nothing meaningful was focused", not a real
-    // restore target - and anything inside the host, which is the focus
-    // being restored away from (engaged while focus was already inside).
+    // Skip body and html - they signal "nothing meaningful was focused", not
+    // a real restore target - and anything inside the host, which is the
+    // focus being restored away from (engaged while focus was already inside).
     if (
       stored &&
-      stored !== this.doc.body &&
+      !isUnclaimedFocus(stored, this.doc) &&
       this.doc.contains(stored) &&
       !this.host().contains(stored)
     ) {

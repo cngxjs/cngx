@@ -22,7 +22,12 @@ import {
   resolveInlineStep,
   resolveStepFrom,
 } from '@cngx/core';
-import { injectLazySelf, isComposingKeydown, isTextEntryTarget } from '@cngx/core/utils';
+import {
+  injectLazySelf,
+  isComposingKeydown,
+  isTextEntryTarget,
+  isUnclaimedFocus,
+} from '@cngx/core/utils';
 
 /**
  * Widgets whose arrow keys are their own. A key from inside one that sits in
@@ -419,7 +424,8 @@ export class CngxRovingTabindex {
 
   /**
    * Moves focus to `successor` after render when the focused item was removed
-   * and focus dropped to `body`. Focus a consumer already moved elsewhere wins.
+   * and focus dropped to `body` (or `<html>`). Focus a consumer already moved
+   * elsewhere wins.
    */
   private scheduleHandOff(successor: CngxRovingItem | null): void {
     afterNextRender(
@@ -438,7 +444,7 @@ export class CngxRovingTabindex {
           }
           // The focusout Firefox and WebKit never fire for a removed node.
           this.focusWithin.set(false);
-          if (active !== null && active !== this.document.body) {
+          if (!isUnclaimedFocus(active, this.document)) {
             return;
           }
           if (successor === null || !this.items().includes(successor) || successor.disabled()) {
