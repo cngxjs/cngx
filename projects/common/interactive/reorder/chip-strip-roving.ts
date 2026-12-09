@@ -119,10 +119,10 @@ export type CngxChipStripRovingFactory = (
  * **Injection context.** Must be called in an injection context
  * (component constructor / field init) when `direction` is omitted,
  * because it then reads {@link injectDirection}.
+ * <example-url>/#/common/interactive/reorder/with-chip-strip-roving</example-url>
  *
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/reorder/chip-strip-roving.ts
  * @since 0.3.0
- * <example-url>/#/common/interactive/reorder/with-chip-strip-roving</example-url>
  */
 export function createChipStripRoving(
   opts: CngxChipStripRovingOptions,
