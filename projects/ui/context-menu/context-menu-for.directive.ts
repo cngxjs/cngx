@@ -5,6 +5,7 @@ import {
   Directive,
   effect,
   ElementRef,
+  HostAttributeToken,
   inject,
   input,
   untracked,
@@ -19,6 +20,7 @@ import {
   connectSubmenuHoverToFocusStack,
   createContextMenuTriggerCore,
   injectMenuConfig,
+  resolveContextMenuTargetAria,
   type CngxMenuHost,
 } from '@cngx/common/interactive';
 
@@ -51,6 +53,26 @@ import type { CngxContextMenuPanel } from './context-menu-panel';
  * the panel's keydown into its core, and runs its dismiss binding - sibling
  * triggers stay collapsed and inert for opens they did not perform.
  *
+ * ### ARIA on the target
+ *
+ * The target writes only what its role allows (ARIA 1.2): `aria-haspopup="menu"`
+ * on a role that takes it (`button`, `link`, `treeitem`, `textbox`, ...),
+ * `aria-expanded` on a role that takes that (`button`, `link`, `treeitem`,
+ * `checkbox`, `switch`, `row`, ...), and, while this trigger owns the open,
+ * `aria-controls` naming the panel's `role="menu"` element on a host that
+ * carries `aria-haspopup`. The role is the first token of a static `role`
+ * attribute, else the implicit role of a native `<button>`, `<a href>`,
+ * `<textarea>` or `<input>`. A role-less zone (a plain `<div>`, a `<tr>` without
+ * `role="row"`) gets none of the three. A bound `[attr.role]` is not seen: the
+ * role is read once at construction. Same gate as `CngxContextMenuTrigger`.
+ *
+ * Only the opening trigger reports `aria-expanded="true"` and `aria-controls`.
+ * A panel without the `openOwner` seam (an ejected skin) falls back to plain
+ * visibility, so every docked trigger then carries `aria-controls` while it is
+ * open.
+ *
+ * The role-less `<tr>` below gets no target ARIA.
+ *
  * ```html
  * <tr [cngxContextMenuFor]="menu" [cngxContextMenuData]="row" tabindex="0"></tr>
  * <cngx-context-menu #menu ariaLabel="Row actions">…</cngx-context-menu>
@@ -68,8 +90,9 @@ import type { CngxContextMenuPanel } from './context-menu-panel';
   exportAs: 'cngxContextMenuFor',
   standalone: true,
   host: {
-    '[attr.aria-haspopup]': '"menu"',
-    '[attr.aria-expanded]': 'isOpen()',
+    '[attr.aria-haspopup]': 'haspopupAllowed ? "menu" : null',
+    '[attr.aria-expanded]': 'expandedAllowed ? isOpen() : null',
+    '[attr.aria-controls]': 'haspopupAllowed && isOpen() ? panel().menuHost.id() : null',
     '(contextmenu)': 'handleContextMenu($event)',
     '(keydown)': 'handleKeydown($event)',
   },
@@ -118,10 +141,20 @@ export class CngxContextMenuFor<T = unknown> {
     return panel.openOwner ? panel.openOwner() === this : true;
   });
 
+  private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly targetAria = resolveContextMenuTargetAria(
+    this.hostElement,
+    inject(new HostAttributeToken('role'), { optional: true }),
+  );
+  /** Whether the host role allows `aria-haspopup` (and so `aria-controls`). */
+  protected readonly haspopupAllowed = this.targetAria.haspopup;
+  /** Whether the host role allows `aria-expanded`. */
+  protected readonly expandedAllowed = this.targetAria.expanded;
+
   private readonly core = createContextMenuTriggerCore({
     menu: () => this.panel().menuHost,
     popover: () => this.panel().popover,
-    hostElement: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+    hostElement: this.hostElement,
     document: inject(DOCUMENT),
     menuConfig: injectMenuConfig(),
     dismissFactory: inject(CNGX_MENU_DISMISS_HANDLER_FACTORY),

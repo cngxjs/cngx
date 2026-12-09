@@ -52,6 +52,15 @@ and nulls out on close.
 </cngx-context-menu>
 ```
 
+## ARIA on the target
+
+`CngxContextMenuFor` writes on the target only what its role allows (ARIA
+1.2): `aria-haspopup="menu"` and, while its own open is showing,
+`aria-controls` on a role that takes `aria-haspopup` (`button`, `link`,
+`treeitem`, `textbox`, ...), `aria-expanded` on a role that takes it (`row`
+included). A role-less zone (a plain `<div>` or `<tr>`) gets none of them.
+Same gate as `CngxContextMenuTrigger`.
+
 ## Items
 
 `CngxContextMenuItem` (dual selector: `cngx-context-menu-item` or
