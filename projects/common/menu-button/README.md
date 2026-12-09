@@ -50,7 +50,8 @@ popover instead.
 
 - ArrowDown, Enter or Space opens the menu on the first item, ArrowUp on the last.
 - Focus moves into the menu, which tracks the highlighted item with `aria-activedescendant`.
-- Escape or an activation closes the menu and returns focus to the button.
+- Escape or a plain item closes the menu and returns focus to the button. A submenu parent
+  opens its submenu; a checkbox or radio item stays open on click and Space and closes on Enter.
 - Tab and Shift+Tab close it and leave focus where it went.
 
 `expanded()` mirrors the popover's visibility, and the host carries `data-expanded`.

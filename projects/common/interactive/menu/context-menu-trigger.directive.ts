@@ -138,12 +138,22 @@ function contextMenuHostRole(element: HTMLElement, role: string | null): string 
  * initial commit; consumers can compose `CngxLongPress` against the same
  * popover anchor pattern as a follow-up.
  *
+ * ### Activation
+ *
+ * Item activation runs the same routing as `CngxMenuTrigger`: a plain item
+ * closes the whole menu chain, a submenu parent opens its submenu, and a
+ * `menuitemcheckbox` / `menuitemradio` stays open on click and Space and
+ * closes on Enter. An `(itemActivated)` handler runs the action only; it
+ * does not hide the popover.
+ *
  * ### Dismissal
  *
  * Five sources close the menu by default: `Escape`, `pointerdown` outside
  * the trigger and the open menu chain, window `blur`, document
  * `pointercancel`, and focus leaving the target and the open menu chain
- * (`'focus-out'`, which leaves focus where it went). Window `scroll` is
+ * (`'focus-out'`, which leaves focus where it went). An outside click
+ * leaves focus on the control it focused; every other source restores
+ * focus to the target. Window `scroll` is
  * opt-in via {@link withDismissOnScroll}. Touch users get backdrop
  * dismissal through the same `pointerdown` listener - no ESC dependency.
  * The dismissal source that fired most recently is readable through
