@@ -504,3 +504,63 @@ describe('CngxSmartDataSource - locale collation', () => {
     expect(sortedIn('sv')).toEqual(['apple', 'Zebra', 'Äpfel']);
   });
 });
+
+describe('CngxSmartDataSource - function and symbol field values', () => {
+  interface Row {
+    id: string;
+    key: unknown;
+  }
+
+  // Input order puts the function and the symbol first, so a key of `''`
+  // for them would keep them at the top.
+  const rows = (): Row[] => [
+    { id: 'symbol', key: Symbol('m') },
+    { id: 'function', key: function f() {} },
+    { id: 'z', key: 'zz' },
+    { id: 'a', key: 'aa' },
+    { id: 's', key: 'sa' },
+    { id: 'object', key: {} },
+  ];
+
+  it('sorts a function or symbol value by its String() text', () => {
+    TestBed.configureTestingModule({ imports: [WithDirectivesHost] });
+    const fixture = TestBed.createComponent(WithDirectivesHost);
+    fixture.detectChanges();
+    const injector: Injector = fixture.debugElement.query(By.directive(CngxSort)).injector;
+    const ds = runInInjectionContext(injector, () => injectSmartDataSource(signal(rows())));
+    injector.get(CngxSort).setSort('key');
+    const values: Row[][] = [];
+    const sub = ds.connect().subscribe((v: Row[]) => values.push(v));
+    TestBed.flushEffects();
+    sub.unsubscribe();
+
+    // '' (object) < 'aa' < 'function f...' < 'sa' < 'Symbol(m)' < 'zz'
+    expect(values.at(-1)!.map((r) => r.id)).toEqual([
+      'object',
+      'a',
+      'function',
+      's',
+      'symbol',
+      'z',
+    ]);
+  });
+
+  it('matches a search term against a function or symbol value', () => {
+    TestBed.runInInjectionContext(() => {
+      const term = signal('needle');
+      const search = { term } as unknown as CngxSearch;
+      const data = signal<Row[]>([
+        { id: 'symbol', key: Symbol('needle') },
+        { id: 'function', key: function needle() {} },
+        { id: 'object', key: { needle: 'needle' } },
+      ]);
+      const ds = injectSmartDataSource(data, { search: () => search });
+      const values: Row[][] = [];
+      const sub = ds.connect().subscribe((v: Row[]) => values.push(v));
+      TestBed.flushEffects();
+      sub.unsubscribe();
+
+      expect(values.at(-1)!.map((r) => r.id)).toEqual(['symbol', 'function']);
+    });
+  });
+});

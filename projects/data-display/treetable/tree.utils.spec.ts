@@ -366,3 +366,34 @@ describe('nodeMatchesSearch', () => {
     expect(nodeMatchesSearch({ count: 42 }, '42')).toBe(true);
   });
 });
+
+describe('function and symbol field values', () => {
+  // Input order puts the function and the symbol first, so a key of `''`
+  // for them would keep them at the top.
+  const nodes: Node<{ id: string; key: unknown }>[] = [
+    { value: { id: 'symbol', key: Symbol('m') } },
+    { value: { id: 'function', key: function f() {} } },
+    { value: { id: 'z', key: 'zz' } },
+    { value: { id: 'a', key: 'aa' } },
+    { value: { id: 's', key: 'sa' } },
+    { value: { id: 'object', key: {} } },
+  ];
+
+  it('sortTree sorts them by their String() text', () => {
+    // '' (object) < 'aa' < 'function f...' < 'sa' < 'Symbol(m)' < 'zz'
+    expect(sortTree(nodes, 'key', 'asc').map((n) => n.value.id)).toEqual([
+      'object',
+      'a',
+      'function',
+      's',
+      'symbol',
+      'z',
+    ]);
+  });
+
+  it('nodeMatchesSearch matches the term against their String() text', () => {
+    expect(nodeMatchesSearch({ key: Symbol('Needle') }, 'needle')).toBe(true);
+    expect(nodeMatchesSearch({ key: function needle() {} }, 'needle')).toBe(true);
+    expect(nodeMatchesSearch({ key: Symbol('other') }, 'needle')).toBe(false);
+  });
+});
