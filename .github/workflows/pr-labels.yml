@@ -1,0 +1,45 @@
+name: PR Labels
+
+# Sets the `type:`, `scope:` and `breaking change` labels from the
+# Conventional Commit PR title and removes the ones an edited title no
+# longer yields. Other labels are never touched. The mapping lives in
+# scripts/pr-labels.mjs, unit-tested in scripts/__tests__; keep it in sync
+# with the `types:` and `scopes:` lists in pr-title.yml.
+#
+# pull_request_target so fork PRs get a token that can write labels. The
+# job checks out the base branch only (the default for this event) and
+# never checks out, installs or runs code from the PR. The title reaches
+# the script through an env var, never through `${{ }}` in a script.
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened]
+
+permissions: {}
+
+concurrency:
+  group: pr-labels-${{ github.event.pull_request.number }}
+
+jobs:
+  label:
+    name: Label from PR title
+    # Body-only edits leave the title alone.
+    if: github.event.action != 'edited' || github.event.changes.title
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Sync labels
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/pr-labels.mjs
