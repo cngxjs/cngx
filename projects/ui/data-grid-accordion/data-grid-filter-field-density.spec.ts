@@ -11,6 +11,8 @@ import { describe, expect, it } from 'vitest';
  * filter row like the rest of the family (data-grid-accordion.component.css).
  */
 
+const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const CSS = readFileSync(resolve(__dirname, 'data-grid-filter-field.component.css'), 'utf8');
 
 const FILTER_TOKENS: ReadonlyArray<string> = [
@@ -25,7 +27,7 @@ describe('data-grid filter-field density derivation', () => {
   it('SETs every filter spacing token from the scale at the field host', () => {
     for (const token of FILTER_TOKENS) {
       expect(CSS, `${token} must be SET from --cngx-space-* at the field host`).toMatch(
-        new RegExp(`${token.replace(/-/g, '\\-')}:\\s*var\\(--cngx-space-`),
+        new RegExp(`${escapeRegExp(token)}:\\s*var\\(--cngx-space-`),
       );
     }
   });
