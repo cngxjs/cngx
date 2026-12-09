@@ -111,6 +111,11 @@ for (const scheme of ['light', 'dark'] as const) {
           sheet.href?.endsWith('/material-lab-overlay-nav-theme.css'),
         ),
       );
+      // A late webfont swap shifts rows by sub-pixel amounts: read nothing
+      // before the fonts this page requested are loaded.
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+      });
       await settle(page);
     });
 

@@ -534,10 +534,11 @@ test.describe('material-bridge rendered values: toggle metrics', () => {
     );
   });
 
-  test('a [cngxToggle] host outside the metrics arm keeps the default track and thumb', async ({
+  test('a [cngxToggle] host takes the same track and checked thumb as the element host', async ({
     page,
   }) => {
-    expect(await geometry(page, 'toggle-attr-on')).toEqual([36, 20, 18, 2, 16, 16]);
+    // Every arm is keyed on the host class, which the attribute host carries.
+    expect(await geometry(page, 'toggle-attr-on')).toEqual([52, 32, 24, 4, 24, 24]);
   });
 
   test('without the bridge the toggle keeps its default metrics and draws no outline', async ({
@@ -558,8 +559,8 @@ test.describe('material-bridge rendered values: toggle metrics', () => {
 
 test.describe('material-bridge rendered values: selection-control labels', () => {
   // The twins set their label text in body-medium. The labels write no font
-  // property, so without the bridge they inherit the row font; the arm names
-  // the element hosts, so an attribute host keeps the inherited font too.
+  // property, so without the bridge they inherit the row font; the arm is
+  // keyed on the host classes, so an attribute host takes body-medium too.
   const CONTROL_CSS = [
     'projects/common/interactive/checkbox/checkbox.component.css',
     'projects/common/interactive/radio/radio.component.css',
@@ -601,7 +602,7 @@ test.describe('material-bridge rendered values: selection-control labels', () =>
     }
   });
 
-  test('an attribute-host label keeps the inherited row font under the bridge', async ({
+  test('an attribute-host label paints the body-medium role under the bridge', async ({
     page,
   }) => {
     await renderFixture(page, {
@@ -610,7 +611,13 @@ test.describe('material-bridge rendered values: selection-control labels', () =>
       html: CONTROLS_HTML,
     });
     for (const label of ATTR_LABELS) {
-      expect(await type(page, label), label).toEqual(ROW_TYPE);
+      expect(await type(page, label), label).toEqual([
+        matSysExtra('body-medium-font'),
+        matSysExtra('body-medium-size'),
+        matSysExtra('body-medium-line-height'),
+        matSysExtra('body-medium-weight'),
+        matSysExtra('body-medium-tracking'),
+      ]);
     }
   });
 
@@ -627,8 +634,10 @@ test.describe('material-bridge rendered values: selection-control labels', () =>
 });
 
 test.describe('material-bridge rendered values: selection-control rows', () => {
-  // The bridge rule sits one element above the shells' `@scope` SET of the
-  // gap token and the touch floor. Checkbox and radio rows are
+  // The row rule sits on the doubled host class (0,2,0), above the shells'
+  // `@scope` touch floor (0,1,0); the gaps beat the shells' `cngx.tokens`
+  // SET by layer order. Both are keyed on the host classes, so element and
+  // attribute hosts take them alike. Checkbox and radio rows are
   // `--cngx-space-xl` + 8px (40px at density 0), floored by
   // `--cngx-target-min`; the gaps are rungs of the same scale, so every
   // `[data-density]` step and a Material density theme rescale them.
@@ -719,11 +728,32 @@ html { @include cngx-density.density($theme); }
     expect((await row(page, '#floor-rb'))[0]).toBe(44);
   });
 
-  test('attribute hosts keep the default row and gap under the bridge', async ({ page }) => {
+  test('attribute hosts take the same rows and gaps under the bridge', async ({ page }) => {
     await renderFixture(page, { componentCss: CONTROL_CSS, bridgeCss: BRIDGE_CSS, html: ROWS_HTML });
-    for (const id of ['#attr-cb', '#attr-rb', '#attr-tg']) {
-      expect(await row(page, id), id).toEqual([20, 8]);
-    }
+    expect(await row(page, '#attr-cb')).toEqual([40, 15]);
+    expect(await row(page, '#attr-rb')).toEqual([40, 14]);
+    // The toggle row is its track (no row rule); the fixture has no track.
+    expect((await row(page, '#attr-tg'))[1]).toBe(4);
+  });
+
+  test('an unlayered consumer rule on the host beats the bridge gap and row', async ({ page }) => {
+    // The gap arm is a zero-specificity `:where()` and the row a layered raw
+    // rule, so an unlayered rule of any specificity wins over both.
+    const consumer = `
+.cngx-checkbox { --cngx-checkbox-gap: 3px; min-block-size: 50px; }
+.cngx-radio { --cngx-radio-gap: 5px; min-block-size: 50px; }
+.cngx-toggle { --cngx-toggle-gap: 7px; }`;
+    await renderFixture(page, {
+      componentCss: CONTROL_CSS,
+      bridgeCss: BRIDGE_CSS + consumer,
+      html: ROWS_HTML,
+    });
+    expect(await row(page, '#base-cb')).toEqual([50, 3]);
+    expect(await row(page, '#base-rb')).toEqual([50, 5]);
+    expect((await row(page, '#base-tg'))[1]).toBe(7);
+    expect(await row(page, '#attr-cb')).toEqual([50, 3]);
+    expect(await row(page, '#attr-rb')).toEqual([50, 5]);
+    expect((await row(page, '#attr-tg'))[1]).toBe(7);
   });
 
   test('without the bridge the rows keep the label height and the sm gap', async ({ page }) => {

@@ -401,7 +401,7 @@ test.describe('common/interactive - slider value-bubble spacing derives from the
 test.describe('common/interactive - checkbox gap derives from the density scale', () => {
   test('checkbox gap tracks a root [data-density] (space-sm: 8 -> 4)', async ({ page }) => {
     // A checkbox route loads the global .cngx-checkbox CSS (ViewEncapsulation.None);
-    // the :scope SETs --cngx-checkbox-gap from --cngx-space-sm.
+    // the host SET in cngx.tokens derives --cngx-checkbox-gap from --cngx-space-sm.
     await gotoDemo(page, 'common/interactive/checkbox/base/disabled');
     await page.locator('.cngx-checkbox').first().waitFor({ state: 'attached' });
     expect(await resolveVar(page, 'cngx-checkbox', '--cngx-checkbox-gap')).toBe('8px');
