@@ -25,8 +25,8 @@ import { LabPages } from '../lab-pages';
  * (`probe-cngx`), both under the `material-lab-controls-theme` bundle. Each
  * probe carries `data-state` (`off`, `on`, `disabled-off`, `disabled-on`) so
  * the twin spec pairs the same state on both sides. The checkbox, radio and
- * toggle rows end with an attribute host (`<label cngxCheckbox>`, a radio
- * group of `<label cngxRadio>`, `<label cngxToggle>`), marked
+ * toggle rows end with an attribute host (`<div cngxCheckbox>`, a radio
+ * group of `<div cngxRadio>`, `<div cngxToggle>`), marked
  * `class="probe-attr" data-host="attr"`, which the spec pins equal to the
  * element host of the same state.
  *
@@ -90,13 +90,13 @@ import { LabPages } from '../lab-pages';
           >
             Disabled on
           </cngx-checkbox>
-          <label
+          <div
             cngxCheckbox
             class="probe-attr"
             data-host="attr"
             data-state="off"
             [(value)]="checkboxOffAttr"
-            >Off</label
+            >Off</div
           >
         </div>
       </section>
@@ -154,8 +154,8 @@ import { LabPages } from '../lab-pages';
             orientation="horizontal"
             [(value)]="radioValueAttr"
           >
-            <label cngxRadio value="a">Alpha</label>
-            <label cngxRadio value="b">Beta</label>
+            <div cngxRadio value="a">Alpha</div>
+            <div cngxRadio value="b">Beta</div>
           </cngx-radio-group>
         </div>
       </section>
@@ -187,13 +187,13 @@ import { LabPages } from '../lab-pages';
           <cngx-toggle class="probe-cngx" data-state="disabled-on" [value]="true" [disabled]="true">
             Disabled on
           </cngx-toggle>
-          <label
+          <div
             cngxToggle
             class="probe-attr"
             data-host="attr"
             data-state="off"
             [(value)]="toggleOffAttr"
-            >Off</label
+            >Off</div
           >
         </div>
       </section>

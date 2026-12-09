@@ -623,8 +623,8 @@ for (const scheme of ['light', 'dark'] as const) {
     test('checkbox, radio and toggle: the attribute hosts render like the element hosts, LTR and RTL', async ({
       page,
     }) => {
-      // `.probe-attr[data-host=attr]` hosts are `<label cngxCheckbox>`, a group
-      // of `<label cngxRadio>` and `<label cngxToggle>`, keyed by the bridge on
+      // `.probe-attr[data-host=attr]` hosts are `<div cngxCheckbox>`, a group
+      // of `<div cngxRadio>` and `<div cngxToggle>`, keyed by the bridge on
       // the same host classes. Row height, inset and indicator-to-label gap,
       // the label type and smoothing, and the toggle track size.
       const attr = (pair: string, state: State, part = ''): string =>
