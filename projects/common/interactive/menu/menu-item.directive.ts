@@ -12,8 +12,8 @@ import { injectMenuItemCore } from './menu-item-core';
  *
  * Click activates (honouring the disabled state). Pointer hover highlights
  * without activating, matching native menu behaviour, once the pointer has
- * moved since the last key press: an item that appears under a resting
- * pointer after a keyboard open stays unhighlighted.
+ * moved since the item appeared and since the last key press: an item that
+ * appears under a resting pointer stays unhighlighted until the pointer moves.
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/menu-item.directive.ts

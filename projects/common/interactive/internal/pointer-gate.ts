@@ -7,8 +7,9 @@ import { DestroyRef, ElementRef, inject } from '@angular/core';
 export interface CngxPointerGate {
   /**
    * Route the item's `pointerenter` highlight through the gate. Armed: the
-   * item's `highlight()` runs at once. Disarmed: the enter is ignored; the
-   * arming `pointermove` highlights the item it lands on instead.
+   * item's `highlight()` runs at once. Disarmed (after a key press, or after
+   * an item registered): the enter is ignored; the arming `pointermove`
+   * highlights the item it lands on instead.
    */
   enter(): void;
 }
@@ -21,7 +22,6 @@ interface GatedItem {
 interface PointerGateState {
   readonly doc: Document;
   readonly items: WeakMap<EventTarget, GatedItem>;
-  installed: boolean;
   armed: boolean;
   pendingListener: 'keydown' | 'pointermove' | null;
   readonly onKeydown: () => void;
@@ -33,7 +33,18 @@ const POINTERMOVE_OPTIONS: AddEventListenerOptions = { once: true, capture: true
 
 const GATES = new WeakMap<Document, PointerGateState>();
 
+function stopListening(state: PointerGateState): void {
+  if (state.pendingListener === 'keydown') {
+    state.doc.removeEventListener('keydown', state.onKeydown, KEYDOWN_OPTIONS);
+  }
+  if (state.pendingListener === 'pointermove') {
+    state.doc.removeEventListener('pointermove', state.onPointermove, POINTERMOVE_OPTIONS);
+  }
+  state.pendingListener = null;
+}
+
 function listen(state: PointerGateState, kind: 'keydown' | 'pointermove'): void {
+  stopListening(state);
   state.pendingListener = kind;
   if (kind === 'keydown') {
     state.doc.addEventListener('keydown', state.onKeydown, KEYDOWN_OPTIONS);
@@ -42,8 +53,13 @@ function listen(state: PointerGateState, kind: 'keydown' | 'pointermove'): void 
   state.doc.addEventListener('pointermove', state.onPointermove, POINTERMOVE_OPTIONS);
 }
 
+// Runs on a key press and on every item registration. A second disarm while
+// the pointermove one-shot is pending changes nothing.
 function disarm(state: PointerGateState): void {
   state.armed = false;
+  if (state.pendingListener === 'pointermove') {
+    return;
+  }
   listen(state, 'pointermove');
 }
 
@@ -77,8 +93,7 @@ function gateFor(doc: Document): PointerGateState {
   const state: PointerGateState = {
     doc,
     items: new WeakMap(),
-    installed: false,
-    armed: true,
+    armed: false,
     pendingListener: null,
     onKeydown: () => disarm(state),
     onPointermove: (event: Event) => arm(state, event),
@@ -87,40 +102,41 @@ function gateFor(doc: Document): PointerGateState {
   return state;
 }
 
-function install(state: PointerGateState): void {
-  if (state.installed) {
-    return;
-  }
-  state.installed = true;
-  listen(state, state.armed ? 'keydown' : 'pointermove');
-}
-
 /**
  * @internal
- * Pointer gate shared by `CngxOption` and the menu item core: an item's
- * `pointerenter` highlights only once the pointer has moved since the last
- * key press. A panel opened by keyboard under a resting pointer then keeps
- * the keyboard-defined highlight (Alt+ArrowDown opens without one), and the
+ * Pointer gate shared by `CngxOption` and the menu item core. Two rules: a
+ * newly shown item never highlights until the pointer moves, and no item
+ * highlights after a key press until the pointer moves. Registering an item
+ * and pressing a key both disarm the gate; the next `pointermove` arms it. A
+ * panel opened under a resting pointer, by keyboard or by mouse, then keeps
+ * the highlight it opened with (Alt+ArrowDown opens without one), and the
  * first real move over an item highlights it.
  *
- * Why movement: Firefox and WebKit fire `pointerenter` on an element that a
- * layout change places under a parked pointer, but no engine fires
- * `pointermove` for a layout change. A `pointerenter` while disarmed is
- * ignored. The arming `pointermove` highlights the first registered item on
- * its `composedPath()` itself, because the boundary events around it are not
- * reliable: Chromium fires `pointerenter` before `pointermove` on the first
- * real move, and sometimes fires none at all when the item appeared under
- * the pointer through a keyboard open.
+ * Why movement: engines fire `pointerenter` on an item that a layout change
+ * places under a parked pointer. With the gate bypassed (Playwright 1.64.1,
+ * `e2e/resting-pointer-highlight.spec.ts`) that highlights the parked item
+ * on Chromium and Firefox for every covered surface and on WebKit for
+ * `CngxSelect`. The e2e passes with the gate on all three engines, so none
+ * of them fired `pointermove` for those layout changes. A `pointerenter`
+ * while disarmed is ignored. The arming `pointermove` highlights the first
+ * registered item on its `composedPath()` itself, because the boundary
+ * events around it are not reliable: Chromium fires `pointerenter` before
+ * `pointermove` on the first real move, and sometimes fires none at all when
+ * the item appeared under the pointer through a keyboard open.
  *
  * Cost: no continuous listener. Per document exactly one one-shot capture
  * listener is pending: `keydown` while armed, `pointermove` while disarmed.
  * Under zone.js each fire runs one change-detection pass, so once per switch
  * between keyboard and pointer, never per key or per move. Items add no
  * listener; each registers its host in a per-document `WeakMap` until it is
- * destroyed, a `pointerenter` costs one boolean read, and the arming move one
- * lookup per element on its path. The state lives on the document for its
- * lifetime, so a key pressed while no item is mounted still disarms. Without
- * a `defaultView` (SSR) the gate passes every enter through.
+ * destroyed. A registration while armed swaps the pending listener once;
+ * further registrations before the next move change nothing. A
+ * `pointerenter` costs one boolean read, the arming move one lookup per
+ * element on its path. The first registered item creates the state, which
+ * then lives on the document for its lifetime. A key pressed before any item
+ * registered reaches no listener and needs none: the registration that
+ * follows disarms the gate. Without a `defaultView` (SSR) the gate passes
+ * every enter through.
  *
  * Call from an injection context (reads `ElementRef` and `DestroyRef`).
  * `disabled` and `highlight` are read lazily, never during the call.
@@ -137,12 +153,11 @@ export function injectPointerGate(
     };
   }
   const state = gateFor(doc);
-  install(state);
   state.items.set(host, { disabled, highlight });
+  disarm(state);
   inject(DestroyRef).onDestroy(() => state.items.delete(host));
   return {
     enter(): void {
-      install(state);
       if (!state.armed) {
         return;
       }
@@ -153,22 +168,16 @@ export function injectPointerGate(
 
 /**
  * @internal - test hook. Removes the pending one-shot listener of `doc` and
- * returns its gate to the not-installed, armed state in place, so specs
- * sharing one jsdom document start from a clean gate. Registered items stay
- * registered. Do not call from production code.
+ * returns its gate to the state before any item registered (disarmed, no
+ * listener) in place, so specs sharing one jsdom document start from a clean
+ * gate. Registered items stay registered; the next registration installs the
+ * `pointermove` one-shot again. Do not call from production code.
  */
 export function __resetPointerGate(doc: Document): void {
   const state = GATES.get(doc);
   if (!state) {
     return;
   }
-  if (state.pendingListener === 'keydown') {
-    doc.removeEventListener('keydown', state.onKeydown, KEYDOWN_OPTIONS);
-  }
-  if (state.pendingListener === 'pointermove') {
-    doc.removeEventListener('pointermove', state.onPointermove, POINTERMOVE_OPTIONS);
-  }
-  state.installed = false;
-  state.armed = true;
-  state.pendingListener = null;
+  stopListening(state);
+  state.armed = false;
 }

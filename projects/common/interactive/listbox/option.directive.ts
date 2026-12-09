@@ -55,9 +55,10 @@ function readOptionText(el: HTMLElement): string {
  * A single selectable option registered with a surrounding `CngxActiveDescendant`.
  *
  * Click highlights + activates, pointer hover highlights only, once the pointer
- * has moved since the last key press: an option that appears under a resting
- * pointer after a keyboard open stays unhighlighted. Provides a stable unique
- * id on the host element for `aria-activedescendant` resolution.
+ * has moved since the option appeared and since the last key press: an option
+ * that appears under a resting pointer stays unhighlighted until the pointer
+ * moves. Provides a stable unique id on the host element for
+ * `aria-activedescendant` resolution.
  *
  * An option never takes DOM focus. A mouse press keeps focus where it is: on
  * the external owner (a select trigger, a combobox or search input), or on the

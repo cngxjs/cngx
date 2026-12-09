@@ -62,9 +62,9 @@ export interface CngxMenuItemCore {
   handleClick(): void;
   /**
    * Bind to the host's `(pointerenter)` listener. Highlights the item once the
-   * pointer has moved since the last key press; an item that appears under a
-   * resting pointer after a keyboard open stays unhighlighted until the pointer
-   * moves over it.
+   * pointer has moved since the item appeared and since the last key press; an
+   * item that appears under a resting pointer stays unhighlighted until the
+   * pointer moves over it.
    */
   handlePointerEnter(): void;
   /**

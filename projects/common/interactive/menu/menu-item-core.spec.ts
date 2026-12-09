@@ -150,6 +150,24 @@ describe('injectMenuItemCore', () => {
     }
   });
 
+  it('an item that mounts under a resting pointer waits for a move, with no key pressed', () => {
+    // The move happens before the item mounts, so nothing has disarmed the gate yet.
+    document.dispatchEvent(new PointerEvent('pointermove'));
+    const ad = makeAd([]);
+    const { core, host } = setupCore({ ad });
+    document.body.appendChild(host);
+    try {
+      register(ad, core.id, 2);
+      core.handlePointerEnter();
+      expect(ad.highlightByIndex).not.toHaveBeenCalled();
+
+      host.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+      expect(ad.highlightByIndex).toHaveBeenCalledWith(2);
+    } finally {
+      host.remove();
+    }
+  });
+
   it('the first move after a key press highlights the item under the pointer without a pointerenter', () => {
     const ad = makeAd([]);
     const { core, host } = setupCore({ ad });

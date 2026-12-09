@@ -55,6 +55,11 @@ function moveOn(target: EventTarget): void {
   target.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
 }
 
+/** A move outside every item: arms the gate without highlighting. */
+function moveAway(): void {
+  moveOn(document.body);
+}
+
 describe('injectPointerGate', () => {
   beforeEach(() => {
     __resetPointerGate(document);
@@ -68,14 +73,35 @@ describe('injectPointerGate', () => {
     }
   });
 
-  it('highlights on enter while armed (no key pressed yet)', () => {
+  it('highlights on enter once the pointer moved after the item mounted', () => {
     const item = createItem();
+    moveAway();
     item.enter();
     expect(item.highlight).toHaveBeenCalledTimes(1);
   });
 
+  it('ignores the enter of a newly mounted item until the pointer moves, with no key pressed', () => {
+    const item = createItem();
+    item.enter();
+    expect(item.highlight).not.toHaveBeenCalled();
+    moveOn(item.el);
+    expect(item.highlight).toHaveBeenCalledTimes(1);
+  });
+
+  it('disarms again when an item mounts after the pointer moved', () => {
+    const first = createItem();
+    moveOn(document.body);
+    const next = createItem();
+    next.enter();
+    expect(next.highlight).not.toHaveBeenCalled();
+    moveOn(next.el);
+    expect(next.highlight).toHaveBeenCalledTimes(1);
+    expect(first.highlight).not.toHaveBeenCalled();
+  });
+
   it('ignores the enter after a key press', () => {
     const item = createItem();
+    moveAway();
     pressKey();
     item.enter();
     expect(item.highlight).not.toHaveBeenCalled();
@@ -83,6 +109,7 @@ describe('injectPointerGate', () => {
 
   it('highlights the item the arming move lands on, once', () => {
     const item = createItem();
+    moveAway();
     pressKey();
     item.enter();
     moveOn(item.el.firstElementChild as HTMLElement);
@@ -146,6 +173,11 @@ describe('injectPointerGate', () => {
     const add = vi.spyOn(document, 'addEventListener');
     const item = createItem();
     expect(add.mock.calls.map((c) => [c[0], c[2]])).toEqual([
+      ['pointermove', { once: true, capture: true, passive: true }],
+    ]);
+    add.mockClear();
+    moveAway();
+    expect(add.mock.calls.map((c) => [c[0], c[2]])).toEqual([
       ['keydown', { once: true, capture: true }],
     ]);
     add.mockClear();
@@ -168,13 +200,13 @@ describe('injectPointerGate', () => {
     expect(add).not.toHaveBeenCalled();
   });
 
-  it('remembers a key pressed while no gated item is mounted', () => {
-    const first = createItem();
-    first.destroy();
+  it('disarms for a newly mounted item after a key that no listener saw', () => {
     pressKey();
-    const next = createItem();
-    next.enter();
-    expect(next.highlight).not.toHaveBeenCalled();
+    const item = createItem();
+    item.enter();
+    expect(item.highlight).not.toHaveBeenCalled();
+    moveOn(item.el);
+    expect(item.highlight).toHaveBeenCalledTimes(1);
   });
 
   it('passes every enter through without a defaultView (SSR) and adds no listener', () => {
@@ -191,9 +223,10 @@ describe('injectPointerGate', () => {
     const remove = vi.spyOn(document, 'removeEventListener');
     __resetPointerGate(document);
     expect(remove.mock.calls.map((c) => [c[0], c[2]])).toEqual([
-      ['keydown', { once: true, capture: true }],
+      ['pointermove', { once: true, capture: true, passive: true }],
     ]);
     const item = createItem();
+    moveAway();
     pressKey();
     item.enter();
     expect(item.highlight).not.toHaveBeenCalled();

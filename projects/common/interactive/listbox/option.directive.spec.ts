@@ -149,6 +149,22 @@ describe('CngxOption', () => {
     expect(ad.activeValue()).toBe('b');
   });
 
+  it('an option that mounts under a resting pointer waits for a move, with no key pressed', () => {
+    // The move happens before the options mount, so nothing has disarmed the gate yet.
+    document.dispatchEvent(new PointerEvent('pointermove'));
+    const { fixture, ad } = setup();
+    const host = fixture.debugElement.queryAll(By.directive(CngxOption))[1].nativeElement as HTMLElement;
+    host.dispatchEvent(new PointerEvent('pointerenter'));
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(ad.activeValue()).toBeNull();
+
+    host.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(ad.activeValue()).toBe('b');
+  });
+
   it('the first move after a key press highlights the option under the pointer without a pointerenter', () => {
     const { fixture, ad } = setup();
     const host = fixture.debugElement.queryAll(By.directive(CngxOption))[1].nativeElement as HTMLElement;
