@@ -214,16 +214,18 @@ $theme: mat.define-theme((
   it('gives the element hosts the M3 row height and label gap on the space scale (M3)', () => {
     const css = bridgeCss('interactive-controls-theme');
     const rule = (host: string): string =>
-      css.match(new RegExp(`\\n\\s*${host}\\.${host}\\s*\\{[^}]*\\}`))?.[0] ?? '';
+      css.match(new RegExp(`[{}]\\s*${host}\\.${host}\\s*\\{[^}]*\\}`))?.[0] ?? '';
     // Sass drops the calc() inside max(); the sum stays valid CSS.
     const row = 'min-block-size: max(var(--cngx-space-xl, 32px) + 8px, var(--cngx-target-min, 0px))';
+    // One row rule for both hosts; the gaps stay per host.
+    const rows = css.match(/\n\s*cngx-checkbox\.cngx-checkbox,\s*cngx-radio\.cngx-radio\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(rows).toContain(row);
+    expect(css.split('min-block-size: max(').length - 1).toBe(1);
     expect(rule('cngx-checkbox')).toContain('--cngx-checkbox-gap: calc(var(--cngx-space-sm, 8px) * 1.875)');
-    expect(rule('cngx-checkbox')).toContain(row);
     expect(rule('cngx-radio')).toContain('--cngx-radio-gap: calc(var(--cngx-space-sm, 8px) * 1.75)');
-    expect(rule('cngx-radio')).toContain(row);
     expect(rule('cngx-toggle')).toContain('--cngx-toggle-gap: var(--cngx-space-xs, 4px)');
     expect(rule('cngx-toggle')).not.toContain('min-block-size');
-    expect(css).toMatch(/@layer cngx\.components\s*\{\s*cngx-checkbox\.cngx-checkbox\s*\{/);
+    expect(css).toMatch(/@layer cngx\.components\s*\{\s*cngx-checkbox\.cngx-checkbox,\s*cngx-radio\.cngx-radio\s*\{/);
     // No literal px gap: every gap rides a space rung.
     expect(css).not.toMatch(/--cngx-(checkbox|radio|toggle)-gap: \d/);
   });
