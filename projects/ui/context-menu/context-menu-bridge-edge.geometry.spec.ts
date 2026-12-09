@@ -31,6 +31,7 @@ import { CngxContextMenuItem } from './context-menu-item.component';
       <cngx-context-menu-item value="cut">Cut</cngx-context-menu-item>
       <cngx-context-menu-item value="paste">Paste</cngx-context-menu-item>
     </cngx-context-menu>
+    <span class="bridge-surface" style="background-color: var(--mat-sys-surface-container)"></span>
   `,
 })
 class ContextMenuBridgeEdgeHost {}
@@ -73,5 +74,14 @@ describe('bridged context menu edge', () => {
   it('keeps the bridge without a border when colors are not forced', () => {
     const menu = openMenu();
     expect(computedValue(menu, 'border-top-style')).toBe('none');
+  });
+
+  it('paints the bridged surface, not the foundation surface', () => {
+    const menu = openMenu();
+    const probe = mountedRoot?.querySelector<HTMLElement>('.bridge-surface');
+    if (!probe) {
+      throw new Error('.bridge-surface did not render');
+    }
+    expect(computedValue(menu, 'background-color')).toBe(computedValue(probe, 'background-color'));
   });
 });

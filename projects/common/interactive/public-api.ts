@@ -388,6 +388,11 @@ export {
   type CngxMenuAnnouncerLike,
 } from './menu/menu-announcer';
 export { CngxContextMenuTrigger } from './menu/context-menu-trigger.directive';
+/** @internal */
+export {
+  injectContextMenuTargetAria,
+  type CngxContextMenuTargetAria,
+} from './menu/context-menu-target-aria';
 export {
   createContextMenuTriggerCore,
   type CngxContextMenuOpenDecision,

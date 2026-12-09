@@ -19,6 +19,7 @@ import {
   connectSubmenuHoverToFocusStack,
   createContextMenuTriggerCore,
   injectMenuConfig,
+  injectContextMenuTargetAria,
   type CngxMenuHost,
 } from '@cngx/common/interactive';
 
@@ -51,6 +52,31 @@ import type { CngxContextMenuPanel } from './context-menu-panel';
  * the panel's keydown into its core, and runs its dismiss binding - sibling
  * triggers stay collapsed and inert for opens they did not perform.
  *
+ * ### ARIA on the target
+ *
+ * The target writes only what its role allows (ARIA 1.2): `aria-haspopup="menu"`
+ * on a role that takes it (`button`, `link`, `treeitem`, `textbox`, ...),
+ * `aria-expanded` on a role that takes that (`button`, `link`, `treeitem`,
+ * `checkbox`, `switch`, `row`, ...), and, while this trigger owns the open,
+ * `aria-controls` naming the panel's `role="menu"` element on a host that
+ * carries `aria-haspopup`. The role is the first token of the host's `role`
+ * attribute, else the implicit role of a native `<button>`, `<a href>`,
+ * `<textarea>` or `<input>`. Any other implicit role is not derived: a `<tr>`
+ * maps to `row` in HTML-AAM, but without `role="row"` the gate treats it as
+ * role-less. A role-less zone (a plain `<div>`, such a `<tr>`) gets none of the
+ * three. The `role` attribute is read once after
+ * the first render, so a role set in the template, by another directive's host
+ * metadata or by a host binding counts; a later role change is not tracked.
+ * Same gate as `CngxContextMenuTrigger`.
+ *
+ * Only the opening trigger reports `aria-expanded="true"` and `aria-controls`.
+ * A panel without the `openOwner` seam (an ejected skin) falls back to plain
+ * visibility, so every docked trigger then carries `aria-controls` while it is
+ * open.
+ *
+ * The `<tr>` below has no `role` attribute, so the gate treats it as role-less
+ * and writes no target ARIA.
+ *
  * ```html
  * <tr [cngxContextMenuFor]="menu" [cngxContextMenuData]="row" tabindex="0"></tr>
  * <cngx-context-menu #menu ariaLabel="Row actions">…</cngx-context-menu>
@@ -68,8 +94,9 @@ import type { CngxContextMenuPanel } from './context-menu-panel';
   exportAs: 'cngxContextMenuFor',
   standalone: true,
   host: {
-    '[attr.aria-haspopup]': '"menu"',
-    '[attr.aria-expanded]': 'isOpen()',
+    '[attr.aria-haspopup]': 'targetAria().haspopup ? "menu" : null',
+    '[attr.aria-expanded]': 'targetAria().expanded ? isOpen() : null',
+    '[attr.aria-controls]': 'targetAria().haspopup && isOpen() ? panel().menuHost.id() : null',
     '(contextmenu)': 'handleContextMenu($event)',
     '(keydown)': 'handleKeydown($event)',
   },
@@ -117,6 +144,9 @@ export class CngxContextMenuFor<T = unknown> {
     }
     return panel.openOwner ? panel.openOwner() === this : true;
   });
+
+  /** Which target ARIA the host role allows (`aria-controls` rides on `haspopup`). */
+  protected readonly targetAria = injectContextMenuTargetAria();
 
   private readonly core = createContextMenuTriggerCore({
     menu: () => this.panel().menuHost,

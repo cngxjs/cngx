@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, Directive, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -56,11 +56,25 @@ const TRIGGER = '[cngxContextMenuTrigger]="menu" [popover]="pop"';
 const zone = (role: string) => `<div role="${role}" tabindex="0" ${TRIGGER}>x</div>`;
 const input = (type: string) => `<input type="${type}" ${TRIGGER} />`;
 
+// A role written by another directive's host metadata, not by the template.
+@Directive({ selector: '[staticHostRole]', host: { role: 'button' } })
+class StaticHostRole {}
+
+@Directive({ selector: '[boundHostRole]', host: { '[attr.role]': '"switch"' } })
+class BoundHostRole {}
+
 // Each case overrides the template with its own target element.
 @Component({
   template: `<div ${TRIGGER}>x</div>
     ${MENU_PANEL}`,
-  imports: [CngxMenu, CngxMenuItem, CngxContextMenuTrigger, CngxPopover],
+  imports: [
+    CngxMenu,
+    CngxMenuItem,
+    CngxContextMenuTrigger,
+    CngxPopover,
+    StaticHostRole,
+    BoundHostRole,
+  ],
 })
 class RoleHost {}
 
@@ -127,6 +141,16 @@ describe('CngxContextMenuTrigger host-role ARIA gates', () => {
     ['input[type=hidden]', input('hidden')],
   ])('%s carries none of the three', (_, target) => {
     expect(attrs(openOn(target))).toEqual({ haspopup: null, expanded: null, controls: false });
+  });
+
+  it('reads a role set by another directive in its host metadata', () => {
+    const el = openOn(`<div staticHostRole tabindex="0" ${TRIGGER}>x</div>`);
+    expect(attrs(el)).toEqual({ haspopup: 'menu', expanded: 'true', controls: true });
+  });
+
+  it('reads a role bound by another directive in its host bindings', () => {
+    const el = openOn(`<div boundHostRole tabindex="0" ${TRIGGER}>x</div>`);
+    expect(attrs(el)).toEqual({ haspopup: null, expanded: 'true', controls: false });
   });
 
   it('drops aria-controls on close and turns aria-expanded false', () => {

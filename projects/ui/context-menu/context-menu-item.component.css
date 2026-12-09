@@ -25,6 +25,10 @@
  *
  * **Inheritance**
  *
+ * The caret and check colours are unset by default and read the foundation
+ * at the use site, so a `.dark` / `.light` / `[data-color-scheme]` island
+ * reaches the items with no per-component scheme block:
+ *
  * - `--cngx-context-menu-item-caret-color` -> `--cngx-color-text-muted`
  * - `--cngx-context-menu-item-check-color` -> `--cngx-color-primary`
  *
@@ -68,32 +72,27 @@
   }
 
   /**
-   * Color of the trailing submenu caret. Falls back through
-   * `--cngx-color-text-muted`.
+   * Color of the trailing submenu caret. Unset by default, so the caret reads
+   * `--cngx-color-text-muted` at the use site and follows a dark or light
+   * island.
    * @group Surface
    * @see [[--cngx-color-text-muted]]
    */
   @property --cngx-context-menu-item-caret-color {
-    syntax: '<color>';
+    syntax: '*';
     inherits: true;
-    initial-value: oklch(0.5 0.01 250);
   }
 
   /**
    * Color of the leading checkbox / radio indicator icon on a checked item.
-   * Falls back through `--cngx-color-primary`.
+   * Unset by default, so the indicator reads `--cngx-color-primary` at the
+   * use site and follows a dark or light island.
    * @group State / Checked
    * @see [[--cngx-color-primary]]
    */
   @property --cngx-context-menu-item-check-color {
-    syntax: '<color>';
+    syntax: '*';
     inherits: true;
-    initial-value: oklch(0.66 0.19 50);
-  }
-
-  :root {
-    --cngx-context-menu-item-caret-color: var(--cngx-color-text-muted, oklch(0.5 0.01 250));
-    --cngx-context-menu-item-check-color: var(--cngx-color-primary, oklch(0.66 0.19 50));
   }
 }
 
@@ -125,7 +124,10 @@
   /* Submenu caret in the suffix slot - muted secondary ink next to the label. */
   cngx-context-menu-item .cngx-menu-item__suffix,
   button[cngxContextMenuItem] .cngx-menu-item__suffix {
-    color: var(--cngx-context-menu-item-caret-color);
+    color: var(
+      --cngx-context-menu-item-caret-color,
+      var(--cngx-color-text-muted, oklch(0.5 0.01 250))
+    );
   }
 
   /* The box lands on 12px at the 16px default and at any smaller font (the
@@ -168,7 +170,10 @@
     flex: none;
     align-self: stretch;
     inline-size: 1.25rem;
-    color: var(--cngx-context-menu-item-check-color);
+    color: var(
+      --cngx-context-menu-item-check-color,
+      var(--cngx-color-primary, oklch(0.66 0.19 50))
+    );
   }
 
   :is(
