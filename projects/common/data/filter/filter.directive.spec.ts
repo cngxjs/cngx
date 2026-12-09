@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OutputEmitterRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -143,6 +143,28 @@ describe('CngxFilter', () => {
       dir.predicatesChange.subscribe(spy);
       dir.clear();
       expect(spy).toHaveBeenCalledWith(new Map());
+    });
+
+    it('makes no emit on a destroyed output after its view is destroyed', () => {
+      const fixture = TestBed.createComponent(TestHost);
+      fixture.detectChanges();
+      const dir = fixture.debugElement.query(By.directive(CngxFilter)).injector.get(CngxFilter);
+      fixture.destroy();
+      const emit = vi.spyOn(OutputEmitterRef.prototype, 'emit');
+      const fn = (): boolean => true;
+      dir.addPredicate('a', fn);
+      dir.removePredicate('a');
+      dir.setPredicate(fn);
+      dir.clear();
+      const contexts = [...emit.mock.contexts];
+      // Restore before asserting: a failed expect must not leak the prototype spy
+      // into later files (isolate: false).
+      emit.mockRestore();
+      const lateEmits = contexts.filter(
+        (ref) => (ref as { readonly destroyed?: boolean }).destroyed === true,
+      );
+      expect(lateEmits).toHaveLength(0);
+      expect(dir.predicates().size).toBe(0);
     });
 
     it('setPredicate uses the default key and coexists with named predicates', () => {
