@@ -1,7 +1,7 @@
 import { Component, signal, type Signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { provideDirection } from '@cngx/core';
 
@@ -547,6 +547,10 @@ class ParsedIndexHost {
 }
 
 describe('CngxReorder dev-mode check', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('warns with CNGX1028 when matched items carry no data-reorder-index', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     TestBed.configureTestingModule({ imports: [MisconfiguredHost] });
@@ -560,7 +564,6 @@ describe('CngxReorder dev-mode check', () => {
 
   it('counts the indexes the gestures reject and accepts the ones they parse', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    warn.mockClear();
     TestBed.configureTestingModule({ imports: [ParsedIndexHost] });
     const fixture = TestBed.createComponent(ParsedIndexHost);
     fixture.detectChanges();
