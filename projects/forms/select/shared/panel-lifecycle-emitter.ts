@@ -55,7 +55,7 @@ export interface PanelLifecycleEmitterOptions {
  * The restore is skipped when focus already sits on an element outside
  * the host (Tab out of an open panel, a click into another input): the
  * user moved it there, and pulling it back would cost them a second
- * Tab. Focus on `body` or inside the host is restored as before.
+ * Tab. Focus on `body`, on `<html>` or inside the host is restored as before.
  */
 export function createPanelLifecycleEmitter(opts: PanelLifecycleEmitterOptions): void {
   const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

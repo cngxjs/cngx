@@ -35,7 +35,7 @@ Under a right-to-left document direction (`<html dir="rtl">`, or `provideDirecti
 
 ## CngxFocusRestore
 
-Captures the previously focused element on init and restores focus when the host is destroyed while focus is inside it or on `<body>`; focus the user moved elsewhere stays put. Prevents focus from falling to `<body>` when dynamic content is removed.
+Captures the previously focused element on init and restores focus when the host is destroyed while focus is inside it or on `<body>` or `<html>`; focus the user moved elsewhere stays put. Prevents focus from falling to `<body>` when dynamic content is removed.
 
 ```html
 @if (panelOpen()) {

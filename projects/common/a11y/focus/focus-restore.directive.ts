@@ -78,11 +78,12 @@ export const CNGX_FOCUS_RESTORE_DRIVER = new InjectionToken<CngxFocusRestoreDriv
  * (dialogs closing, panels collapsing, tabs switching). The directive captures
  * `document.activeElement` at initialization time and restores it when the
  * host element is destroyed while focus is inside it or has dropped to
- * `<body>`. Focus the user moved elsewhere before the destroy stays put.
+ * `<body>` or `<html>`. Focus the user moved elsewhere before the destroy
+ * stays put.
  *
  * Fallback chain: stored element → provided fallback → nearest focusable ancestor.
- * When none resolves, focus is left where the browser put it - `<body>` is
- * deliberately never a restore target.
+ * When none resolves, focus is left where the browser put it - `<body>` and
+ * `<html>` are deliberately never a restore target.
  *
  * ### Panel that restores focus on close
  * ```html
@@ -99,8 +100,8 @@ export const CNGX_FOCUS_RESTORE_DRIVER = new InjectionToken<CngxFocusRestoreDriv
  * <aside cngxFocusRestore [cngxFocusRestoreWhile]="open()">…</aside>
  * ```
  * `true` captures the focused element, `false` restores it when focus is
- * still inside the host or has dropped to `<body>`. Focus the user moved
- * elsewhere in the meantime stays where it is. A target that is still
+ * still inside the host or has dropped to `<body>` or `<html>`. Focus the
+ * user moved elsewhere in the meantime stays where it is. A target that is still
  * `inert` at the falling edge (a backdrop released in the same pass) is
  * focused after the next render instead.
  *
@@ -129,7 +130,7 @@ export const CNGX_FOCUS_RESTORE_DRIVER = new InjectionToken<CngxFocusRestoreDriv
 export class CngxFocusRestore {
   /**
    * Whether to restore focus when the host element is destroyed. Applies only
-   * when focus is inside the host or on `<body>` at that moment.
+   * when focus is inside the host or on `<body>` or `<html>` at that moment.
    */
   readonly restoreOnDestroy = input<boolean>(true);
   /** Explicit fallback element if the stored element is no longer in the DOM. */
@@ -138,8 +139,8 @@ export class CngxFocusRestore {
    * Bind to the open state of a surface that stays in the DOM while closed.
    * The `false -> true` edge captures the focused element, the
    * `true -> false` edge restores it when focus is inside the host or on
-   * `<body>`. While bound, destroying the host restores only when it is
-   * engaged. Unbound (`undefined`), only destroy and the manual
+   * `<body>` or `<html>`. While bound, destroying the host restores only
+   * when it is engaged. Unbound (`undefined`), only destroy and the manual
    * `capture()` / `restore()` apply.
    */
   readonly whileActive = input<boolean | undefined>(undefined, {

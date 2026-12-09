@@ -114,9 +114,9 @@ export class CngxPopoverTrigger {
    * synchronously inside `show()`, before content autofocus can land in
    * the panel and hands it to the trigger when it closes). The value is
    * read when the popover closes, not when it opens. A snapshot of `body`
-   * (a browser that does not focus a clicked button, such as Safari)
-   * falls back to this trigger. The restore runs only when focus is
-   * lost at close time - on `body` or inside the panel - so a close
+   * (a browser that does not focus a clicked button, such as Safari) or
+   * `<html>` falls back to this trigger. The restore runs only when focus is
+   * lost at close time - on `body`, on `<html>` or inside the panel - so a close
    * caused by a click or Escape in another control leaves focus there.
    * Unbound, the popover's composer claim decides
    * (`popoverRef().restoreFocusHint()`: `CngxPopoverPanel` claims `true`, a

@@ -188,8 +188,8 @@ export class CngxRovingItem implements OnInit {
  * ### Removing the focused item
  *
  * When the item that holds focus leaves the list and focus dropped to
- * `body`, focus moves after render to the item that now holds the tab stop:
- * the next item, else the previous one, the first enabled one when that is
+ * `body` or `<html>`, focus moves after render to the item that now holds
+ * the tab stop: the next item, else the previous one, the first enabled one when that is
  * disabled. A removed disabled item that held focus without the tab stop
  * hands focus back to the stop. Focus a consumer moved elsewhere stays; an
  * empty list and virtual mode move no focus.

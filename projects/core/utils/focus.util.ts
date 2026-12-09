@@ -1,8 +1,9 @@
 /**
  * `true` when no element claims focus: `null`, `undefined`, `<body>` or
  * `<html>`. `document.activeElement` reports `<body>` when nothing is
- * focused and `<html>` only when the document element itself holds focus;
- * neither is a meaningful restore or claim target.
+ * focused, `<html>` when the document element itself holds focus or there is
+ * no body, and `null` without a document element (HTML spec, `activeElement`
+ * getter); none is a meaningful restore or claim target.
  *
  * The unclaimed half of the "focus lost" rule every restore and claim path
  * reads: focus counts as lost when it is unclaimed or sits inside the surface

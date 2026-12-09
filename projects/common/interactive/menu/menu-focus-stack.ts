@@ -100,7 +100,7 @@ export interface CngxMenuFocusStack {
    * Escape: with a submenu open, close the given (focused) level and every
    * level above it - for the focused root, every hover-opened level at once -
    * and return focus to its parent when the closed level held it, or when
-   * focus fell to `<body>`. With no submenu open, hide the popover. `menu`
+   * focus fell to `<body>` or `<html>`. With no submenu open, hide the popover. `menu`
    * defaults to {@link effectiveMenu}.
    */
   handleEscape(event: KeyboardEvent, menu?: CngxMenuHost): void;
