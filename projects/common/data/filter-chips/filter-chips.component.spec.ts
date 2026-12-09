@@ -1,4 +1,4 @@
-import { Component, ViewChild, signal } from '@angular/core';
+import { Component, OutputEmitterRef, ViewChild, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { CngxChipInGroup } from '@cngx/common/interactive';
@@ -40,6 +40,30 @@ class Host {
   readonly byLabel = (t: unknown): string => (t as Tag).label;
   readonly byId = (t: unknown): string => (t as Tag).id;
   mounted = signal(true);
+  @ViewChild('filter', { static: true }) filterRef!: CngxFilter<unknown>;
+}
+
+// Filter and strip in one view, no `@if`: the story shape. Here the strip's
+// effect cleanup runs after the filter's outputs were destroyed.
+@Component({
+  template: `
+    <ng-container [cngxFilter]="null" #filter="cngxFilter">
+      <cngx-filter-chips
+        label="Tags"
+        [options]="options"
+        [optionLabel]="byLabel"
+        [optionValue]="byId"
+        [filterRef]="filter"
+        filterKey="tags"
+      />
+    </ng-container>
+  `,
+  imports: [CngxFilter, CngxFilterChips],
+})
+class SameViewHost {
+  readonly options: readonly unknown[] = TAGS;
+  readonly byLabel = (t: unknown): string => (t as Tag).label;
+  readonly byId = (t: unknown): string => (t as Tag).id;
   @ViewChild('filter', { static: true }) filterRef!: CngxFilter<unknown>;
 }
 
@@ -121,6 +145,35 @@ describe('CngxFilterChips', () => {
     expect(removeSpy).toHaveBeenCalledTimes(1);
     expect(removeSpy).toHaveBeenCalledWith('tags');
     expect(filter.predicates().has('tags')).toBe(false);
+  });
+
+  it('destroying a host that holds filter and strip in one view makes no emit on a destroyed output', async () => {
+    const fixture = TestBed.createComponent(SameViewHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const filter = fixture.componentInstance.filterRef;
+    expect(filter.predicates().has('tags')).toBe(true);
+    const emit = vi.spyOn(OutputEmitterRef.prototype, 'emit');
+    fixture.destroy();
+    const contexts = [...emit.mock.contexts];
+    // Restore before asserting: a failed expect must not leak the prototype spy
+    // into later files (isolate: false).
+    emit.mockRestore();
+    const lateEmits = contexts.filter(
+      (ref) => (ref as { readonly destroyed?: boolean }).destroyed === true,
+    );
+    expect(lateEmits).toHaveLength(0);
+    expect(filter.predicates().has('tags')).toBe(false);
+  });
+
+  it('unmounting only the strip still emits predicatesChange', async () => {
+    const { fixture, host, filter } = await setup();
+    const spy = vi.fn();
+    filter.predicatesChange.subscribe(spy);
+    host.mounted.set(false);
+    fixture.detectChanges();
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect((spy.mock.calls[0][0] as Map<string, unknown>).has('tags')).toBe(false);
   });
 
   it('re-registers its predicate after filter.clear() wiped the stack', async () => {

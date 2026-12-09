@@ -1,4 +1,4 @@
-import { computed, Directive, input, output, signal } from '@angular/core';
+import { computed, DestroyRef, Directive, inject, input, output, signal } from '@angular/core';
 
 /**
  * Atom directive that holds one or more named filter predicates.
@@ -83,11 +83,30 @@ export class CngxFilter<T = unknown> {
   /** `true` when at least one predicate is active. */
   readonly isActive = computed(() => this.predicate() !== null);
 
-  /** Emitted whenever the `'default'` predicate changes (backward-compat single-filter output). */
+  /**
+   * Emitted whenever the `'default'` predicate changes (backward-compat single-filter output).
+   * Not emitted after the directive's destroy hooks ran; the predicate map still updates.
+   */
   readonly filterChange = output<((value: T) => boolean) | null>();
 
-  /** Emitted whenever any named predicate is added or removed. */
+  /**
+   * Emitted whenever any named predicate is added or removed. Not emitted after the
+   * directive's destroy hooks ran; the predicate map still updates.
+   */
   readonly predicatesChange = output<Map<string, (value: T) => boolean>>();
+
+  // Own flag, not `DestroyRef.destroyed`: the getter is already true while
+  // `ngOnDestroy` hooks run, where an emit still reaches its subscribers. This
+  // flag flips together with the outputs' own destroyed flag, so it only drops
+  // emits Angular would reject with NG0953 (e.g. a predicate removed from a
+  // sibling's effect cleanup during the same view teardown).
+  private destroyed = false;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+    });
+  }
 
   /**
    * Adds or replaces the named predicate `key`.
@@ -97,7 +116,9 @@ export class CngxFilter<T = unknown> {
     const next = new Map(this.predicatesState());
     next.set(key, fn);
     this.predicatesState.set(next);
-    this.predicatesChange.emit(next);
+    if (!this.destroyed) {
+      this.predicatesChange.emit(next);
+    }
   }
 
   /**
@@ -112,7 +133,9 @@ export class CngxFilter<T = unknown> {
     const next = new Map(current);
     next.delete(key);
     this.predicatesState.set(next);
-    this.predicatesChange.emit(next);
+    if (!this.destroyed) {
+      this.predicatesChange.emit(next);
+    }
   }
 
   /**
@@ -125,13 +148,20 @@ export class CngxFilter<T = unknown> {
     } else {
       this.addPredicate('default', fn);
     }
-    this.filterChange.emit(fn);
+    if (!this.destroyed) {
+      this.filterChange.emit(fn);
+    }
   }
 
   /** Removes all named predicates and emits `filterChange` with `null`. */
   clear(): void {
     this.predicatesState.set(new Map());
-    this.predicatesChange.emit(new Map());
-    this.filterChange.emit(null);
+    if (!this.destroyed) {
+      this.predicatesChange.emit(new Map());
+    }
+    // Re-checked: a predicatesChange listener may destroy the view synchronously.
+    if (!this.destroyed) {
+      this.filterChange.emit(null);
+    }
   }
 }

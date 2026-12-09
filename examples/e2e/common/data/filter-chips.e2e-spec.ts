@@ -24,6 +24,10 @@ test.describe('common/data/filter-chips', () => {
     await page.getByRole('option', { name: 'Review' }).click();
     await expect(items).toHaveCount(2);
 
+    // Leaving the route tears down filter and strip in one view; the console
+    // guard fails the test on an NG0953 late emit.
+    await gotoDemo(page, 'common/data/filter-chips/custom-chip-decoration-via-cngxfilterchip');
+    await expect(page.locator('ul[aria-label="Tagged items"]')).toHaveCount(0);
   });
 
   test('custom-chip-decoration: renders the chip strip with consumer decoration', async ({
