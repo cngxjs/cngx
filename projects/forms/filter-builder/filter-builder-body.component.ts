@@ -35,7 +35,7 @@ import type {
 } from './filter-builder.types';
 
 /** @internal */
-const EMPTY_OPERATORS: readonly string[] = Object.freeze([]) as readonly string[];
+const EMPTY_OPERATORS: readonly string[] = Object.freeze([]);
 
 /**
  * Recursive renderer for `<cngx-filter-builder>`. Owns the slot-cascade

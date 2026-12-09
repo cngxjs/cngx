@@ -48,7 +48,7 @@ export function createResizeObserverMock(): ResizeObserverMock {
           observe = observe;
           unobserve = vi.fn();
           disconnect = disconnect;
-        } as unknown as typeof ResizeObserver,
+        },
       );
     },
     triggerResize(entry: Partial<ResizeObserverEntry>) {

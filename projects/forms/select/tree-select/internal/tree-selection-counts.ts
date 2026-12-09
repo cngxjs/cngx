@@ -54,7 +54,7 @@ export function createTreeSelectionCounts<T>(
         parent.total += 1 + (own?.total ?? 0);
         parent.selected += (selectedIds.has(node.id) ? 1 : 0) + (own?.selected ?? 0);
       }
-      return totals as ReadonlyMap<string, TreeSelectionCount>;
+      return totals;
     },
     { equal: sameCounts },
   );

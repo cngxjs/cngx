@@ -238,9 +238,9 @@ function formatPayload<K extends keyof CngxPaginatorFormats>(
   value: NonNullable<CngxPaginatorFormats[K]> | Signal<NonNullable<CngxPaginatorFormats[K]>>,
 ): Partial<CngxPaginatorFormats> | Signal<Partial<CngxPaginatorFormats>> {
   if (isSignal(value)) {
-    return computed(() => ({ [key]: value() }) as Partial<CngxPaginatorFormats>);
+    return computed(() => ({ [key]: value() }));
   }
-  return { [key]: value } as Partial<CngxPaginatorFormats>;
+  return { [key]: value };
 }
 
 /** Reduce a feature list onto a base config, merging each sub-tree in isolation. */

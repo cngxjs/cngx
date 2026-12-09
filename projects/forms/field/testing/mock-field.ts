@@ -100,7 +100,7 @@ export function createMockField<T = string>(
     },
   };
 
-  const accessor: CngxFieldAccessor<T> = () => ref as CngxFieldRef<T>;
+  const accessor: CngxFieldAccessor<T> = () => ref;
   return { accessor, ref };
 }
 
@@ -119,5 +119,5 @@ export function mockValidationError(
     message,
     fieldTree: () => ({ focusBoundControl: () => undefined }),
     ...extra,
-  } as CngxFieldValidationError;
+  };
 }

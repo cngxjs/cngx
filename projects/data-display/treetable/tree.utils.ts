@@ -96,6 +96,16 @@ export function filterTree<T>(
   return filterTreeKernel(nodes, predicate) as CngxTreetableNode<T>[];
 }
 
+/**
+ * Every value but `null`, `undefined` and objects: primitives, symbols and
+ * functions, which `String()` renders as their own text.
+ */
+function hasStringForm(
+  v: unknown,
+): v is string | number | boolean | bigint | symbol | ((...args: never[]) => unknown) {
+  return v !== null && v !== undefined && typeof v !== 'object';
+}
+
 const collators = new Map<string, Intl.Collator>();
 
 /** @internal One numeric, base-sensitivity collator per locale (`''` = runtime default). */
@@ -128,12 +138,7 @@ export function sortTree<T>(
   locale?: string,
 ): CngxTreetableNode<T>[] {
   const collator = collatorFor(locale);
-  const toPrimitive = (v: unknown): string => {
-    if (v === null || v === undefined || typeof v === 'object') {
-      return '';
-    }
-    return String(v as string | number | boolean | bigint);
-  };
+  const toPrimitive = (v: unknown): string => (hasStringForm(v) ? String(v) : '');
   const sorted = [...nodes].sort((a, b) => {
     const av = toPrimitive((a.value as Record<string, unknown>)[field]);
     const bv = toPrimitive((b.value as Record<string, unknown>)[field]);
@@ -180,12 +185,7 @@ export function columnHeaderFor(
  */
 export function nodeMatchesSearch<T>(value: T, term: string): boolean {
   const lower = term.toLowerCase();
-  return Object.values(value as Record<string, unknown>).some((v) => {
-    if (v === null || v === undefined || typeof v === 'object') {
-      return false;
-    }
-    return String(v as string | number | boolean | bigint)
-      .toLowerCase()
-      .includes(lower);
-  });
+  return Object.values(value as Record<string, unknown>).some(
+    (v) => hasStringForm(v) && String(v).toLowerCase().includes(lower),
+  );
 }

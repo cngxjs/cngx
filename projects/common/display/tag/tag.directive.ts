@@ -287,7 +287,7 @@ export class CngxTag {
    */
   protected readonly slotContext = computed<CngxTagSlotContext>(
     () => ({
-      $implicit: undefined as void,
+      $implicit: undefined,
       variant: this.variant(),
       color: this.color(),
       size: this.size(),

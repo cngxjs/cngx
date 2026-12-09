@@ -815,7 +815,7 @@ export class CngxSelect<T = unknown> implements CngxFormFieldControl {
     }
     const map = this.core.valueToOptionMap();
     if (map) {
-      return map.get(v as unknown) ?? null;
+      return map.get(v) ?? null;
     }
     const eq = this.compareWith();
     return this.flatOptions().find((o) => eq(o.value, v)) ?? null;

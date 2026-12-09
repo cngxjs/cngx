@@ -244,7 +244,7 @@ export function describeCommitContract(
       document.body.appendChild(root);
       mountedRoots.push(root);
       fixture.detectChanges();
-      flush(fixture as ComponentFixture<unknown>);
+      flush(fixture);
       const de = fixture.debugElement.query(By.directive(host.component));
       return {
         el: de.nativeElement as HTMLElement,

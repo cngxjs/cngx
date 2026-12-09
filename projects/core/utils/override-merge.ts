@@ -147,8 +147,8 @@ export function createNestedOverrideMerge<T extends object, K extends RecordKeys
       return {
         ...base,
         ...patch,
-        [key]: { ...(base[key] as object), ...(patch[key] as object | undefined) },
-      } as T;
+        [key]: { ...(base[key] as object), ...patch[key] },
+      };
     },
     { equal: nestedEqual<T>(key) },
   );
@@ -265,8 +265,8 @@ export function createDefaultsFill<T extends object>(
             const value = fillNullish(merged(), base);
             return {
               ...value,
-              [key]: fillNullish((merged()[key] ?? {}) as object, base[key] as object),
-            } as T;
+              [key]: fillNullish(merged()[key] ?? {}, base[key] as object),
+            };
           },
           {
             equal: nestedEqual<T>(key),

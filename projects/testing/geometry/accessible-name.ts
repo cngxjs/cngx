@@ -36,10 +36,10 @@ export async function accessibleName(selector: string): Promise<string | undefin
     root: DomNode;
   };
   for (const doc of [root, ...documentsOf(root)]) {
-    const { nodeId } = (await session.send('DOM.querySelector', {
+    const { nodeId } = await session.send('DOM.querySelector', {
       nodeId: doc.nodeId,
       selector,
-    })) as { nodeId: number };
+    });
     if (nodeId) {
       const { nodes } = (await session.send('Accessibility.getPartialAXTree', {
         nodeId,

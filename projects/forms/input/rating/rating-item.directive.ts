@@ -49,8 +49,8 @@ export class CngxRatingItem {
   /** Narrows the template's `let-` bindings to {@link CngxRatingItemContext}. */
   static ngTemplateContextGuard(
     _dir: CngxRatingItem,
-    ctx: unknown,
-  ): ctx is CngxRatingItemContext {
+    _ctx: unknown,
+  ): _ctx is CngxRatingItemContext {
     return true;
   }
 }

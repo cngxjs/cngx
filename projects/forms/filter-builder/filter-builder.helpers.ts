@@ -36,7 +36,7 @@ export const EMPTY_ROOT: FilterGroup = Object.freeze({
   logic: 'and',
   negated: false,
   filters: Object.freeze([]),
-}) as FilterGroup;
+});
 
 /**
  * Optional knobs for `createFilterGroup`.

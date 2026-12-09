@@ -296,7 +296,7 @@ export function createTimelineGrouping<T>(
       return Array.from(buckets, ([key, bucket]) => ({
         key,
         start: bucket.start,
-        items: bucket.items as readonly T[],
+        items: bucket.items,
       }));
     },
     computation: (fresh, previous) => {

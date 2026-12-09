@@ -136,8 +136,8 @@
     "@sheriff-arch/sheriff-core": "^0.21.1",
     "@tanstack/angular-query-experimental": "^5.107.2",
     "@types/node": "^22.20.7",
-    "@typescript-eslint/eslint-plugin": "^8.56.1",
-    "@typescript-eslint/parser": "^8.56.1",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "@typescript-eslint/parser": "^8.74.0",
     "@vitest/browser-playwright": "~4.0.18",
     "esbuild": "0.27.3",
     "eslint": "^9.39.4",
@@ -154,7 +154,7 @@
     "prettier": "^3.10.2",
     "publint": "^0.3.25",
     "typescript": "~5.9.2",
-    "typescript-eslint": "^8.56.1",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^4.0.8"
   }
 }

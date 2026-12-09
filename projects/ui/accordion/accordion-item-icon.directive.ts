@@ -38,8 +38,8 @@ export class CngxAccordionItemIcon {
 
   static ngTemplateContextGuard(
     _dir: CngxAccordionItemIcon,
-    ctx: unknown,
-  ): ctx is CngxAccordionItemIconContext {
+    _ctx: unknown,
+  ): _ctx is CngxAccordionItemIconContext {
     return true;
   }
 }

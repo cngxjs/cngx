@@ -37,8 +37,8 @@ export class CngxAccordionItemBusy {
 
   static ngTemplateContextGuard(
     _dir: CngxAccordionItemBusy,
-    ctx: unknown,
-  ): ctx is CngxAccordionItemStateContext {
+    _ctx: unknown,
+  ): _ctx is CngxAccordionItemStateContext {
     return true;
   }
 }

@@ -725,7 +725,7 @@ export class CngxTreeSelect<T = unknown>
     nodes: this.treeNodes,
     nodeIdFn: (v, path) => `${this.nodeIdPrefix}-${this.nodeIdFn()(v, path)}`,
     labelFn: (v) => (this.labelFn() ?? ((x: T) => String(x)))(v),
-    keyFn: (v) => (this.keyFn() ?? ((x: T) => x as unknown))(v),
+    keyFn: (v) => (this.keyFn() ?? ((x: T) => x))(v),
   });
 
   /**
@@ -736,7 +736,7 @@ export class CngxTreeSelect<T = unknown>
   private readonly selection: SelectionController<T> = inject(CNGX_SELECTION_CONTROLLER_FACTORY)<T>(
     this.values,
     {
-      keyFn: (v) => (this.keyFn() ?? ((x: T) => x as unknown))(v),
+      keyFn: (v) => (this.keyFn() ?? ((x: T) => x))(v),
       childrenFn: (v: T) => this.treeController.childrenOfValue(v),
     },
   );
@@ -941,7 +941,7 @@ export class CngxTreeSelect<T = unknown>
 
   /** `keyFn` exposed for template `track`. */
   protected readonly keyFnInternal = computed<(value: T) => unknown>(
-    () => this.keyFn() ?? ((v: T) => v as unknown),
+    () => this.keyFn() ?? ((v: T) => v),
   );
 
   /** `true` when a commit is in flight. */

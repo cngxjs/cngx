@@ -1020,8 +1020,8 @@ export class CngxSelectSheetCount {
 
   static ngTemplateContextGuard(
     _dir: CngxSelectSheetCount,
-    ctx: unknown,
-  ): ctx is CngxSelectSheetCountContext {
+    _ctx: unknown,
+  ): _ctx is CngxSelectSheetCountContext {
     return true;
   }
 }

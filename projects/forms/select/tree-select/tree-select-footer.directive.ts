@@ -36,8 +36,8 @@ export class CngxTreeSelectFooter {
 
   static ngTemplateContextGuard(
     _dir: CngxTreeSelectFooter,
-    ctx: unknown,
-  ): ctx is CngxTreeSelectFooterContext {
+    _ctx: unknown,
+  ): _ctx is CngxTreeSelectFooterContext {
     return true;
   }
 }

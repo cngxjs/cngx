@@ -842,7 +842,7 @@ export class CngxTypeahead<T = unknown> implements CngxFormFieldControl {
   private findOption(v: T): CngxSelectOptionDef<T> | null {
     const map = this.core.valueToOptionMap();
     if (map) {
-      return map.get(v as unknown) ?? null;
+      return map.get(v) ?? null;
     }
     const eq = this.compareWith();
     return this.core.unfilteredFlatOptions().find((o) => eq(o.value, v)) ?? null;
