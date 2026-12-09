@@ -274,7 +274,8 @@ export function createTreeController<T>(opts: CngxTreeControllerOptions<T>): Cng
   const config = inject(CNGX_TREE_CONFIG, { optional: true }) ?? {};
 
   // Resolution: per-options > provideTreeConfig default > library default.
-  const resolvedNodeIdFn = opts.nodeIdFn ?? config.defaultNodeIdFn;
+  const resolvedNodeIdFn: ((v: T, path: readonly number[]) => string) | undefined =
+    opts.nodeIdFn ?? config.defaultNodeIdFn;
   if (!resolvedNodeIdFn) {
     throw new CngxRuntimeError(
       'CNGX1051',
@@ -285,7 +286,7 @@ export function createTreeController<T>(opts: CngxTreeControllerOptions<T>): Cng
           '`provideTreeConfig(withDefaultNodeIdFn(...))`.',
     );
   }
-  const resolvedLabelFn = opts.labelFn ?? config.defaultLabelFn;
+  const resolvedLabelFn: ((v: T) => string) | undefined = opts.labelFn ?? config.defaultLabelFn;
   const resolvedKeyFn: (v: T) => unknown =
     opts.keyFn ?? (config.defaultKeyFn as ((v: T) => unknown) | undefined) ?? ((v: T) => v);
   const resolvedInitiallyExpanded = opts.initiallyExpanded ?? config.defaultInitiallyExpanded;
