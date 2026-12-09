@@ -7,7 +7,7 @@ import {
   type OutputEmitterRef,
   type Signal,
 } from '@angular/core';
-import { createTransitionTracker } from '@cngx/core/utils';
+import { createTransitionTracker, isUnclaimedFocus } from '@cngx/core/utils';
 
 /**
  * Inputs a composite hands to its panel lifecycle emitter.
@@ -95,11 +95,11 @@ export function createPanelLifecycleEmitter(opts: PanelLifecycleEmitterOptions):
   });
 }
 
-/** Focus sits on an element outside `host` that is not `body`. */
+/** Focus sits on an element outside `host` that is not `body` or `<html>`. */
 function focusMovedOutside(host: HTMLElement): boolean {
   const doc = host.ownerDocument;
   const active = doc.activeElement;
-  return active !== null && active !== doc.body && !host.contains(active);
+  return !isUnclaimedFocus(active, doc) && !host.contains(active);
 }
 
 /**
