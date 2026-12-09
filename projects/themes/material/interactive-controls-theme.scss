@@ -150,7 +150,7 @@
 
 // The labels write no font property, so a zero-specificity arm sets the
 // type without a token (slider value-label precedent).
-@mixin -label-type($theme) {
+@mixin _label-type($theme) {
   @if mat.get-theme-version($theme) == 1 {
     @include bridge.on(
       'cngx-checkbox .cngx-checkbox__label',
@@ -202,6 +202,6 @@
   @include bridge.on('.cngx-toggle--disabled.cngx-toggle--checked') {
     @include _disabled-checked-thumb($theme);
   }
-  @include -label-type($theme);
+  @include _label-type($theme);
   @include metrics($theme);
 }
