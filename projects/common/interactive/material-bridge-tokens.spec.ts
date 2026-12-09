@@ -87,7 +87,7 @@ describe('interactive-controls Material bridge', () => {
 
   it('sizes the radio like the 20px mat-radio-button circle with a 2px ring and a 10px dot (M3)', () => {
     // Ring width in grid units of the 24 viewBox: 2px of a 20px box.
-    const host = arm(bridgeCss('interactive-controls-theme'), 'cngx-checkbox,');
+    const host = arm(bridgeCss('interactive-controls-theme'), '.cngx-checkbox,');
     expect(host).toContain('--cngx-radio-indicator-size-md: 20px');
     expect(host).toContain('--cngx-radio-indicator-border-width: 2.4');
     expect(host).toContain('--cngx-radio-indicator-dot-scale: 0.5');
@@ -144,7 +144,7 @@ $theme: mat.define-theme((
   // the box, ring and dot.
   it('emits on the hosts only, no descendant arm (M3)', () => {
     const css = bridgeCss('interactive-controls-theme');
-    expect(css).toContain(':where(cngx-checkbox,');
+    expect(css).toContain(':where(.cngx-checkbox,');
     expect(css).not.toMatch(
       /(cngx-(checkbox|radio|toggle)[\w-]*|\.cngx-(checkbox|radio)-indicator|\.cngx-toggle--checked) \*/,
     );
@@ -159,7 +159,7 @@ $theme: mat.define-theme((
   }
 
   it('maps the toggle onto the 52x32 M3 switch with an outlined 16px resting thumb (M3)', () => {
-    const host = arm(bridgeCss('interactive-controls-theme'), 'cngx-checkbox,');
+    const host = arm(bridgeCss('interactive-controls-theme'), '.cngx-checkbox,');
     expect(host).toContain('--cngx-toggle-track-width: 52px');
     expect(host).toContain('--cngx-toggle-track-height: 32px');
     expect(host).toContain('--cngx-toggle-thumb-size: 16px');
@@ -172,18 +172,17 @@ $theme: mat.define-theme((
     );
   });
 
-  it('grows the checked thumb to 24px on the element host only and clears the selected outline (M3)', () => {
+  it('grows the checked thumb to 24px on every toggle host and clears the selected outline (M3)', () => {
     const css = bridgeCss('interactive-controls-theme');
     const checked = arm(css, '.cngx-toggle--checked)');
     expect(checked).toContain('--cngx-toggle-track-outline-color: transparent');
-    expect(checked).not.toContain('--cngx-toggle-thumb-size');
-    // A [cngxToggle] host keeps the default track: the metrics arm names the
-    // element, after the shared checked arm.
-    const metrics = arm(css, 'cngx-toggle.cngx-toggle--checked)');
-    expect(metrics).toContain('--cngx-toggle-thumb-size: 24px');
-    expect(css.indexOf(':where(cngx-toggle.cngx-toggle--checked)')).toBeGreaterThan(
-      css.indexOf(':where(.cngx-toggle--checked)'),
+    // One checked arm keyed on the state class, after the host arm: an
+    // element and a [cngxToggle] host both take the 24px thumb.
+    expect(checked).toContain('--cngx-toggle-thumb-size: 24px');
+    expect(css.indexOf(':where(.cngx-toggle--checked)')).toBeGreaterThan(
+      css.indexOf(':where(.cngx-checkbox,'),
     );
+    expect(css).not.toMatch(/:where\(cngx-toggle[.)]/);
   });
 
   it('paints the disabled outline opaque on the surface and clears it when checked (M3)', () => {
@@ -196,36 +195,43 @@ $theme: mat.define-theme((
     );
   });
 
-  it('sets the checkbox, radio and toggle labels in body-medium on the element hosts only (M3)', () => {
+  it('sets the checkbox, radio and toggle labels in body-medium on every host form (M3)', () => {
     const css = bridgeCss('interactive-controls-theme');
-    const labels = arm(css, 'cngx-checkbox .cngx-checkbox__label');
+    const labels = arm(css, '.cngx-checkbox .cngx-checkbox__label');
     expect(labels).toContain(
-      ':where(cngx-checkbox .cngx-checkbox__label, cngx-radio .cngx-radio__label, cngx-toggle .cngx-toggle__label)',
+      ':where(.cngx-checkbox .cngx-checkbox__label, .cngx-radio .cngx-radio__label, .cngx-toggle .cngx-toggle__label)',
     );
     expect(labels).toContain('font-family: var(--mat-sys-body-medium-font)');
     expect(labels).toContain('font-size: var(--mat-sys-body-medium-size)');
     expect(labels).toContain('line-height: var(--mat-sys-body-medium-line-height)');
     expect(labels).toContain('font-weight: var(--mat-sys-body-medium-weight)');
     expect(labels).toContain('letter-spacing: var(--mat-sys-body-medium-tracking)');
-    // No bare label class: a `[cngxCheckbox]` row keeps the inherited font.
+    // Keyed on the host class, never on a bare label class.
     expect(css).not.toMatch(/[(,]\s*\.cngx-(checkbox|radio|toggle)__label/);
   });
 
-  it('gives the element hosts the M3 row height and label gap on the space scale (M3)', () => {
+  it('gives every host form the M3 row height and label gap on the space scale (M3)', () => {
     const css = bridgeCss('interactive-controls-theme');
-    const rule = (host: string): string =>
-      css.match(new RegExp(`[{}]\\s*${host}\\.${host}\\s*\\{[^}]*\\}`))?.[0] ?? '';
     // Sass drops the calc() inside max(); the sum stays valid CSS.
     const row = 'min-block-size: max(var(--cngx-space-xl, 32px) + 8px, var(--cngx-target-min, 0px))';
-    // One row rule for both hosts; the gaps stay per host.
-    const rows = css.match(/\n\s*cngx-checkbox\.cngx-checkbox,\s*cngx-radio\.cngx-radio\s*\{[^}]*\}/)?.[0] ?? '';
+    // One raw rule, on the doubled host class (0,2,0), carrying the row only:
+    // min-block-size has no token and the shells write it in `:scope` (0,1,0).
+    const rows =
+      css.match(/\n\s*\.cngx-checkbox\.cngx-checkbox,\s*\.cngx-radio\.cngx-radio\s*\{[^}]*\}/)?.[0] ?? '';
     expect(rows).toContain(row);
+    expect(rows).not.toContain('-gap');
     expect(css.split('min-block-size: max(').length - 1).toBe(1);
-    expect(rule('cngx-checkbox')).toContain('--cngx-checkbox-gap: calc(var(--cngx-space-sm, 8px) * 1.875)');
-    expect(rule('cngx-radio')).toContain('--cngx-radio-gap: calc(var(--cngx-space-sm, 8px) * 1.75)');
-    expect(rule('cngx-toggle')).toContain('--cngx-toggle-gap: var(--cngx-space-xs, 4px)');
-    expect(rule('cngx-toggle')).not.toContain('min-block-size');
-    expect(css).toMatch(/@layer cngx\.components\s*\{\s*cngx-checkbox\.cngx-checkbox,\s*cngx-radio\.cngx-radio\s*\{/);
+    expect(css).toMatch(
+      /@layer cngx\.components\s*\{\s*\.cngx-checkbox\.cngx-checkbox,\s*\.cngx-radio\.cngx-radio\s*\{/,
+    );
+    // The gaps beat the shells' `cngx.tokens` SET by layer order, in
+    // zero-specificity arms keyed on the host classes.
+    expect(arm(css, '.cngx-checkbox)')).toContain('--cngx-checkbox-gap: calc(var(--cngx-space-sm, 8px) * 1.875)');
+    expect(arm(css, '.cngx-radio)')).toContain('--cngx-radio-gap: calc(var(--cngx-space-sm, 8px) * 1.75)');
+    expect(arm(css, '.cngx-toggle)')).toContain('--cngx-toggle-gap: var(--cngx-space-xs, 4px)');
+    expect(arm(css, '.cngx-toggle)')).not.toContain('min-block-size');
+    // No arm or raw rule keyed on an element host name.
+    expect(css).not.toMatch(/(^|[\s(,])cngx-(checkbox|radio|toggle)[.\s{)]/m);
     // No literal px gap: every gap rides a space rung.
     expect(css).not.toMatch(/--cngx-(checkbox|radio|toggle)-gap: \d/);
   });
