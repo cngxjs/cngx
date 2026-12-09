@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 
 import { CNGX_FOCUSABLE_SELECTOR } from '@cngx/common/a11y';
+import { isUnclaimedFocus } from '@cngx/core/utils';
 import {
   CNGX_STEPPER_HOST,
   createStepperHostProxy,
@@ -161,7 +162,7 @@ export class CngxStepperFooter {
       return;
     }
     this.lastFocus = null;
-    if (this.document.activeElement !== this.document.body) {
+    if (!isUnclaimedFocus(this.document.activeElement, this.document)) {
       return;
     }
     last.region.querySelector<HTMLElement>(CNGX_FOCUSABLE_SELECTOR)?.focus();
