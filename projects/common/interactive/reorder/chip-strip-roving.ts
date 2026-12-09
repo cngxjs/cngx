@@ -113,9 +113,8 @@ export type CngxChipStripRovingFactory = (
  * component renders in its own view template; this controller locates
  * each chip by its `data-reorder-index` attribute at focus time. Its
  * arrows always clamp at the ends, where the directive wraps by default
- * (`loop`). Modifier-pressed
- * events are skipped, so the paired {@link CngxReorder} owns that
- * gesture.
+ * (`loop`). Modifier-pressed events are skipped, so the paired
+ * {@link CngxReorder} owns that gesture.
  *
  * **Injection context.** Must be called in an injection context
  * (component constructor / field init) when `direction` is omitted,

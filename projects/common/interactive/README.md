@@ -227,7 +227,7 @@ Single-thumb and two-thumb sliders with the APG keyboard and pointer drag, plus 
 
 ## Menu
 
-`CngxMenu` is the WAI-ARIA `role="menu"` primitive: action, checkbox and radio items, groups, separators and submenus. `CngxMenuTrigger` opens it as a dropdown from a button, `CngxContextMenuTrigger` at the pointer on right-click or `Shift+F10`; both route activation, move focus through the submenu chain and close on the shared dismissal sources. See [menu/README.md](menu/README.md).
+`CngxMenu` is the WAI-ARIA `role="menu"` primitive: action, checkbox and radio items, groups, separators and submenus. `CngxMenuTrigger` opens it as a dropdown from a button, `CngxContextMenuTrigger` at the pointer on right-click or at the host centre on `Shift+F10`; both route activation, move focus through the submenu chain and close on the shared dismissal sources. See [menu/README.md](menu/README.md).
 
 ## Reorder
 

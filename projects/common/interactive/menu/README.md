@@ -99,7 +99,7 @@ protected readonly submenuFallbacks = CNGX_SUBMENU_TRY_FALLBACKS;
 
 ### Checkable items and radio groups
 
-`CngxMenuItemCheckbox` owns its `checked` model. `CngxMenuItemRadio` reads / writes the selected value through the enclosing `CngxMenuGroup`. Both render the correct `aria-checked`. Click, `Enter` and `Space` toggle the item; inside a trigger, click and `Space` keep the menu open and `Enter` closes it.
+`CngxMenuItemCheckbox` owns its `checked` model. `CngxMenuItemRadio` reads / writes the selected value through the enclosing `CngxMenuGroup`. Both render the correct `aria-checked`. Click, `Enter` and `Space` toggle a checkbox item and select a radio item; inside a trigger, click and `Space` keep the menu open and `Enter` closes it.
 
 While checked, each item inserts a leading `aria-hidden` indicator as its first child: a check glyph (`CNGX_ICON_CHECK`) on checkbox items, a dot (`CNGX_ICON_DOT`) on radio items. `aria-checked` carries the state; the indicator never joins the name. The base skin hides it while the item projects a `cngxMenuItemIcon`. A component that applies either item through `hostDirectives` and renders its own checked cue provides `CNGX_MENU_ITEM_OWN_INDICATOR` (`true`) on the item element to skip it.
 
@@ -178,18 +178,15 @@ bootstrapApplication(AppComponent, {
   providers: [
     provideCngxMenu(
       withAriaLabels({
-        submenuOpened: 'Untermenü geöffnet',
-        submenuClosed: 'Untermenü geschlossen',
-        itemActivated: 'Eintrag aktiviert',
-        itemDisabled: 'Eintrag deaktiviert',
-        menuDismissed: 'Menü geschlossen',
+        itemActivated: 'Done',
+        menuDismissed: 'Actions closed',
       }),
     ),
   ],
 });
 ```
 
-The defaults come from the `menu` section of the active language pack, so with `CNGX_LANGUAGE_DE` (`@cngx/core/i18n/de`) these strings ship already; `withAriaLabels` is for wording of your own.
+The five announced strings are `submenuOpened`, `submenuClosed`, `itemActivated`, `itemDisabled` and `menuDismissed`. Their defaults come from the `menu` section of the active language pack, so a German app gets them from `CNGX_LANGUAGE_DE` (`@cngx/core/i18n/de`) without `withAriaLabels`; the feature is for wording of your own.
 
 `provideCngxMenu(...)` is the aggregator. It dispatches features to the matching surface; today every feature targets `CNGX_MENU_CONFIG`, but the discriminator scaffold is in place so future surfaces (e.g. announcer overrides) compose through the same call.
 
@@ -237,7 +234,7 @@ Open menu:
 
 - `ArrowDown` / `ArrowUp` moves the highlight one item, looping at the ends. Separators and disabled items are skipped.
 - `Home` / `End` jumps to the first / last item.
-- `Enter` / `Space` activates the highlighted item: a plain item closes the menu chain, a checkbox or radio item toggles and stays open on `Space` and closes on `Enter`. On a submenu parent it opens the submenu and transfers focus to its first item instead.
+- `Enter` / `Space` activates the highlighted item: a plain item closes the menu chain, a checkbox item toggles and a radio item is selected, and the menu stays open on `Space` and closes on `Enter`. On a submenu parent it opens the submenu and transfers focus to its first item instead.
 - `Escape` closes the focused submenu and any level above it, otherwise the whole menu. On the root with hover-opened submenus, it closes those first.
 - `ArrowRight` on a submenu parent opens the submenu (W3C strategy). Other keys are noop per the default strategy.
 - `ArrowLeft` closes the focused submenu and returns focus to its parent; on the root it closes hover-opened submenus.
@@ -280,7 +277,7 @@ Or component-scope, when only one menu surface needs different policy:
 
 Touch users get backdrop dismissal through the same `pointerdown` listener - no `Escape` key required. The dismissal source that fired most recently is exposed as `lastDismissSource` on both trigger directives (`exportAs: 'cngxMenuTrigger'` and `exportAs: 'cngxContextMenuTrigger'`). Swap the whole handler via `CNGX_MENU_DISMISS_HANDLER_FACTORY` when telemetry or test doubles are needed.
 
-`lastDismissSource()` reports `'escape'` only when the Escape closed the root menu. An Escape in an open submenu closes that submenu and leaves the source unchanged, and an Escape on a popover with `[closeOnEscape]="false"` closes nothing and reports nothing. The close itself belongs to `CngxPopover`, which owns `closeOnEscape`; the dismiss handler only reports the keystroke and the trigger commits it when the root closes.
+`lastDismissSource()` reports `'escape'` when the Escape closes the root menu: no submenu is open and the popover's Escape close is on. One known gap: a non-menu popover opened above the menu takes the Escape, and the source still reads `'escape'` while the menu stays open. An Escape in an open submenu closes that submenu and leaves the source unchanged, and an Escape on a popover with `[closeOnEscape]="false"` closes nothing and reports nothing. The close itself belongs to `CngxPopover`, which owns `closeOnEscape`; the dismiss handler only reports the keystroke and the trigger commits it when the root closes.
 
 Roles and ARIA:
 

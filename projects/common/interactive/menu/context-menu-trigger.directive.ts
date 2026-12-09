@@ -153,9 +153,9 @@ function contextMenuHostRole(element: HTMLElement, role: string | null): string 
  * `pointercancel`, and focus leaving the target and the open menu chain
  * (`'focus-out'`, which leaves focus where it went). An outside click
  * leaves focus on the control it focused; every other source restores
- * focus to the target. Window `scroll` is
- * opt-in via {@link withDismissOnScroll}. Touch users get backdrop
- * dismissal through the same `pointerdown` listener - no ESC dependency.
+ * focus to the target. Window `scroll` is opt-in via
+ * {@link withDismissOnScroll}. Touch users get backdrop dismissal through
+ * the same `pointerdown` listener - no ESC dependency.
  * The dismissal source that fired most recently is readable through
  * {@link lastDismissSource}.
  *

@@ -95,7 +95,7 @@ Besides `value`, `selectedValues`, `multiple`, `compareWith`, `label` and `cngxS
 
 ## DI host tokens
 
-Four tokens decouple the option from its surroundings so consumers can build custom container variants without re-implementing `CngxOption`. Every one is `optional: true` on the option's side - standalone use needs none of them.
+Four tokens decouple the option from its surroundings so consumers can build custom container variants without re-implementing `CngxOption`. The option injects the three host tokens with `optional: true`, so standalone use needs none of them; `CNGX_OPTION_CONTAINER` is provided by the option and the group themselves.
 
 | Token | What it lets a host override |
 |-|-|
@@ -125,8 +125,9 @@ Keyboard model on a focused `cngxListboxTrigger`:
 
 | State | Key | Action |
 |-|-|-|
-| closed | `Enter` / `Space` / `ArrowDown` | Open. A button trigger highlights the selected option, or the first enabled one while nothing is selected; an input trigger highlights the first. |
-| closed | `ArrowUp` | Open. A button trigger highlights the selected option, or the last enabled one while nothing is selected. |
+| closed | `Enter` / `Space` / `ArrowDown` | Button trigger: open and highlight the selected option, or the first enabled one while nothing is selected. |
+| closed | `ArrowDown` | Input trigger (co-hosted `CngxListboxSearch`): open and highlight the first option. `Space` types into the input and a closed `Enter` is left to the form (implicit submit). |
+| closed | `ArrowUp` | Open. A button trigger highlights the selected option, or the last enabled one while nothing is selected; an input trigger highlights the last. |
 | closed | `Alt+ArrowDown` | Open without moving the highlight. |
 | open | `ArrowDown` / `ArrowUp` / `Home` / `End` | Delegate to AD. |
 | open | `Enter` / `Space` | Activate; close if `closeOnSelect()` (default `true`). |
@@ -141,7 +142,7 @@ On a blocked trigger (native `disabled`, `aria-disabled="true"`, or a co-hosted 
 
 When the trigger element is itself an `<input cngxListboxSearch cngxListboxTrigger>`, printable-character typeahead is suppressed so keystrokes reach the native input value and the debounced search term updates.
 
-A separate `CngxListboxSearch` input forwards no keys to the listbox: arrows and `Enter` stay text-editing keys there, and keyboard users Tab to the listbox to navigate and pick. For arrows from the input, co-host the trigger on it (`input[cngxListboxSearch][cngxListboxTrigger]`) or use `CngxCommandPanel` from `@cngx/ui/command-palette`.
+A separate `CngxListboxSearch` input forwards no keys to the listbox: arrows and `Enter` stay text-editing keys there, and keyboard users Tab to the listbox to navigate and pick. For arrows from the input, co-host the trigger on it (`input[cngxListboxSearch][cngxListboxTrigger]`) or use the `CngxCommandPalette` organism from `@cngx/ui/command-palette`.
 
 `Backspace` on an empty input fires `(backspaceOnEmpty)` on the trigger - the tag-input "delete trailing chip" path lives at the trigger so consumers wire a single subscription.
 
