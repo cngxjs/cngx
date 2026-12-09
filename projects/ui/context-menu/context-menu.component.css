@@ -21,8 +21,10 @@
  *
  * **Inheritance**
  *
- * Surface tokens delegate to the foundation so a brand or dark-mode swap
- * cascades through one `:root` pass - no per-component dark 4-block needed:
+ * Surface tokens are unset by default and read the foundation at the use
+ * site, so a brand swap, a dark mode or a `.dark` / `.light` /
+ * `[data-color-scheme]` island reaches the menu with no per-component
+ * scheme block:
  *
  * - `--cngx-context-menu-surface` -> `--cngx-color-surface`
  * - `--cngx-context-menu-color` -> `--cngx-color-text`
@@ -42,37 +44,37 @@
 
 @layer cngx.tokens {
   /**
-   * Popup surface background. Falls back through `--cngx-color-surface`.
+   * Popup surface background. Unset by default, so the surface reads
+   * `--cngx-color-surface` at the use site and follows a dark or light island.
    * @group Surface
    * @see [[--cngx-color-surface]]
    */
   @property --cngx-context-menu-surface {
-    syntax: '<color>';
+    syntax: '*';
     inherits: true;
-    initial-value: oklch(1 0 0);
   }
 
   /**
-   * Menu text color. Falls back through `--cngx-color-text`.
+   * Menu text color. Unset by default, so the text reads `--cngx-color-text`
+   * at the use site and follows a dark or light island.
    * @group Surface
    * @see [[--cngx-color-text]]
    */
   @property --cngx-context-menu-color {
-    syntax: '<color>';
+    syntax: '*';
     inherits: true;
-    initial-value: oklch(0.2 0.01 250);
   }
 
   /**
-   * Border shorthand around the popup surface. Falls back through
-   * `--cngx-color-border`.
+   * Border shorthand around the popup surface. Unset by default, so the
+   * border reads `1px solid` `--cngx-color-border` at the use site and
+   * follows a dark or light island.
    * @group Surface
    * @see [[--cngx-color-border]]
    */
   @property --cngx-context-menu-border {
     syntax: '*';
     inherits: true;
-    initial-value: 1px solid oklch(0.88 0.005 250);
   }
 
   /**
@@ -87,13 +89,14 @@
 
   /**
    * Drop-shadow shorthand for the popup. `inherits: true` so a `:root`
-   * override reaches the open surface. Falls back through `--cngx-shadow-md`.
+   * override reaches the open surface. Unset by default, so the shadow reads
+   * `--cngx-shadow-md` at the use site and follows a dark or light island.
    * @group Surface
+   * @see [[--cngx-shadow-md]]
    */
   @property --cngx-context-menu-shadow {
     syntax: '*';
     inherits: true;
-    initial-value: 0 4px 16px oklch(0 0 0 / 0.12);
   }
 
   /**
@@ -110,14 +113,14 @@
   }
 
   /**
-   * Color of the separator hairline. Falls back through `--cngx-color-border`.
+   * Color of the separator hairline. Unset by default, so the hairline reads
+   * `--cngx-color-border` at the use site and follows a dark or light island.
    * @group Surface
    * @see [[--cngx-color-border]]
    */
   @property --cngx-context-menu-separator-color {
-    syntax: '<color>';
+    syntax: '*';
     inherits: true;
-    initial-value: oklch(0.88 0.005 250);
   }
 
   /**
@@ -129,16 +132,6 @@
     syntax: '<length>';
     inherits: false;
     initial-value: 4px;
-  }
-
-  /* Delegating pass - surface tokens track the foundation so any consumer
-     dark-mode signal cascades through automatically. */
-  :root {
-    --cngx-context-menu-surface: var(--cngx-color-surface, oklch(1 0 0));
-    --cngx-context-menu-color: var(--cngx-color-text, oklch(0.2 0.01 250));
-    --cngx-context-menu-border: 1px solid var(--cngx-color-border, oklch(0.88 0.005 250));
-    --cngx-context-menu-shadow: var(--cngx-shadow-md, 0 4px 16px oklch(0 0 0 / 0.12));
-    --cngx-context-menu-separator-color: var(--cngx-color-border, oklch(0.88 0.005 250));
   }
 
   /* SET on the read site: the token does not inherit, so a host SET never
@@ -162,11 +155,17 @@
     position: fixed;
     inset: unset;
     min-inline-size: max-content;
-    background: var(--cngx-context-menu-surface);
-    color: var(--cngx-context-menu-color);
-    border: var(--cngx-context-menu-border, 1px solid oklch(0.88 0.005 250));
+    background: var(--cngx-context-menu-surface, var(--cngx-color-surface, oklch(1 0 0)));
+    color: var(--cngx-context-menu-color, var(--cngx-color-text, oklch(0.2 0.01 250)));
+    border: var(
+      --cngx-context-menu-border,
+      1px solid var(--cngx-color-border, oklch(0.88 0.005 250))
+    );
     border-radius: var(--cngx-context-menu-radius, 8px);
-    box-shadow: var(--cngx-context-menu-shadow, 0 4px 16px oklch(0 0 0 / 0.12));
+    box-shadow: var(
+      --cngx-context-menu-shadow,
+      var(--cngx-shadow-md, 0 4px 16px oklch(0 0 0 / 0.12))
+    );
     padding: var(--cngx-context-menu-padding, 4px);
     outline: none;
     transition:
@@ -217,7 +216,10 @@
     border: 0;
     margin-block: var(--cngx-context-menu-separator-inset, 4px);
     margin-inline: var(--cngx-space-sm, 8px);
-    background: var(--cngx-context-menu-separator-color);
+    background: var(
+      --cngx-context-menu-separator-color,
+      var(--cngx-color-border, oklch(0.88 0.005 250))
+    );
   }
 }
 
