@@ -52,6 +52,18 @@ updates:
       - dependency-name: typescript
       - dependency-name: zone.js
       - dependency-name: rxjs
+      # Pinned to the version @angular/build depends on.
+      - dependency-name: esbuild
+      # Their next majors need the next Angular major (peer ranges), or
+      # would type the code against a Node newer than `engines` allows.
+      - dependency-name: '@ngrx/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: vitest
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@vitest/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     # Minor and patch in one PR; each major gets its own.
     groups:
       dev-dependencies:
