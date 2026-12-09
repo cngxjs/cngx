@@ -9,6 +9,7 @@ import {
   input,
   untracked,
 } from '@angular/core';
+import { isUnclaimedFocus } from '@cngx/core/utils';
 
 import { SUPPORTS_ANCHOR } from './anchor-positioning';
 import { type CngxPopover } from './popover.directive';
@@ -175,7 +176,8 @@ export class CngxPopoverTrigger {
     if (!this.restoreFocus()) {
       return;
     }
-    const target = origin && origin !== this.doc.body ? origin : this.elRef.nativeElement;
+    const target =
+      origin && !isUnclaimedFocus(origin, this.doc) ? origin : this.elRef.nativeElement;
     if (!this.isFocusLost() || !target.isConnected || typeof target.focus !== 'function') {
       return;
     }
@@ -206,13 +208,12 @@ export class CngxPopoverTrigger {
     });
   }
 
-  // Same rule as CngxPopoverSheet: `body` counts as lost because the
-  // popover blurs a focused descendant on hide.
+  // Same rule as CngxPopoverSheet: unclaimed focus (body or html) counts as
+  // lost because the popover blurs a focused descendant on hide.
   private isFocusLost(): boolean {
     const active = this.doc.activeElement;
     return (
-      !active ||
-      active === this.doc.body ||
+      isUnclaimedFocus(active, this.doc) ||
       this.popoverRef().elementRef.nativeElement.contains(active)
     );
   }
