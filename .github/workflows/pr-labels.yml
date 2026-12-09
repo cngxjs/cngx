@@ -6,13 +6,14 @@ name: PR Labels
 # scripts/pr-labels.mjs, unit-tested in scripts/__tests__; keep it in sync
 # with the `types:` and `scopes:` lists in pr-title.yml.
 #
-# pull_request_target so fork PRs get a token that can write labels. The
-# job checks out the base branch only (the default for this event) and
-# never checks out, installs or runs code from the PR. The title reaches
-# the script through an env var, never through `${{ }}` in a script.
+# pull_request, not pull_request_target: GitHub blocks
+# pull_request_target in public repositories by default. PRs from forks
+# get a read-only token here, so their label step fails and they stay
+# unlabelled. The title reaches the script through an env var, never
+# through `${{ }}` in a script.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened]
 
 permissions: {}
