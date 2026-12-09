@@ -104,10 +104,12 @@
     initial-value: 0.25rem;
   }
 
-  /* Derive the focus ring and radius from the theme: the registered initial
-   * defeats a use-site fallback, so the default lives in a SET. Kept in this
-   * layer so a Material bridge and a consumer override still win. */
+  /* Derive the focus ring, radius and label gap from the theme: the
+   * registered initial defeats a use-site fallback, so the default lives in a
+   * SET. Gap 0.5rem -> sm, so a root [data-density] compacts the control. Kept
+   * in this layer so a Material bridge and a consumer override still win. */
   .cngx-checkbox {
+    --cngx-checkbox-gap: var(--cngx-space-sm, 0.5rem);
     --cngx-checkbox-focus-radius: var(--cngx-radius-sm, 0.25rem);
     --cngx-checkbox-focus-outline: 2px solid var(--cngx-color-primary);
   }
@@ -118,9 +120,9 @@
     :scope {
       /* Derive spacing from the global scale so a root [data-density] compacts
          the control (SET-from-scale rule; the registered pixel initial defeats
-         the use-site fallback). gap 0.5rem -> sm; sibling-gap 1rem -> md (read on
-         the adjacent .cngx-checkbox, itself a :scope root, so the SET reaches it). */
-      --cngx-checkbox-gap: var(--cngx-space-sm, 0.5rem);
+         the use-site fallback). sibling-gap 1rem -> md (read on the adjacent
+         .cngx-checkbox, itself a :scope root, so the SET reaches it). The gap
+         SET sits in cngx.tokens above. */
       --cngx-checkbox-sibling-gap: var(--cngx-space-md);
       display: inline-flex;
       align-items: center;

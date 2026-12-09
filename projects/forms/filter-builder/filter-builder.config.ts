@@ -161,9 +161,9 @@ export const CNGX_FILTER_BUILDER_DEFAULTS: CngxFilterBuilderConfig = Object.free
   defaultOperators: DEFAULT_OPERATORS,
   operators: CNGX_FILTER_BUILTIN_OPERATOR_DEFS,
   caseInsensitive: false,
-  logicOptions: Object.freeze(['and', 'or']) as readonly FilterLogic[],
+  logicOptions: Object.freeze<FilterLogic[]>(['and', 'or']),
   negationEnabled: false,
-}) as CngxFilterBuilderConfig;
+});
 
 /**
  * Resolved `CngxFilterBuilderConfig` every `<cngx-filter-builder>` in scope

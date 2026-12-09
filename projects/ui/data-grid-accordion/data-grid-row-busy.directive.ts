@@ -37,8 +37,8 @@ export class CngxDgaRowBusy {
 
   static ngTemplateContextGuard(
     _dir: CngxDgaRowBusy,
-    ctx: unknown,
-  ): ctx is CngxDgaRowStateContext {
+    _ctx: unknown,
+  ): _ctx is CngxDgaRowStateContext {
     return true;
   }
 }

@@ -137,7 +137,7 @@ const directionOf = memoize(
   (locale: string): CngxDirection => {
     let intlLocale: TextInfoLocale;
     try {
-      intlLocale = new Intl.Locale(locale) as unknown as TextInfoLocale;
+      intlLocale = new Intl.Locale(locale);
     } catch {
       return 'ltr';
     }

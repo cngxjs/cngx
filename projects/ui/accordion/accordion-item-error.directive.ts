@@ -38,8 +38,8 @@ export class CngxAccordionItemError {
 
   static ngTemplateContextGuard(
     _dir: CngxAccordionItemError,
-    ctx: unknown,
-  ): ctx is CngxAccordionItemStateContext {
+    _ctx: unknown,
+  ): _ctx is CngxAccordionItemStateContext {
     return true;
   }
 }

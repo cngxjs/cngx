@@ -57,7 +57,7 @@ export type CngxCommandPaletteFooterContext = Record<string, never>;
 @Directive({ selector: '[cngxCommandRow]', standalone: true })
 export class CngxCommandRow {
   readonly templateRef = inject<TemplateRef<CngxCommandRowContext>>(TemplateRef);
-  static ngTemplateContextGuard(_dir: CngxCommandRow, ctx: unknown): ctx is CngxCommandRowContext {
+  static ngTemplateContextGuard(_dir: CngxCommandRow, _ctx: unknown): _ctx is CngxCommandRowContext {
     return true;
   }
 }
@@ -72,8 +72,8 @@ export class CngxCommandGroupHeader {
   readonly templateRef = inject<TemplateRef<CngxCommandGroupHeaderContext>>(TemplateRef);
   static ngTemplateContextGuard(
     _dir: CngxCommandGroupHeader,
-    ctx: unknown,
-  ): ctx is CngxCommandGroupHeaderContext {
+    _ctx: unknown,
+  ): _ctx is CngxCommandGroupHeaderContext {
     return true;
   }
 }
@@ -88,8 +88,8 @@ export class CngxCommandPaletteEmpty {
   readonly templateRef = inject<TemplateRef<CngxCommandPaletteEmptyContext>>(TemplateRef);
   static ngTemplateContextGuard(
     _dir: CngxCommandPaletteEmpty,
-    ctx: unknown,
-  ): ctx is CngxCommandPaletteEmptyContext {
+    _ctx: unknown,
+  ): _ctx is CngxCommandPaletteEmptyContext {
     return true;
   }
 }
@@ -104,8 +104,8 @@ export class CngxCommandPaletteLoading {
   readonly templateRef = inject<TemplateRef<CngxCommandPaletteLoadingContext>>(TemplateRef);
   static ngTemplateContextGuard(
     _dir: CngxCommandPaletteLoading,
-    ctx: unknown,
-  ): ctx is CngxCommandPaletteLoadingContext {
+    _ctx: unknown,
+  ): _ctx is CngxCommandPaletteLoadingContext {
     return true;
   }
 }
@@ -120,8 +120,8 @@ export class CngxCommandPaletteError {
   readonly templateRef = inject<TemplateRef<CngxCommandPaletteErrorContext>>(TemplateRef);
   static ngTemplateContextGuard(
     _dir: CngxCommandPaletteError,
-    ctx: unknown,
-  ): ctx is CngxCommandPaletteErrorContext {
+    _ctx: unknown,
+  ): _ctx is CngxCommandPaletteErrorContext {
     return true;
   }
 }
@@ -136,8 +136,8 @@ export class CngxCommandPaletteFooter {
   readonly templateRef = inject<TemplateRef<CngxCommandPaletteFooterContext>>(TemplateRef);
   static ngTemplateContextGuard(
     _dir: CngxCommandPaletteFooter,
-    ctx: unknown,
-  ): ctx is CngxCommandPaletteFooterContext {
+    _ctx: unknown,
+  ): _ctx is CngxCommandPaletteFooterContext {
     return true;
   }
 }

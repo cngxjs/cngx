@@ -171,7 +171,7 @@ export function describeSelectBehaviourHost(
       const panel = () => el.querySelector<HTMLElement>('.cngx-select__panel')!;
       const pick = () => {
         if (opts.commitPick) {
-          opts.commitPick(cmp, fixture as ComponentFixture<unknown>);
+          opts.commitPick(cmp, fixture);
         } else {
           variant.open();
           flush(fixture);
@@ -464,10 +464,10 @@ export function describeSelectBehaviourHost(
           armed.push({ delay: args[1], id });
           return id;
         }) as typeof setTimeout;
-        globalThis.clearTimeout = ((id?: Parameters<typeof clearTimeout>[0]) => {
+        globalThis.clearTimeout = (id?: Parameters<typeof clearTimeout>[0]) => {
           cancelled.push(id);
           fakeClear(id);
-        }) as typeof clearTimeout;
+        };
         try {
           // No row starts with 'z': the buffer stays armed, no variant clears it on a match.
           trigger().dispatchEvent(

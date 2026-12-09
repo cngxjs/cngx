@@ -738,7 +738,7 @@ async function answer(
   const payloads: unknown[] = [];
   let groundedVersion: string | null | undefined;
   for (const input of inputs) {
-    const result = unwrapAnswer(await def.run(context, input as never));
+    const result = unwrapAnswer(await def.run(context, input));
     // A malformed version is the caller's input, rejected before any fetch: a usage
     // error like a malformed --cngx-version, with no json document under either format.
     if (!result.ok && result.reason === 'invalid-version') {

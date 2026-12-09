@@ -37,8 +37,8 @@ export class CngxTreeSelectNodeCount<T = unknown> {
 
   static ngTemplateContextGuard<T>(
     _dir: CngxTreeSelectNodeCount<T>,
-    ctx: unknown,
-  ): ctx is CngxTreeSelectNodeCountContext<T> {
+    _ctx: unknown,
+  ): _ctx is CngxTreeSelectNodeCountContext<T> {
     return true;
   }
 }

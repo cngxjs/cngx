@@ -36,8 +36,8 @@ export class CngxTocItemSlot {
 
   static ngTemplateContextGuard(
     _dir: CngxTocItemSlot,
-    ctx: unknown,
-  ): ctx is CngxTocItemContext {
+    _ctx: unknown,
+  ): _ctx is CngxTocItemContext {
     return true;
   }
 }

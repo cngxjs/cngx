@@ -210,7 +210,7 @@ export class CngxListbox<T = unknown> {
       return [...this.selectedValues()];
     }
     const v = this.value();
-    return v === undefined || v === null ? [] : [v as T];
+    return v === undefined || v === null ? [] : [v];
   });
 
   /** Labels of currently selected options, in selection order. */
@@ -261,7 +261,7 @@ export class CngxListbox<T = unknown> {
       matchFn(
         {
           id: opt.id,
-          value: opt.value() as T,
+          value: opt.value(),
           label: opt.resolvedLabel(),
           disabled: opt.disabled(),
         },

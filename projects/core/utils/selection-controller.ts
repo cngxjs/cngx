@@ -124,13 +124,13 @@ export function createSelectionController<T>(
   values: WritableSignal<T[]>,
   options?: SelectionControllerOptions<T>,
 ): SelectionController<T> {
-  const keyFn = options?.keyFn ?? ((v: T) => v as unknown);
+  const keyFn = options?.keyFn ?? ((v: T) => v);
   const childrenFn = options?.childrenFn;
   const cacheLimit = options?.cacheLimit;
   let destroyed = false;
 
   // A nullable forms control can reset the bound model to null; read it as empty.
-  const current = (): readonly T[] => (values() as readonly T[] | null | undefined) ?? [];
+  const current = (): readonly T[] => values() ?? [];
 
   // Membership Map - rebuilds only when the model identity changes.
   const membership = computed<Map<unknown, true>>(() => {

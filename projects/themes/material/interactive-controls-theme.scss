@@ -12,10 +12,13 @@
 // switch grows the handle to 24px in both states and draws a glyph, which a
 // bridge cannot add.
 //
-// The checkbox, radio and toggle labels take the M3 body-medium role of
-// their twins' label text (font, size, line height, weight, tracking) on
-// the element hosts only; a `[cngxCheckbox]` / `[cngxRadio]` / `[cngxToggle]`
-// host keeps the inherited font.
+// The checkbox, radio and toggle arms are keyed on the host classes
+// `.cngx-checkbox`, `.cngx-radio` and `.cngx-toggle`, which the element and the
+// attribute hosts (`[cngxCheckbox]`, `[cngxRadio]`, `[cngxToggle]`) both
+// carry, so both forms take the same M3 metrics. The two group hosts in the
+// host arm stay element selectors (reason there). The checkbox, radio and toggle labels take the
+// M3 body-medium role of their twins' label text (font, size, line height,
+// weight, tracking).
 //
 //   @use '@cngx/themes/material/interactive-controls-theme' as controls;
 //   html { @include controls.theme($theme); }
@@ -89,8 +92,8 @@
   }
 }
 
-// The 24px selected handle. Scoped to the element host the metrics arm
-// reaches: on a `[cngxToggle]` host the track keeps its default size.
+// The 24px selected handle. Outside the theme-version guard of
+// `_checked-thumb`: the metric is not a colour role.
 @mixin _checked-metrics($theme) {
   --cngx-toggle-thumb-size: 24px;
 }
@@ -116,34 +119,36 @@
   }
 }
 
-// Row height and label gap of the element hosts. The shells SET their gap
-// token and their touch-target min-block-size inside `@scope` `:scope`
-// (0,1,0), so these sit in a raw rule one element above (0,1,1), plus the
-// selector the theme is included in (0,1,2 under the documented `html`);
-// consumer override: an unlayered rule on the host. mat-checkbox and
-// mat-radio-button rows are 40px at Material density 0 (the state layer,
-// 40/36/32/28px down to density -3): `--cngx-space-xl` + 8px follows that
-// scale and every `[data-density]` step, and `max()` keeps the coarse-pointer
-// floor. The gap is the twin's distance from the painted box to the label
-// text: its state-layer padding plus the 4px label padding (15px checkbox,
-// 14px radio; the switch has no state-layer padding, 4px). The toggle row
-// equals its 32px track, so it gets no row rule.
+// Row height and label gap of the hosts. The shells SET their gap token on
+// the host in `cngx.tokens`, so the gaps sit in zero-specificity arms that
+// win by layer order. The touch-target min-block-size has no token and is
+// written inside `@scope` `:scope` (0,1,0), so the row sits in a raw rule on
+// the doubled host class (0,2,0), plus the selector the theme is included in
+// (0,2,1 under the documented `html`); consumer override: an unlayered rule
+// on the host. mat-checkbox and mat-radio-button rows are 40px at Material
+// density 0 (the state layer, 40/36/32/28px down to density -3):
+// `--cngx-space-xl` + 8px follows that scale and every `[data-density]` step,
+// and `max()` keeps the coarse-pointer floor. The gap is the twin's distance
+// from the painted box to the label text: its state-layer padding plus the
+// 4px label padding (15px checkbox, 14px radio; the switch has no
+// state-layer padding, 4px). The toggle row equals its 32px track, so it gets
+// no row rule.
 @mixin metrics($theme) {
   @if mat.get-theme-version($theme) == 1 {
     @layer cngx.components {
-      cngx-checkbox.cngx-checkbox,
-      cngx-radio.cngx-radio {
+      .cngx-checkbox.cngx-checkbox,
+      .cngx-radio.cngx-radio {
         min-block-size: max(calc(var(--cngx-space-xl, 32px) + 8px), var(--cngx-target-min, 0px));
       }
-      cngx-checkbox.cngx-checkbox {
-        --cngx-checkbox-gap: calc(var(--cngx-space-sm, 8px) * 1.875);
-      }
-      cngx-radio.cngx-radio {
-        --cngx-radio-gap: calc(var(--cngx-space-sm, 8px) * 1.75);
-      }
-      cngx-toggle.cngx-toggle {
-        --cngx-toggle-gap: var(--cngx-space-xs, 4px);
-      }
+    }
+    @include bridge.on('.cngx-checkbox') {
+      --cngx-checkbox-gap: calc(var(--cngx-space-sm, 8px) * 1.875);
+    }
+    @include bridge.on('.cngx-radio') {
+      --cngx-radio-gap: calc(var(--cngx-space-sm, 8px) * 1.75);
+    }
+    @include bridge.on('.cngx-toggle') {
+      --cngx-toggle-gap: var(--cngx-space-xs, 4px);
     }
   }
 }
@@ -153,9 +158,9 @@
 @mixin _label-type($theme) {
   @if mat.get-theme-version($theme) == 1 {
     @include bridge.on(
-      'cngx-checkbox .cngx-checkbox__label',
-      'cngx-radio .cngx-radio__label',
-      'cngx-toggle .cngx-toggle__label'
+      '.cngx-checkbox .cngx-checkbox__label',
+      '.cngx-radio .cngx-radio__label',
+      '.cngx-toggle .cngx-toggle__label'
     ) {
       font-family: var(--mat-sys-body-medium-font);
       font-size: var(--mat-sys-body-medium-size);
@@ -173,13 +178,15 @@
   // indicator element; a bridge assignment on the box, ring or dot would
   // shadow it. The disabled rule (0,2,0) beats this zero-specificity block
   // while the bridge is included below that specificity. The bare indicator
-  // classes cover standalone usage outside a cngx-checkbox / cngx-radio host.
+  // classes cover standalone usage outside a checkbox / radio host. The
+  // groups stay element-keyed: every token here inherits, and each leaf
+  // inside an attribute group matches by its own host class.
   @include bridge.on(
-    cngx-checkbox,
+    '.cngx-checkbox',
     cngx-checkbox-group,
-    cngx-radio,
+    '.cngx-radio',
     cngx-radio-group,
-    cngx-toggle,
+    '.cngx-toggle',
     '.cngx-checkbox-indicator',
     '.cngx-radio-indicator'
   ) {
@@ -190,8 +197,6 @@
   // checked state re-scopes it to on-primary, inherited by the __thumb.
   @include bridge.on('.cngx-toggle--checked') {
     @include _checked-thumb($theme);
-  }
-  @include bridge.on('cngx-toggle.cngx-toggle--checked') {
     @include _checked-metrics($theme);
   }
   // Every arm is a zero-specificity :where(), so source order alone decides

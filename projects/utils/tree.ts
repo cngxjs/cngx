@@ -73,8 +73,8 @@ const defaultLabelFn: LabelFn<unknown> = (value) => String(value);
  */
 export function flattenTree<T>(
   nodes: readonly CngxTreeNode<T>[],
-  idFn: IdFn<T> = defaultIdFn as IdFn<T>,
-  labelFn: LabelFn<T> = defaultLabelFn as LabelFn<T>,
+  idFn: IdFn<T> = defaultIdFn,
+  labelFn: LabelFn<T> = defaultLabelFn,
 ): FlatTreeNode<T>[] {
   const out: FlatTreeNode<T>[] = [];
   const devMode = typeof ngDevMode !== 'undefined' && ngDevMode;

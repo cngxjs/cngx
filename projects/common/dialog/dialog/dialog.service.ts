@@ -325,10 +325,10 @@ export class CngxDialogOpener {
 
     const dialogRef = new CngxDialogRef<T>(innerDialog, outletRef, contentRef, this.injector);
 
-    this.openDialogs.push(dialogRef as CngxDialogRef<unknown>);
+    this.openDialogs.push(dialogRef);
 
     this.cleanupEffects.set(
-      dialogRef as CngxDialogRef<unknown>,
+      dialogRef,
       effect(
         () => {
           if (

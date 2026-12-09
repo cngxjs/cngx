@@ -59,7 +59,7 @@ test.describe('common/chart/sparkline', () => {
         const table = chart.querySelector('cngx-chart-data-table');
         return {
           hasTable: !!table,
-          chartPosition: getComputedStyle(chart as HTMLElement).position,
+          chartPosition: getComputedStyle(chart).position,
           tableContainedByChart: table ? table.offsetParent === chart : null,
         };
       }),

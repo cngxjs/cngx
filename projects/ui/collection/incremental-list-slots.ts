@@ -27,8 +27,8 @@ export class CngxIncrementalItem<T = unknown> {
 
   static ngTemplateContextGuard<T>(
     _dir: CngxIncrementalItem<T>,
-    ctx: unknown,
-  ): ctx is CngxIncrementalItemContext<T> {
+    _ctx: unknown,
+  ): _ctx is CngxIncrementalItemContext<T> {
     return true;
   }
 }
@@ -75,8 +75,8 @@ export class CngxIncrementalError {
 
   static ngTemplateContextGuard(
     _dir: CngxIncrementalError,
-    ctx: unknown,
-  ): ctx is CngxIncrementalErrorContext {
+    _ctx: unknown,
+  ): _ctx is CngxIncrementalErrorContext {
     return true;
   }
 }

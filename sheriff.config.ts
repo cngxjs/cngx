@@ -27,7 +27,7 @@
  *   4. Run `npm run lint` to verify.
  */
 
-import { anyTag, type SheriffConfig } from '@softarc/sheriff-core';
+import { anyTag, type SheriffConfig } from '@sheriff-arch/sheriff-core';
 
 export const config: SheriffConfig = {
   autoTagging: true,

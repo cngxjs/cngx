@@ -162,7 +162,7 @@ function adaptErrors(errors: ValidationErrors | null): CngxFieldValidationError[
       message: typeof value === 'string' ? value : undefined,
       fieldTree: EMPTY_FIELD_TREE,
       ...extra,
-    } as CngxFieldValidationError;
+    };
   });
 }
 

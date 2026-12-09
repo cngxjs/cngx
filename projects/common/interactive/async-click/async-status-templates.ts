@@ -67,8 +67,8 @@ export class CngxFailed {
 
   static ngTemplateContextGuard(
     _dir: CngxFailed,
-    ctx: unknown,
-  ): ctx is CngxActionStatusFailedContext {
+    _ctx: unknown,
+  ): _ctx is CngxActionStatusFailedContext {
     return true;
   }
 }

@@ -127,8 +127,8 @@ export class CngxPopoverLoading {
 
   static ngTemplateContextGuard(
     _dir: CngxPopoverLoading,
-    ctx: unknown,
-  ): ctx is CngxPopoverStateCopyContext {
+    _ctx: unknown,
+  ): _ctx is CngxPopoverStateCopyContext {
     return true;
   }
 }
@@ -147,8 +147,8 @@ export class CngxPopoverEmpty {
 
   static ngTemplateContextGuard(
     _dir: CngxPopoverEmpty,
-    ctx: unknown,
-  ): ctx is CngxPopoverStateCopyContext {
+    _ctx: unknown,
+  ): _ctx is CngxPopoverStateCopyContext {
     return true;
   }
 }
@@ -168,8 +168,8 @@ export class CngxPopoverError {
 
   static ngTemplateContextGuard(
     _dir: CngxPopoverError,
-    ctx: unknown,
-  ): ctx is CngxPopoverErrorContext {
+    _ctx: unknown,
+  ): _ctx is CngxPopoverErrorContext {
     return true;
   }
 }
