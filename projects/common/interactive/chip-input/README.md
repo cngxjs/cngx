@@ -1,6 +1,6 @@
 # Chip Input
 
-Tag-input behaviour on a native `<input>`. Type, press a separator (default: `Enter` or `,`), the directive emits `(tokenCreated)`. Backspace on an empty input emits `(tokenRemoved)` so the consumer drops the last chip. Pasting text with embedded separators emits one token per non-empty fragment. Optional `[validateToken]` validates each commit as one batch (paste fragments in parallel), keeps the text in the input until the batch settles, and exposes its progress as a `CngxStateful<string>` slot that a `cngxToastOn` or `cngxBannerOn` bridge on the same `<input>` picks up.
+Tag-input behaviour on a native `<input>`. Type, press a separator (default: `Enter` or `,`), the directive emits `(tokenCreated)`. Backspace on an empty input emits `(tokenRemoved)` so the consumer drops the last chip. Pasting text with embedded separators emits one token per non-empty fragment, skipping a fragment already in the paste or in `[existingTokens]` unless `[allowDuplicates]` is set. Optional `[validateToken]` validates each commit as one batch (paste fragments in parallel), keeps the text in the input until the batch settles, and exposes its progress as a `CngxStateful<string>` slot that a `cngxToastOn` or `cngxBannerOn` bridge on the same `<input>` picks up.
 
 The directive does not own the chip list. The consumer holds the array, passes it as `[existingTokens]`, and reacts to the two outputs.
 

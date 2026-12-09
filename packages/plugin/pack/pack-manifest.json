@@ -270,7 +270,7 @@
   "theming": {
     "artifact": "pack/theming-tokens.md",
     "source": "packages/mcp/data/documentation.json",
-    "contentHash": "sha256:d79cd0e5af7dbaaa4c98bcccffecd6aa733548c2348891aa3fbc48898f6c751a",
-    "tokenCount": 3233
+    "contentHash": "sha256:d9c148ec0db410ab5f55108acb79dad3c5d780fa22743e07584543da668b09c9",
+    "tokenCount": 3271
   }
 }

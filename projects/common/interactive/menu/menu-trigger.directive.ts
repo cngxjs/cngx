@@ -125,7 +125,8 @@ interface PopoverController extends CngxMenuDismissPopoverRef {
  * opt-in via {@link withDismissOnScroll}. A focus-out close keeps focus
  * where the user moved it, an outside click keeps it on the control it
  * focused; every other source restores focus to the trigger. The source
- * that fired most recently is readable through {@link lastDismissSource}.
+ * that closed the menu, the first of its open cycle, is readable through
+ * {@link lastDismissSource}.
  *
  * Override individual sources at app root with `withDismissOnOutsideClick`,
  * `withDismissOnScroll`, `withDismissOnBlur`, `withDismissOnFocusOut`, or
