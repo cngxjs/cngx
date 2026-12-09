@@ -14,7 +14,7 @@ import {
 import { HELPER_README_PATH, helperReadmeFingerprintLine, MCP_CONFIGS, type ProjectFacts } from '../detect/detect';
 // Sheriff resolves TypeScript modules only; the template is text, bundled by
 // the esbuild text loader, so there is no module boundary to check.
-// eslint-disable-next-line @softarc/sheriff/dependency-rule, @softarc/sheriff/encapsulation
+// eslint-disable-next-line @sheriff-arch/sheriff/dependency-rule, @sheriff-arch/sheriff/encapsulation
 import TEMPLATE from '../templates/helper-readme.md.tpl';
 import { aiToolId, instructionTargets } from './ai-tools';
 import { cngxPackages, selectedLibs } from './dependencies';
