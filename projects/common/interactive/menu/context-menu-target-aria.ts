@@ -1,3 +1,13 @@
+import {
+  afterNextRender,
+  computed,
+  ElementRef,
+  HostAttributeToken,
+  inject,
+  signal,
+  type Signal,
+} from '@angular/core';
+
 /** Roles that allow `aria-haspopup` (ARIA 1.2, used in plus inherited into). */
 const HASPOPUP_ROLES: ReadonlySet<string> = new Set([
   'application',
@@ -112,11 +122,8 @@ export interface CngxContextMenuTargetAria {
  * (HTML-AAM `row`) or `<li>` (`listitem`) without a `role` attribute is
  * treated as role-less.
  *
- * Pure and DI-free: the caller passes the host's `role` attribute, the
- * template-written one (`HostAttributeToken`) until the first render and the
- * one read from the element after it, so a role set by another directive's
- * host metadata or bindings counts. Shared by `CngxContextMenuTrigger` and
- * `CngxContextMenuFor` (`@cngx/ui/context-menu`).
+ * Pure and DI-free: the caller passes the host's `role` attribute.
+ * {@link injectContextMenuTargetAria} wraps it for a directive host.
  *
  * @param element The trigger host.
  * @param role The host's `role` attribute, `null` when absent.
@@ -134,4 +141,28 @@ export function resolveContextMenuTargetAria(
     return { haspopup: false, expanded: false };
   }
   return { haspopup: HASPOPUP_ROLES.has(hostRole), expanded: EXPANDED_ROLES.has(hostRole) };
+}
+
+/**
+ * Context-menu target ARIA gate for the current directive host, as resolved by
+ * {@link resolveContextMenuTargetAria}.
+ *
+ * The role is the template-written one (`HostAttributeToken`) until the first
+ * render, then the one read from the element, so a role another directive sets
+ * through its host metadata or bindings counts too. Read once, a later role
+ * change is not tracked. Shared by `CngxContextMenuTrigger` and
+ * `CngxContextMenuFor` (`@cngx/ui/context-menu`).
+ *
+ * Call in an injection context (a field initializer or the constructor).
+ *
+ * @returns Whether the host role allows `aria-haspopup` and `aria-expanded`.
+ *
+ * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/context-menu-target-aria.ts
+ * @internal
+ */
+export function injectContextMenuTargetAria(): Signal<CngxContextMenuTargetAria> {
+  const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  const role = signal<string | null>(inject(new HostAttributeToken('role'), { optional: true }));
+  afterNextRender(() => role.set(element.getAttribute('role')));
+  return computed(() => resolveContextMenuTargetAria(element, role()));
 }

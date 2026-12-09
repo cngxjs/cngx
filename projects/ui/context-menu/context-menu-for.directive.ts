@@ -1,15 +1,12 @@
 import { DOCUMENT } from '@angular/common';
 import {
-  afterNextRender,
   computed,
   DestroyRef,
   Directive,
   effect,
   ElementRef,
-  HostAttributeToken,
   inject,
   input,
-  signal,
   untracked,
 } from '@angular/core';
 import { injectDirection } from '@cngx/core';
@@ -22,7 +19,7 @@ import {
   connectSubmenuHoverToFocusStack,
   createContextMenuTriggerCore,
   injectMenuConfig,
-  resolveContextMenuTargetAria,
+  injectContextMenuTargetAria,
   type CngxMenuHost,
 } from '@cngx/common/interactive';
 
@@ -97,9 +94,9 @@ import type { CngxContextMenuPanel } from './context-menu-panel';
   exportAs: 'cngxContextMenuFor',
   standalone: true,
   host: {
-    '[attr.aria-haspopup]': 'haspopupAllowed() ? "menu" : null',
-    '[attr.aria-expanded]': 'expandedAllowed() ? isOpen() : null',
-    '[attr.aria-controls]': 'haspopupAllowed() && isOpen() ? panel().menuHost.id() : null',
+    '[attr.aria-haspopup]': 'targetAria().haspopup ? "menu" : null',
+    '[attr.aria-expanded]': 'targetAria().expanded ? isOpen() : null',
+    '[attr.aria-controls]': 'targetAria().haspopup && isOpen() ? panel().menuHost.id() : null',
     '(contextmenu)': 'handleContextMenu($event)',
     '(keydown)': 'handleKeydown($event)',
   },
@@ -148,27 +145,13 @@ export class CngxContextMenuFor<T = unknown> {
     return panel.openOwner ? panel.openOwner() === this : true;
   });
 
-  private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  /**
-   * Host `role`: the template-written one until the first render, then the
-   * one on the element, so a role another directive sets through its host
-   * metadata or bindings counts too. Read once, a later role change is not tracked.
-   */
-  private readonly hostRole = signal<string | null>(
-    inject(new HostAttributeToken('role'), { optional: true }),
-  );
-  private readonly targetAria = computed(() =>
-    resolveContextMenuTargetAria(this.hostElement, this.hostRole()),
-  );
-  /** Whether the host role allows `aria-haspopup` (and so `aria-controls`). */
-  protected readonly haspopupAllowed = computed(() => this.targetAria().haspopup);
-  /** Whether the host role allows `aria-expanded`. */
-  protected readonly expandedAllowed = computed(() => this.targetAria().expanded);
+  /** Which target ARIA the host role allows (`aria-controls` rides on `haspopup`). */
+  protected readonly targetAria = injectContextMenuTargetAria();
 
   private readonly core = createContextMenuTriggerCore({
     menu: () => this.panel().menuHost,
     popover: () => this.panel().popover,
-    hostElement: this.hostElement,
+    hostElement: inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
     document: inject(DOCUMENT),
     menuConfig: injectMenuConfig(),
     dismissFactory: inject(CNGX_MENU_DISMISS_HANDLER_FACTORY),
@@ -243,7 +226,6 @@ export class CngxContextMenuFor<T = unknown> {
   constructor() {
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(() => this.core.destroy());
-    afterNextRender(() => this.hostRole.set(this.hostElement.getAttribute('role')));
     effect(() => {
       // A close before this flush leaves `isOpen` unchanged; the cycle count re-runs the close branch.
       this.core.openCycle();

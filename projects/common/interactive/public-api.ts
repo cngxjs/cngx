@@ -390,7 +390,7 @@ export {
 export { CngxContextMenuTrigger } from './menu/context-menu-trigger.directive';
 /** @internal */
 export {
-  resolveContextMenuTargetAria,
+  injectContextMenuTargetAria,
   type CngxContextMenuTargetAria,
 } from './menu/context-menu-target-aria';
 export {
