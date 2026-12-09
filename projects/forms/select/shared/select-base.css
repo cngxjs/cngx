@@ -12,7 +12,8 @@
  * **State modifiers**
  *
  * - `.cngx-option--highlighted` on an option row - primary-tinted
- *   background marking the keyboard-focused row
+ *   background plus a 2px inset ring in the strong primary marking the
+ *   keyboard-focused row
  * - `.cngx-option--selected` on a multi-value row that renders its
  *   indicator (`.cngx-select__option--indicated` inside an
  *   `aria-multiselectable` listbox) - no fill, the checkbox carries the
@@ -323,13 +324,15 @@
   }
 
   /**
-   * Colour of the inline-start indicator bar on the keyboard-active row. The
-   * background tint alone is ~1.1:1 against the panel; this opaque bar carries
-   * the active affordance at >= 3:1 against the row tint it borders, which the
-   * regular primary misses in light. Delegates to the strong primary below, so
-   * it follows the scheme and a re-theme.
+   * Colour of the inset cursor ring on the keyboard-active row (2px, inset,
+   * direction-neutral). The background tint alone is ~1.1:1 against the panel;
+   * this opaque ring carries the active affordance at >= 3:1 against the row
+   * tint, which the regular primary misses in light. Delegates to the strong
+   * primary below, so it follows the scheme and a re-theme.
+   * `--cngx-option-cursor-ring-color` takes precedence when set.
    * @group State
    * @see [[--cngx-color-primary-strong]]
+   * @see [[--cngx-option-cursor-ring-color]]
    */
   @property --cngx-select-option-active-indicator {
     syntax: '<color>';
@@ -1428,19 +1431,11 @@
   }
   .cngx-select__option.cngx-option--highlighted {
     background: var(--cngx-select-option-highlight-bg);
-    /* The tint alone is ~1.1:1 against the panel; an inset inline-start bar
-       in the strong primary carries the active affordance at >= 3:1 against
-       the tint (an inset box-shadow, so no layout shift and no ::before,
-       which the option suppresses). */
-    box-shadow: inset 3px 0 0 0
-      var(--cngx-select-option-active-indicator);
-    /* The bar is this row's cursor channel; the listbox skin ring would double
-       it (unifying bar and ring is a forms follow-up). */
-    --cngx-option-cursor-ring-color: transparent;
-  }
-  [dir='rtl'] .cngx-select__option.cngx-option--highlighted {
-    box-shadow: inset -3px 0 0 0
-      var(--cngx-select-option-active-indicator);
+    /* The tint alone is ~1.1:1 against the panel, so the inset ring is the
+       cursor channel: the listbox skin's shape, direction-neutral. */
+    outline: 2px solid
+      var(--cngx-option-cursor-ring-color, var(--cngx-select-option-active-indicator));
+    outline-offset: -2px;
   }
   .cngx-select__option--pending {
     cursor: progress;
@@ -2405,10 +2400,10 @@
  * keep a 1px solid border and the focus ring is `outline`-based, so all three
  * self-heal - the UA forces their colour to an opaque system colour. Chosen
  * options survive via the check glyph. The one genuine break is the
- * keyboard-active option row: it signals only with a background tint, which
- * the forced palette flattens to Canvas. Re-signal it (and its check glyph)
- * with the Highlight pair so the active row keeps a visible cursor. Kept top-
- * level and unlayered (outside @layer/@scope) so it beats the layered
+ * keyboard-active option row: its tint flattens to Canvas. Re-signal it (and
+ * its check glyph) with the Highlight pair; normal mode draws the same 2px
+ * inset ring, which this rule recolours HighlightText inside the plate. Kept
+ * top-level and unlayered (outside @layer/@scope) so it beats the layered
  * `.cngx-select__option.cngx-option--highlighted` base rule without
  * !important (unlayered beats layered). The listbox skin's forced cursor rule
  * is unlayered too, at one class; the cursor selector below outranks it, so the

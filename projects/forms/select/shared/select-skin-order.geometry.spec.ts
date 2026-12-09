@@ -11,9 +11,9 @@ import { cdp } from 'vitest/browser';
 // a micro-frontend shell produces. The skin sits in the nested
 // `cngx.components.skin` layer, so the select row rules (directly in
 // `cngx.components`) still win; the skin keeps painting where the select does
-// not, here the listbox padding. A data-mode cursor row keeps its inline-start
-// bar and sets the skin's ring hook to transparent, so it shows one cursor
-// indicator.
+// not, here the listbox padding. A data-mode cursor row draws the same inset
+// ring as the skin, through the shared `--cngx-option-cursor-ring-color` hook,
+// so it shows one cursor indicator in either sheet order.
 
 @Component({
   selector: 'cngx-select-skin-order-host',
@@ -47,6 +47,7 @@ import { cdp } from 'vitest/browser';
       </div>
     </div>
     <span class="probe-system" style="color: HighlightText; background-color: Highlight"></span>
+    <span class="probe-strong" style="color: var(--cngx-color-primary-strong)"></span>
   `,
 })
 class SelectSkinOrderHost {}
@@ -90,11 +91,37 @@ describe('select row vs the listbox skin loaded last', () => {
     expect(computedValue(query(root, '.pending'), 'cursor')).toBe('progress');
   });
 
-  it('keeps the bar as the only cursor indicator on a data-mode row', () => {
-    const cursor = query(mount(), '.cursor');
-    expect(computedValue(cursor, 'outline-color')).toBe('rgba(0, 0, 0, 0)');
-    expect(computedValue(cursor, 'box-shadow')).toContain('inset');
-    expect(computedValue(cursor, 'box-shadow')).toContain('3px 0px 0px 0px');
+  it('draws the inset ring as the only cursor indicator on a data-mode row', () => {
+    const root = mount();
+    const cursor = query(root, '.cursor');
+    expect(computedValue(cursor, 'outline-style')).toBe('solid');
+    expect(computedValue(cursor, 'outline-width')).toBe('2px');
+    expect(computedValue(cursor, 'outline-offset')).toBe('-2px');
+    expect(computedValue(cursor, 'outline-color')).toBe(
+      computedValue(query(root, '.probe-strong'), 'color'),
+    );
+    expect(computedValue(cursor, 'outline-color')).not.toBe('rgba(0, 0, 0, 0)');
+    expect(computedValue(cursor, 'box-shadow')).toBe('none');
+  });
+
+  it('lets a consumer ring hook on the listbox recolour the select row', () => {
+    const root = mount();
+    query(root, '.listbox').style.setProperty('--cngx-option-cursor-ring-color', 'rgb(0, 128, 0)');
+    expect(computedValue(query(root, '.cursor'), 'outline-color')).toBe('rgb(0, 128, 0)');
+  });
+
+  it('draws the same ring under dir="rtl"', () => {
+    const root = mount();
+    const cursor = query(root, '.cursor');
+    const ltr = ['outline-style', 'outline-width', 'outline-offset', 'outline-color'].map((p) =>
+      computedValue(cursor, p),
+    );
+    query(root, '.listbox').setAttribute('dir', 'rtl');
+    const rtl = ['outline-style', 'outline-width', 'outline-offset', 'outline-color'].map((p) =>
+      computedValue(cursor, p),
+    );
+    expect(rtl).toEqual(ltr);
+    expect(computedValue(cursor, 'box-shadow')).toBe('none');
   });
 
   it('still paints the listbox padding the select does not own', () => {

@@ -16,8 +16,9 @@ import type { CngxSelectOptionDef } from './option.model';
 // theming contract: a host-set token reaches the panel (E2), a colour-scheme
 // island paints the panel in its own scheme with legible text (E1), the error
 // text tier clears 4.5:1 on white (E3), the skeleton shimmer follows the actual
-// panel scheme not the OS alone (E4), and the keyboard-active row and the tree
-// container carry a visible affordance (E5). Every case is green after Phase 2.
+// panel scheme not the OS alone (E4), and the keyboard-active row (its inset
+// cursor ring) and the tree container carry a visible affordance (E5). Every
+// case is green after Phase 2.
 
 const HARNESS_STYLES = [
   '../../../core/theming/layers.css',
@@ -57,6 +58,7 @@ interface Openable {
             #v
             [label]="'C'"
             [options]="options"
+            [value]="value()"
             [loading]="loading()"
             [loadingVariant]="loading() ? 'skeleton' : 'spinner'"
             [skeletonRowCount]="3"
@@ -81,6 +83,7 @@ class ThemingHost {
   readonly variant = signal<'select' | 'tree'>('select');
   readonly scheme = signal<string | null>(null);
   readonly loading = signal(false);
+  readonly value = signal<string | undefined>(undefined);
   readonly maxHeight = signal<string | null>(null);
   readonly nodeId = (value: unknown): string => String(value);
   readonly select = viewChild.required<Openable>('v');
@@ -253,8 +256,9 @@ describe('select review 2 theming', () => {
     expect(luminance(shimmer)).toBeLessThan(luminance(panelBg));
   });
 
-  // E5 - the keyboard-active row carries a >= 3:1 affordance.
-  it('E5: the active row affordance clears 3:1 against the panel', async () => {
+  // E5 - the keyboard-active row carries a >= 3:1 affordance: the inset
+  // cursor ring sits on the row tint and next to the panel.
+  it('E5: the active row ring clears 3:1 against the row tint and the panel', async () => {
     const fixture = mount();
     const root = fixture.nativeElement as HTMLElement;
     await open(fixture);
@@ -263,19 +267,25 @@ describe('select review 2 theming', () => {
     const option = one(panel, '.cngx-select__option:not([aria-disabled="true"])');
     option.classList.add('cngx-option--highlighted');
     const rowBg = over(colourOf(option, 'background-color'), panelBg);
-    const shadow = computedValue(option, 'box-shadow');
-    const shadowColour = shadow !== 'none' ? resolveColour(shadow.match(/(?:rgb|oklch|oklab|color|#)\S[^)]*\)?/)?.[0] ?? '#0000') : null;
-    const borderStart = colourOf(option, 'border-inline-start-color');
-    const borderWidth = parseFloat(computedValue(option, 'border-inline-start-width'));
-    const affordances = [contrast(rowBg, panelBg)];
-    if (shadowColour && shadowColour.a > 0) affordances.push(contrast(shadowColour, panelBg));
-    if (borderWidth > 0) affordances.push(contrast(borderStart, panelBg));
-    expect(Math.max(...affordances)).toBeGreaterThanOrEqual(3);
-    // The bar borders the row tint, not the panel: it clears 3:1 against that too.
-    expect(shadowColour).not.toBeNull();
-    if (shadowColour) {
-      expect(contrast(shadowColour, rowBg)).toBeGreaterThanOrEqual(3);
-    }
+    expect(computedValue(option, 'outline-style')).toBe('solid');
+    expect(computedValue(option, 'outline-width')).toBe('2px');
+    const ring = colourOf(option, 'outline-color');
+    expect(ring.a).toBe(1);
+    expect(contrast(ring, rowBg)).toBeGreaterThanOrEqual(3);
+    expect(contrast(ring, panelBg)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('E5: the ring clears 3:1 on a selected and active single-value row', async () => {
+    const fixture = mount((h) => h.value.set('red'));
+    const root = fixture.nativeElement as HTMLElement;
+    await open(fixture);
+    const panel = one(root, '.cngx-select__panel');
+    const panelBg = colourOf(panel, 'background-color');
+    const option = one(panel, '.cngx-select__option[aria-selected="true"]');
+    option.classList.add('cngx-option--highlighted');
+    const rowBg = over(colourOf(option, 'background-color'), panelBg);
+    const ring = colourOf(option, 'outline-color');
+    expect(contrast(ring, rowBg)).toBeGreaterThanOrEqual(3);
   });
 
   // E5 - the tree container keeps a focus-visible outline.
