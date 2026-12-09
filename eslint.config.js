@@ -4,7 +4,7 @@ const tseslint = require('typescript-eslint');
 const angular = require('@angular-eslint/eslint-plugin');
 const angularTemplate = require('@angular-eslint/eslint-plugin-template');
 const templateParser = require('@angular-eslint/template-parser');
-const sheriff = require('@softarc/eslint-plugin-sheriff');
+const sheriff = require('@sheriff-arch/eslint-plugin-sheriff');
 const localRules = require('./tools/eslint-rules');
 
 module.exports = tseslint.config(
@@ -186,10 +186,10 @@ module.exports = tseslint.config(
     // sources only. Examples (stories + Angular app) are globally ignored.
     {
         files: ['projects/**/*.ts'],
-        plugins: { '@softarc/sheriff': sheriff },
+        plugins: { '@sheriff-arch/sheriff': sheriff },
         rules: {
-            '@softarc/sheriff/dependency-rule': 'error',
-            '@softarc/sheriff/encapsulation': 'error',
+            '@sheriff-arch/sheriff/dependency-rule': 'error',
+            '@sheriff-arch/sheriff/encapsulation': 'error',
         },
     },
 

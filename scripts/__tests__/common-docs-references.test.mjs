@@ -46,7 +46,7 @@ const DOC_PATH = join(REPO_ROOT, '.compodoc/documentation.json');
 
 /**
  * Folders whose review slice is done (slice 1 primitives, slice 2 async-state,
- * slice 3 selection-controls, slice 4 chips):
+ * slice 3 selection-controls, slice 4 chips, slice 5 lists-and-menus):
  * no known-failure row allowed.
  */
 const REVIEWED_FOLDERS = [
@@ -91,6 +91,9 @@ const REVIEWED_FOLDERS = [
   'projects/common/interactive/chip-in-group/',
   'projects/common/interactive/chip-input/',
   'projects/common/interactive/chip-interaction/',
+  'projects/common/interactive/listbox/',
+  'projects/common/interactive/menu/',
+  'projects/common/interactive/reorder/',
 ];
 
 /**
@@ -98,36 +101,6 @@ const REVIEWED_FOLDERS = [
  * file + kind + ref, counted (a ref listed twice must fail twice).
  */
 const KNOWN_FAILURES = [
-  {
-    slice: '5 lists-and-menus',
-    file: 'projects/common/interactive/listbox/README.md',
-    kind: 'missing-path',
-    ref: 'examples/stories/common/interactive/listbox-search/',
-  },
-  {
-    slice: '5 lists-and-menus',
-    file: 'projects/common/interactive/listbox/README.md',
-    kind: 'missing-path',
-    ref: 'examples/stories/common/interactive/listbox-trigger/',
-  },
-  {
-    slice: '5 lists-and-menus',
-    file: 'projects/common/interactive/menu/README.md',
-    kind: 'missing-path',
-    ref: 'examples/stories/common/interactive/menu-checkable/',
-  },
-  {
-    slice: '5 lists-and-menus',
-    file: 'projects/common/interactive/menu/README.md',
-    kind: 'missing-path',
-    ref: 'examples/stories/common/interactive/menu-submenu/',
-  },
-  {
-    slice: '5 lists-and-menus',
-    file: 'projects/common/interactive/menu/README.md',
-    kind: 'missing-path',
-    ref: 'examples/stories/common/interactive/menu-trigger/',
-  },
   {
     slice: '6 navigation',
     file: 'projects/common/interactive/nav/README.md',

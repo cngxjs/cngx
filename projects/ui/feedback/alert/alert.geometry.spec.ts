@@ -1,6 +1,6 @@
 import { Component, ViewEncapsulation } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { computedValue } from '@cngx/testing/geometry';
+import { computedKeyword, computedValue } from '@cngx/testing/geometry';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { CngxAlert } from './alert';
@@ -55,7 +55,7 @@ describe('CngxAlert geometry', () => {
   it('lays the alert out as a top-aligned flex row', () => {
     const host = mount();
     expect(computedValue(host, 'display')).toBe('flex');
-    expect(computedValue(host, 'align-items')).toBe('flex-start');
+    expect(computedValue(host, 'align-items')).toBe(computedKeyword('align-items', 'flex-start'));
   });
 
   it('grows the body and lets it shrink below its intrinsic width', () => {

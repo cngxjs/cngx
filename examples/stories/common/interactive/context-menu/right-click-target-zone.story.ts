@@ -5,7 +5,7 @@ export const STORY: DemoSpec = {
   subtitle:
     'Right-click inside the dashed zone, or focus it and press Shift+F10. Click outside, press Escape, or switch tabs to dismiss. The chrome row shows which path fired.',
   description:
-    'Right-click or Shift+F10 opens a <code>CngxMenu</code> inside a <code>CngxPopover</code> anchored at the pointer (mouse) or zone centre (keyboard). After open, the menu container holds focus so ArrowDown/ArrowUp/Home/End/Enter/Space/typeahead drive the highlight via <code>CngxActiveDescendant</code>. Four dismissal sources close the menu by default: <code>Escape</code>, <code>pointerdown</code> outside both the popover and the zone, window <code>blur</code>, and document <code>pointercancel</code>. The source that fired most recently is exposed as <code>lastDismissSource</code> on the trigger.',
+    'Right-click or Shift+F10 opens a <code>CngxMenu</code> inside a <code>CngxPopover</code> anchored at the pointer (mouse) or zone centre (keyboard). After open, the menu container holds focus so ArrowDown/ArrowUp/Home/End/Enter/Space/typeahead drive the highlight via <code>CngxActiveDescendant</code>. Five dismissal sources close the menu by default: <code>Escape</code>, <code>pointerdown</code> outside the zone and the open menu chain, window <code>blur</code>, document <code>pointercancel</code>, and focus leaving the zone and the menu (<code>focus-out</code>). Activating an item closes the menu, so the <code>(itemActivated)</code> handler only records the action. The source that fired most recently is exposed as <code>lastDismissSource</code> on the trigger.',
   level: 'molecule',
   audience: ['dev', 'a11y'],
   artifact: 'building-block',

@@ -52,9 +52,11 @@ interface PopoverController extends CngxMenuDismissPopoverRef {
  * Trigger atom for dropdown menus.
  *
  * Pairs a focusable element with a `CngxMenu` and a `CngxPopover` through
- * explicit template references - identical keyboard model to
- * `CngxListboxTrigger` except `closeOnSelect` is hardcoded `true` (menu
- * semantics: activating an item dismisses the menu).
+ * explicit template references. Every item activation runs one routing
+ * decision (WAI-ARIA APG Menu), shared with the context-menu trigger: a
+ * plain item closes the whole menu chain, a submenu parent opens its
+ * submenu, and a `menuitemcheckbox` / `menuitemradio` stays open on click
+ * and Space and closes on Enter.
  *
  * Carries a focus-stack model for nested submenus: when a submenu opens,
  * its inner `CngxMenu` is pushed onto the stack so subsequent ArrowDown /
@@ -93,9 +95,11 @@ interface PopoverController extends CngxMenuDismissPopoverRef {
  * ArrowLeft still reach a consumer `(keydown)` on the focused menu (a
  * `horizontal` menu excepted, whose own navigation would act on them).
  * Escape at the root, an item activation
- * and every dismissal except a focus-out restore focus to the trigger. The
- * context-menu trigger runs the same model through the shared internal
- * menu-trigger lifecycle.
+ * and every dismissal restore focus to the trigger, with two exceptions: a
+ * focus-out close leaves focus where the user moved it, and an outside
+ * click leaves focus on the control it focused (a click that focused no
+ * other control restores). The context-menu trigger runs the same model
+ * through the shared internal menu-trigger lifecycle.
  *
  * ### ARIA
  *
@@ -119,9 +123,9 @@ interface PopoverController extends CngxMenuDismissPopoverRef {
  * `pointercancel`, and focus leaving the trigger and the open menu chain
  * (`Tab` / `Shift+Tab` out of the menu, `'focus-out'`). Window `scroll` is
  * opt-in via {@link withDismissOnScroll}. A focus-out close keeps focus
- * where the user moved it; every other source restores focus to the
- * trigger. The source that fired most recently is readable through
- * {@link lastDismissSource}.
+ * where the user moved it, an outside click keeps it on the control it
+ * focused; every other source restores focus to the trigger. The source
+ * that fired most recently is readable through {@link lastDismissSource}.
  *
  * Override individual sources at app root with `withDismissOnOutsideClick`,
  * `withDismissOnScroll`, `withDismissOnBlur`, `withDismissOnFocusOut`, or
@@ -137,6 +141,7 @@ interface PopoverController extends CngxMenuDismissPopoverRef {
  * <example-url>/#/common/interactive/menu/trigger/dropdown-menu</example-url>
  * <example-url>/#/common/menu-button/menu-button/basic</example-url>
  * <example-url>/#/common/interactive/menu/trigger/flip-opt-out</example-url>
+ * <example-url>/#/common/interactive/menu/trigger/esc-only-dismissal</example-url>
  * @axis level molecule
  */
 @Directive({

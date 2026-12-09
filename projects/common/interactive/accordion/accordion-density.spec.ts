@@ -11,6 +11,8 @@ import { describe, expect, it } from 'vitest';
  * accordion densifies without the `@cngx/ui/accordion` organism.
  */
 
+const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const CSS = readFileSync(
   resolve(__dirname, '../../theming/components/cngx-accordion.css'),
   'utf8',
@@ -24,7 +26,7 @@ describe('standalone accordion density derivation', () => {
       '--cngx-accordion-header-gap',
     ]) {
       expect(CSS, `${token} must be SET from --cngx-space-* at the standalone host`).toMatch(
-        new RegExp(`${token.replace(/-/g, '\\-')}:\\s*var\\(--cngx-space-`),
+        new RegExp(`${escapeRegExp(token)}:\\s*var\\(--cngx-space-`),
       );
     }
   });

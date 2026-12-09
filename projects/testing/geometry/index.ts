@@ -7,6 +7,7 @@
 export { accessibleName } from './accessible-name';
 export { composite, contrastRatio, oklabOf, rasterise, type Oklab, type Rgba } from './colour';
 export {
+  computedKeyword,
   computedValue,
   containerState,
   gridTracks,

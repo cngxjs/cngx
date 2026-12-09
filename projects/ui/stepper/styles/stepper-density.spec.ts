@@ -15,6 +15,8 @@ import { describe, expect, it } from 'vitest';
  * stepper-focused Phase 1 net.
  */
 
+const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const STYLES_DIR = resolve(__dirname);
 const BASE_CSS = readFileSync(resolve(STYLES_DIR, 'stepper-base.css'), 'utf8');
 const COMPONENT_CSS = readFileSync(resolve(STYLES_DIR, '../stepper.component.css'), 'utf8');
@@ -29,7 +31,7 @@ const BASE_HOST_SETS: ReadonlyArray<readonly [string, string]> = [
 ];
 
 function propertyInherits(css: string, token: string): string | undefined {
-  const block = new RegExp(`@property ${token.replace(/-/g, '\\-')}\\s*\\{([^}]*)\\}`).exec(css);
+  const block = new RegExp(`@property ${escapeRegExp(token)}\\s*\\{([^}]*)\\}`).exec(css);
   return block ? /inherits:\s*(true|false)/.exec(block[1])?.[1] : undefined;
 }
 
@@ -50,7 +52,7 @@ describe('stepper density derivation (stepper-base.css)', () => {
     expect(declared.length).toBeGreaterThanOrEqual(BASE_HOST_SETS.length);
     for (const token of declared) {
       expect(BASE_CSS, `${token} declared via @property but never SET from --cngx-space-*`).toMatch(
-        new RegExp(`${token.replace(/-/g, '\\-')}:\\s*var\\(--cngx-space-`),
+        new RegExp(`${escapeRegExp(token)}:\\s*var\\(--cngx-space-`),
       );
     }
   });
@@ -153,7 +155,7 @@ describe('stepper density derivation (footer + dot/text/progress variants)', () 
       const css = readFileSync(resolve(STYLES_DIR, '..', file), 'utf8');
       for (const token of tokens) {
         expect(css, `${token} must be SET from --cngx-space-* at its variant host`).toMatch(
-          new RegExp(`${token.replace(/-/g, '\\-')}:\\s*var\\(--cngx-space-`),
+          new RegExp(`${escapeRegExp(token)}:\\s*var\\(--cngx-space-`),
         );
       }
     });

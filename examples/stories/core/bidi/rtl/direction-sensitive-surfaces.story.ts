@@ -78,7 +78,7 @@ export const STORY: DemoSpec = {
         File
       </button>
       <div cngxPopover #menuPop="cngxPopover" placement="bottom-start">
-        <ul cngxMenu [label]="'File'" tabindex="0" #fileMenu="cngxMenu" (itemActivated)="recentPop.hide(); menuPop.hide()">
+        <ul cngxMenu [label]="'File'" tabindex="0" #fileMenu="cngxMenu">
           <li cngxMenuItem value="new">
             <span cngxMenuItemIcon>N</span>
             <span cngxMenuItemLabel>New</span>
@@ -103,7 +103,7 @@ export const STORY: DemoSpec = {
         [exclusive]="false"
         [positionTryFallbacks]="submenuFallbacks"
       >
-        <ul cngxMenu [label]="'Recent files'" tabindex="0" #recentMenu="cngxMenu" (itemActivated)="recentPop.hide(); menuPop.hide()">
+        <ul cngxMenu [label]="'Recent files'" tabindex="0" #recentMenu="cngxMenu">
           <li cngxMenuItem value="recent:plan.md">
             <span cngxMenuItemIcon>F</span>
             <span cngxMenuItemLabel>plan.md</span>

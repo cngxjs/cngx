@@ -53,7 +53,7 @@ export function createListboxLabelMatch(
  * and Enter stay text-editing keys, and keyboard users Tab to the listbox to
  * navigate and pick. For arrows from the input, co-host the trigger on it
  * (`input[cngxListboxSearch][cngxListboxTrigger]`, the inline-filter recipe)
- * or use the `CngxCommandPanel` organism (`@cngx/ui/command-palette`).
+ * or use the `CngxCommandPalette` organism (`@cngx/ui/command-palette`).
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/listbox/listbox-search.directive.ts

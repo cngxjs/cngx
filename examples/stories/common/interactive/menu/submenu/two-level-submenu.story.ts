@@ -3,9 +3,9 @@ import type { DemoSpec } from '../../../../dev-tools/demo-spec';
 export const STORY: DemoSpec = {
   title: 'CngxMenuItemSubmenu: two-level submenu',
   subtitle:
-    'Open the outer menu (ArrowDown / Enter / Space). Highlight "Open Recent" and press ArrowRight to open the submenu - focus transfers to its first item. ArrowLeft / Escape close. Activating a leaf closes everything.',
+    'Open the outer menu (ArrowDown / Enter / Space). Highlight "Open Recent" and press ArrowRight, Enter or Space to open the submenu: focus moves into it and its first item is highlighted. Hovering the parent opens it too, but leaves focus on the outer menu. ArrowLeft / Escape close the submenu and return focus to the parent. Activating a leaf closes both menus.',
   description:
-    'Nested menu via <code>cngxMenuItemSubmenu</code> as a companion on a <code>cngxMenuItem</code>. <code>aria-haspopup="menu"</code> and <code>aria-expanded</code> live on the parent item; <code>CngxMenuTrigger</code> drives ArrowRight to push the inner <code>CngxMenu</code> onto its focus stack and ArrowLeft / Escape to pop it. The submenu popover is <code>[exclusive]="false"</code> so opening it does not light-dismiss the outer popover. Outside-click on the outer popover light-dismisses the inner submenu via the same exclusive-popover chain. The Recent submenu wires <code>CNGX_SUBMENU_TRY_FALLBACKS</code> so the popover flips to the opposite edge when the right side clips; the resolved placement appears in the event grid.',
+    'Nested menu via <code>cngxMenuItemSubmenu</code> as a companion on a <code>cngxMenuItem</code>. <code>aria-haspopup="menu"</code> and <code>aria-expanded</code> live on the parent item; <code>CngxMenuTrigger</code> drives ArrowRight to push the inner <code>CngxMenu</code> onto its focus stack and ArrowLeft / Escape to pop it. The submenu popover is <code>[exclusive]="false"</code> so opening it does not light-dismiss the outer popover. A pointerdown outside the trigger and the open menu chain (outer menu plus open submenu) closes both. The Recent submenu wires <code>CNGX_SUBMENU_TRY_FALLBACKS</code> so the popover flips to the opposite edge when the right side clips; the resolved placement appears in the event grid.',
   level: 'organism',
   audience: ['dev', 'a11y'],
   artifact: 'building-block',
@@ -42,12 +42,12 @@ export const STORY: DemoSpec = {
     'CngxPopoverTrigger',
   ],
   setup: `protected readonly lastAction = signal<string | null>(null);
-  protected readonly resolvedPlacement = signal<string>('—');
+  protected readonly resolvedPlacement = signal<string>('-');
   protected readonly submenuFallbacks = CNGX_SUBMENU_TRY_FALLBACKS;
 
   protected onRecentToggle(e: Event, pop: HTMLElement): void {
     if ((e as ToggleEvent).newState !== 'open') {
-      this.resolvedPlacement.set('—');
+      this.resolvedPlacement.set('-');
       return;
     }
     // Defer one microtask so the browser settles position-try-fallbacks
@@ -55,7 +55,7 @@ export const STORY: DemoSpec = {
     // layout-thrash frames.
     queueMicrotask(() => {
       const resolved = getComputedStyle(pop).getPropertyValue('position-area').trim();
-      this.resolvedPlacement.set(resolved || '—');
+      this.resolvedPlacement.set(resolved || '-');
     });
   }`,
   template: `  <button

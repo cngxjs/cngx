@@ -44,16 +44,29 @@ import {
 </div>
 
 <!-- Dropdown trigger + popover -->
-<button type="button" [cngxListboxTrigger]="lb" [popover]="pop" (click)="pop.toggle()">
+<span id="color-label">Color</span>
+<button
+  type="button"
+  role="combobox"
+  aria-labelledby="color-label"
+  [cngxListboxTrigger]="lb"
+  [cngxPopoverTrigger]="pop"
+  [haspopup]="'listbox'"
+  [controls]="'color-listbox'"
+  [popover]="pop"
+  (click)="pop.toggle()"
+>
   {{ lb.selectedLabel() ?? 'Choose' }}
 </button>
-<div cngxPopover #pop="cngxPopover">
-  <div cngxListbox [label]="'Color'" tabindex="0" #lb="cngxListbox">
+<div cngxPopover #pop="cngxPopover" [closeOnOutsideClick]="true">
+  <div cngxListbox id="color-listbox" [label]="'Color'" tabindex="0" #lb="cngxListbox">
     <div cngxOption value="red">Red</div>
     <div cngxOption value="green">Green</div>
   </div>
 </div>
 ```
+
+In the dropdown, `CngxPopoverTrigger` writes `aria-haspopup`, `aria-expanded` and `aria-controls` on the button; `CngxListboxTrigger` writes none of them. The `role="combobox"` lets the trigger name the highlighted option in `aria-activedescendant`, and because a combobox takes no name from its content, `aria-labelledby` points at the visible label. Import `CngxPopover` and `CngxPopoverTrigger` from `@cngx/common/popover`.
 
 `value` and `selectedValues` are `model()` signals - one-way `[value]`, output `(valueChange)`, and two-way `[(value)]` all work. Selection wins via `compareWith` (default `Object.is`); the same comparator reaches the host `CngxActiveDescendant`, so re-fetched options keep the highlight.
 
@@ -64,12 +77,25 @@ import {
 | `CngxListbox<T>` | `[cngxListbox]` | Container. Owns `value` / `selectedValues`, drives `aria-selected` / `aria-multiselectable`, hosts `CngxActiveDescendant` for roving navigation and typeahead. |
 | `CngxOption` | `[cngxOption]` | Single selectable row. Renders `role="option"`, stable `id` for `aria-activedescendant`, click + hover handlers. Label resolves from `[label]` input or the current trimmed text (re-read while no `[label]` is bound). |
 | `CngxOptionGroup` | `[cngxOptionGroup]` | Visual + semantic grouping under `role="group"`. Children stay flat in the AD item list - groups are presentational. Nested groups dev-warn. |
-| `CngxListboxSearch` | `input[cngxListboxSearch]` | Search input. Hosts `CngxSearch` for debounce + term tracking; exposes `term` and `matchFn`. Bind via `[cngxSearchRef]` on the listbox - orthogonal composition, no ancestor injection. |
+| `CngxListboxSearch` | `input[cngxListboxSearch]` | Search input. Hosts `CngxSearch` for debounce + term tracking; exposes `term` and `matchFn`. Bind via `[cngxSearchRef]` on the listbox - orthogonal composition, no ancestor injection. Forwards no keys to the listbox (see Accessibility). |
 | `CngxListboxTrigger<T>` | `[cngxListboxTrigger]` | Trigger atom. Pairs a focusable element with a listbox and a popover via explicit template refs. Owns the keyboard model (open/close, navigate, activate, focus return). Fires `backspaceOnEmpty` for tag-input deletion when co-located with a `CngxListboxSearch`. |
+
+## Listbox inputs
+
+Besides `value`, `selectedValues`, `multiple`, `compareWith`, `label` and `cngxSearchRef`:
+
+| Input | What it does |
+|-|-|
+| `disabled` | `model<boolean>`. Activation and the selection methods (`select`, `deselect`, `toggle`, `clear`, `selectAll`) write nothing; the host and every option carry `aria-disabled="true"`. Keyboard navigation stays live. |
+| `readonly` | `model<boolean>`. Same write block as `disabled`, the host carries `aria-readonly="true"`; options can still be browsed. |
+| `externalActivation` | When `true`, the listbox stops writing its own `value` / `selectedValues` on activation, so a consumer (an async `[commitAction]` in the select family) is the single writer and can snapshot the pre-pick value. |
+| `explicitOptions` | An explicit `CngxOption` list that wins over content projection, for composites that project options one layer up. |
+
+`selectAll()` adds every enabled option and keeps what is already selected, including disabled options and values no rendered option carries.
 
 ## DI host tokens
 
-Five tokens decouple the option from its surroundings so consumers can build custom container variants without re-implementing `CngxOption`. Every one is `optional: true` on the option's side - standalone use needs none of them.
+Four tokens decouple the option from its surroundings so consumers can build custom container variants without re-implementing `CngxOption`. The option injects the three host tokens with `optional: true`, so standalone use needs none of them; `CNGX_OPTION_CONTAINER` is provided by the option and the group themselves.
 
 | Token | What it lets a host override |
 |-|-|
@@ -78,13 +104,13 @@ Five tokens decouple the option from its surroundings so consumers can build cus
 | `CNGX_OPTION_FILTER_HOST` | Per-option `hidden` visibility driven by a host-owned `searchTerm` signal and a host-owned `matches` policy. Empty term short-circuits to "show everything". Lets a parent filter without the option knowing how matching is decided. |
 | `CNGX_OPTION_INTERACTION_HOST` | Fallback highlight + activate routing for content-projected options whose own `inject(CngxActiveDescendant)` returns `null` (their element-injector anchors in the consumer view, outside the shell's AD). Surface is `activeId` / `activate` / `highlight`. |
 
-The select-family shell in `@cngx/forms/select` provides all five tokens on itself and is the reference implementation.
+`CngxOption` and `CngxOptionGroup` provide `CNGX_OPTION_CONTAINER` themselves. The select-family shell in `@cngx/forms/select` provides the other three on itself and is the reference implementation.
 
 ## Accessibility
 
 `CngxListbox` carries `role="listbox"`, `aria-label` (required), and `aria-multiselectable` when `[multiple]="true"`. The host directive `CngxActiveDescendant` drives `aria-activedescendant` from the currently highlighted option's stable `id`.
 
-`CngxOption` carries `role="option"`, `aria-selected`, and `aria-disabled` - all reactive `computed()` host bindings. Hidden options reflect both `[class.cngx-option--hidden]` and the native `[attr.hidden]` so AT skip them.
+`CngxOption` carries `role="option"`, `aria-selected`, and `aria-disabled` (set when the option or its listbox is disabled) - all reactive `computed()` host bindings. Hidden options reflect both `[class.cngx-option--hidden]` and the native `[attr.hidden]` so AT skip them.
 
 Keyboard model on a focused `cngxListbox`:
 
@@ -99,15 +125,24 @@ Keyboard model on a focused `cngxListboxTrigger`:
 
 | State | Key | Action |
 |-|-|-|
-| closed | `Enter` / `Space` / `ArrowDown` | Open and highlight first enabled. |
-| closed | `ArrowUp` | Open and highlight last enabled. |
+| closed | `Enter` / `Space` / `ArrowDown` | Button trigger: open and highlight the selected option, or the first enabled one while nothing is selected. |
+| closed | `ArrowDown` | Input trigger (co-hosted `CngxListboxSearch`): open and highlight the first option. `Space` types into the input and a closed `Enter` is left to the form (implicit submit). |
+| closed | `ArrowUp` | Open. A button trigger highlights the selected option, or the last enabled one while nothing is selected; an input trigger highlights the last. |
+| closed | `Alt+ArrowDown` | Open without moving the highlight. |
 | open | `ArrowDown` / `ArrowUp` / `Home` / `End` | Delegate to AD. |
 | open | `Enter` / `Space` | Activate; close if `closeOnSelect()` (default `true`). |
+| open | `Alt+ArrowUp` | Close. |
 | any | `Escape` | Close and restore focus to trigger. |
+
+A click that opens a button trigger highlights the selected option too. While `closeOnSelect()` holds, every pick closes the panel, a pointer or touch pick as well as `Enter` and `Space`; a pick on a disabled or readonly listbox writes nothing and keeps the panel open.
+
+The trigger keeps DOM focus. It writes `aria-activedescendant` only when its host carries a static `role="combobox"` (the active option id while open, no attribute while closed); a plain `<button>` never carries it, and the trigger writes no role itself.
 
 On a blocked trigger (native `disabled`, `aria-disabled="true"`, or a co-hosted cngx button reporting `disabled`) no key opens the panel and `backspaceOnEmpty` does not fire; a cngx button that becomes disabled while the panel is open closes it. A `(click)` toggle on a plain button is yours to guard; a `cngxButton` host swallows that click itself.
 
 When the trigger element is itself an `<input cngxListboxSearch cngxListboxTrigger>`, printable-character typeahead is suppressed so keystrokes reach the native input value and the debounced search term updates.
+
+A separate `CngxListboxSearch` input forwards no keys to the listbox: arrows and `Enter` stay text-editing keys there, and keyboard users Tab to the listbox to navigate and pick. For arrows from the input, co-host the trigger on it (`input[cngxListboxSearch][cngxListboxTrigger]`) or use the `CngxCommandPalette` organism from `@cngx/ui/command-palette`.
 
 `Backspace` on an empty input fires `(backspaceOnEmpty)` on the trigger - the tag-input "delete trailing chip" path lives at the trigger so consumers wire a single subscription.
 
@@ -118,7 +153,5 @@ Options never take DOM focus. A mouse press on an option cancels the focus move 
 - [API on compodocx](https://cngxjs.github.io/cngx/main/common/interactive/listbox/) for inputs, outputs, signals, and tokens.
 - Stories:
   - `examples/stories/common/interactive/listbox/`
-  - `examples/stories/common/interactive/listbox-search/`
-  - `examples/stories/common/interactive/listbox-trigger/`
   - `examples/stories/common/interactive/option/`
 - High-level consumer: the `CngxSelect` family in `@cngx/forms/select` (`CngxSelect`, `CngxMultiSelect`, `CngxCombobox`, `CngxTypeahead`, `CngxTreeSelect`, `CngxReorderableMultiSelect`) - all six composites share the listbox primitive and implement the host tokens above.

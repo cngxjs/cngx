@@ -11,6 +11,8 @@ import {
 } from './snapshot-fetch.js';
 import { ERROR_CODES_ASSET, fetchErrorCodes } from './snapshot-fetch.js';
 
+const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 describe('normalizeReleaseVersion', () => {
   it.each([
     ['0.1.0', '0.1.0'],
@@ -30,7 +32,7 @@ describe('normalizeReleaseVersion', () => {
     (input) => {
       const result = normalizeReleaseVersion(input);
 
-      expect(!result.ok && result.message).toMatch(new RegExp(`^"${input.replace(/[.]/g, '\\.')}" is not a release version`));
+      expect(!result.ok && result.message).toMatch(new RegExp(`^"${escapeRegExp(input)}" is not a release version`));
     },
   );
 
