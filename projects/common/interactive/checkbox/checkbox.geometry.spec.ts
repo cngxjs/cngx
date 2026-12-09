@@ -46,7 +46,7 @@ describe('CngxCheckbox geometry', () => {
     const [box] = mount();
     expect(computedValue(box, 'display')).toBe('inline-flex');
     expect(computedValue(box, 'align-items')).toBe('center');
-    // :scope SETs --cngx-checkbox-gap from var(--cngx-space-sm).
+    // The host SET in cngx.tokens derives --cngx-checkbox-gap from var(--cngx-space-sm).
     box.style.setProperty('--cngx-space-sm', '10px');
     expect(computedValue(box, 'gap')).toBe('10px');
   });
