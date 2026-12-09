@@ -16,6 +16,7 @@ import {
   createContextMenuTriggerCore,
   type CngxContextMenuTriggerPopoverRef,
 } from './context-menu-trigger-core';
+import { resolveContextMenuTargetAria } from './context-menu-target-aria';
 import { CNGX_MENU_DISMISS_HANDLER_FACTORY } from './dismiss-handler';
 import { CNGX_MENU_ANNOUNCER_FACTORY } from './menu-announcer';
 import { injectMenuConfig } from './menu-config';
@@ -26,90 +27,6 @@ import {
 } from './menu-focus-stack';
 import type { CngxMenuHost } from './menu-host.token';
 import { CNGX_MENU_NAV_STRATEGY } from './menu-nav-strategy';
-
-/** Roles that allow `aria-haspopup` (ARIA 1.2, used in plus inherited into). */
-const HASPOPUP_ROLES: ReadonlySet<string> = new Set([
-  'application',
-  'button',
-  'combobox',
-  'gridcell',
-  'link',
-  'menuitem',
-  'slider',
-  'tab',
-  'textbox',
-  'treeitem',
-  'columnheader',
-  'menuitemcheckbox',
-  'menuitemradio',
-  'rowheader',
-  'searchbox',
-]);
-
-/** Roles that allow `aria-expanded` (ARIA 1.2, used in plus inherited into). */
-const EXPANDED_ROLES: ReadonlySet<string> = new Set([
-  'application',
-  'button',
-  'checkbox',
-  'combobox',
-  'gridcell',
-  'link',
-  'listbox',
-  'menuitem',
-  'row',
-  'rowheader',
-  'tab',
-  'treeitem',
-  'columnheader',
-  'menuitemcheckbox',
-  'menuitemradio',
-  'switch',
-]);
-
-const TEXT_INPUT_TYPES: ReadonlySet<string> = new Set(['text', 'email', 'tel', 'url']);
-const BUTTON_INPUT_TYPES: ReadonlySet<string> = new Set(['button', 'submit', 'reset', 'image']);
-
-/**
- * Role of a context-menu target: the first token of a static `role`, else the
- * implicit role of a native host (HTML-AAM), else `null`.
- */
-function contextMenuHostRole(element: HTMLElement, role: string | null): string | null {
-  const explicit = role?.trim().split(/\s+/)[0]?.toLowerCase();
-  if (explicit) {
-    return explicit;
-  }
-  const tag = element.tagName.toLowerCase();
-  if (tag === 'button') {
-    return 'button';
-  }
-  if (tag === 'a') {
-    return element.hasAttribute('href') ? 'link' : null;
-  }
-  if (tag === 'textarea') {
-    return 'textbox';
-  }
-  if (tag !== 'input') {
-    return null;
-  }
-  const type = (element.getAttribute('type') ?? 'text').toLowerCase();
-  const hasList = element.hasAttribute('list');
-  if (TEXT_INPUT_TYPES.has(type)) {
-    return hasList ? 'combobox' : 'textbox';
-  }
-  if (type === 'search') {
-    return hasList ? 'combobox' : 'searchbox';
-  }
-  if (BUTTON_INPUT_TYPES.has(type)) {
-    return 'button';
-  }
-  if (type === 'range') {
-    return 'slider';
-  }
-  if (type === 'checkbox') {
-    return 'checkbox';
-  }
-  return null;
-}
 
 /**
  * Opens a `CngxMenu`-bearing popover at pointer coordinates in response to
@@ -206,14 +123,14 @@ export class CngxContextMenuTrigger {
   readonly isOpen = computed<boolean>(() => this.popover().isVisible());
 
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly hostRole = contextMenuHostRole(
+  private readonly targetAria = resolveContextMenuTargetAria(
     this.hostElement,
     inject(new HostAttributeToken('role'), { optional: true }),
   );
   /** Whether the host role allows `aria-haspopup` (and so `aria-controls`). */
-  protected readonly haspopupAllowed = this.hostRole !== null && HASPOPUP_ROLES.has(this.hostRole);
+  protected readonly haspopupAllowed = this.targetAria.haspopup;
   /** Whether the host role allows `aria-expanded`. */
-  protected readonly expandedAllowed = this.hostRole !== null && EXPANDED_ROLES.has(this.hostRole);
+  protected readonly expandedAllowed = this.targetAria.expanded;
 
   private readonly core = createContextMenuTriggerCore({
     menu: () => this.menu(),
