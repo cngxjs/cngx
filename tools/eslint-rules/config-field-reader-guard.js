@@ -43,17 +43,16 @@ const path = require('node:path');
  * `@deprecated` are skipped entirely - a deprecated field kept for a
  * release is intentionally unread.
  *
- * Limits, all on the false-negative side (it never flags a field that
- * is actually read via member access in a file that reaches the
- * config):
+ * Limits:
  *
  * - a generic name read on an unrelated receiver inside a file that
- *   also reaches the config still counts;
+ *   also reaches the config still counts (false negative);
+ * - `with*` plumbing in a separate `*-features.ts` file counts as a
+ *   reader: the plumbing exclusion covers the declaring file only
+ *   (false negative);
  * - a callable type alias without `=>`, `Signal` or `Function` in the
  *   property type is treated as non-callable, so its call reads do not
- *   count (a false positive; give such a field an ignore row);
- * - `with*` plumbing in a separate `*-features.ts` file counts as a
- *   reader: the plumbing exclusion covers the declaring file only.
+ *   count (false positive; give such a field an ignore row).
  *
  * Options:
  *
