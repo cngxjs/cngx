@@ -25,24 +25,25 @@ interface Surface {
   readonly keyboardIndex: number | null;
 }
 
-const SURFACES: readonly Surface[] = [
-  {
-    // CngxSelect re-highlights the selected option on every open
-    // (`handlePanelOpened`), so the keyboard expectation is the pick.
-    name: 'CngxSelect',
-    route: '/#/forms/select/single-select/signal-forms-required',
-    adHolder: (page) => page.locator('cngx-select').first().locator('[role="combobox"]'),
-    items: (page) => page.locator('cngx-select').first().locator('[role="option"]'),
-    openByPointer: (page) =>
-      page.locator('cngx-select').first().locator('[role="combobox"]').click(),
-    openByKeyboard: async (page) => {
-      await page.locator('cngx-select').first().locator('[role="combobox"]').focus();
-      await page.keyboard.press('Alt+ArrowDown');
-    },
-    pickIndex: 0,
-    parkIndex: 2,
-    keyboardIndex: 0,
+const SELECT: Surface = {
+  // CngxSelect re-highlights the selected option on every open
+  // (`handlePanelOpened`), so the keyboard expectation is the pick.
+  name: 'CngxSelect',
+  route: '/#/forms/select/single-select/signal-forms-required',
+  adHolder: (page) => page.locator('cngx-select').first().locator('[role="combobox"]'),
+  items: (page) => page.locator('cngx-select').first().locator('[role="option"]'),
+  openByPointer: (page) => page.locator('cngx-select').first().locator('[role="combobox"]').click(),
+  openByKeyboard: async (page) => {
+    await page.locator('cngx-select').first().locator('[role="combobox"]').focus();
+    await page.keyboard.press('Alt+ArrowDown');
   },
+  pickIndex: 0,
+  parkIndex: 2,
+  keyboardIndex: 0,
+};
+
+const SURFACES: readonly Surface[] = [
+  SELECT,
   {
     name: 'CngxListboxTrigger',
     route: '/#/common/interactive/listbox/trigger/select-dropdown',
@@ -144,6 +145,29 @@ test.describe('a panel opened by keyboard under a resting pointer keeps the keyb
       await expectKeyboardHighlight(page, surface);
     });
   }
+
+  // No mouse pick before the open: the options mount with the panel, so no
+  // key press on this page reached the gate before they did.
+  test('CngxSelect: first keyboard open on a fresh page under a resting pointer', async ({
+    page,
+  }) => {
+    const surface = SELECT;
+    await page.goto(surface.route);
+    await surface.openByKeyboard(page);
+    const parked = surface.items(page).nth(surface.parkIndex);
+    await expect(parked).toBeVisible();
+    const park = await centerOf(parked);
+    await page.reload();
+    await page.mouse.move(park.x, park.y);
+    await surface.openByKeyboard(page);
+    await expect(parked).toBeVisible();
+    await settle(page);
+    const parkedId = await parked.getAttribute('id');
+    await expect(surface.adHolder(page)).not.toHaveAttribute(
+      'aria-activedescendant',
+      parkedId ?? '',
+    );
+  });
 
   test('submenu: records whether a resting pointer opens a submenu (informational)', async ({
     page,
