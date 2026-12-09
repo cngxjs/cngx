@@ -137,7 +137,9 @@
    * Unset by default, so the ring paints `--cngx-color-primary-strong`
    * (the Material system bridge maps it to `--mat-sys-primary`);
    * measured floor 3.7:1 against the cursor tint, the selected tint and
-   * the surface in the default theme.
+   * the surface in the default theme. The select data rows and the
+   * declarative `<cngx-option>` of `@cngx/forms/select` read it first
+   * too.
    * @group State / Highlighted
    * @see [[--cngx-color-primary-strong]]
    */

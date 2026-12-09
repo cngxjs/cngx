@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 // and the tree-node hover tint are mixes of `--cngx-color-primary`, assigned on
 // `:root` and the scheme islands, so a re-themed root primary moves them and a
 // dark island mixes its own primary at the dark alphas. The keyboard-active
-// row's bar paints the strong primary of its scheme.
+// row's cursor ring paints the strong primary of its scheme.
 
 const BLUE = 'oklch(0.55 0.15 250)';
 const EMBER = 'oklch(0.66 0.19 50)';
@@ -62,13 +62,9 @@ function one(root: ParentNode, selector: string): HTMLElement {
 
 const token = (el: Element, name: string): string => rasterise(computedValue(el, name)).join();
 
-function barColour(row: Element): string {
-  const shadow = computedValue(row, 'box-shadow');
-  const colour = shadow.match(/(?:rgba?|oklch|oklab|color)\([^)]*\)/)?.[0];
-  if (!colour) {
-    throw new Error(`no bar colour in "${shadow}"`);
-  }
-  return rasterise(colour).join();
+function ringColour(row: Element): string {
+  expect(computedValue(row, 'outline-style')).toBe('solid');
+  return rasterise(computedValue(row, 'outline-color')).join();
 }
 
 describe('select option tints follow the primary colour', () => {
@@ -106,13 +102,13 @@ describe('select option tints follow the primary colour', () => {
     );
   });
 
-  it('draws the active bar in the strong primary of each scheme', () => {
+  it('draws the cursor ring in the strong primary of each scheme', () => {
     const root = mount();
     for (const scheme of ['.scheme-light', '.scheme-dark']) {
       const row = one(root, `${scheme} .row`);
-      expect(barColour(row)).toBe(token(row, '--cngx-color-primary-strong'));
+      expect(ringColour(row)).toBe(token(row, '--cngx-color-primary-strong'));
     }
     const light = one(root, '.scheme-light .row');
-    expect(barColour(light)).not.toBe(token(light, '--cngx-color-primary'));
+    expect(ringColour(light)).not.toBe(token(light, '--cngx-color-primary'));
   });
 });

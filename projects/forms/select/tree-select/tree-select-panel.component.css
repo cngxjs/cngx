@@ -11,6 +11,11 @@
  * **State modifiers**
  *
  * - `:hover` on `.cngx-tree-select__node` - hover-tinted background
+ * - `.cngx-tree-select__node--active` - the keyboard-active node
+ *   (active-descendant cursor): the flat-list highlight tint plus a 2px
+ *   inset cursor ring, the same ring as a flat option row; under forced
+ *   colors a Highlight plate with a HighlightText ring (a disabled node
+ *   keeps GrayText instead)
  * - `[aria-checked='true']` on a node - the checked checkbox plus a
  *   heavier label weight; no row fill (the checkbox and `aria-checked`
  *   are the one selection channel, like an M3 checkbox list). A consumer
@@ -52,6 +57,10 @@
  *   light 10%, dark 16%
  * - `--cngx-tree-select-node-selected-bg` - transparent (opt-in fill)
  * - `--cngx-tree-select-node-selected-font-weight` - 600
+ * - `--cngx-select-option-highlight-bg` -> `--cngx-color-primary` at
+ *   10% alpha (the `--active` tint, shared with the flat option rows)
+ * - `--cngx-option-cursor-ring-color` -> `--cngx-select-option-active-indicator`
+ *   -> `--cngx-color-primary-strong` (the `--active` cursor ring colour)
  *
  * **Dark mode**
  *
@@ -444,8 +453,9 @@
      * Both sit after the selected rule; --active is doubled
      * (.node.node--active) to clear the [aria-checked] attribute selector's
      * specificity. The active state reuses the flat option-list highlight token
-     * so the tree highlights identically to the rest of the family and themes
-     * through the same Material bridge mapping. */
+     * and draws the same 2px inset cursor ring as a flat row (the tint alone is
+     * ~1.1:1), so the tree highlights identically to the rest of the family and
+     * themes through the same Material bridge mapping. */
     .cngx-tree-select__node:hover {
       background: var(--cngx-tree-select-node-hover-bg);
     }
@@ -455,6 +465,18 @@
         --cngx-select-option-highlight-bg,
         color-mix(in oklch, var(--cngx-color-primary, oklch(0.66 0.19 50)) 10%, transparent)
       );
+      outline: 2px solid
+        var(
+          --cngx-option-cursor-ring-color,
+          var(
+            --cngx-select-option-active-indicator,
+            var(
+              --cngx-color-primary-strong,
+              oklch(from var(--cngx-color-primary, oklch(0.66 0.19 50)) 0.58 c h)
+            )
+          )
+        );
+      outline-offset: -2px;
     }
 
     /* Disabled fades by colour, never opacity: 38% text, the recipe of a
@@ -625,17 +647,20 @@
 }
 
 /* Forced-colors (Windows High Contrast Mode) survival. The keyboard-active
- * cursor signals only with a background tint (the shared flat-list highlight
- * token), which the forced palette flattens to Canvas. Re-signal it with the
- * Highlight pair, mirroring the flat option list. Node selection self-heals
- * via the checkbox indicator (a currentColor border the UA forces to an opaque
- * system colour) and the label weight, so selection needs no block. Kept top-level and
- * unlayered so it beats the layered `--active` base rule; the plain two-class
- * compound wins without !important (unlayered beats layered). */
+ * cursor's tint (the shared flat-list highlight token) flattens to Canvas.
+ * Re-signal it with the Highlight pair and recolour its inset ring
+ * HighlightText, mirroring the flat option list. A disabled node keeps its
+ * GrayText rule instead. Node selection self-heals via the checkbox indicator
+ * (a currentColor border the UA forces to an opaque system colour) and the
+ * label weight, so selection needs no block. Kept top-level and unlayered so
+ * it beats the layered `--active` base rule without !important (unlayered
+ * beats layered). */
 @media (forced-colors: active) {
-  .cngx-tree-select__node.cngx-tree-select__node--active {
+  .cngx-tree-select__node.cngx-tree-select__node--active:not([aria-disabled='true']) {
     background: Highlight;
     color: HighlightText;
+    outline: 2px solid HighlightText;
+    outline-offset: -2px;
     /* Chromium paints a Canvas backplate behind the label text; without the
      * opt-out the HighlightText label sits on that plate and vanishes. The
      * opt-out is inherited, so the node declares its ink for its checkbox. */
