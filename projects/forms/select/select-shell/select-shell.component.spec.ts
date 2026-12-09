@@ -728,7 +728,10 @@ describe('CngxSelectShell - Phase 5 scaffold', () => {
 
     // The option's pointerenter handler falls back to
     // `host.highlight(value)` because its own AD inject is null. The
-    // host forwards into `listbox.ad.highlightByValue(value)`.
+    // host forwards into `listbox.ad.highlightByValue(value)`. The pointer
+    // move arms the shared pointer gate, which an earlier spec's keydown
+    // may have disarmed.
+    document.dispatchEvent(new PointerEvent('pointermove'));
     blueOption.dispatchEvent(new Event('pointerenter', { bubbles: true }));
     flush(fixture);
 

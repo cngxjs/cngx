@@ -49,7 +49,7 @@ function setupCore(opts?: {
       ...opts?.options,
     }),
   );
-  return { core, announce };
+  return { core, announce, host };
 }
 
 describe('injectMenuItemCore', () => {
@@ -126,8 +126,62 @@ describe('injectMenuItemCore', () => {
     const enabledAd = makeAd([]);
     const { core: enabledCore } = setupCore({ ad: enabledAd });
     register(enabledAd, enabledCore.id, 2);
+    // Arm the shared pointer gate: an earlier spec's keydown may have disarmed it.
+    document.dispatchEvent(new PointerEvent('pointermove'));
     enabledCore.handlePointerEnter();
     expect(enabledAd.highlightByIndex).toHaveBeenCalledWith(2);
+  });
+
+  it('pointerenter after a key press waits for the pointer to move inside the item', () => {
+    const ad = makeAd([]);
+    const { core, host } = setupCore({ ad });
+    document.body.appendChild(host);
+    try {
+      register(ad, core.id, 2);
+      document.dispatchEvent(new PointerEvent('pointermove'));
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+      core.handlePointerEnter();
+      expect(ad.highlightByIndex).not.toHaveBeenCalled();
+
+      host.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+      expect(ad.highlightByIndex).toHaveBeenCalledWith(2);
+    } finally {
+      host.remove();
+    }
+  });
+
+  it('an item that mounts under a resting pointer waits for a move, with no key pressed', () => {
+    // The move happens before the item mounts, so nothing has disarmed the gate yet.
+    document.dispatchEvent(new PointerEvent('pointermove'));
+    const ad = makeAd([]);
+    const { core, host } = setupCore({ ad });
+    document.body.appendChild(host);
+    try {
+      register(ad, core.id, 2);
+      core.handlePointerEnter();
+      expect(ad.highlightByIndex).not.toHaveBeenCalled();
+
+      host.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+      expect(ad.highlightByIndex).toHaveBeenCalledWith(2);
+    } finally {
+      host.remove();
+    }
+  });
+
+  it('the first move after a key press highlights the item under the pointer without a pointerenter', () => {
+    const ad = makeAd([]);
+    const { core, host } = setupCore({ ad });
+    document.body.appendChild(host);
+    try {
+      register(ad, core.id, 2);
+      document.dispatchEvent(new PointerEvent('pointermove'));
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+
+      host.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+      expect(ad.highlightByIndex).toHaveBeenCalledWith(2);
+    } finally {
+      host.remove();
+    }
   });
 
   it('label prefers the explicit input over the trimmed host text content', () => {

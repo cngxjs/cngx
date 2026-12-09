@@ -296,6 +296,8 @@ describe('CngxMenu with value-less items', () => {
 
   it('pointer enter on the third item highlights the third', () => {
     const { menu, items } = setupValueless();
+    // Arm the shared pointer gate: an earlier spec's keydown may have disarmed it.
+    document.dispatchEvent(new PointerEvent('pointermove'));
     items[2].dispatchEvent(new Event('pointerenter'));
     TestBed.flushEffects();
     expect(menu.ad.activeId()).toBe(items[2].id);

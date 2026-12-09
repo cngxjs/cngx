@@ -34,8 +34,11 @@ export interface CngxOptionInteractionHost {
   activate(value: unknown): void;
   /**
    * Move the highlight to the option carrying the given value.
-   * Called from the option's pointerenter handler. The host typically
-   * routes through its listbox's `highlightByValue(value)`.
+   * Called when the pointer hovers the option, once the pointer has moved
+   * since the option appeared and since the last key press (an option
+   * appearing under a resting pointer does not call it until the pointer
+   * moves). The host typically routes through its listbox's
+   * `highlightByValue(value)`.
    */
   highlight(value: unknown): void;
 }

@@ -10,8 +10,10 @@ import { injectMenuItemCore } from './menu-item-core';
  * Unlike `CngxOption`, menu items carry no selection state - activation fires
  * the AD's `activated` output and the consumer dispatches the action.
  *
- * Click activates (honouring the disabled state). `pointerenter` highlights
- * without activating, matching native menu behaviour.
+ * Click activates (honouring the disabled state). Pointer hover highlights
+ * without activating, matching native menu behaviour, once the pointer has
+ * moved since the item appeared and since the last key press: an item that
+ * appears under a resting pointer stays unhighlighted until the pointer moves.
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/menu-item.directive.ts

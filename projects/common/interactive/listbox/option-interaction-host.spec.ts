@@ -99,11 +99,24 @@ describe('CNGX_OPTION_INTERACTION_HOST', () => {
 
   it('pointerenter calls host.highlight with the option value', () => {
     const { elements } = setup();
+    // Arm the shared pointer gate: an earlier spec's keydown may have disarmed it.
+    document.dispatchEvent(new PointerEvent('pointermove'));
 
     elements[2].dispatchEvent(new Event('pointerenter', { bubbles: true }));
 
     expect(host.highlightSpy).toHaveBeenCalledTimes(1);
     expect(host.highlightSpy).toHaveBeenCalledWith('c');
     expect(host.activateSpy).not.toHaveBeenCalled();
+  });
+
+  it('pointerenter after a key press does not call host.highlight', () => {
+    const { elements } = setup();
+    document.dispatchEvent(new PointerEvent('pointermove'));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+
+    elements[2].dispatchEvent(new Event('pointerenter', { bubbles: true }));
+
+    expect(host.highlightSpy).not.toHaveBeenCalled();
+    document.dispatchEvent(new PointerEvent('pointermove'));
   });
 });

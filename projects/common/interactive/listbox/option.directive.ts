@@ -16,6 +16,7 @@ import { CNGX_AD_ITEM, CngxActiveDescendant, type CngxAdItemHandle } from '@cngx
 import { nextUid } from '@cngx/core/utils';
 import { cngxDevError } from '@cngx/utils';
 
+import { injectPointerGate } from '../internal/pointer-gate';
 import { CNGX_OPTION_CONTAINER } from './option-container';
 import { CNGX_OPTION_FILTER_HOST } from './option-filter-host';
 import { CNGX_OPTION_INTERACTION_HOST } from './option-interaction-host';
@@ -53,8 +54,11 @@ function readOptionText(el: HTMLElement): string {
 /**
  * A single selectable option registered with a surrounding `CngxActiveDescendant`.
  *
- * Click highlights + activates, `pointerenter` highlights only. Provides a stable
- * unique id on the host element for `aria-activedescendant` resolution.
+ * Click highlights + activates, pointer hover highlights only, once the pointer
+ * has moved since the option appeared and since the last key press: an option
+ * that appears under a resting pointer stays unhighlighted until the pointer
+ * moves. Provides a stable unique id on the host element for
+ * `aria-activedescendant` resolution.
  *
  * An option never takes DOM focus. A mouse press keeps focus where it is: on
  * the external owner (a select trigger, a combobox or search input), or on the
@@ -128,6 +132,10 @@ export class CngxOption implements CngxAdItemHandle {
   private readonly interactionHost = inject(CNGX_OPTION_INTERACTION_HOST, { optional: true });
   private readonly statusHost = inject(CNGX_OPTION_STATUS_HOST, { optional: true });
   private readonly filterHost = inject(CNGX_OPTION_FILTER_HOST, { optional: true });
+  private readonly pointerGate = injectPointerGate(
+    () => this.disabled(),
+    () => this.highlightSelf(),
+  );
   private readonly selectedState = signal(false);
   /** Pushed by the owning `CngxListbox`; navigation still reaches the option. */
   private readonly listboxDisabledState = signal(false);
@@ -317,6 +325,10 @@ export class CngxOption implements CngxAdItemHandle {
     if (this.disabled()) {
       return;
     }
+    this.pointerGate.enter();
+  }
+
+  private highlightSelf(): void {
     if (this.ad) {
       this.ad.highlightByValue(this.value());
       return;

@@ -253,6 +253,9 @@ describe('CngxMenuItemSubmenu', () => {
   it('hover-close pops the stack after submenuCloseDelay: keyboard falls back to the parent menu', () => {
     const { triggerEl, outerMenu, innerPop, submenuEl } = setup();
     openOuter(triggerEl);
+    // The keydown that opened the menu disarmed the pointer gate; a real
+    // hover moves the pointer first.
+    document.dispatchEvent(new PointerEvent('pointermove'));
     vi.useFakeTimers();
     submenuEl.dispatchEvent(new PointerEvent('pointerenter'));
     settleHover(0);
