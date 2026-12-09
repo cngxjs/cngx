@@ -1,11 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /* A panel opened by keyboard under a resting pointer keeps the keyboard
-   highlight. Firefox and WebKit fire `pointerenter` on the item that appears
-   under a parked pointer; Playwright Chromium fires no boundary event on show,
-   so the native case only proves the bug there in the nightly engines, and the
-   synthetic case (an enter without movement) keeps the Chromium PR gate
-   meaningful. */
+   highlight. With the gate bypassed (Playwright 1.64.1) the native case fails
+   on Chromium and Firefox for every surface and on WebKit for CngxSelect: the
+   engines fire `pointerenter` on an item that appears under a parked pointer.
+   The synthetic case (an enter without movement) fails on every engine, so it
+   pins the gate where an engine sends no boundary event on show. */
 
 interface Surface {
   readonly name: string;
