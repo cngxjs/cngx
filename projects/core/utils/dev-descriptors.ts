@@ -118,7 +118,7 @@ export const CNGX_DEV_DESCRIPTORS = {
     DESCRIPTORS.set(target, {
       ...descriptor,
       version: CNGX_DEV_DESCRIPTOR_VERSION,
-    } as CngxDevDescriptor);
+    });
     return target;
   },
   read(target: unknown): CngxDevDescriptor | undefined {

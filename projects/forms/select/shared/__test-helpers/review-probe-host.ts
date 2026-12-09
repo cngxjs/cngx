@@ -197,7 +197,7 @@ export function mount(kind: Kind, o: MountOpts = {}): Mount {
   document.body.appendChild(root);
   attached.push(root);
   fixture.detectChanges();
-  flush(fixture as ComponentFixture<unknown>);
+  flush(fixture);
   const de = fixture.debugElement.query(By.directive(kind.component));
   const v = de.componentInstance as VariantApi;
   const el = de.nativeElement as HTMLElement;

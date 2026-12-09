@@ -6,7 +6,7 @@ import { injectFilterBuilderHost } from './filter-builder-host.token';
 import { referenceEqual } from './filter-builder-internal';
 
 /** @internal */
-const EMPTY_FILTERS: readonly FilterNode[] = Object.freeze([]) as readonly FilterNode[];
+const EMPTY_FILTERS: readonly FilterNode[] = Object.freeze([]);
 
 /**
  * Context atom binding a `FilterGroup` node at the given path to the

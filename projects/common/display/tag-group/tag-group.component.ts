@@ -246,7 +246,7 @@ export class CngxTagGroup implements CngxTagGroupHost {
    */
   protected readonly slotContext = computed<CngxTagGroupSlotContext>(
     () => ({
-      $implicit: undefined as void,
+      $implicit: undefined,
       gap: this.gap(),
       align: this.align(),
       semanticList: this.semanticList(),

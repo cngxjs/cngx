@@ -524,7 +524,7 @@ export function createSelectCore<T, TCommit>(
       // drop it from value resolution (the trigger would flicker to empty).
       const map = new Map<unknown, CngxSelectOptionDef<T>>();
       for (const opt of unfilteredFlatOptions()) {
-        map.set(opt.value as unknown, opt);
+        map.set(opt.value, opt);
       }
       return map;
     },
@@ -873,7 +873,7 @@ export function createSelectCore<T, TCommit>(
   function findOption(value: T): CngxSelectOptionDef<T> | null {
     const map = valueToOptionMap();
     if (map) {
-      return map.get(value as unknown) ?? null;
+      return map.get(value) ?? null;
     }
     const eq = deps.compareWith();
     return unfilteredFlatOptions().find((o) => eq(o.value, value)) ?? null;

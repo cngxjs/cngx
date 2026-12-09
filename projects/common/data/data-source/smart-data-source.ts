@@ -71,15 +71,22 @@ const collatorFor = memoize(
   { cacheLimit: 32 },
 );
 
+/**
+ * @internal Every value but `null`, `undefined` and objects: primitives, symbols
+ * and functions, which `String()` renders as their own text.
+ */
+function hasStringForm(
+  v: unknown,
+): v is string | number | boolean | bigint | symbol | ((...args: never[]) => unknown) {
+  return v !== null && v !== undefined && typeof v !== 'object';
+}
+
 /** @internal The default comparator: field values as text, collated in `locale`. */
 function defaultSortFnFor<T>(
   locale: string,
 ): (a: T, b: T, field: string, dir: 'asc' | 'desc') => number {
   const collator = collatorFor(locale);
-  const toStr = (v: unknown): string =>
-    v === null || v === undefined || typeof v === 'object'
-      ? ''
-      : String(v as string | number | boolean | bigint);
+  const toStr = (v: unknown): string => (hasStringForm(v) ? String(v) : '');
   return (a, b, field, dir) => {
     const cmp = collator.compare(
       toStr((a as Record<string, unknown>)[field]),
@@ -257,9 +264,9 @@ export class CngxSmartDataSource<T> extends DataSource<T> {
         const term = search?.term();
         const searchFn = this.options?.searchFn ?? defaultSearchFnFor(this.locale());
 
-        // Pipeline: raw → filter → search. Cast required: CngxFilter injected as unknown.
+        // Pipeline: raw → filter → search.
         return data()
-          .filter((v) => !predicate || (predicate as (v: T) => boolean)(v))
+          .filter((v) => !predicate || predicate(v))
           .filter((item) => !term || searchFn(item, term));
       },
       { equal: arrayEqual },

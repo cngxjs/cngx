@@ -89,7 +89,7 @@ export function handlePageJumpKey<T>(event: KeyboardEvent, deps: PageJumpDeps<T>
     flatOptions: deps.flatOptions,
     compareWith: deps.compareWith,
     disabled: deps.disabled?.() ?? false,
-    typeaheadController: NO_TYPEAHEAD as TypeaheadController<T>,
+    typeaheadController: NO_TYPEAHEAD,
   });
 }
 

@@ -51,7 +51,7 @@ export function bindFieldValue<V>(
   target: () => WritableSignal<V> | undefined,
   options: FieldValueBindingOptions<V>,
 ): void {
-  const toField = options.toFieldValue ?? ((v: V) => v as unknown);
+  const toField = options.toFieldValue ?? ((v: V) => v);
   const skip = options.shouldSkipFieldValue;
   const probe =
     typeof ngDevMode !== 'undefined' && ngDevMode

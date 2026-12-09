@@ -88,7 +88,7 @@ const ZERO_INSET: CngxChartInset = {
  *
  * @internal
  */
-const DEFAULT_SUMMARY_ACCESSOR = <T>(d: T): number => Number(d as unknown);
+const DEFAULT_SUMMARY_ACCESSOR = <T>(d: T): number => Number(d);
 
 /**
  * Top-level chart container. Hosts an `<svg>` viewBox, applies
@@ -764,7 +764,7 @@ export class CngxChart<T = unknown> implements CngxChartContext<XScaleInput, num
         if (data.length === 0) {
           return;
         }
-        const projected = Number(data[0] as unknown);
+        const projected = Number(data[0]);
         if (Number.isFinite(projected)) {
           return;
         }
@@ -1043,10 +1043,7 @@ export class CngxChart<T = unknown> implements CngxChartContext<XScaleInput, num
         return NOOP_Y_SCALE;
       }
       // SVG Y-axis is flipped - domain[max] maps to the plot area's top edge, domain[min] to its bottom edge.
-      return this.yScaleCache.get(yAxis.type(), yAxis.domain() ?? [], [
-        plot.y1,
-        plot.y0,
-      ]) as ScaleFn<number>;
+      return this.yScaleCache.get(yAxis.type(), yAxis.domain() ?? [], [plot.y1, plot.y0]);
     },
     { equal: (a, b) => a === b },
   );

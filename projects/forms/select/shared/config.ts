@@ -568,12 +568,12 @@ export const CNGX_SELECT_DEFAULTS: Required<
   inputMode: 'search',
   // null = each variant applies its own enterkeyhint baseline.
   enterKeyHint: null as 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send' | null,
-  chipOverflow: 'wrap' as 'wrap' | 'scroll-x' | 'truncate' | 'fit',
+  chipOverflow: 'wrap',
   maxVisibleChips: 3,
   // Flat lists auto-virtualize above the threshold by default (OD5 / H5);
   // `withVirtualization(false)` / `(null)` opts out. Grouped lists bypass
   // the recycler regardless (CNGX2028).
-  virtualization: { threshold: 200 } as CngxSelectVirtualizationConfig | null,
+  virtualization: { threshold: 200 },
   panelClass: '',
   typeaheadDebounceInterval: 300,
   searchDebounceMs: 300,

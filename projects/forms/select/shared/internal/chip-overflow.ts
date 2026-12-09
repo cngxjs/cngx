@@ -4,7 +4,7 @@ import type { CngxSelectOptionDef } from '../option.model';
 import { sameArrayContents } from './compare';
 import { coerceMaxVisibleChips } from './resolve-config';
 
-const NO_HIDDEN: readonly never[] = Object.freeze([]) as readonly never[];
+const NO_HIDDEN: readonly never[] = Object.freeze([]);
 
 /**
  * Inputs for {@link createChipOverflow}.

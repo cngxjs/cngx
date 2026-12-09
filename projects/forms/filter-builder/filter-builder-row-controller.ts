@@ -14,10 +14,10 @@ import type {
 import type { FilterExpression, FilterFieldDef } from './filter-builder.types';
 
 /** @internal */
-const EMPTY_OPERATORS: readonly string[] = Object.freeze([]) as readonly string[];
+const EMPTY_OPERATORS: readonly string[] = Object.freeze([]);
 
 /** @internal */
-const EMPTY_PATH: readonly number[] = Object.freeze([]) as readonly number[];
+const EMPTY_PATH: readonly number[] = Object.freeze([]);
 
 /** @internal */
 function equalOptionList<T>(

@@ -87,7 +87,7 @@ function selectPluralForm(
     }
     return message.other;
   }
-  const category = pluralRulesFor(locale).select(count) as keyof CngxPluralMessage;
+  const category = pluralRulesFor(locale).select(count);
   return message[category] ?? message.other;
 }
 

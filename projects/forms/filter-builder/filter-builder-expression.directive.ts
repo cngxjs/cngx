@@ -7,7 +7,7 @@ import { isExpressionIncomplete, referenceEqual } from './filter-builder-interna
 import { resolveOperatorLabel } from './filter-builder-operators';
 
 /** @internal */
-const EMPTY_OPERATORS: readonly string[] = Object.freeze([]) as readonly string[];
+const EMPTY_OPERATORS: readonly string[] = Object.freeze([]);
 
 /**
  * Context atom binding a `FilterExpression` node at the given path to
