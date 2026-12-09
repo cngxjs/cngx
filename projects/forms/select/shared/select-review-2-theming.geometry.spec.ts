@@ -288,6 +288,23 @@ describe('select review 2 theming', () => {
     expect(contrast(ring, rowBg)).toBeGreaterThanOrEqual(3);
   });
 
+  it('E5: the active tree node ring clears 3:1 against the node tint and the panel', async () => {
+    const fixture = mount((h) => h.variant.set('tree'));
+    const root = fixture.nativeElement as HTMLElement;
+    await open(fixture);
+    const panel = one(root, '.cngx-select__panel');
+    const panelBg = colourOf(panel, 'background-color');
+    const node = one(panel, '.cngx-tree-select__node:not([aria-disabled="true"])');
+    node.classList.add('cngx-tree-select__node--active');
+    const nodeBg = over(colourOf(node, 'background-color'), panelBg);
+    expect(computedValue(node, 'outline-style')).toBe('solid');
+    expect(computedValue(node, 'outline-width')).toBe('2px');
+    expect(computedValue(node, 'outline-offset')).toBe('-2px');
+    const ring = colourOf(node, 'outline-color');
+    expect(contrast(ring, nodeBg)).toBeGreaterThanOrEqual(3);
+    expect(contrast(ring, panelBg)).toBeGreaterThanOrEqual(3);
+  });
+
   // E5 - the tree container keeps a focus-visible outline.
   it('E5: the tree container shows a focus-visible outline', async () => {
     const fixture = mount((h) => h.variant.set('tree'));
