@@ -2439,9 +2439,12 @@
   /* A selected row that is not the active one: the author tint collapses to
      Canvas, so it re-signals with a 2px CanvasText bar on the inline-start
      edge. Covers the data-mode modifier (`cngx-select__option--selected`) and
-     the declarative / shell atom class (`cngx-option--selected`). */
+     the declarative / shell atom class (`cngx-option--selected`). The `:is()`
+     prefix scopes the atom class to the two select row kinds: this sheet is
+     global, so a bare atom class would also bar the selected `[cngxOption]`
+     rows of a paginator or command panel on the same page. */
   .cngx-select__option--selected:not(.cngx-option--highlighted),
-  .cngx-option--selected:not(.cngx-option--highlighted) {
+  :is(.cngx-select__option, cngx-option).cngx-option--selected:not(.cngx-option--highlighted) {
     border-inline-start: 2px solid CanvasText;
     forced-color-adjust: none;
   }
