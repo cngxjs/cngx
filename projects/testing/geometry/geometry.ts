@@ -61,3 +61,19 @@ export function containerState(el: Element): ContainerState {
     name: style.getPropertyValue('container-name').trim(),
   };
 }
+
+/**
+ * The computed value the engine gives `value` for `property`, read from a
+ * throwaway probe, so a keyword assertion compares in the engine's own
+ * notation. Chromium 159 serialises `flex-start` / `flex-end` as `flow-start` /
+ * `flow-end`, Chromium 156 as written; a wrong keyword (`center`, `start`)
+ * still differs on both.
+ */
+export function computedKeyword(property: string, value: string): string {
+  const probe = document.createElement('div');
+  probe.style.setProperty(property, value);
+  document.body.appendChild(probe);
+  const resolved = computedValue(probe, property);
+  probe.remove();
+  return resolved;
+}

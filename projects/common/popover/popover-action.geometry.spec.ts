@@ -1,7 +1,7 @@
 import { Component, ViewEncapsulation } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { CngxFailed, CngxPending, CngxSucceeded } from '@cngx/common/interactive';
-import { computedValue } from '@cngx/testing/geometry';
+import { computedKeyword, computedValue } from '@cngx/testing/geometry';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { CngxPopoverAction } from './popover-action.component';
@@ -279,7 +279,9 @@ describe('CngxPopoverPanel geometry', () => {
     const panel = mount(PanelHost, '.cngx-popover-panel');
     const footer = query(panel, '.cngx-popover-panel__footer');
     expect(computedValue(footer, 'display')).toBe('flex');
-    expect(computedValue(footer, 'justify-content')).toBe('flex-end');
+    expect(computedValue(footer, 'justify-content')).toBe(
+      computedKeyword('justify-content', 'flex-end'),
+    );
   });
 
   it('lays the header row as a centred flex row', () => {
