@@ -21,6 +21,8 @@ import { describe, expect, it } from 'vitest';
 // paginator-base.css, inlined into @cngx/ui/paginator via styleUrls, so this
 // wiring pin must read across the lib boundary to see them. Deliberate and
 // unique to this guard - do not replicate it as a general test pattern.
+const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const BASE_CSS = readFileSync(
   resolve(__dirname, '../../common/data/paginate/styles/paginator-base.css'),
   'utf8',
@@ -48,7 +50,7 @@ const WAVE_4_SETS: ReadonlyArray<readonly [string, string]> = [
 ];
 
 function propertyInherits(css: string, token: string): string | undefined {
-  const block = new RegExp(`@property ${token.replace(/-/g, '\\-')}\\s*\\{([^}]*)\\}`).exec(css);
+  const block = new RegExp(`@property ${escapeRegExp(token)}\\s*\\{([^}]*)\\}`).exec(css);
   return block ? /inherits:\s*(true|false)/.exec(block[1])?.[1] : undefined;
 }
 
@@ -72,7 +74,7 @@ describe('paginator density derivation (paginator-base.css)', () => {
     // [data-density] swap; every derived token above must appear in a SET rule.
     for (const [token] of HOST_SETS) {
       expect(BASE_CSS, `${token} read but never SET from --cngx-space-*`).toMatch(
-        new RegExp(`${token.replace(/-/g, '\\-')}:\\s*(?:0\\s+)?var\\(--cngx-space-`),
+        new RegExp(`${escapeRegExp(token)}:\\s*(?:0\\s+)?var\\(--cngx-space-`),
       );
     }
   });

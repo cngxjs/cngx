@@ -5,7 +5,7 @@ export const STORY: DemoSpec = {
   subtitle:
     'Component-scoped opt-out of the outside-click, blur and focus-out dismissal defaults. Only Escape closes the menu - useful for tutorial overlays, guided tours, and menus that must survive incidental focus loss.',
   description:
-    'The menu defaults (outside-click, blur and focus leaving the menu all dismiss) are inverted here via <code>provideMenuConfigAt(withDismissOnOutsideClick(false), withDismissOnBlur(false), withDismissOnFocusOut(false))</code> in <code>viewProviders</code>. The popover\'s own <code>closeOnEscape</code> still owns the actual close path; the factory continues to record <code>\'escape\'</code> as <code>lastDismissSource</code>. Click outside the menu, Tab out of it or switch tabs - the menu stays open. Press Escape - the menu closes.',
+    'The menu defaults (outside-click, blur and focus leaving the menu all dismiss) are inverted here via <code>provideMenuConfigAt(withDismissOnOutsideClick(false), withDismissOnBlur(false), withDismissOnFocusOut(false))</code> in <code>viewProviders</code>. The popover\'s own <code>closeOnEscape</code> still owns the actual close path; when the Escape closes the menu, <code>lastDismissSource</code> reports <code>\'escape\'</code>. Click outside the menu, Tab out of it or switch tabs - the menu stays open. Press Escape - the menu closes.',
   level: 'molecule',
   audience: ['dev', 'a11y'],
   artifact: 'building-block',

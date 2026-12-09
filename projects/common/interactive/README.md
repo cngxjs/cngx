@@ -1,6 +1,6 @@
 # @cngx/common/interactive
 
-Click, gesture, navigation, speech, and async action directives.
+Click, gesture, navigation, speech, and async action directives, plus the listbox, menu and reorder primitives.
 
 ## CngxAsyncClick
 
@@ -220,6 +220,18 @@ Single-thumb and two-thumb sliders with the APG keyboard and pointer drag, plus 
 ## Chips
 
 `CngxChip` (`@cngx/common/display`) paints the pill; the interactive chips add the behaviour on top of it. Pick `CngxChipGroup` for exactly one value and `CngxMultiChipGroup` for independent toggles: both are `role="listbox"` with roving focus, and their projected chips take `cngxChipInGroup`. A single toggle chip outside any group takes `cngxChipInteraction`. `CngxChipInput` turns a native `<input>` into a tag input; the consumer owns the chip list. See [chip-group](chip-group/README.md), [multi-chip-group](multi-chip-group/README.md), [chip-in-group](chip-in-group/README.md), [chip-interaction](chip-interaction/README.md) and [chip-input](chip-input/README.md).
+
+## Listbox
+
+`CngxListbox` is the option list the select family in `@cngx/forms/select` is built on: single or multi selection over `CngxOption` rows, `aria-activedescendant` navigation and typeahead. `CngxListboxSearch` filters it through `[cngxSearchRef]`, and `CngxListboxTrigger` pairs a button or input with a listbox in a `CngxPopover`. Reach for it when a composite select would be overkill. See [listbox/README.md](listbox/README.md).
+
+## Menu
+
+`CngxMenu` is the WAI-ARIA `role="menu"` primitive: action, checkbox and radio items, groups, separators and submenus. `CngxMenuTrigger` opens it as a dropdown from a button, `CngxContextMenuTrigger` at the pointer on right-click or at the host centre on `Shift+F10`; both route activation, move focus through the submenu chain and close on the shared dismissal sources. See [menu/README.md](menu/README.md).
+
+## Reorder
+
+`CngxReorder` turns a flat container into a reorderable list by pointer drag and modifier + arrow keys, and only emits `reordered`; the consumer commits the move. `createChipStripRoving` is the roving-focus controller for a chip strip next to it. See [reorder/README.md](reorder/README.md).
 
 ## CngxAccordion / CngxAccordionPanel
 

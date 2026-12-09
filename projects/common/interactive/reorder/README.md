@@ -144,10 +144,13 @@ When the focused element is inside an item and the configured modifier + arrow /
 
 | Key | Move |
 |-|-|
-| `modifier + ArrowLeft` / `ArrowUp` | One position toward the start. |
-| `modifier + ArrowRight` / `ArrowDown` | One position toward the end. |
+| `modifier + ArrowUp` | One position toward the start. |
+| `modifier + ArrowDown` | One position toward the end. |
+| `modifier + ArrowLeft` / `ArrowRight` | One position toward the start / end in `ltr`; flipped in `rtl`, so the item moves in the arrow's visual direction. |
 | `modifier + Home` | First position. |
 | `modifier + End` | Last position. |
+
+The inline direction comes from `injectDirection()` (`@cngx/core`), so a `CngxDir` or `provideDirection` scope above the container decides it.
 
 ### Dev-mode check
 
@@ -172,6 +175,7 @@ Call inside an injection context (component constructor or field initialiser) wh
 |-|-|-|-|
 | `count` | `Signal<number>` | required | Reactive length of the chip list. Clamps `activeIndex` on shrink. |
 | `container` | `Signal<HTMLElement \| null \| undefined>` | required | Strip host. Read lazily at `focusAt()` time, so view-init timing does not matter. `null` is a legitimate idle state and turns the controller into a no-op focuser. |
+| `direction` | `Signal<CngxDirection>` | `injectDirection()` | Writing direction of the strip. Under `rtl`, plain `ArrowLeft` roves forward and `ArrowRight` back. Omit it to read the ambient direction; pass it to force one for this strip. |
 | `indexAttr` | `string` | `'data-reorder-index'` | Attribute used to locate each chip wrapper. Combined with the active index into a `[attr="index"]` query. Defaults align with `CngxReorder`'s own item contract. |
 
 ### `CngxChipStripRovingController`
@@ -180,7 +184,7 @@ Call inside an injection context (component constructor or field initialiser) wh
 |-|-|-|
 | `activeIndex` | `Signal<number>` | Current roving position. Clamped to `[0, count - 1]`; resets to `0` when `count` drops to `0`. |
 | `markFocused(index)` | `(number) => void` | Wired on each chip wrapper's `(focus)`. Idempotent. Keeps `activeIndex` in sync with whatever the user's focus sequence did (mouse click, Tab into the strip). |
-| `handleKeydown(event)` | `(KeyboardEvent) => void` | Container-level keydown handler. `ArrowLeft` / `ArrowRight` / `ArrowUp` / `ArrowDown` / `Home` / `End`. Events carrying `Ctrl` / `Alt` / `Meta` are ignored. |
+| `handleKeydown(event)` | `(KeyboardEvent) => void` | Container-level keydown handler. `ArrowLeft` / `ArrowRight` (inline direction) / `ArrowUp` / `ArrowDown` / `Home` / `End`. Arrows clamp at the ends instead of wrapping. Events carrying `Ctrl` / `Alt` / `Meta` are ignored. |
 | `focusAt(index)` | `(number) => void` | Sets `activeIndex` and focuses the matching chip. Used to restore focus after a reorder settles. |
 | `setActive(index)` | `(number) => void` | Sets `activeIndex` without moving focus. Used during a reorder's transient pre-render phase where the DOM has not yet re-ordered the chips. |
 
@@ -198,7 +202,12 @@ Symmetrical to `CNGX_TREE_CONTROLLER_FACTORY` and `CNGX_SELECTION_CONTROLLER_FAC
 
 ### Why not `CngxRovingTabindex`
 
-`CngxRovingTabindex` uses a host `(keydown)` listener that does not gate on modifier keys. Co-located with `CngxReorder` on the same chip-strip element, it double-fires on `Ctrl+Arrow` / `Alt+Arrow` (the reorder emits, then roving also moves focus). `createChipStripRoving` deliberately skips modifier-pressed events so the paired reorder directive owns that gesture alone.
+Two reasons keep this factory next to `CngxRovingTabindex`:
+
+- `CngxRovingTabindex` finds its items through `contentChildren(CngxRovingItem)`, which cannot see chips a component renders in its own view template. This factory locates each chip by its `data-reorder-index` attribute at focus time, so it works on chips the component renders itself.
+- Arrow keys always clamp at the ends; `CngxRovingTabindex` wraps by default (`[loop]`).
+
+Both skip modifier-pressed events, so either can sit next to `CngxReorder` without a double fire.
 
 ## Accessibility
 
@@ -217,14 +226,17 @@ Keyboard contract:
 | Context | Key | Effect |
 |-|-|-|
 | Chip-strip container | `Tab` | Focus enters the strip at `activeIndex`. |
-| Inside the strip | `ArrowLeft` / `ArrowRight` / `ArrowUp` / `ArrowDown` | Roving focus traversal. `activeIndex` updates. |
+| Inside the strip | `ArrowLeft` / `ArrowRight` / `ArrowUp` / `ArrowDown` | Roving focus traversal, clamped at the ends. `ArrowLeft` / `ArrowRight` follow the inline direction. `activeIndex` updates. |
 | Inside the strip | `Home` / `End` | Roving focus jumps to the ends. |
-| Inside an item | `modifier + ArrowLeft` / `ArrowRight` / `ArrowUp` / `ArrowDown` | `reordered` emits with the new array. |
-| Inside an item | `modifier + Home` / `End` | `reordered` emits with the item moved to the end. |
+| Inside an item | `modifier + ArrowLeft` / `ArrowRight` / `ArrowUp` / `ArrowDown` | `reordered` emits with the new array. `ArrowLeft` / `ArrowRight` follow the inline direction. A move past either end is consumed without emission. |
+| Inside an item | `modifier + Home` | `reordered` emits with the item moved to the first position. |
+| Inside an item | `modifier + End` | `reordered` emits with the item moved to the last position. |
 | During a pointer drag | `Escape` | Drag cancels without emission. The key is consumed, so an enclosing popover, dialog or drawer stays open. |
 
 ## See also
 
 - [API on compodocx](https://cngxjs.github.io/cngx/main/common/interactive/reorder/) for the full input / output / signal surface.
 - `CngxReorderableMultiSelect` in `@cngx/forms/select`: primary consumer, wires `CngxReorder` to a commit controller and the chip-strip roving factory into the multi-select trigger.
-- Stories: `examples/stories/forms/select/reorderable-multi-select/`.
+- Stories:
+  - `examples/stories/common/interactive/reorder/`
+  - `examples/stories/forms/select/reorderable-multi-select/`

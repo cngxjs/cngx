@@ -71,6 +71,7 @@ interface PopoverController {
  * | closed | Alt+ArrowDown | open without moving the highlight |
  * | open | ArrowDown / ArrowUp / Home / End | delegate to AD primitives |
  * | open | Enter / Space | activate the highlighted option |
+ * | open | Alt+ArrowUp | close |
  * | any | Escape | close and restore focus to trigger |
  *
  * A button-led trigger (no co-hosted `CngxListboxSearch`) opens on the first
@@ -90,7 +91,9 @@ interface PopoverController {
  *
  * On an `<input>` host with a co-located `CngxListboxSearch` (a combobox),
  * Space, Home and End are text-editing keys: they reach the input, open or
- * closed. Enter still activates and the arrows still navigate.
+ * closed. While open, Enter still activates and the arrows still navigate;
+ * while closed, only ArrowDown, ArrowUp and Alt+ArrowDown open, and Enter
+ * is left to the form (implicit submit).
  *
  * Keys from an interactive descendant of the host (a chip remove button)
  * are left to that element.

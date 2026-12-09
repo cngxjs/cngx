@@ -12,13 +12,12 @@
  * </div>
  * ```
  *
- * The chain matches the
- * `projects/forms/select/shared/select-base.css:759` precedent
- * (`flip-block, flip-inline, flip-block flip-inline`) - `flip-inline`
- * is the dominant submenu clip case (right submenu hits the viewport
- * right edge → flips to the left side of its parent item),
- * `flip-block` covers the vertical case, and the composed form
- * covers diagonal clipping.
+ * The chain is inline-first, unlike the block-first select panel chain
+ * (`flip-block, flip-inline, flip-block flip-inline`): a submenu opens
+ * beside its parent item, so `flip-inline` is the dominant clip case
+ * (a right submenu hits the viewport right edge and flips to the left
+ * side of its parent item), `flip-block` covers the vertical case, and
+ * the composed form covers diagonal clipping.
  *
  * `CngxMenuItemSubmenu` emits a one-shot dev-mode warning when a
  * submenu popover ships without `positionTryFallbacks` - the const

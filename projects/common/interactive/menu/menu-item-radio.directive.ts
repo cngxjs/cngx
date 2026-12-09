@@ -10,7 +10,8 @@ import { CNGX_MENU_RADIO_GROUP, type CngxMenuRadioGroup } from './menu-radio-con
 /**
  * Radio-style menu item (`role="menuitemradio"`). Mutual exclusion is scoped
  * to the enclosing `CngxMenuGroup` - only one radio per group is checked at
- * a time.
+ * a time. Activation (click, Enter or Space) selects it; inside a menu
+ * trigger, click and Space keep the menu open and Enter closes it.
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/menu-item-radio.directive.ts
