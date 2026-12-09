@@ -4,6 +4,7 @@ import { Component, ViewEncapsulation } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { computedValue } from '@cngx/testing/geometry';
 import { afterEach, describe, expect, it } from 'vitest';
+import { cdp } from 'vitest/browser';
 
 // Runs in a real Chromium (the `test-geometry` target). The listbox skin is
 // loaded after `select-base.css`, the adverse order a lazy global stylesheet or
@@ -45,6 +46,7 @@ import { afterEach, describe, expect, it } from 'vitest';
         Blue
       </div>
     </div>
+    <span class="probe-system" style="color: HighlightText; background-color: Highlight"></span>
   `,
 })
 class SelectSkinOrderHost {}
@@ -98,5 +100,26 @@ describe('select row vs the listbox skin loaded last', () => {
   it('still paints the listbox padding the select does not own', () => {
     const root = mount();
     expect(computedValue(query(root, '.listbox'), 'padding-top')).toBe('4px');
+  });
+});
+
+describe('select cursor row vs the listbox skin loaded last, forced colors', () => {
+  afterEach(async () => {
+    await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+  });
+
+  // Both forced cursor rules are unlayered; the select rule must win even
+  // though the listbox sheet comes later.
+  it('keeps the HighlightText ring on the Highlight plate', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    const root = mount();
+    const probe = query(root, '.probe-system');
+    const cursor = query(root, '.cursor');
+    expect(computedValue(cursor, 'outline-color')).toBe(computedValue(probe, 'color'));
+    expect(computedValue(cursor, 'background-color')).toBe(
+      computedValue(probe, 'background-color'),
+    );
   });
 });
