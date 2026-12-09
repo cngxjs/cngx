@@ -4,6 +4,7 @@ import { CngxActiveDescendant } from '@cngx/common/a11y';
 import { coerceSignal, nextUid } from '@cngx/core/utils';
 import { cngxDevWarn } from '@cngx/utils';
 
+import { injectPointerGate } from '../internal/pointer-gate';
 import { injectHostTextLabel } from './host-text-label';
 import { CNGX_MENU_ANNOUNCER_FACTORY } from './menu-announcer';
 import { injectMenuConfig } from './menu-config';
@@ -59,7 +60,12 @@ export interface CngxMenuItemCore {
   readonly label: Signal<string>;
   /** Bind to the host's `(click)` listener. */
   handleClick(): void;
-  /** Bind to the host's `(pointerenter)` listener. */
+  /**
+   * Bind to the host's `(pointerenter)` listener. Highlights the item once the
+   * pointer has moved since the last key press; an item that appears under a
+   * resting pointer after a keyboard open stays unhighlighted until the pointer
+   * moves over it.
+   */
   handlePointerEnter(): void;
   /**
    * Bind to the host's `(mousedown)` listener. Keeps DOM focus on the menu: the press's
@@ -101,6 +107,7 @@ export function injectMenuItemCore<T = unknown>(
   options: CngxMenuItemCoreOptions<T>,
 ): CngxMenuItemCore {
   const elementRef = inject(ElementRef<HTMLElement>);
+  const pointerGate = injectPointerGate();
   const ad = inject(CngxActiveDescendant, { optional: true });
   if (typeof ngDevMode !== 'undefined' && ngDevMode && !ad) {
     cngxDevWarn(
@@ -149,7 +156,7 @@ export function injectMenuItemCore<T = unknown>(
       if (options.disabled()) {
         return;
       }
-      highlightSelf();
+      pointerGate.enter(options.disabled, () => void highlightSelf());
     },
     // The focus default would move DOM focus onto the `li` (tabindex -1) and
     // off the menu that owns `aria-activedescendant`. A press inside an open
