@@ -58,7 +58,10 @@ and nulls out on close.
 1.2): `aria-haspopup="menu"` and, while its own open is showing,
 `aria-controls` on a role that takes `aria-haspopup` (`button`, `link`,
 `treeitem`, `textbox`, ...), `aria-expanded` on a role that takes it (`row`
-included). A role-less zone (a plain `<div>` or `<tr>`) gets none of them.
+included). Implicit roles are derived only for a native `<button>`, `<a href>`,
+`<textarea>` and `<input>`: a `<tr>` maps to `row` in HTML-AAM, but without
+`role="row"` the gate treats it as role-less. A role-less zone (a plain `<div>`,
+such a `<tr>`) gets none of them.
 Same gate as `CngxContextMenuTrigger`.
 
 ## Items

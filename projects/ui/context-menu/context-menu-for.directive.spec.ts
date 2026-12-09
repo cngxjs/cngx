@@ -530,7 +530,7 @@ describe('CngxContextMenuFor host-role ARIA gates', () => {
 
   it.each([
     ['role-less div', `<div ${FOR}>x</div>`],
-    ['role-less tr', `<table><tbody><tr ${FOR}><td>x</td></tr></tbody></table>`],
+    ['tr without a role attribute', `<table><tbody><tr ${FOR}><td>x</td></tr></tbody></table>`],
   ])('%s carries none of the three, closed and open', (_, target) => {
     const { fixture, el } = mount(target);
     expect(attrs(el)).toEqual({ haspopup: null, expanded: null, controls: false });

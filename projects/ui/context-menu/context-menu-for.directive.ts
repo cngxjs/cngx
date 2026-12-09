@@ -64,8 +64,10 @@ import type { CngxContextMenuPanel } from './context-menu-panel';
  * `aria-controls` naming the panel's `role="menu"` element on a host that
  * carries `aria-haspopup`. The role is the first token of the host's `role`
  * attribute, else the implicit role of a native `<button>`, `<a href>`,
- * `<textarea>` or `<input>`. A role-less zone (a plain `<div>`, a `<tr>` without
- * `role="row"`) gets none of the three. The `role` attribute is read once after
+ * `<textarea>` or `<input>`. Any other implicit role is not derived: a `<tr>`
+ * maps to `row` in HTML-AAM, but without `role="row"` the gate treats it as
+ * role-less. A role-less zone (a plain `<div>`, such a `<tr>`) gets none of the
+ * three. The `role` attribute is read once after
  * the first render, so a role set in the template, by another directive's host
  * metadata or by a host binding counts; a later role change is not tracked.
  * Same gate as `CngxContextMenuTrigger`.
@@ -75,7 +77,8 @@ import type { CngxContextMenuPanel } from './context-menu-panel';
  * visibility, so every docked trigger then carries `aria-controls` while it is
  * open.
  *
- * The role-less `<tr>` below gets no target ARIA.
+ * The `<tr>` below has no `role` attribute, so the gate treats it as role-less
+ * and writes no target ARIA.
  *
  * ```html
  * <tr [cngxContextMenuFor]="menu" [cngxContextMenuData]="row" tabindex="0"></tr>

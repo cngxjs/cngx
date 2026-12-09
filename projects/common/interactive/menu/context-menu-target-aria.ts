@@ -103,8 +103,9 @@ export interface CngxContextMenuTargetAria {
  * neither. The role is the first token of the given `role` attribute (case
  * folded), else the HTML-AAM implicit role of a native `<button>`, `<a href>`,
  * `<textarea>` or `<input>` (by `type`, `list` turns a text or search input
- * into a combobox), else none. Other elements, a `<tr>` or `<li>` included,
- * count as role-less.
+ * into a combobox), else none. No other implicit role is derived: a `<tr>`
+ * (HTML-AAM `row`) or `<li>` (`listitem`) without a `role` attribute is
+ * treated as role-less.
  *
  * Pure and DI-free: the caller passes the host's `role` attribute, the
  * template-written one (`HostAttributeToken`) until the first render and the

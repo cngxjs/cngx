@@ -81,7 +81,7 @@ describe('resolveContextMenuTargetAria', () => {
     });
   });
 
-  it('treats a table row as role-less', () => {
+  it('treats a table row without a role attribute as role-less', () => {
     const table = document.createElement('table');
     table.innerHTML = '<tbody><tr><td>x</td></tr></tbody>';
     const row = table.querySelector('tr') as HTMLElement;
