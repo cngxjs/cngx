@@ -12,6 +12,11 @@
 // switch grows the handle to 24px in both states and draws a glyph, which a
 // bridge cannot add.
 //
+// The checkbox, radio and toggle labels take the M3 body-medium role of
+// their twins' label text (font, size, line height, weight, tracking) on
+// the element hosts only; a `[cngxCheckbox]` / `[cngxRadio]` / `[cngxToggle]`
+// host keeps the inherited font.
+//
 //   @use '@cngx/themes/material/interactive-controls-theme' as controls;
 //   html { @include controls.theme($theme); }
 
@@ -49,11 +54,20 @@
 // mat-checkbox draws an 18px box with a 2px edge (the edge width rides the
 // border shorthand in color()) and a fixed 2px corner, none of them a
 // Material token. These are M3 component metrics, not density rungs. The
-// cngx defaults are a 1em box and --cngx-radius-sm (4px). CngxCheckbox
-// renders the md indicator, so only the md size maps.
+// cngx defaults are a 1em box and --cngx-radius-sm (4px). CngxCheckbox and
+// CngxRadio render the md indicator, so only the md size maps.
 @mixin base($theme) {
   --cngx-checkbox-indicator-radius: 2px;
   --cngx-checkbox-indicator-size-md: 18px;
+
+  // mat-radio-button draws a 20px circle with a 2px ring and a 10px dot,
+  // fixed M3 metrics. The ring width is in grid units of the 24 viewBox
+  // (2px of 20px = 2.4) and the dot scale a fraction of the box; the
+  // component pulls the ring radius in by half the width, so the ring ends
+  // on the box edge. The cngx defaults are a 1em box, a 1.5 ring and 0.54.
+  --cngx-radio-indicator-size-md: 20px;
+  --cngx-radio-indicator-border-width: 2.4;
+  --cngx-radio-indicator-dot-scale: 0.5;
 
   // mat-slide-toggle: a 52x32 track with a 2px outline and a 16px handle off
   // (24px on, in the checked arm), fixed M3 metrics. The component derives
@@ -102,6 +116,56 @@
   }
 }
 
+// Row height and label gap of the element hosts. The shells SET their gap
+// token and their touch-target min-block-size inside `@scope` `:scope`
+// (0,1,0), so these sit in a raw rule one element above (0,1,1), plus the
+// selector the theme is included in (0,1,2 under the documented `html`);
+// consumer override: an unlayered rule on the host. mat-checkbox and
+// mat-radio-button rows are 40px at Material density 0 (the state layer,
+// 40/36/32/28px down to density -3): `--cngx-space-xl` + 8px follows that
+// scale and every `[data-density]` step, and `max()` keeps the coarse-pointer
+// floor. The gap is the twin's distance from the painted box to the label
+// text: its state-layer padding plus the 4px label padding (15px checkbox,
+// 14px radio; the switch has no state-layer padding, 4px). The toggle row
+// equals its 32px track, so it gets no row rule.
+@mixin metrics($theme) {
+  @if mat.get-theme-version($theme) == 1 {
+    @layer cngx.components {
+      cngx-checkbox.cngx-checkbox,
+      cngx-radio.cngx-radio {
+        min-block-size: max(calc(var(--cngx-space-xl, 32px) + 8px), var(--cngx-target-min, 0px));
+      }
+      cngx-checkbox.cngx-checkbox {
+        --cngx-checkbox-gap: calc(var(--cngx-space-sm, 8px) * 1.875);
+      }
+      cngx-radio.cngx-radio {
+        --cngx-radio-gap: calc(var(--cngx-space-sm, 8px) * 1.75);
+      }
+      cngx-toggle.cngx-toggle {
+        --cngx-toggle-gap: var(--cngx-space-xs, 4px);
+      }
+    }
+  }
+}
+
+// The labels write no font property, so a zero-specificity arm sets the
+// type without a token (slider value-label precedent).
+@mixin _label-type($theme) {
+  @if mat.get-theme-version($theme) == 1 {
+    @include bridge.on(
+      'cngx-checkbox .cngx-checkbox__label',
+      'cngx-radio .cngx-radio__label',
+      'cngx-toggle .cngx-toggle__label'
+    ) {
+      font-family: var(--mat-sys-body-medium-font);
+      font-size: var(--mat-sys-body-medium-size);
+      line-height: var(--mat-sys-body-medium-line-height);
+      font-weight: var(--mat-sys-body-medium-weight);
+      letter-spacing: var(--mat-sys-body-medium-tracking);
+    }
+  }
+}
+
 @mixin theme($theme) {
   // Host arm only: every token emitted here is registered `inherits: true`
   // (or unregistered), so it reaches the indicator internals by inheritance.
@@ -138,4 +202,6 @@
   @include bridge.on('.cngx-toggle--disabled.cngx-toggle--checked') {
     @include _disabled-checked-thumb($theme);
   }
+  @include _label-type($theme);
+  @include metrics($theme);
 }

@@ -5,10 +5,10 @@ import { computedValue } from '../support/material-bridge-page';
 // Overlay and navigation pairs of /material-lab/overlay-nav: each overlay is
 // opened on both sides and measured in its open state, after its transition.
 // Only the axes that measure equal against the Material twin are pinned.
-// Every other axis is a numbered row in the material-fixes roadmap (items 24
-// to 27) and stays unpinned until fixed. Overlay panels live in the top layer
-// or the CDK container, so they are addressed by their own class, not under
-// the pair section.
+// Every other axis is a numbered row in the material-fixes roadmap (the open
+// rest of items 24 and 27) and stays unpinned until fixed. Overlay panels
+// live in the top layer or the CDK container, so they are addressed by their
+// own class, not under the pair section.
 
 const pair = (name: string, part: string): string => `[data-pair=${name}] ${part}`;
 
@@ -325,6 +325,7 @@ for (const scheme of ['light', 'dark'] as const) {
           'color',
           'border-top-left-radius',
         ]);
+        await expectSame(page, `${matRow(n)} mat-icon`, `${cngxRow(n)} cngx-icon`, ['color']);
         expect(await box(page, cngxRow(n))).toEqual(await box(page, matRow(n)));
       }
       await expectSame(page, `${matRow(2)} .mdc-list-item__primary-text`, cngxRow(2), [

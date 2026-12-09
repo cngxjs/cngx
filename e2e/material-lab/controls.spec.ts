@@ -270,6 +270,46 @@ for (const scheme of ['light', 'dark'] as const) {
       );
     });
 
+    test('radio: the circle, ring and dot take the mat-radio-button metrics, enabled and disabled', async ({
+      page,
+    }) => {
+      const rect = (selector: string): Promise<number[]> =>
+        page
+          .locator(selector)
+          .first()
+          .evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return [r.width, r.height].map((n) => Math.round(n * 100) / 100);
+          });
+      for (const state of ['on', 'disabled-on'] as const) {
+        const mat = (part: string): string =>
+          probe('radio', 'mat', state, `mat-radio-button:last-child ${part}`);
+        const cngx = (part: string): string =>
+          probe('radio', 'cngx', state, `cngx-radio:last-child ${part}`);
+        expect(await rect(cngx('.cngx-radio-indicator')), state).toEqual(
+          await rect(mat('.mdc-radio__background')),
+        );
+        // The ring width in px: stroke-width in grid units of the 24 viewBox.
+        const ringPx = await page
+          .locator(cngx('.cngx-radio-indicator__circle'))
+          .first()
+          .evaluate((el) => {
+            const host = el.closest('.cngx-radio-indicator')!.getBoundingClientRect().width;
+            return (parseFloat(getComputedStyle(el).strokeWidth) * host) / 24;
+          });
+        const matRing = await page
+          .locator(mat('.mdc-radio__outer-circle'))
+          .first()
+          .evaluate((el) => parseFloat(getComputedStyle(el).borderTopWidth));
+        expect(ringPx, state).toBeCloseTo(matRing, 2);
+        const dot = await rect(cngx('.cngx-radio-indicator__dot'));
+        const matDot = await rect(mat('.mdc-radio__inner-circle'));
+        for (const [i, side] of dot.entries()) {
+          expect(Math.abs(side - matDot[i]), `${state} dot`).toBeLessThanOrEqual(0.05);
+        }
+      }
+    });
+
     test('toggle: the enabled track and thumb paint the mat-slide-toggle colours', async ({
       page,
     }) => {
@@ -332,12 +372,17 @@ for (const scheme of ['light', 'dark'] as const) {
       page,
     }) => {
       // Track size, then the thumb box relative to the track: centred at both
-      // ends, 16px off and 24px on.
-      const geometry = async (track: string, thumb: string): Promise<number[]> => {
-        const t = (await page.locator(track).boundingBox())!;
-        const h = (await page.locator(thumb).boundingBox())!;
-        return [t.width, t.height, h.x - t.x, h.y - t.y, h.width, h.height];
-      };
+      // ends, 16px off and 24px on. Both boxes are read in one task: the
+      // Roboto swap can shift the row between two separate reads.
+      const geometry = (track: string, thumb: string): Promise<number[]> =>
+        page.evaluate(
+          ([trackSel, thumbSel]) => {
+            const t = document.querySelector(trackSel)!.getBoundingClientRect();
+            const h = document.querySelector(thumbSel)!.getBoundingClientRect();
+            return [t.width, t.height, h.x - t.x, h.y - t.y, h.width, h.height];
+          },
+          [track, thumb] as const,
+        );
       for (const state of ['off', 'on', 'disabled-off', 'disabled-on'] as const) {
         expect(
           await geometry(
@@ -395,6 +440,100 @@ for (const scheme of ['light', 'dark'] as const) {
         probe('toggle', 'cngx', 'disabled-on', '.cngx-toggle__track'),
         'background-color',
       );
+    });
+
+    test('checkbox, radio and toggle: the labels take the body-medium type of their twins', async ({
+      page,
+    }) => {
+      const LABELS = [
+        [
+          probe('checkbox', 'mat', 'off', 'label'),
+          probe('checkbox', 'cngx', 'off', '.cngx-checkbox__label'),
+        ],
+        [
+          probe('radio', 'mat', 'on', 'mat-radio-button:first-child label'),
+          probe('radio', 'cngx', 'on', 'cngx-radio:first-child .cngx-radio__label'),
+        ],
+        [
+          probe('toggle', 'mat', 'off', 'label'),
+          probe('toggle', 'cngx', 'off', '.cngx-toggle__label'),
+        ],
+      ] as const;
+      for (const [mat, cngx] of LABELS) {
+        for (const property of ['font-size', 'line-height', 'font-weight', 'letter-spacing']) {
+          const expected = await page
+            .locator(mat)
+            .first()
+            .evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), property);
+          await expect(page.locator(cngx).first(), `${cngx} ${property}`).toHaveCSS(
+            property,
+            expected,
+          );
+        }
+      }
+    });
+
+    test('checkbox, radio and toggle: the rows take the twin height and indicator-to-label gap, LTR and RTL', async ({
+      page,
+    }) => {
+      // Row block size, then the distance from the painted indicator edge to
+      // the label text, read in one task. The mat row is its form field.
+      const PAIRS = [
+        [
+          probe('checkbox', 'mat', 'off'),
+          '.mdc-checkbox__background',
+          'label',
+          probe('checkbox', 'cngx', 'off'),
+          '.cngx-checkbox-indicator__box',
+          '.cngx-checkbox__label',
+        ],
+        [
+          probe('radio', 'mat', 'on', 'mat-radio-button:first-child'),
+          '.mdc-radio__background',
+          'label',
+          probe('radio', 'cngx', 'on', 'cngx-radio:first-child'),
+          '.cngx-radio-indicator',
+          '.cngx-radio__label',
+        ],
+        [
+          probe('toggle', 'mat', 'off'),
+          '.mdc-switch__track',
+          'label',
+          probe('toggle', 'cngx', 'off'),
+          '.cngx-toggle__track',
+          '.cngx-toggle__label',
+        ],
+      ] as const;
+      for (const dir of ['ltr', 'rtl'] as const) {
+        const rows = await page.evaluate(
+          ([pairs, direction]) => {
+            document.documentElement.dir = direction;
+            const measure = (host: string, indicator: string, label: string): number[] => {
+              const el = document.querySelector(host)!;
+              const row = el.querySelector('.mat-internal-form-field') ?? el;
+              const box = el.querySelector(indicator)!.getBoundingClientRect();
+              const text = Array.from(el.querySelector(label)!.childNodes).find((n) =>
+                n.textContent?.trim(),
+              )!;
+              const range = document.createRange();
+              range.selectNodeContents(text);
+              const t = range.getBoundingClientRect();
+              const gap = direction === 'rtl' ? box.left - t.right : t.left - box.right;
+              return [row.getBoundingClientRect().height, gap].map((n) => Math.round(n * 100) / 100);
+            };
+            const out = pairs.map(([mh, mi, ml, ch, ci, cl]) => [
+              measure(mh, mi, ml),
+              measure(ch, ci, cl),
+            ]);
+            document.documentElement.dir = '';
+            return out;
+          },
+          [PAIRS, dir] as const,
+        );
+        for (const [i, [mat, cngx]] of rows.entries()) {
+          expect(cngx, `${PAIRS[i][3]} ${dir}`).toEqual(mat);
+        }
+      }
     });
 
     test('slider: the disabled thumb paints the mat-slider disabled handle', async ({ page }) => {
