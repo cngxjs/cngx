@@ -10,9 +10,10 @@
  *
  * The dependency direction is enforced via per-lib rules — peers at the same
  * level (forms <-> data-display) are forbidden,
- * ("a lib may only import from a **lower** level"). Level/entry/scope tags
- * are kept for diagnostics (they appear in violation messages) and resolved
- * with `anyTag` so the lib rule is the single decision point.
+ * ("a lib may only import from a **lower** level"). Level/entry tags are
+ * kept for diagnostics (they appear in violation messages) and resolved
+ * with `anyTag`. The scope tag is a second rule: `scope:lib` may only
+ * import `scope:lib`, so shipped code never reaches a test kit.
  *
  * External-package constraints (utils ↛ @angular/*, common ↛ @angular/material,
  * etc.) are enforced by `no-restricted-imports` in eslint.config.js — Sheriff
@@ -165,7 +166,12 @@ export const config: SheriffConfig = {
     // remaining axes get an explicit anyTag pass.
     'level:*':          anyTag,
     'entry:*':          anyTag,
-    'scope:*':          anyTag,
+    // Shipped library code never reaches a test kit (`scope:test`): it
+    // would land in app bundles. No `scope:*` wildcard: a matching
+    // wildcard with anyTag would allow the import again.
+    'scope:lib':        ['scope:lib'],
+    'scope:test':       anyTag,
+    'scope:app':        anyTag,
     'grant:*':          anyTag,
 
     // A barrel module that isn't matched by any `modules` pattern lands
