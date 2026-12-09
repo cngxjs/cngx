@@ -473,6 +473,69 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
+    test('checkbox, radio and toggle: the rows take the twin height and indicator-to-label gap, LTR and RTL', async ({
+      page,
+    }) => {
+      // Row block size, then the distance from the painted indicator edge to
+      // the label text, read in one task. The mat row is its form field.
+      const PAIRS = [
+        [
+          probe('checkbox', 'mat', 'off'),
+          '.mdc-checkbox__background',
+          'label',
+          probe('checkbox', 'cngx', 'off'),
+          '.cngx-checkbox-indicator__box',
+          '.cngx-checkbox__label',
+        ],
+        [
+          probe('radio', 'mat', 'on', 'mat-radio-button:first-child'),
+          '.mdc-radio__background',
+          'label',
+          probe('radio', 'cngx', 'on', 'cngx-radio:first-child'),
+          '.cngx-radio-indicator',
+          '.cngx-radio__label',
+        ],
+        [
+          probe('toggle', 'mat', 'off'),
+          '.mdc-switch__track',
+          'label',
+          probe('toggle', 'cngx', 'off'),
+          '.cngx-toggle__track',
+          '.cngx-toggle__label',
+        ],
+      ] as const;
+      for (const dir of ['ltr', 'rtl'] as const) {
+        const rows = await page.evaluate(
+          ([pairs, direction]) => {
+            document.documentElement.dir = direction;
+            const measure = (host: string, indicator: string, label: string): number[] => {
+              const el = document.querySelector(host)!;
+              const row = el.querySelector('.mat-internal-form-field') ?? el;
+              const box = el.querySelector(indicator)!.getBoundingClientRect();
+              const text = Array.from(el.querySelector(label)!.childNodes).find((n) =>
+                n.textContent?.trim(),
+              )!;
+              const range = document.createRange();
+              range.selectNodeContents(text);
+              const t = range.getBoundingClientRect();
+              const gap = direction === 'rtl' ? box.left - t.right : t.left - box.right;
+              return [row.getBoundingClientRect().height, gap].map((n) => Math.round(n * 100) / 100);
+            };
+            const out = pairs.map(([mh, mi, ml, ch, ci, cl]) => [
+              measure(mh, mi, ml),
+              measure(ch, ci, cl),
+            ]);
+            document.documentElement.dir = '';
+            return out;
+          },
+          [PAIRS, dir] as const,
+        );
+        for (const [i, [mat, cngx]] of rows.entries()) {
+          expect(cngx, `${PAIRS[i][3]} ${dir}`).toEqual(mat);
+        }
+      }
+    });
+
     test('slider: the disabled thumb paints the mat-slider disabled handle', async ({ page }) => {
       // mat-slider fades the handle with opacity; the cngx thumb is one opaque
       // sRGB mix over the surface.

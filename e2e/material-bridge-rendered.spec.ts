@@ -626,6 +626,116 @@ test.describe('material-bridge rendered values: selection-control labels', () =>
   });
 });
 
+test.describe('material-bridge rendered values: selection-control rows', () => {
+  // The bridge rule sits one element above the shells' `@scope` SET of the
+  // gap token and the touch floor. Checkbox and radio rows are
+  // `--cngx-space-xl` + 8px (40px at density 0), floored by
+  // `--cngx-target-min`; the gaps are rungs of the same scale, so every
+  // `[data-density]` step and a Material density theme rescale them.
+  const CONTROL_CSS = [
+    'projects/core/theming/system-tokens.css',
+    'projects/core/theming/density-tokens.css',
+    'projects/common/interactive/checkbox/checkbox.component.css',
+    'projects/common/interactive/radio/radio.component.css',
+    'projects/common/interactive/toggle/toggle.component.css',
+  ] as const;
+  const BRIDGE_CSS = compileBridge('interactive-controls-theme');
+  const DENSITY_M2_CSS = compileEntry(`
+@use '@angular/material' as mat;
+@use 'material/density-bridge' as cngx-density;
+
+$theme: mat.define-theme((
+  color: (theme-type: light, primary: mat.$azure-palette, tertiary: mat.$blue-palette),
+  density: (scale: -2),
+));
+
+html { @include cngx-density.density($theme); }
+`);
+  const hosts = (id: string): string => `
+<cngx-checkbox id="${id}-cb" class="cngx-checkbox"><span class="cngx-checkbox__label">Accept</span></cngx-checkbox>
+<cngx-radio id="${id}-rb" class="cngx-radio"><span class="cngx-radio__label">Small</span></cngx-radio>
+<cngx-toggle id="${id}-tg" class="cngx-toggle"><span class="cngx-toggle__label">Wi-Fi</span></cngx-toggle>`;
+  const STEPS = ['compact', 'comfortable', 'spacious'] as const;
+  const ROWS_HTML = `
+<div style="font: 14px / 20px sans-serif">
+  <div id="base">${hosts('base')}</div>
+  ${STEPS.map((step) => `<div id="${step}" data-density="${step}">${hosts(step)}</div>`).join('')}
+  <div id="floor" style="--cngx-target-min: 44px">${hosts('floor')}</div>
+  <label id="attr-cb" class="cngx-checkbox"><span class="cngx-checkbox__label">Accept</span></label>
+  <label id="attr-rb" class="cngx-radio"><span class="cngx-radio__label">Small</span></label>
+  <label id="attr-tg" class="cngx-toggle"><span class="cngx-toggle__label">Wi-Fi</span></label>
+</div>`;
+
+  /** Block size, then the column gap, of one host. */
+  function row(page: Page, selector: string): Promise<number[]> {
+    return page
+      .locator(selector)
+      .evaluate((el) => [el.getBoundingClientRect().height, parseFloat(getComputedStyle(el).columnGap)]);
+  }
+
+  async function space(page: Page, scope: string, rung: string): Promise<number> {
+    return parseFloat(await computedValue(page, scope, `--cngx-space-${rung}`));
+  }
+
+  test('rows are 40px with the twin gaps at density 0', async ({ page }) => {
+    await renderFixture(page, { componentCss: CONTROL_CSS, bridgeCss: BRIDGE_CSS, html: ROWS_HTML });
+    expect(await row(page, '#base-cb')).toEqual([40, 15]);
+    expect(await row(page, '#base-rb')).toEqual([40, 14]);
+    // The toggle row is its track (no row rule); the fixture has no track.
+    expect((await row(page, '#base-tg'))[1]).toBe(4);
+  });
+
+  test('each [data-density] step rescales the rows and gaps from its space rungs', async ({
+    page,
+  }) => {
+    await renderFixture(page, { componentCss: CONTROL_CSS, bridgeCss: BRIDGE_CSS, html: ROWS_HTML });
+    for (const step of STEPS) {
+      const xl = await space(page, `#${step}`, 'xl');
+      const sm = await space(page, `#${step}`, 'sm');
+      const xs = await space(page, `#${step}`, 'xs');
+      expect(await row(page, `#${step}-cb`), step).toEqual([xl + 8, sm * 1.875]);
+      expect(await row(page, `#${step}-rb`), step).toEqual([xl + 8, sm * 1.75]);
+      expect((await row(page, `#${step}-tg`))[1], step).toBe(xs);
+    }
+    expect(await space(page, '#comfortable', 'xl')).toBe(32);
+  });
+
+  test('a Material density -2 theme shrinks the rows to 32px', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: CONTROL_CSS,
+      bridgeCss: BRIDGE_CSS + DENSITY_M2_CSS,
+      html: ROWS_HTML,
+    });
+    expect(await row(page, '#base-cb')).toEqual([32, 6 * 1.875]);
+    expect(await row(page, '#base-rb')).toEqual([32, 6 * 1.75]);
+    expect((await row(page, '#base-tg'))[1]).toBe(3);
+  });
+
+  test('the coarse-pointer floor lifts the rows to 44px', async ({ page }) => {
+    await renderFixture(page, { componentCss: CONTROL_CSS, bridgeCss: BRIDGE_CSS, html: ROWS_HTML });
+    expect((await row(page, '#floor-cb'))[0]).toBe(44);
+    expect((await row(page, '#floor-rb'))[0]).toBe(44);
+  });
+
+  test('attribute hosts keep the default row and gap under the bridge', async ({ page }) => {
+    await renderFixture(page, { componentCss: CONTROL_CSS, bridgeCss: BRIDGE_CSS, html: ROWS_HTML });
+    for (const id of ['#attr-cb', '#attr-rb', '#attr-tg']) {
+      expect(await row(page, id), id).toEqual([20, 8]);
+    }
+  });
+
+  test('without the bridge the rows keep the label height and the sm gap', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: CONTROL_CSS,
+      bridgeCss: '/* no bridge */',
+      html: ROWS_HTML,
+    });
+    for (const id of ['#base-cb', '#base-rb', '#base-tg']) {
+      expect(await row(page, id), id).toEqual([20, 8]);
+    }
+  });
+});
+
 test.describe('material-bridge rendered values: button-toggle', () => {
   const BUTTON_TOGGLE_CSS = [
     'projects/common/theming/components/cngx-button-toggle.css',

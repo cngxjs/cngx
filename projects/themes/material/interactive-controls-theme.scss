@@ -116,6 +116,35 @@
   }
 }
 
+// Row height and label gap of the element hosts. The shells SET their gap
+// token and their touch-target min-block-size inside `@scope` `:scope`
+// (0,1,0), so these sit in a raw rule one element above (0,1,1); consumer
+// override: an unlayered rule on the host. mat-checkbox and mat-radio-button
+// rows are 40px at Material density 0 (the state layer, 40/36/32/28px down
+// to density -3): `--cngx-space-xl` + 8px follows that scale and every
+// `[data-density]` step, and `max()` keeps the coarse-pointer floor. The
+// gap is the twin's distance from the painted box to the label text: its
+// state-layer padding plus the 4px label padding (15px checkbox, 14px
+// radio; the switch has no state-layer padding, 4px). The toggle row equals
+// its 32px track, so it gets no row rule.
+@mixin metrics($theme) {
+  @if mat.get-theme-version($theme) == 1 {
+    @layer cngx.components {
+      cngx-checkbox.cngx-checkbox {
+        --cngx-checkbox-gap: calc(var(--cngx-space-sm, 8px) * 1.875);
+        min-block-size: max(calc(var(--cngx-space-xl, 32px) + 8px), var(--cngx-target-min, 0px));
+      }
+      cngx-radio.cngx-radio {
+        --cngx-radio-gap: calc(var(--cngx-space-sm, 8px) * 1.75);
+        min-block-size: max(calc(var(--cngx-space-xl, 32px) + 8px), var(--cngx-target-min, 0px));
+      }
+      cngx-toggle.cngx-toggle {
+        --cngx-toggle-gap: var(--cngx-space-xs, 4px);
+      }
+    }
+  }
+}
+
 // The labels write no font property, so a zero-specificity arm sets the
 // type without a token (slider value-label precedent).
 @mixin -label-type($theme) {
@@ -171,4 +200,5 @@
     @include _disabled-checked-thumb($theme);
   }
   @include -label-type($theme);
+  @include metrics($theme);
 }
