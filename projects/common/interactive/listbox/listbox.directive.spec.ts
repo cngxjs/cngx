@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, viewChildren } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -410,5 +410,147 @@ describe('CngxListbox - server render', () => {
       .queryAll(By.directive(CngxOption))
       .find((de) => de.nativeElement.textContent.trim() === 'Banana')!;
     expect(banana.nativeElement.getAttribute('aria-selected')).toBe('true');
+  });
+});
+
+@Component({
+  selector: 'cngx-test-option-panel',
+  template: `
+    <div cngxOption value="p1">Panel one</div>
+    <div cngxOption value="p2">Panel two</div>
+  `,
+  imports: [CngxOption],
+})
+class OptionPanel {
+  readonly options = viewChildren(CngxOption);
+}
+
+@Component({
+  template: `
+    <div cngxListbox label="Explicit" [explicitOptions]="explicit() ? panel.options() : undefined" tabindex="0">
+      <cngx-test-option-panel #panel />
+      <div cngxOption value="direct">Direct</div>
+    </div>
+  `,
+  imports: [CngxListbox, CngxOption, OptionPanel],
+})
+class ExplicitOptionsHost {
+  readonly explicit = signal(true);
+}
+
+describe('CngxListbox - explicitOptions', () => {
+  function setup(): {
+    fixture: ReturnType<typeof TestBed.createComponent<ExplicitOptionsHost>>;
+    listbox: CngxListbox<string>;
+    optionEl: (value: string) => HTMLElement;
+  } {
+    const fixture = TestBed.createComponent(ExplicitOptionsHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const listbox = fixture.debugElement
+      .query(By.directive(CngxListbox))
+      .injector.get(CngxListbox) as CngxListbox<string>;
+    const optionEl = (value: string): HTMLElement =>
+      fixture.debugElement
+        .queryAll(By.directive(CngxOption))
+        .find((d) => d.injector.get(CngxOption).value() === value)!.nativeElement as HTMLElement;
+    return { fixture, listbox, optionEl };
+  }
+
+  it('reads the bound list instead of the content children', () => {
+    const { listbox } = setup();
+    expect(listbox.options().map((o) => o.value())).toEqual(['p1', 'p2']);
+  });
+
+  it('marks an explicit option aria-selected on select()', () => {
+    const { fixture, listbox, optionEl } = setup();
+    listbox.select('p2');
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(optionEl('p2').getAttribute('aria-selected')).toBe('true');
+    expect(optionEl('p1').getAttribute('aria-selected')).toBe('false');
+  });
+
+  it('falls back to the content children once the list is unbound', () => {
+    const { fixture, listbox } = setup();
+    fixture.componentInstance.explicit.set(false);
+    fixture.detectChanges();
+    expect(listbox.options().map((o) => o.value())).toEqual(['direct']);
+  });
+});
+
+@Component({
+  template: `
+    <div
+      cngxListbox
+      label="External"
+      [externalActivation]="external()"
+      [(value)]="value"
+      (valueChange)="changes.set(changes() + 1)"
+      (activated)="activations.set(activations() + 1)"
+      tabindex="0"
+    >
+      <div cngxOption value="a">Apple</div>
+      <div cngxOption value="b">Banana</div>
+    </div>
+  `,
+  imports: [CngxListbox, CngxOption],
+})
+class ExternalActivationHost {
+  readonly external = signal(true);
+  readonly value = signal<string | undefined>('a');
+  readonly changes = signal(0);
+  readonly activations = signal(0);
+}
+
+describe('CngxListbox - externalActivation', () => {
+  function setup(): {
+    fixture: ReturnType<typeof TestBed.createComponent<ExternalActivationHost>>;
+    listbox: CngxListbox<string>;
+    activate: (value: string) => void;
+  } {
+    const fixture = TestBed.createComponent(ExternalActivationHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const listbox = fixture.debugElement
+      .query(By.directive(CngxListbox))
+      .injector.get(CngxListbox) as CngxListbox<string>;
+    const activate = (value: string): void => {
+      listbox.ad.highlightByValue(value);
+      listbox.ad.activateCurrent();
+      TestBed.flushEffects();
+      fixture.detectChanges();
+    };
+    return { fixture, listbox, activate };
+  }
+
+  it('emits activated but leaves value and valueChange alone', () => {
+    const { fixture, listbox, activate } = setup();
+    activate('b');
+    const host = fixture.componentInstance;
+    expect(host.activations()).toBe(1);
+    expect(listbox.value()).toBe('a');
+    expect(host.value()).toBe('a');
+    expect(host.changes()).toBe(0);
+  });
+
+  it('still writes on a programmatic select()', () => {
+    const { fixture, listbox } = setup();
+    listbox.select('b');
+    fixture.detectChanges();
+    expect(listbox.value()).toBe('b');
+    expect(fixture.componentInstance.value()).toBe('b');
+  });
+
+  it('writes on activation again once flipped to false', () => {
+    const { fixture, listbox, activate } = setup();
+    fixture.componentInstance.external.set(false);
+    fixture.detectChanges();
+    activate('b');
+    expect(listbox.value()).toBe('b');
+    expect(fixture.componentInstance.value()).toBe('b');
+    expect(fixture.componentInstance.changes()).toBe(1);
   });
 });
