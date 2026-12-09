@@ -270,6 +270,46 @@ for (const scheme of ['light', 'dark'] as const) {
       );
     });
 
+    test('radio: the circle, ring and dot take the mat-radio-button metrics, enabled and disabled', async ({
+      page,
+    }) => {
+      const rect = (selector: string): Promise<number[]> =>
+        page
+          .locator(selector)
+          .first()
+          .evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return [r.width, r.height].map((n) => Math.round(n * 100) / 100);
+          });
+      for (const state of ['on', 'disabled-on'] as const) {
+        const mat = (part: string): string =>
+          probe('radio', 'mat', state, `mat-radio-button:last-child ${part}`);
+        const cngx = (part: string): string =>
+          probe('radio', 'cngx', state, `cngx-radio:last-child ${part}`);
+        expect(await rect(cngx('.cngx-radio-indicator')), state).toEqual(
+          await rect(mat('.mdc-radio__background')),
+        );
+        // The ring width in px: stroke-width in grid units of the 24 viewBox.
+        const ringPx = await page
+          .locator(cngx('.cngx-radio-indicator__circle'))
+          .first()
+          .evaluate((el) => {
+            const host = el.closest('.cngx-radio-indicator')!.getBoundingClientRect().width;
+            return (parseFloat(getComputedStyle(el).strokeWidth) * host) / 24;
+          });
+        const matRing = await page
+          .locator(mat('.mdc-radio__outer-circle'))
+          .first()
+          .evaluate((el) => parseFloat(getComputedStyle(el).borderTopWidth));
+        expect(ringPx, state).toBeCloseTo(matRing, 2);
+        const dot = await rect(cngx('.cngx-radio-indicator__dot'));
+        const matDot = await rect(mat('.mdc-radio__inner-circle'));
+        for (const [i, side] of dot.entries()) {
+          expect(Math.abs(side - matDot[i]), `${state} dot`).toBeLessThanOrEqual(0.05);
+        }
+      }
+    });
+
     test('toggle: the enabled track and thumb paint the mat-slide-toggle colours', async ({
       page,
     }) => {

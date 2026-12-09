@@ -46,9 +46,12 @@ describe('interactive-controls Material bridge', () => {
     '--cngx-checkbox-indicator-checked-color',
     '--cngx-checkbox-indicator-radius',
     '--cngx-checkbox-indicator-size-md',
+    '--cngx-radio-indicator-border-width',
     '--cngx-radio-indicator-checked-color',
     '--cngx-radio-indicator-color',
+    '--cngx-radio-indicator-dot-scale',
     '--cngx-radio-indicator-mark-color',
+    '--cngx-radio-indicator-size-md',
     '--cngx-toggle-thumb-bg',
     '--cngx-toggle-thumb-size',
     '--cngx-toggle-thumb-travel',
@@ -76,6 +79,14 @@ describe('interactive-controls Material bridge', () => {
     const css = bridgeCss('interactive-controls-theme');
     expect(css).toContain('--cngx-checkbox-indicator-size-md: 18px');
     expect(css).toMatch(/--cngx-checkbox-indicator-border: 2px solid /);
+  });
+
+  it('sizes the radio like the 20px mat-radio-button circle with a 2px ring and a 10px dot (M3)', () => {
+    // Ring width in grid units of the 24 viewBox: 2px of a 20px box.
+    const host = arm(bridgeCss('interactive-controls-theme'), 'cngx-checkbox,');
+    expect(host).toContain('--cngx-radio-indicator-size-md: 20px');
+    expect(host).toContain('--cngx-radio-indicator-border-width: 2.4');
+    expect(host).toContain('--cngx-radio-indicator-dot-scale: 0.5');
   });
 
   it('draws the unchecked checkbox box and radio ring in on-surface-variant (M3)', () => {

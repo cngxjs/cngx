@@ -54,11 +54,20 @@
 // mat-checkbox draws an 18px box with a 2px edge (the edge width rides the
 // border shorthand in color()) and a fixed 2px corner, none of them a
 // Material token. These are M3 component metrics, not density rungs. The
-// cngx defaults are a 1em box and --cngx-radius-sm (4px). CngxCheckbox
-// renders the md indicator, so only the md size maps.
+// cngx defaults are a 1em box and --cngx-radius-sm (4px). CngxCheckbox and
+// CngxRadio render the md indicator, so only the md size maps.
 @mixin base($theme) {
   --cngx-checkbox-indicator-radius: 2px;
   --cngx-checkbox-indicator-size-md: 18px;
+
+  // mat-radio-button draws a 20px circle with a 2px ring and a 10px dot,
+  // fixed M3 metrics. The ring width is in grid units of the 24 viewBox
+  // (2px of 20px = 2.4) and the dot scale a fraction of the box; the
+  // component pulls the ring radius in by half the width, so the ring ends
+  // on the box edge. The cngx defaults are a 1em box, a 1.5 ring and 0.54.
+  --cngx-radio-indicator-size-md: 20px;
+  --cngx-radio-indicator-border-width: 2.4;
+  --cngx-radio-indicator-dot-scale: 0.5;
 
   // mat-slide-toggle: a 52x32 track with a 2px outline and a 16px handle off
   // (24px on, in the checked arm), fixed M3 metrics. The component derives

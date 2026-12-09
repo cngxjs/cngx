@@ -296,6 +296,60 @@ test.describe('material-bridge rendered values: radio ring', () => {
   });
 });
 
+test.describe('material-bridge rendered values: radio metrics', () => {
+  // The standalone md indicator is the markup CngxRadio and the select
+  // panel's radio variant render. Under the bridge it measures 20px with a
+  // 2.4-unit ring (2px of 20px) ending on the box edge, on both skins.
+  const RADIO_CSS = ['projects/common/display/radio-indicator/radio-indicator.component.css'] as const;
+  const indicator = (id: string, attrs = ''): string => `
+<cngx-radio-indicator id="${id}" class="cngx-radio-indicator cngx-radio-indicator--md cngx-radio-indicator--checked"${attrs}>
+  <svg class="cngx-radio-indicator__svg" viewBox="0 0 24 24">
+    <circle class="cngx-radio-indicator__circle" cx="12" cy="12" r="11.25" />
+    <circle class="cngx-radio-indicator__dot" cx="12" cy="12" r="12" />
+  </svg>
+</cngx-radio-indicator>`;
+  const RADIO_HTML = indicator('rb-md') + indicator('rb-check', ' data-skin="check"');
+
+  /** Host box, then computed `r` and `stroke-width` of the ring. */
+  async function ring(page: Page, id: string): Promise<number[]> {
+    return page.evaluate((host) => {
+      const el = document.getElementById(host)!;
+      const circle = el.querySelector('.cngx-radio-indicator__circle')!;
+      const box = el.getBoundingClientRect();
+      const style = getComputedStyle(circle);
+      return [box.width, box.height, parseFloat(style.r), parseFloat(style.strokeWidth)].map(
+        (n) => Math.round(n * 100) / 100,
+      );
+    }, id);
+  }
+
+  test('the md indicator is 20px with a 2px ring ending on the box edge, on both skins', async ({
+    page,
+  }) => {
+    await renderFixture(page, {
+      componentCss: RADIO_CSS,
+      bridgeCss: compileBridge('interactive-controls-theme'),
+      html: RADIO_HTML,
+    });
+    for (const id of ['rb-md', 'rb-check']) {
+      expect(await ring(page, id), id).toEqual([20, 20, 10.8, 2.4]);
+    }
+    const dot = await page
+      .locator('#rb-md .cngx-radio-indicator__dot')
+      .evaluate((el) => el.getBoundingClientRect().width);
+    expect(dot).toBeCloseTo(10, 1);
+  });
+
+  test('without the bridge the md indicator keeps its 1em box and 1.5 ring', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: RADIO_CSS,
+      bridgeCss: '/* no bridge */',
+      html: `<div style="font-size: 16px">${RADIO_HTML}</div>`,
+    });
+    expect(await ring(page, 'rb-md')).toEqual([16, 16, 11.25, 1.5]);
+  });
+});
+
 test.describe('material-bridge rendered values: disabled slider thumb', () => {
   // The bridge paints a solid primary handle; the slider disabled recipes
   // re-point fill, ring and track but not the thumb colour. mat-slider paints
