@@ -126,8 +126,7 @@ for (const scheme of ['light', 'dark'] as const) {
         };
         expect(await box.evaluate(metrics), state).toEqual(await matBox.evaluate(metrics));
       }
-      // The mark box: size and inset inside the box. The stroke (3 vs 3.12
-      // grid units) is a roadmap row, not pinned. mat's absolutely placed
+      // The mark box: size and inset inside the box. mat's absolutely placed
       // mark can land on a sub-pixel offset of a box at a fractional x, so a
       // quarter pixel is tolerated.
       const markBox = async (mark: string, boxSelector: string): Promise<number[]> => {
@@ -145,6 +144,19 @@ for (const scheme of ['light', 'dark'] as const) {
       );
       const drift = Math.max(...cngxMark.map((v, i) => Math.abs(v - matMark[i])));
       expect(drift, `mark ${cngxMark} vs mat ${matMark}`).toBeLessThanOrEqual(0.25);
+      // The mark stroke in px: stroke-width in grid units of the 24 viewBox.
+      const strokePx = (path: string): Promise<number> =>
+        page.locator(path).evaluate((el) => {
+          const svg = el.closest('svg')!;
+          const grid = svg.viewBox.baseVal.width;
+          return (parseFloat(getComputedStyle(el).strokeWidth) * svg.getBoundingClientRect().width) / grid;
+        });
+      expect(
+        await strokePx(probe('checkbox', 'cngx', 'on', '.cngx-checkbox-indicator__check .cngx-icon-svg__path')),
+      ).toBeCloseTo(
+        await strokePx(probe('checkbox', 'mat', 'on', '.mdc-checkbox__checkmark-path')),
+        2,
+      );
     });
 
     test('checkbox: the unchecked box edge paints the mat-checkbox outline', async ({ page }) => {
