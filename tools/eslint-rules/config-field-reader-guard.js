@@ -12,15 +12,30 @@ const path = require('node:path');
  *
  * A field counts as read when either
  *
- * - any OTHER non-spec `.ts` / `.html` file under the configured
- *   source roots contains a member access (`cfg.field`, `cfg?.field`,
- *   `cfg['field']`) - inline templates are template strings and
- *   external `templateUrl` templates are in the `.html` corpus, so
- *   template reads count; or
+ * - another non-spec `.ts` / `.html` file under the configured source
+ *   roots that reaches the config contains a member access
+ *   (`cfg.field`, `cfg?.field`, `cfg['field']`) - inline templates are
+ *   template strings and external `templateUrl` templates are in the
+ *   `.html` corpus, so template reads count; or
  * - the declaring file itself reads the field OUTSIDE of config
  *   plumbing. Member accesses inside `with*` / `provide*` / `define*`
  *   functions do not count: builders copy fields into the next config
  *   object without consuming them.
+ *
+ * A file reaches the config when it mentions an anchor: the interface
+ * name, any export of the declaring file, or any export (corpus-wide)
+ * whose export header names an anchor (two passes, so a token typed
+ * with the interface and an `inject*` function returning that token
+ * both anchor). The header runs across line breaks up to the first `{`
+ * or `;`, past any `=`, because the anchor of
+ * `export const CNGX_X = new InjectionToken<CngxXConfig>(...)` sits in
+ * the initializer. An `.html` file reaches the config when its sibling
+ * `.ts` does.
+ *
+ * A property whose type is not callable (no `=>`, `Signal` or
+ * `Function` in its annotation) is not read by a call shape:
+ * `cfg.field(`, `cfg.field?.(` and `cfg['field'](` are reads of some
+ * other member of the same name.
  *
  * Object-literal keys (`field: value`) are writes, not reads. Comments
  * are stripped before matching, so a `{@link Config.field}` JSDoc
@@ -28,10 +43,16 @@ const path = require('node:path');
  * `@deprecated` are skipped entirely - a deprecated field kept for a
  * release is intentionally unread.
  *
- * The check is deliberately conservative: any `.field` occurrence on
- * ANY receiver counts, so generically named fields (`icon`, `label`)
- * can slip through as false negatives. It never flags a field that is
- * actually read via member access.
+ * Limits:
+ *
+ * - a generic name read on an unrelated receiver inside a file that
+ *   also reaches the config still counts (false negative);
+ * - `with*` plumbing in a separate `*-features.ts` file counts as a
+ *   reader: the plumbing exclusion covers the declaring file only
+ *   (false negative);
+ * - a callable type alias without `=>`, `Signal` or `Function` in the
+ *   property type is treated as non-callable, so its call reads do not
+ *   count (false positive; give such a field an ignore row).
  *
  * Options:
  *
@@ -171,16 +192,81 @@ function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function buildReaderPattern(fieldName) {
-  const name = escapeRegExp(fieldName);
-  // `.field` covers plain and optional chaining (`?.field` contains
-  // `.field`); the bracket alternative covers `cfg['field']`.
-  return new RegExp(`\\.${name}\\b|\\[\\s*['"]${name}['"]\\s*\\]`);
+/** Export headers and file texts per cached root corpus. */
+const corpusIndexCache = new WeakMap();
+
+const EXPORT_HEADER =
+  /\bexport\s+(?:declare\s+)?(?:default\s+)?(?:abstract\s+)?(?:async\s+)?(?:const|let|var|function\*?|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)([^{;]*)/g;
+
+function indexOf(rootCorpus) {
+  const cached = corpusIndexCache.get(rootCorpus);
+  if (cached) {
+    return cached;
+  }
+  const headers = [];
+  const textByFile = new Map();
+  for (const { file, text } of rootCorpus) {
+    textByFile.set(file, text);
+    if (!file.endsWith('.ts')) {
+      continue;
+    }
+    for (const match of text.matchAll(EXPORT_HEADER)) {
+      headers.push({ name: match[1], header: match[2] });
+    }
+  }
+  const index = { headers, textByFile };
+  corpusIndexCache.set(rootCorpus, index);
+  return index;
 }
 
-function hasCorpusReader(corpus, declaringFileAbs, fieldName) {
-  const pattern = buildReaderPattern(fieldName);
-  for (const { file, text } of corpus) {
+function anchorPattern(anchors) {
+  return new RegExp(`\\b(?:${[...anchors].map(escapeRegExp).join('|')})\\b`);
+}
+
+/**
+ * The interface name, the declaring file's exports, and every export
+ * whose header names one of those, in two passes.
+ */
+function anchorsOf(headers, ifaceName, declaringExports) {
+  const anchors = new Set([ifaceName, ...declaringExports]);
+  for (let pass = 0; pass < 2; pass++) {
+    const pattern = anchorPattern(anchors);
+    for (const { name, header } of headers) {
+      if (!anchors.has(name) && pattern.test(header)) {
+        anchors.add(name);
+      }
+    }
+  }
+  return anchors;
+}
+
+/** Corpus files that reach the config; an `.html` file through its sibling `.ts`. */
+function anchoredFiles(rootCorpora, anchors) {
+  const pattern = anchorPattern(anchors);
+  return rootCorpora.flatMap((rootCorpus) => {
+    const { textByFile } = indexOf(rootCorpus);
+    return rootCorpus.filter(({ file, text }) => {
+      if (file.endsWith('.html')) {
+        const sibling = textByFile.get(`${file.slice(0, -'.html'.length)}.ts`);
+        return sibling !== undefined && pattern.test(sibling);
+      }
+      return pattern.test(text);
+    });
+  });
+}
+
+function buildReaderPattern(fieldName, callable) {
+  const name = escapeRegExp(fieldName);
+  // A call on a non-callable field reads some other member of that name.
+  const notCalled = callable ? '' : '(?!\\s*(?:\\?\\.\\s*)?\\()';
+  // `.field` covers plain and optional chaining (`?.field` contains
+  // `.field`); the bracket alternative covers `cfg['field']`.
+  return new RegExp(`\\.${name}\\b${notCalled}|\\[\\s*['"]${name}['"]\\s*\\]${notCalled}`);
+}
+
+function hasCorpusReader(files, declaringFileAbs, fieldName, callable) {
+  const pattern = buildReaderPattern(fieldName, callable);
+  for (const { file, text } of files) {
     if (file === declaringFileAbs) {
       continue;
     }
@@ -189,6 +275,36 @@ function hasCorpusReader(corpus, declaringFileAbs, fieldName) {
     }
   }
   return false;
+}
+
+function isCallableMember(sourceCode, member) {
+  if (member.type === 'TSMethodSignature') {
+    return true;
+  }
+  if (!member.typeAnnotation) {
+    return false;
+  }
+  return /=>|Signal|Function/.test(sourceCode.getText(member.typeAnnotation));
+}
+
+function exportedNamesOf(node) {
+  const names = [];
+  const declaration = node.declaration;
+  if (declaration?.type === 'VariableDeclaration') {
+    for (const declarator of declaration.declarations) {
+      if (declarator.id?.type === 'Identifier') {
+        names.push(declarator.id.name);
+      }
+    }
+  } else if (declaration?.id?.type === 'Identifier') {
+    names.push(declaration.id.name);
+  }
+  for (const specifier of node.specifiers ?? []) {
+    if (specifier.exported?.type === 'Identifier') {
+      names.push(specifier.exported.name);
+    }
+  }
+  return names;
 }
 
 function isDeprecated(sourceCode, member) {
@@ -287,6 +403,8 @@ module.exports = {
     const localReads = new Set();
     /** Matching interfaces collected during the traversal. */
     const interfaces = [];
+    /** Names this file exports: anchors for every interface it declares. */
+    const declaringExports = new Set();
 
     function isIgnored(ifaceName, fieldName) {
       return ignore.has(`${ifaceName}.${fieldName}`) || ignore.has(`${ifaceName}.*`);
@@ -305,6 +423,12 @@ module.exports = {
         localReads.add(name);
       },
 
+      ExportNamedDeclaration(node) {
+        for (const name of exportedNamesOf(node)) {
+          declaringExports.add(name);
+        }
+      },
+
       TSInterfaceDeclaration(node) {
         const ifaceName = node.id?.name;
         if (!ifaceName || !interfacePattern.test(ifaceName)) {
@@ -320,9 +444,11 @@ module.exports = {
         if (interfaces.length === 0) {
           return;
         }
-        const corpus = srcRoots.flatMap((root) => loadCorpus(path.resolve(cwd, root)));
+        const rootCorpora = srcRoots.map((root) => loadCorpus(path.resolve(cwd, root)));
+        const headers = rootCorpora.flatMap((rootCorpus) => indexOf(rootCorpus).headers);
         for (const iface of interfaces) {
           const ifaceName = iface.id.name;
+          let readers = null;
           for (const member of iface.body?.body ?? []) {
             if (member.type !== 'TSPropertySignature' && member.type !== 'TSMethodSignature') {
               continue;
@@ -337,7 +463,8 @@ module.exports = {
             if (localReads.has(fieldName)) {
               continue;
             }
-            if (hasCorpusReader(corpus, declaringFileAbs, fieldName)) {
+            readers ??= anchoredFiles(rootCorpora, anchorsOf(headers, ifaceName, declaringExports));
+            if (hasCorpusReader(readers, declaringFileAbs, fieldName, isCallableMember(sourceCode, member))) {
               continue;
             }
             context.report({

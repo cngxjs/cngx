@@ -338,6 +338,10 @@ module.exports = tseslint.config(
     // FormFieldConfig (named before the prefix rule), needs at least
     // one reader outside its declaration file - a field nobody reads is
     // dead API surface (declared, documented, defaulted, never wired).
+    // A read counts only in a file that reaches the config: it names the
+    // interface, an export of the declaring file, or an export whose
+    // header names one of those (a token, an inject* function). A call
+    // on a field whose type is not callable is not a read of it.
     // Cross-file by design: the rule scans projects/**/*.ts (cached per
     // lint run), so do not run eslint with --cache on this repo.
     {
