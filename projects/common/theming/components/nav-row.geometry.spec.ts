@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cdp } from 'vitest/browser';
 
 import { CngxAvatar } from '../../display/avatar/avatar.component';
+import { CngxIcon } from '../../display/icon/icon.component';
 import { CngxNavBadge } from '../../interactive/nav/nav-badge.directive';
 import { CngxNavFooter } from '../../interactive/nav/nav-footer.directive';
 import { CngxNavGroup } from '../../interactive/nav/nav-group.directive';
@@ -39,6 +40,7 @@ type Fill = (typeof FILLS)[number];
   selector: 'cngx-nav-row-host',
   standalone: true,
   imports: [
+    CngxIcon,
     CngxNavLink,
     CngxNavGroup,
     CngxNavLabel,
@@ -142,6 +144,18 @@ type Fill = (typeof FILLS)[number];
       <a cngxNavLink href="#two">Two</a>
       <a cngxNavLink href="#three">Three</a>
       <button type="button" cngxNavGroup class="short-group">Four</button>
+    </nav>
+    <nav aria-label="Inked" style="--cngx-nav-link-ink: rgb(10, 120, 30)">
+      <a cngxNavLink href="#inked" class="row-icon-inked">
+        <cngx-icon cngxNavIcon class="cngx-icon-inked">I</cngx-icon>
+        Inked
+      </a>
+    </nav>
+    <nav aria-label="Plain">
+      <a cngxNavLink href="#plain" class="row-icon-plain">
+        <cngx-icon cngxNavIcon class="cngx-icon-plain">P</cngx-icon>
+        Plain
+      </a>
     </nav>
     <div data-density="compact">
       <nav aria-label="Compact">
@@ -536,6 +550,19 @@ describe('icon box and letter fallback', () => {
     expect(one(root, '.icon-starred').getAttribute('aria-hidden')).toBe('true');
     expect((await accessibleName('.row-idle'))?.trim()).toBe('Drafts');
     expect((await accessibleName('.row-icon'))?.trim()).toBe('Starred');
+  });
+
+  it('paints a cngx-icon in the slot in the nav ink when it is set', () => {
+    const root = mount();
+    expect(computedValue(one(root, '.cngx-icon-inked'), 'color')).toBe('rgb(10, 120, 30)');
+    expect(computedValue(one(root, '.row-icon-inked'), 'color')).not.toBe('rgb(10, 120, 30)');
+  });
+
+  it('paints a cngx-icon in the slot in the row text colour without an ink', () => {
+    const root = mount();
+    expect(computedValue(one(root, '.cngx-icon-plain'), 'color')).toBe(
+      computedValue(one(root, '.row-icon-plain'), 'color'),
+    );
   });
 
   it('paints both the bar and the letter on an active letter row', () => {
