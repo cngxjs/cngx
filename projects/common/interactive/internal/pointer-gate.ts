@@ -141,10 +141,7 @@ function gateFor(doc: Document): PointerGateState {
  * Call from an injection context (reads `ElementRef` and `DestroyRef`).
  * `disabled` and `highlight` are read lazily, never during the call.
  */
-export function injectPointerGate(
-  disabled: () => boolean,
-  highlight: () => void,
-): CngxPointerGate {
+export function injectPointerGate(disabled: () => boolean, highlight: () => void): CngxPointerGate {
   const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   const doc = host.ownerDocument;
   if (!doc.defaultView) {
