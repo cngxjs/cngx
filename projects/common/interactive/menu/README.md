@@ -136,6 +136,8 @@ While checked, each item inserts a leading `aria-hidden` indicator as its first 
 </div>
 ```
 
+The trigger writes only the ARIA its host role allows. This role-less `<div>` gets no `aria-haspopup`, `aria-expanded` or `aria-controls`; a host with a static role that takes them (`button`, `link`, `treeitem`, ...) or a native `<button>` gets them (see [Accessibility](#accessibility)).
+
 ## Family map
 
 | Symbol | Purpose |
