@@ -181,6 +181,7 @@ function contextMenuHostRole(element: HTMLElement, role: string | null): string 
  * @since 0.3.0
  * @relatedTo CngxMenu, CngxMenuTrigger, CngxPopover
  * <example-url>/#/common/interactive/context-menu/right-click-target-zone</example-url>
+ * <example-url>/#/common/interactive/context-menu/scroll-dismisses-menu</example-url>
  * @axis level molecule
  */
 @Directive({

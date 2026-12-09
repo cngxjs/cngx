@@ -141,6 +141,7 @@ interface PopoverController extends CngxMenuDismissPopoverRef {
  * <example-url>/#/common/interactive/menu/trigger/dropdown-menu</example-url>
  * <example-url>/#/common/menu-button/menu-button/basic</example-url>
  * <example-url>/#/common/interactive/menu/trigger/flip-opt-out</example-url>
+ * <example-url>/#/common/interactive/menu/trigger/esc-only-dismissal</example-url>
  * @axis level molecule
  */
 @Directive({

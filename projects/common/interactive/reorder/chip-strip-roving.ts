@@ -123,6 +123,7 @@ export type CngxChipStripRovingFactory = (
  *
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/reorder/chip-strip-roving.ts
  * @since 0.3.0
+ * <example-url>/#/common/interactive/reorder/with-chip-strip-roving</example-url>
  */
 export function createChipStripRoving(
   opts: CngxChipStripRovingOptions,
