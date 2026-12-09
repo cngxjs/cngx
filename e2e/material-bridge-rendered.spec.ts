@@ -273,6 +273,83 @@ test.describe('material-bridge rendered values: disabled selection indicators', 
   });
 });
 
+test.describe('material-bridge rendered values: radio ring', () => {
+  // The ring radius follows the stroke width in the component, no bridge
+  // involved: at 2.4 grid units it shrinks to 10.8, so the stroke still ends
+  // on the box edge. An engine that ignores the CSS `r` reports the 11.25
+  // attribute instead.
+  const RING_CSS = ['projects/common/display/radio-indicator/radio-indicator.component.css'] as const;
+
+  test('a 2.4 stroke pulls the ring radius in to 10.8', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: RING_CSS,
+      bridgeCss: '/* no bridge */',
+      html: `
+<cngx-radio-indicator class="cngx-radio-indicator cngx-radio-indicator--md" style="--cngx-radio-indicator-border-width: 2.4">
+  <svg class="cngx-radio-indicator__svg" viewBox="0 0 24 24">
+    <circle id="ring" class="cngx-radio-indicator__circle" cx="12" cy="12" r="11.25" />
+  </svg>
+</cngx-radio-indicator>`,
+    });
+    expect(parseFloat(await computedValue(page, '#ring', 'r'))).toBeCloseTo(10.8, 5);
+    expect(parseFloat(await computedValue(page, '#ring', 'stroke-width'))).toBeCloseTo(2.4, 5);
+  });
+});
+
+test.describe('material-bridge rendered values: radio metrics', () => {
+  // The standalone md indicator is the markup CngxRadio and the select
+  // panel's radio variant render. Under the bridge it measures 20px with a
+  // 2.4-unit ring (2px of 20px) ending on the box edge, on both skins.
+  const RADIO_CSS = ['projects/common/display/radio-indicator/radio-indicator.component.css'] as const;
+  const indicator = (id: string, attrs = ''): string => `
+<cngx-radio-indicator id="${id}" class="cngx-radio-indicator cngx-radio-indicator--md cngx-radio-indicator--checked"${attrs}>
+  <svg class="cngx-radio-indicator__svg" viewBox="0 0 24 24">
+    <circle class="cngx-radio-indicator__circle" cx="12" cy="12" r="11.25" />
+    <circle class="cngx-radio-indicator__dot" cx="12" cy="12" r="12" />
+  </svg>
+</cngx-radio-indicator>`;
+  const RADIO_HTML = indicator('rb-md') + indicator('rb-check', ' data-skin="check"');
+
+  /** Host box, then computed `r` and `stroke-width` of the ring. */
+  async function ring(page: Page, id: string): Promise<number[]> {
+    return page.evaluate((host) => {
+      const el = document.getElementById(host)!;
+      const circle = el.querySelector('.cngx-radio-indicator__circle')!;
+      const box = el.getBoundingClientRect();
+      const style = getComputedStyle(circle);
+      return [box.width, box.height, parseFloat(style.r), parseFloat(style.strokeWidth)].map(
+        (n) => Math.round(n * 100) / 100,
+      );
+    }, id);
+  }
+
+  test('the md indicator is 20px with a 2px ring ending on the box edge, on both skins', async ({
+    page,
+  }) => {
+    await renderFixture(page, {
+      componentCss: RADIO_CSS,
+      bridgeCss: compileBridge('interactive-controls-theme'),
+      html: RADIO_HTML,
+    });
+    for (const id of ['rb-md', 'rb-check']) {
+      expect(await ring(page, id), id).toEqual([20, 20, 10.8, 2.4]);
+    }
+    const dot = await page
+      .locator('#rb-md .cngx-radio-indicator__dot')
+      .evaluate((el) => el.getBoundingClientRect().width);
+    expect(dot).toBeCloseTo(10, 1);
+  });
+
+  test('without the bridge the md indicator keeps its 1em box and 1.5 ring', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: RADIO_CSS,
+      bridgeCss: '/* no bridge */',
+      html: `<div style="font-size: 16px">${RADIO_HTML}</div>`,
+    });
+    expect(await ring(page, 'rb-md')).toEqual([16, 16, 11.25, 1.5]);
+  });
+});
+
 test.describe('material-bridge rendered values: disabled slider thumb', () => {
   // The bridge paints a solid primary handle; the slider disabled recipes
   // re-point fill, ring and track but not the thumb colour. mat-slider paints
@@ -476,6 +553,188 @@ test.describe('material-bridge rendered values: toggle metrics', () => {
     expect(await computedValue(page, '#toggle-off .cngx-toggle__track', 'box-shadow')).toBe(
       'rgba(0, 0, 0, 0) 0px 0px 0px 0px inset',
     );
+  });
+});
+
+test.describe('material-bridge rendered values: selection-control labels', () => {
+  // The twins set their label text in body-medium. The labels write no font
+  // property, so without the bridge they inherit the row font; the arm names
+  // the element hosts, so an attribute host keeps the inherited font too.
+  const CONTROL_CSS = [
+    'projects/common/interactive/checkbox/checkbox.component.css',
+    'projects/common/interactive/radio/radio.component.css',
+    'projects/common/interactive/toggle/toggle.component.css',
+  ] as const;
+  const ROW_FONT = 'font: 300 13px / 17px serif; letter-spacing: 0.5px';
+  const CONTROLS_HTML = `
+<div style="${ROW_FONT}">
+  <cngx-checkbox class="cngx-checkbox"><span id="cb-label" class="cngx-checkbox__label">Accept</span></cngx-checkbox>
+  <cngx-radio class="cngx-radio"><span id="rb-label" class="cngx-radio__label">Small</span></cngx-radio>
+  <cngx-toggle class="cngx-toggle"><span id="tg-label" class="cngx-toggle__label">Wi-Fi</span></cngx-toggle>
+  <label class="cngx-checkbox"><span id="cb-attr-label" class="cngx-checkbox__label">Accept</span></label>
+  <label class="cngx-radio"><span id="rb-attr-label" class="cngx-radio__label">Small</span></label>
+  <label class="cngx-toggle"><span id="tg-attr-label" class="cngx-toggle__label">Wi-Fi</span></label>
+</div>`;
+  const ELEMENT_LABELS = ['#cb-label', '#rb-label', '#tg-label'] as const;
+  const ATTR_LABELS = ['#cb-attr-label', '#rb-attr-label', '#tg-attr-label'] as const;
+
+  async function type(page: Page, selector: string): Promise<string[]> {
+    const props = ['font-family', 'font-size', 'line-height', 'font-weight', 'letter-spacing'];
+    return Promise.all(props.map((prop) => computedValue(page, selector, prop)));
+  }
+  const ROW_TYPE = ['serif', '13px', '17px', '300', '0.5px'];
+
+  test('each element-host label paints the body-medium role', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: CONTROL_CSS,
+      bridgeCss: compileBridge('interactive-controls-theme'),
+      html: CONTROLS_HTML,
+    });
+    for (const label of ELEMENT_LABELS) {
+      expect(await type(page, label), label).toEqual([
+        matSysExtra('body-medium-font'),
+        matSysExtra('body-medium-size'),
+        matSysExtra('body-medium-line-height'),
+        matSysExtra('body-medium-weight'),
+        matSysExtra('body-medium-tracking'),
+      ]);
+    }
+  });
+
+  test('an attribute-host label keeps the inherited row font under the bridge', async ({
+    page,
+  }) => {
+    await renderFixture(page, {
+      componentCss: CONTROL_CSS,
+      bridgeCss: compileBridge('interactive-controls-theme'),
+      html: CONTROLS_HTML,
+    });
+    for (const label of ATTR_LABELS) {
+      expect(await type(page, label), label).toEqual(ROW_TYPE);
+    }
+  });
+
+  test('without the bridge every label keeps the inherited row font', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: CONTROL_CSS,
+      bridgeCss: '/* no bridge */',
+      html: CONTROLS_HTML,
+    });
+    for (const label of [...ELEMENT_LABELS, ...ATTR_LABELS]) {
+      expect(await type(page, label), label).toEqual(ROW_TYPE);
+    }
+  });
+});
+
+test.describe('material-bridge rendered values: selection-control rows', () => {
+  // The bridge rule sits one element above the shells' `@scope` SET of the
+  // gap token and the touch floor. Checkbox and radio rows are
+  // `--cngx-space-xl` + 8px (40px at density 0), floored by
+  // `--cngx-target-min`; the gaps are rungs of the same scale, so every
+  // `[data-density]` step and a Material density theme rescale them.
+  const CONTROL_CSS = [
+    'projects/core/theming/system-tokens.css',
+    'projects/core/theming/density-tokens.css',
+    'projects/common/interactive/checkbox/checkbox.component.css',
+    'projects/common/interactive/radio/radio.component.css',
+    'projects/common/interactive/toggle/toggle.component.css',
+  ] as const;
+  const BRIDGE_CSS = compileBridge('interactive-controls-theme');
+  const DENSITY_M2_CSS = compileEntry(`
+@use '@angular/material' as mat;
+@use 'material/density-bridge' as cngx-density;
+
+$theme: mat.define-theme((
+  color: (theme-type: light, primary: mat.$azure-palette, tertiary: mat.$blue-palette),
+  density: (scale: -2),
+));
+
+html { @include cngx-density.density($theme); }
+`);
+  const hosts = (id: string): string => `
+<cngx-checkbox id="${id}-cb" class="cngx-checkbox"><span class="cngx-checkbox__label">Accept</span></cngx-checkbox>
+<cngx-radio id="${id}-rb" class="cngx-radio"><span class="cngx-radio__label">Small</span></cngx-radio>
+<cngx-toggle id="${id}-tg" class="cngx-toggle"><span class="cngx-toggle__label">Wi-Fi</span></cngx-toggle>`;
+  const STEPS = ['compact', 'comfortable', 'spacious'] as const;
+  const ROWS_HTML = `
+<div style="font: 14px / 20px sans-serif">
+  <div id="base">${hosts('base')}</div>
+  ${STEPS.map((step) => `<div id="${step}" data-density="${step}">${hosts(step)}</div>`).join('')}
+  <div id="floor" style="--cngx-target-min: 44px">${hosts('floor')}</div>
+  <label id="attr-cb" class="cngx-checkbox"><span class="cngx-checkbox__label">Accept</span></label>
+  <label id="attr-rb" class="cngx-radio"><span class="cngx-radio__label">Small</span></label>
+  <label id="attr-tg" class="cngx-toggle"><span class="cngx-toggle__label">Wi-Fi</span></label>
+</div>`;
+
+  /** Block size, then the column gap, of one host. */
+  function row(page: Page, selector: string): Promise<number[]> {
+    return page
+      .locator(selector)
+      .evaluate((el) => [el.getBoundingClientRect().height, parseFloat(getComputedStyle(el).columnGap)]);
+  }
+
+  async function space(page: Page, scope: string, rung: string): Promise<number> {
+    return parseFloat(await computedValue(page, scope, `--cngx-space-${rung}`));
+  }
+
+  test('rows are 40px with the twin gaps at density 0', async ({ page }) => {
+    await renderFixture(page, { componentCss: CONTROL_CSS, bridgeCss: BRIDGE_CSS, html: ROWS_HTML });
+    expect(await row(page, '#base-cb')).toEqual([40, 15]);
+    expect(await row(page, '#base-rb')).toEqual([40, 14]);
+    // The toggle row is its track (no row rule); the fixture has no track.
+    expect((await row(page, '#base-tg'))[1]).toBe(4);
+  });
+
+  test('each [data-density] step rescales the rows and gaps from its space rungs', async ({
+    page,
+  }) => {
+    await renderFixture(page, { componentCss: CONTROL_CSS, bridgeCss: BRIDGE_CSS, html: ROWS_HTML });
+    for (const step of STEPS) {
+      const xl = await space(page, `#${step}`, 'xl');
+      const sm = await space(page, `#${step}`, 'sm');
+      const xs = await space(page, `#${step}`, 'xs');
+      expect(await row(page, `#${step}-cb`), step).toEqual([xl + 8, sm * 1.875]);
+      expect(await row(page, `#${step}-rb`), step).toEqual([xl + 8, sm * 1.75]);
+      expect((await row(page, `#${step}-tg`))[1], step).toBe(xs);
+    }
+    expect(await space(page, '#compact', 'xl')).toBe(16);
+    expect(await space(page, '#comfortable', 'xl')).toBe(32);
+    expect(await space(page, '#spacious', 'xl')).toBe(40);
+  });
+
+  test('a Material density -2 theme shrinks the rows to 32px', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: CONTROL_CSS,
+      bridgeCss: BRIDGE_CSS + DENSITY_M2_CSS,
+      html: ROWS_HTML,
+    });
+    expect(await row(page, '#base-cb')).toEqual([32, 6 * 1.875]);
+    expect(await row(page, '#base-rb')).toEqual([32, 6 * 1.75]);
+    expect((await row(page, '#base-tg'))[1]).toBe(3);
+  });
+
+  test('the coarse-pointer floor lifts the rows to 44px', async ({ page }) => {
+    await renderFixture(page, { componentCss: CONTROL_CSS, bridgeCss: BRIDGE_CSS, html: ROWS_HTML });
+    expect((await row(page, '#floor-cb'))[0]).toBe(44);
+    expect((await row(page, '#floor-rb'))[0]).toBe(44);
+  });
+
+  test('attribute hosts keep the default row and gap under the bridge', async ({ page }) => {
+    await renderFixture(page, { componentCss: CONTROL_CSS, bridgeCss: BRIDGE_CSS, html: ROWS_HTML });
+    for (const id of ['#attr-cb', '#attr-rb', '#attr-tg']) {
+      expect(await row(page, id), id).toEqual([20, 8]);
+    }
+  });
+
+  test('without the bridge the rows keep the label height and the sm gap', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: CONTROL_CSS,
+      bridgeCss: '/* no bridge */',
+      html: ROWS_HTML,
+    });
+    for (const id of ['#base-cb', '#base-rb', '#base-tg']) {
+      expect(await row(page, id), id).toEqual([20, 8]);
+    }
   });
 });
 

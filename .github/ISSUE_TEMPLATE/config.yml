@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://cngxjs.github.io/cngx/
+    about: API reference, guides and the examples app.
+  - name: Report a security vulnerability
+    url: https://github.com/cngxjs/cngx/security/advisories/new
+    about: Report it privately. Never open a public issue for a vulnerability.

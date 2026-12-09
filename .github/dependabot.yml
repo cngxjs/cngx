@@ -1,0 +1,61 @@
+# Version updates. Security updates are switched on in the repo settings
+# and are not limited by this file.
+#
+# The prefixes make each PR title a valid Conventional Commit for
+# pr-title.yml (Dependabot adds the colon after a closing parenthesis);
+# `deps`, `build` and the types are in its lists.
+
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    # `/` covers .github/workflows; the composite actions need their own entry.
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci(build)
+    labels:
+      - 'type: ci'
+      - 'scope: build'
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+
+  # The root workspace plus the packages that keep their own lockfile
+  # (they are not npm workspaces of the root).
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /packages/cli
+      - /packages/eslint-plugin
+      - /packages/mcp
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build(deps)
+    labels:
+      - 'type: build'
+      - 'scope: build'
+    allow:
+      - dependency-type: development
+    # Angular and the toolchain it pins move together, by hand.
+    ignore:
+      - dependency-name: '@angular/*'
+      - dependency-name: '@angular-devkit/*'
+      - dependency-name: '@schematics/angular'
+      - dependency-name: ng-packagr
+      - dependency-name: typescript
+      - dependency-name: zone.js
+      - dependency-name: rxjs
+    # Minor and patch in one PR; each major gets its own.
+    groups:
+      dev-dependencies:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch

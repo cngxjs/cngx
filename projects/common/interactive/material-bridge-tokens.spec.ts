@@ -39,16 +39,23 @@ function bridgeTokenNames(bridge: string): readonly string[] {
 
 describe('interactive-controls Material bridge', () => {
   // every name is consumed by checkbox-indicator.component.css,
-  // radio-indicator.component.css, or toggle.component.css
+  // radio-indicator.component.css, checkbox.component.css,
+  // radio.component.css or toggle.component.css
   const CONSUMED = [
+    '--cngx-checkbox-gap',
     '--cngx-checkbox-indicator-border',
     '--cngx-checkbox-indicator-checked-bg',
     '--cngx-checkbox-indicator-checked-color',
     '--cngx-checkbox-indicator-radius',
     '--cngx-checkbox-indicator-size-md',
+    '--cngx-radio-gap',
+    '--cngx-radio-indicator-border-width',
     '--cngx-radio-indicator-checked-color',
     '--cngx-radio-indicator-color',
+    '--cngx-radio-indicator-dot-scale',
     '--cngx-radio-indicator-mark-color',
+    '--cngx-radio-indicator-size-md',
+    '--cngx-toggle-gap',
     '--cngx-toggle-thumb-bg',
     '--cngx-toggle-thumb-size',
     '--cngx-toggle-thumb-travel',
@@ -76,6 +83,14 @@ describe('interactive-controls Material bridge', () => {
     const css = bridgeCss('interactive-controls-theme');
     expect(css).toContain('--cngx-checkbox-indicator-size-md: 18px');
     expect(css).toMatch(/--cngx-checkbox-indicator-border: 2px solid /);
+  });
+
+  it('sizes the radio like the 20px mat-radio-button circle with a 2px ring and a 10px dot (M3)', () => {
+    // Ring width in grid units of the 24 viewBox: 2px of a 20px box.
+    const host = arm(bridgeCss('interactive-controls-theme'), 'cngx-checkbox,');
+    expect(host).toContain('--cngx-radio-indicator-size-md: 20px');
+    expect(host).toContain('--cngx-radio-indicator-border-width: 2.4');
+    expect(host).toContain('--cngx-radio-indicator-dot-scale: 0.5');
   });
 
   it('draws the unchecked checkbox box and radio ring in on-surface-variant (M3)', () => {
@@ -179,6 +194,40 @@ $theme: mat.define-theme((
     expect(arm(css, '.cngx-toggle--disabled.cngx-toggle--checked)')).toContain(
       '--cngx-toggle-track-outline-color: transparent',
     );
+  });
+
+  it('sets the checkbox, radio and toggle labels in body-medium on the element hosts only (M3)', () => {
+    const css = bridgeCss('interactive-controls-theme');
+    const labels = arm(css, 'cngx-checkbox .cngx-checkbox__label');
+    expect(labels).toContain(
+      ':where(cngx-checkbox .cngx-checkbox__label, cngx-radio .cngx-radio__label, cngx-toggle .cngx-toggle__label)',
+    );
+    expect(labels).toContain('font-family: var(--mat-sys-body-medium-font)');
+    expect(labels).toContain('font-size: var(--mat-sys-body-medium-size)');
+    expect(labels).toContain('line-height: var(--mat-sys-body-medium-line-height)');
+    expect(labels).toContain('font-weight: var(--mat-sys-body-medium-weight)');
+    expect(labels).toContain('letter-spacing: var(--mat-sys-body-medium-tracking)');
+    // No bare label class: a `[cngxCheckbox]` row keeps the inherited font.
+    expect(css).not.toMatch(/[(,]\s*\.cngx-(checkbox|radio|toggle)__label/);
+  });
+
+  it('gives the element hosts the M3 row height and label gap on the space scale (M3)', () => {
+    const css = bridgeCss('interactive-controls-theme');
+    const rule = (host: string): string =>
+      css.match(new RegExp(`[{}]\\s*${host}\\.${host}\\s*\\{[^}]*\\}`))?.[0] ?? '';
+    // Sass drops the calc() inside max(); the sum stays valid CSS.
+    const row = 'min-block-size: max(var(--cngx-space-xl, 32px) + 8px, var(--cngx-target-min, 0px))';
+    // One row rule for both hosts; the gaps stay per host.
+    const rows = css.match(/\n\s*cngx-checkbox\.cngx-checkbox,\s*cngx-radio\.cngx-radio\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(rows).toContain(row);
+    expect(css.split('min-block-size: max(').length - 1).toBe(1);
+    expect(rule('cngx-checkbox')).toContain('--cngx-checkbox-gap: calc(var(--cngx-space-sm, 8px) * 1.875)');
+    expect(rule('cngx-radio')).toContain('--cngx-radio-gap: calc(var(--cngx-space-sm, 8px) * 1.75)');
+    expect(rule('cngx-toggle')).toContain('--cngx-toggle-gap: var(--cngx-space-xs, 4px)');
+    expect(rule('cngx-toggle')).not.toContain('min-block-size');
+    expect(css).toMatch(/@layer cngx\.components\s*\{\s*cngx-checkbox\.cngx-checkbox,\s*cngx-radio\.cngx-radio\s*\{/);
+    // No literal px gap: every gap rides a space rung.
+    expect(css).not.toMatch(/--cngx-(checkbox|radio|toggle)-gap: \d/);
   });
 
   it('maps the check skin mark onto on-primary (M3)', () => {

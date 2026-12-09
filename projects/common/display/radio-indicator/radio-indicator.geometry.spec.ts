@@ -133,6 +133,19 @@ describe('CngxRadioIndicator geometry', () => {
     );
   });
 
+  it('shrinks the ring radius by half the stroke, so the ring ends on the box edge', () => {
+    const root = mount();
+    const ring = (sel: string): { r: number; width: number } => {
+      const circle = query(root, `${sel} .cngx-radio-indicator__circle`);
+      return {
+        r: parseFloat(computedValue(circle, 'r')),
+        width: parseFloat(computedValue(circle, 'stroke-width')),
+      };
+    };
+    expect(ring('.checked')).toEqual({ r: 11.25, width: 1.5 });
+    expect(ring('.tuned')).toEqual({ r: 11, width: 2 });
+  });
+
   it.each(SCHEMES)('keeps the unchecked ring at 3:1 against the surface, %s (WCAG 1.4.11)', (scheme) => {
     const root = mount();
     const surface = computedValue(query(root, `.scheme-${scheme} .probe-surface`), 'color');

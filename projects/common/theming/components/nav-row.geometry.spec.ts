@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cdp } from 'vitest/browser';
 
 import { CngxAvatar } from '../../display/avatar/avatar.component';
+import { CngxIcon } from '../../display/icon/icon.component';
 import { CngxNavBadge } from '../../interactive/nav/nav-badge.directive';
 import { CngxNavFooter } from '../../interactive/nav/nav-footer.directive';
 import { CngxNavGroup } from '../../interactive/nav/nav-group.directive';
@@ -39,6 +40,7 @@ type Fill = (typeof FILLS)[number];
   selector: 'cngx-nav-row-host',
   standalone: true,
   imports: [
+    CngxIcon,
     CngxNavLink,
     CngxNavGroup,
     CngxNavLabel,
@@ -142,6 +144,22 @@ type Fill = (typeof FILLS)[number];
       <a cngxNavLink href="#two">Two</a>
       <a cngxNavLink href="#three">Three</a>
       <button type="button" cngxNavGroup class="short-group">Four</button>
+    </nav>
+    <nav aria-label="Inked" style="--cngx-nav-link-ink: rgb(10, 120, 30)">
+      <a cngxNavLink href="#inked" class="row-icon-inked">
+        <cngx-icon cngxNavIcon class="cngx-icon-inked">I</cngx-icon>
+        Inked
+      </a>
+      <a cngxNavLink href="#inked-active" class="row-icon-inked-active" [active]="true">
+        <cngx-icon cngxNavIcon class="cngx-icon-inked-active">A</cngx-icon>
+        Active inked
+      </a>
+    </nav>
+    <nav aria-label="Plain">
+      <a cngxNavLink href="#plain" class="row-icon-plain">
+        <cngx-icon cngxNavIcon class="cngx-icon-plain">P</cngx-icon>
+        Plain
+      </a>
     </nav>
     <div data-density="compact">
       <nav aria-label="Compact">
@@ -538,6 +556,19 @@ describe('icon box and letter fallback', () => {
     expect((await accessibleName('.row-icon'))?.trim()).toBe('Starred');
   });
 
+  it('paints a cngx-icon in the slot in the nav ink when it is set', () => {
+    const root = mount();
+    expect(computedValue(one(root, '.cngx-icon-inked'), 'color')).toBe('rgb(10, 120, 30)');
+    expect(computedValue(one(root, '.row-icon-inked'), 'color')).not.toBe('rgb(10, 120, 30)');
+  });
+
+  it('paints a cngx-icon in the slot in the row text colour without an ink', () => {
+    const root = mount();
+    expect(computedValue(one(root, '.cngx-icon-plain'), 'color')).toBe(
+      computedValue(one(root, '.row-icon-plain'), 'color'),
+    );
+  });
+
   it('paints both the bar and the letter on an active letter row', () => {
     const root = mount();
     const row = one(root, '.row-active');
@@ -677,6 +708,14 @@ describe('forced colors', () => {
     const row = one(root, '.row-active');
     expect(bg(root, '.row-active')).toBe(computedValue(one(root, '.probe-highlight'), 'color'));
     expect(bar(row, 'background-color')).toBe(
+      computedValue(one(root, '.probe-highlighttext'), 'color'),
+    );
+  });
+
+  it('paints an inked cngx-icon on an active row in HighlightText', async () => {
+    await forcedColors();
+    const root = mount();
+    expect(computedValue(one(root, '.cngx-icon-inked-active'), 'color')).toBe(
       computedValue(one(root, '.probe-highlighttext'), 'color'),
     );
   });
