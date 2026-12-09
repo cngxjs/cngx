@@ -478,11 +478,12 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
-    test('checkbox, radio and toggle: the rows take the twin height and indicator-to-label gap, LTR and RTL', async ({
+    test('checkbox, radio and toggle: the rows take the twin height, inset and indicator-to-label gap, LTR and RTL', async ({
       page,
     }) => {
-      // Row block size, then the distance from the painted indicator edge to
-      // the label text, read in one task. The mat row is its form field.
+      // Row block size, the distance from the painted indicator edge to the
+      // label text, then the inset of that edge from the row start, read in
+      // one task. The mat row is its form field.
       const PAIRS = [
         [
           probe('checkbox', 'mat', 'off'),
@@ -523,8 +524,10 @@ for (const scheme of ['light', 'dark'] as const) {
               const range = document.createRange();
               range.selectNodeContents(text);
               const t = range.getBoundingClientRect();
+              const r = row.getBoundingClientRect();
               const gap = direction === 'rtl' ? box.left - t.right : t.left - box.right;
-              return [row.getBoundingClientRect().height, gap].map((n) => Math.round(n * 100) / 100);
+              const inset = direction === 'rtl' ? r.right - box.right : box.left - r.left;
+              return [r.height, gap, inset].map((n) => Math.round(n * 100) / 100);
             };
             const out = pairs.map(([mh, mi, ml, ch, ci, cl]) => [
               measure(mh, mi, ml),
@@ -537,6 +540,72 @@ for (const scheme of ['light', 'dark'] as const) {
         );
         for (const [i, [mat, cngx]] of rows.entries()) {
           expect(cngx, `${PAIRS[i][3]} ${dir}`).toEqual(mat);
+        }
+      }
+    });
+
+    test('checkbox and radio: neighbour rows sit like the twin rows, LTR and RTL', async ({
+      page,
+    }) => {
+      // Two neighbours per side: the checkbox rows of the lab row, the radios
+      // of the horizontal group. Row box to the next row box, then the first
+      // label's text to the next painted indicator.
+      const PAIRS = [
+        [
+          [probe('checkbox', 'mat', 'off'), probe('checkbox', 'mat', 'on')],
+          '.mdc-checkbox__background',
+          'label',
+          [probe('checkbox', 'cngx', 'off'), probe('checkbox', 'cngx', 'on')],
+          '.cngx-checkbox-indicator__box',
+          '.cngx-checkbox__label',
+        ],
+        [
+          [
+            probe('radio', 'mat', 'on', 'mat-radio-button:first-child'),
+            probe('radio', 'mat', 'on', 'mat-radio-button:nth-child(2)'),
+          ],
+          '.mdc-radio__background',
+          'label',
+          [
+            probe('radio', 'cngx', 'on', 'cngx-radio:first-child'),
+            probe('radio', 'cngx', 'on', 'cngx-radio:nth-child(2)'),
+          ],
+          '.cngx-radio-indicator',
+          '.cngx-radio__label',
+        ],
+      ] as const;
+      for (const dir of ['ltr', 'rtl'] as const) {
+        const rows = await page.evaluate(
+          ([pairs, direction]) => {
+            document.documentElement.dir = direction;
+            const rtl = direction === 'rtl';
+            const measure = (hosts: readonly string[], indicator: string, label: string): number[] => {
+              const [a, b] = hosts.map((h) => document.querySelector(h)!);
+              const rowOf = (el: Element): DOMRect =>
+                (el.querySelector('.mat-internal-form-field') ?? el).getBoundingClientRect();
+              const [ra, rb] = [rowOf(a), rowOf(b)];
+              const text = Array.from(a.querySelector(label)!.childNodes).find((n) =>
+                n.textContent?.trim(),
+              )!;
+              const range = document.createRange();
+              range.selectNodeContents(text);
+              const t = range.getBoundingClientRect();
+              const next = b.querySelector(indicator)!.getBoundingClientRect();
+              const rowToRow = rtl ? ra.left - rb.right : rb.left - ra.right;
+              const textToNext = rtl ? t.left - next.right : next.left - t.right;
+              return [rowToRow, textToNext].map((n) => Math.round(n * 100) / 100);
+            };
+            const out = pairs.map(([mh, mi, ml, ch, ci, cl]) => [
+              measure(mh, mi, ml),
+              measure(ch, ci, cl),
+            ]);
+            document.documentElement.dir = '';
+            return out;
+          },
+          [PAIRS, dir] as const,
+        );
+        for (const [i, [mat, cngx]] of rows.entries()) {
+          expect(cngx, `${PAIRS[i][3][0]} ${dir}`).toEqual(mat);
         }
       }
     });

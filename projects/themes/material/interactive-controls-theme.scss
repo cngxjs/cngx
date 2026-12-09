@@ -119,20 +119,31 @@
   }
 }
 
-// Row height and label gap of the hosts. The shells SET their gap token on
-// the host in `cngx.tokens`, so the gaps sit in zero-specificity arms that
-// win by layer order. The touch-target min-block-size has no token and is
+// Row height, indicator inset, label gap and group spacing of the hosts.
+// mat-checkbox and mat-radio-button rows are 40px at Material density 0 (the
+// state layer, 40/36/32/28px down to density -3): `--cngx-space-xl` + 8px
+// follows that scale and every `[data-density]` step, and `max()` keeps the
+// coarse-pointer floor. The touch-target min-block-size has no token and is
 // written inside `@scope` `:scope` (0,1,0), so the row sits in a raw rule on
 // the doubled host class (0,2,0), plus the selector the theme is included in
 // (0,2,1 under the documented `html`); consumer override: an unlayered rule
-// on the host. mat-checkbox and mat-radio-button rows are 40px at Material
-// density 0 (the state layer, 40/36/32/28px down to density -3):
-// `--cngx-space-xl` + 8px follows that scale and every `[data-density]` step,
-// and `max()` keeps the coarse-pointer floor. The gap is the twin's distance
-// from the painted box to the label text: its state-layer padding plus the
-// 4px label padding (15px checkbox, 14px radio; the switch has no
-// state-layer padding, 4px). The toggle row equals its 32px track, so it gets
-// no row rule.
+// on the host.
+//
+// The twin pads its box by half of (state layer - box) on each side: the
+// leading half is the inset, `padding-inline-start` on the host (11px
+// checkbox, 10px radio at density 0), from the same row base so it rescales
+// with it. The bridge writes nothing on the indicator. The gap is the
+// trailing half plus the twin's 4px label padding, which mat keeps at every
+// density (15px checkbox, 14px radio; the switch has no state-layer padding,
+// 4px). The shells SET their gap tokens on the host in `cngx.tokens`, so the
+// gaps sit in zero-specificity arms that win by layer order.
+//
+// The twin rows of a group touch: the group gaps ride `--cngx-target-gap`
+// (0 on a fine pointer, 8px under a coarse one) and loose neighbours drop
+// their sibling margin, since each row already carries its inset. The group
+// gap tokens are read on the group itself, so those arms key on the group
+// classes and cover attribute groups too. The toggle row equals its 32px
+// track, so it gets no row rule and no inset.
 @mixin metrics($theme) {
   @if mat.get-theme-version($theme) == 1 {
     @layer cngx.components {
@@ -142,13 +153,24 @@
       }
     }
     @include bridge.on('.cngx-checkbox') {
-      --cngx-checkbox-gap: calc(var(--cngx-space-sm, 8px) * 1.875);
+      $inset: calc((var(--cngx-space-xl, 32px) + 8px - var(--cngx-checkbox-indicator-size-md)) / 2);
+      padding-inline-start: $inset;
+      --cngx-checkbox-gap: calc(#{$inset} + 4px);
+      --cngx-checkbox-sibling-gap: 0;
     }
     @include bridge.on('.cngx-radio') {
-      --cngx-radio-gap: calc(var(--cngx-space-sm, 8px) * 1.75);
+      $inset: calc((var(--cngx-space-xl, 32px) + 8px - var(--cngx-radio-indicator-size-md)) / 2);
+      padding-inline-start: $inset;
+      --cngx-radio-gap: calc(#{$inset} + 4px);
     }
     @include bridge.on('.cngx-toggle') {
-      --cngx-toggle-gap: var(--cngx-space-xs, 4px);
+      --cngx-toggle-gap: 4px;
+    }
+    @include bridge.on('.cngx-checkbox-group') {
+      --cngx-checkbox-group-gap: var(--cngx-target-gap, 0px);
+    }
+    @include bridge.on('.cngx-radio-group') {
+      --cngx-radio-group-gap: var(--cngx-target-gap, 0px);
     }
   }
 }
