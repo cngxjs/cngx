@@ -41,7 +41,7 @@ const TEXT_INPUT_TYPES: ReadonlySet<string> = new Set(['text', 'email', 'tel', '
 const BUTTON_INPUT_TYPES: ReadonlySet<string> = new Set(['button', 'submit', 'reset', 'image']);
 
 /**
- * Role of a context-menu target: the first token of a static `role`, else the
+ * Role of a context-menu target: the first token of the given `role`, else the
  * implicit role of a native host (HTML-AAM), else `null`.
  */
 function contextMenuHostRole(element: HTMLElement, role: string | null): string | null {
@@ -100,19 +100,20 @@ export interface CngxContextMenuTargetAria {
  *
  * ARIA 1.2 allows `aria-haspopup` and `aria-expanded` only on certain roles
  * (used in plus inherited into), so a trigger on a role-less zone must write
- * neither. The role is the first token of a static `role` attribute (case
+ * neither. The role is the first token of the given `role` attribute (case
  * folded), else the HTML-AAM implicit role of a native `<button>`, `<a href>`,
  * `<textarea>` or `<input>` (by `type`, `list` turns a text or search input
  * into a combobox), else none. Other elements, a `<tr>` or `<li>` included,
  * count as role-less.
  *
- * Pure and DI-free: the caller reads the static role once at construction
- * (`inject(new HostAttributeToken('role'), { optional: true })`) and passes it
- * in. Shared by `CngxContextMenuTrigger` and `CngxContextMenuFor`
- * (`@cngx/ui/context-menu`).
+ * Pure and DI-free: the caller passes the host's `role` attribute, the
+ * template-written one (`HostAttributeToken`) until the first render and the
+ * one read from the element after it, so a role set by another directive's
+ * host metadata or bindings counts. Shared by `CngxContextMenuTrigger` and
+ * `CngxContextMenuFor` (`@cngx/ui/context-menu`).
  *
  * @param element The trigger host.
- * @param role The host's static `role` attribute, `null` when absent.
+ * @param role The host's `role` attribute, `null` when absent.
  * @returns Whether the role allows `aria-haspopup` and `aria-expanded`.
  *
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/context-menu-target-aria.ts
