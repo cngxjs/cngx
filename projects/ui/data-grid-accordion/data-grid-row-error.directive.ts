@@ -37,8 +37,8 @@ export class CngxDgaRowError {
 
   static ngTemplateContextGuard(
     _dir: CngxDgaRowError,
-    ctx: unknown,
-  ): ctx is CngxDgaRowStateContext {
+    _ctx: unknown,
+  ): _ctx is CngxDgaRowStateContext {
     return true;
   }
 }

@@ -83,8 +83,8 @@ export class CngxTimelineItemTpl<T = unknown> {
 
   static ngTemplateContextGuard<T>(
     _dir: CngxTimelineItemTpl<T>,
-    ctx: unknown,
-  ): ctx is CngxTimelineItemContext<T> {
+    _ctx: unknown,
+  ): _ctx is CngxTimelineItemContext<T> {
     return true;
   }
 }
@@ -136,8 +136,8 @@ export class CngxTimelineDateHeader<T = unknown> {
 
   static ngTemplateContextGuard<T>(
     _dir: CngxTimelineDateHeader<T>,
-    ctx: unknown,
-  ): ctx is CngxTimelineDateHeaderContext<T> {
+    _ctx: unknown,
+  ): _ctx is CngxTimelineDateHeaderContext<T> {
     return true;
   }
 }
@@ -190,8 +190,8 @@ export class CngxTimelineMarkerTpl<T = unknown> {
 
   static ngTemplateContextGuard<T>(
     _dir: CngxTimelineMarkerTpl<T>,
-    ctx: unknown,
-  ): ctx is CngxTimelineMarkerContext<T> {
+    _ctx: unknown,
+  ): _ctx is CngxTimelineMarkerContext<T> {
     return true;
   }
 }
@@ -233,8 +233,8 @@ export class CngxTimelineEmpty {
 
   static ngTemplateContextGuard(
     _dir: CngxTimelineEmpty,
-    ctx: unknown,
-  ): ctx is CngxTimelineEmptyContext {
+    _ctx: unknown,
+  ): _ctx is CngxTimelineEmptyContext {
     return true;
   }
 }
@@ -269,8 +269,8 @@ export class CngxTimelineError {
 
   static ngTemplateContextGuard(
     _dir: CngxTimelineError,
-    ctx: unknown,
-  ): ctx is CngxTimelineErrorContext {
+    _ctx: unknown,
+  ): _ctx is CngxTimelineErrorContext {
     return true;
   }
 }
@@ -311,8 +311,8 @@ export class CngxTimelineRetryButton {
 
   static ngTemplateContextGuard(
     _dir: CngxTimelineRetryButton,
-    ctx: unknown,
-  ): ctx is CngxTimelineRetryButtonContext {
+    _ctx: unknown,
+  ): _ctx is CngxTimelineRetryButtonContext {
     return true;
   }
 }
@@ -383,8 +383,8 @@ export class CngxTimelineSkeleton {
 
   static ngTemplateContextGuard(
     _dir: CngxTimelineSkeleton,
-    ctx: unknown,
-  ): ctx is CngxTimelineSkeletonContext {
+    _ctx: unknown,
+  ): _ctx is CngxTimelineSkeletonContext {
     return true;
   }
 }
