@@ -416,3 +416,92 @@ describe('CngxMenu itemActivated on submenu parents', () => {
     expect(announce).toHaveBeenCalledOnce();
   });
 });
+
+@Component({
+  template: `
+    <ul cngxMenu label="Actions" [typeahead]="typeahead()">
+      @for (action of actions(); track action.value) {
+        <li cngxMenuItem [value]="action.value" [disabled]="action.disabled ?? false">{{ action.label }}</li>
+      }
+    </ul>
+  `,
+  imports: [CngxMenu, CngxMenuItem],
+})
+class MenuTypeaheadToggleHost {
+  readonly typeahead = signal(true);
+  readonly actions = signal<Array<{ value: string; label: string; disabled?: boolean }>>([
+    { value: 'new', label: 'New' },
+    { value: 'open', label: 'Open' },
+    { value: 'save', label: 'Save', disabled: true },
+    { value: 'close', label: 'Close' },
+  ]);
+}
+
+@Component({
+  template: `
+    <ul cngxMenu label="New">
+      <li cngxMenuItem value="file">New file</li>
+      <li cngxMenuItem value="tab">New tab</li>
+    </ul>
+  `,
+  imports: [CngxMenu, CngxMenuItem],
+})
+class MenuTypeaheadSpaceHost {}
+
+describe('CngxMenu typeahead', () => {
+  function render<T>(host: new () => T): {
+    fixture: ReturnType<typeof TestBed.createComponent<T>>;
+    menu: CngxMenu;
+    press: (key: string) => void;
+  } {
+    const fixture = TestBed.createComponent(host);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const de = fixture.debugElement.query(By.directive(CngxMenu));
+    const hostEl = de.nativeElement as HTMLElement;
+    const press = (key: string): void => {
+      hostEl.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      TestBed.flushEffects();
+    };
+    return { fixture, menu: de.injector.get(CngxMenu), press };
+  }
+
+  it('highlights the first enabled item whose label matches a printable key', () => {
+    const { menu, press } = render(MenuTypeaheadToggleHost);
+    press('c');
+    expect(menu.ad.activeValue()).toBe('close');
+  });
+
+  it('leaves the highlight in place when the only match is disabled', () => {
+    const { menu, press } = render(MenuTypeaheadToggleHost);
+    menu.ad.highlightByValue('open');
+    TestBed.flushEffects();
+    press('s');
+    expect(menu.ad.activeValue()).toBe('open');
+  });
+
+  it('ignores printable keys with [typeahead]="false"', () => {
+    const { fixture, menu, press } = render(MenuTypeaheadToggleHost);
+    fixture.componentInstance.typeahead.set(false);
+    fixture.detectChanges();
+    menu.ad.highlightByValue('new');
+    TestBed.flushEffects();
+    press('c');
+    expect(menu.ad.activeValue()).toBe('new');
+  });
+
+  it('extends an active term with Space instead of activating the highlighted item', () => {
+    const { menu, press } = render(MenuTypeaheadSpaceHost);
+    const activated = vi.fn<(v: unknown) => void>();
+    menu.itemActivated.subscribe(activated);
+    for (const key of ['n', 'e', 'w']) {
+      press(key);
+    }
+    expect(menu.ad.activeValue()).toBe('file');
+    press(' ');
+    press('t');
+    expect(menu.ad.activeValue()).toBe('tab');
+    expect(activated).not.toHaveBeenCalled();
+  });
+});
