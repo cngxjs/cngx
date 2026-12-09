@@ -9,8 +9,10 @@ import { REPO_ROOT, walkSources } from './_i18n-ast.mjs';
 /**
  * Library source never imports a testing entry. `@cngx/core/testing` ships
  * inside the `@cngx/core` package, so nothing in the package graph stops a
- * component from importing it, and Sheriff's scope tags are diagnostic only
- * (`anyTag`). A test kit pulled into a component would land in app bundles.
+ * component from importing it. A test kit pulled into a component would land
+ * in app bundles. Sheriff's `scope:lib` rule (sheriff.config.ts) rejects the
+ * same import at lint time, but only for modules tagged `scope:test`; this
+ * fence matches every `@cngx/.../testing` specifier, tagged or not.
  *
  * Scans every published source `walkSources` yields under `projects/`: specs,
  * fixtures, `testing` folders, demos and schematics are skipped by the walk
