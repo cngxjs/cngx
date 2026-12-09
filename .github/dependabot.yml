@@ -14,6 +14,9 @@ updates:
       - /.github/actions/*
     schedule:
       interval: weekly
+      day: monday
+      time: '03:00'
+      timezone: Europe/Vienna
     open-pull-requests-limit: 5
     commit-message:
       prefix: ci(build)
@@ -35,6 +38,9 @@ updates:
       - /packages/mcp
     schedule:
       interval: weekly
+      day: monday
+      time: '03:00'
+      timezone: Europe/Vienna
     open-pull-requests-limit: 5
     commit-message:
       prefix: build(deps)
