@@ -149,6 +149,18 @@ describe('CngxOption', () => {
     expect(ad.activeValue()).toBe('b');
   });
 
+  it('the first move after a key press highlights the option under the pointer without a pointerenter', () => {
+    const { fixture, ad } = setup();
+    const host = fixture.debugElement.queryAll(By.directive(CngxOption))[1].nativeElement as HTMLElement;
+    document.dispatchEvent(new PointerEvent('pointermove'));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+
+    host.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(ad.activeValue()).toBe('b');
+  });
+
   it('resolvedLabel falls back to host textContent when label input is empty', () => {
     const { fixture, options } = setup();
     fixture.detectChanges();

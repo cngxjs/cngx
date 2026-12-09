@@ -6,24 +6,23 @@ import { DestroyRef, ElementRef, inject } from '@angular/core';
  */
 export interface CngxPointerGate {
   /**
-   * Route the item's `pointerenter` highlight through the gate. Armed: `highlight()`
-   * runs at once. Disarmed: the enter is parked and replayed by the arming
-   * `pointermove` when that move lands inside the item and `disabled()` is still false.
+   * Route the item's `pointerenter` highlight through the gate. Armed: the
+   * item's `highlight()` runs at once. Disarmed: the enter is ignored; the
+   * arming `pointermove` highlights the item it lands on instead.
    */
-  enter(disabled: () => boolean, highlight: () => void): void;
+  enter(): void;
 }
 
-interface ParkedEnter {
-  readonly el: HTMLElement;
+interface GatedItem {
   readonly disabled: () => boolean;
   readonly highlight: () => void;
 }
 
 interface PointerGateState {
   readonly doc: Document;
+  readonly items: WeakMap<EventTarget, GatedItem>;
   installed: boolean;
   armed: boolean;
-  pending: ParkedEnter | null;
   pendingListener: 'keydown' | 'pointermove' | null;
   readonly onKeydown: () => void;
   readonly onPointermove: (event: Event) => void;
@@ -48,17 +47,26 @@ function disarm(state: PointerGateState): void {
   listen(state, 'pointermove');
 }
 
-// State and the next one-shot are settled before the replay runs, so a
+function itemUnder(state: PointerGateState, event: Event): GatedItem | undefined {
+  for (const target of event.composedPath()) {
+    const item = state.items.get(target);
+    if (item) {
+      return item;
+    }
+  }
+  return undefined;
+}
+
+// State and the next one-shot are settled before the highlight runs, so a
 // highlight that throws or dispatches events cannot leave the gate half-armed.
 function arm(state: PointerGateState, event: Event): void {
-  const parked = state.pending;
   state.armed = true;
-  state.pending = null;
   listen(state, 'keydown');
-  if (!parked || parked.disabled() || !event.composedPath().includes(parked.el)) {
+  const item = itemUnder(state, event);
+  if (!item || item.disabled()) {
     return;
   }
-  parked.highlight();
+  item.highlight();
 }
 
 function gateFor(doc: Document): PointerGateState {
@@ -68,9 +76,9 @@ function gateFor(doc: Document): PointerGateState {
   }
   const state: PointerGateState = {
     doc,
+    items: new WeakMap(),
     installed: false,
     armed: true,
-    pending: null,
     pendingListener: null,
     onKeydown: () => disarm(state),
     onPointermove: (event: Event) => arm(state, event),
@@ -97,43 +105,48 @@ function install(state: PointerGateState): void {
  *
  * Why movement: Firefox and WebKit fire `pointerenter` on an element that a
  * layout change places under a parked pointer, but no engine fires
- * `pointermove` for a layout change. Chromium fires `pointerenter` before
- * `pointermove` on the first real move, so the arming move replays the
- * enter that was parked while disarmed when the move lands inside that item.
+ * `pointermove` for a layout change. A `pointerenter` while disarmed is
+ * ignored. The arming `pointermove` highlights the first registered item on
+ * its `composedPath()` itself, because the boundary events around it are not
+ * reliable: Chromium fires `pointerenter` before `pointermove` on the first
+ * real move, and sometimes fires none at all when the item appeared under
+ * the pointer through a keyboard open.
  *
  * Cost: no continuous listener. Per document exactly one one-shot capture
  * listener is pending: `keydown` while armed, `pointermove` while disarmed.
  * Under zone.js each fire runs one change-detection pass, so once per switch
  * between keyboard and pointer, never per key or per move. Items add no
- * listener; a `pointerenter` costs one boolean read. The state lives on the
- * document for its lifetime, so a key pressed while no item is mounted still
- * disarms. Without a `defaultView` (SSR) the gate passes every enter through.
+ * listener; each registers its host in a per-document `WeakMap` until it is
+ * destroyed, a `pointerenter` costs one boolean read, and the arming move one
+ * lookup per element on its path. The state lives on the document for its
+ * lifetime, so a key pressed while no item is mounted still disarms. Without
+ * a `defaultView` (SSR) the gate passes every enter through.
  *
  * Call from an injection context (reads `ElementRef` and `DestroyRef`).
+ * `disabled` and `highlight` are read lazily, never during the call.
  */
-export function injectPointerGate(): CngxPointerGate {
+export function injectPointerGate(
+  disabled: () => boolean,
+  highlight: () => void,
+): CngxPointerGate {
   const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   const doc = host.ownerDocument;
   if (!doc.defaultView) {
     return {
-      enter: (_disabled, highlight) => highlight(),
+      enter: () => highlight(),
     };
   }
   const state = gateFor(doc);
   install(state);
-  inject(DestroyRef).onDestroy(() => {
-    if (state.pending?.el === host) {
-      state.pending = null;
-    }
-  });
+  state.items.set(host, { disabled, highlight });
+  inject(DestroyRef).onDestroy(() => state.items.delete(host));
   return {
-    enter(disabled, highlight): void {
+    enter(): void {
       install(state);
-      if (state.armed) {
-        highlight();
+      if (!state.armed) {
         return;
       }
-      state.pending = { el: host, disabled, highlight };
+      highlight();
     },
   };
 }
@@ -141,8 +154,8 @@ export function injectPointerGate(): CngxPointerGate {
 /**
  * @internal - test hook. Removes the pending one-shot listener of `doc` and
  * returns its gate to the not-installed, armed state in place, so specs
- * sharing one jsdom document start from a clean gate. Do not call from
- * production code.
+ * sharing one jsdom document start from a clean gate. Registered items stay
+ * registered. Do not call from production code.
  */
 export function __resetPointerGate(doc: Document): void {
   const state = GATES.get(doc);
@@ -157,6 +170,5 @@ export function __resetPointerGate(doc: Document): void {
   }
   state.installed = false;
   state.armed = true;
-  state.pending = null;
   state.pendingListener = null;
 }

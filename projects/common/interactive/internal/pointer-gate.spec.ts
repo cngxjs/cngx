@@ -31,18 +31,19 @@ function createItem(doc: Document = document): Item {
     [{ provide: ElementRef, useValue: new ElementRef(el) }],
     TestBed.inject(EnvironmentInjector),
   );
-  const gate = runInInjectionContext(injector, () => injectPointerGate());
   const item: Item = {
     el,
     highlight: vi.fn<() => void>(),
     disabled: false,
-    enter: () =>
-      gate.enter(
-        () => item.disabled,
-        () => item.highlight(),
-      ),
+    enter: () => gate.enter(),
     destroy: () => injector.destroy(),
   };
+  const gate = runInInjectionContext(injector, () =>
+    injectPointerGate(
+      () => item.disabled,
+      () => item.highlight(),
+    ),
+  );
   return item;
 }
 
@@ -73,14 +74,14 @@ describe('injectPointerGate', () => {
     expect(item.highlight).toHaveBeenCalledTimes(1);
   });
 
-  it('parks the enter after a key press instead of highlighting', () => {
+  it('ignores the enter after a key press', () => {
     const item = createItem();
     pressKey();
     item.enter();
     expect(item.highlight).not.toHaveBeenCalled();
   });
 
-  it('replays the parked enter once when the arming move lands inside the item', () => {
+  it('highlights the item the arming move lands on, once', () => {
     const item = createItem();
     pressKey();
     item.enter();
@@ -90,7 +91,24 @@ describe('injectPointerGate', () => {
     expect(item.highlight).toHaveBeenCalledTimes(1);
   });
 
-  it('drops the parked enter when the arming move lands outside the item', () => {
+  it('highlights the item under the arming move without any pointerenter', () => {
+    const item = createItem();
+    pressKey();
+    moveOn(item.el);
+    expect(item.highlight).toHaveBeenCalledTimes(1);
+  });
+
+  it('highlights the item under the arming move, not the one entered while disarmed', () => {
+    const entered = createItem();
+    const under = createItem();
+    pressKey();
+    entered.enter();
+    moveOn(under.el);
+    expect(under.highlight).toHaveBeenCalledTimes(1);
+    expect(entered.highlight).not.toHaveBeenCalled();
+  });
+
+  it('highlights nothing when the arming move lands outside every item', () => {
     const item = createItem();
     pressKey();
     item.enter();
@@ -100,28 +118,25 @@ describe('injectPointerGate', () => {
     expect(item.highlight).not.toHaveBeenCalled();
   });
 
-  it('skips the replay when the parked item became disabled', () => {
+  it('skips a disabled item under the arming move', () => {
     const item = createItem();
-    pressKey();
-    item.enter();
     item.disabled = true;
+    pressKey();
     moveOn(item.el);
     expect(item.highlight).not.toHaveBeenCalled();
   });
 
-  it('clears the parked enter when the parked item is destroyed', () => {
+  it('forgets a destroyed item', () => {
     const item = createItem();
-    pressKey();
-    item.enter();
     item.destroy();
+    pressKey();
     moveOn(item.el);
     expect(item.highlight).not.toHaveBeenCalled();
   });
 
-  it('is armed again after the replay, so the next enter highlights at once', () => {
+  it('is armed again after the arming move, so the next enter highlights at once', () => {
     const item = createItem();
     pressKey();
-    item.enter();
     moveOn(item.el);
     item.enter();
     expect(item.highlight).toHaveBeenCalledTimes(2);

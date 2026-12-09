@@ -131,7 +131,10 @@ export class CngxOption implements CngxAdItemHandle {
   private readonly interactionHost = inject(CNGX_OPTION_INTERACTION_HOST, { optional: true });
   private readonly statusHost = inject(CNGX_OPTION_STATUS_HOST, { optional: true });
   private readonly filterHost = inject(CNGX_OPTION_FILTER_HOST, { optional: true });
-  private readonly pointerGate = injectPointerGate();
+  private readonly pointerGate = injectPointerGate(
+    () => this.disabled(),
+    () => this.highlightSelf(),
+  );
   private readonly selectedState = signal(false);
   /** Pushed by the owning `CngxListbox`; navigation still reaches the option. */
   private readonly listboxDisabledState = signal(false);
@@ -321,10 +324,7 @@ export class CngxOption implements CngxAdItemHandle {
     if (this.disabled()) {
       return;
     }
-    this.pointerGate.enter(
-      () => this.disabled(),
-      () => this.highlightSelf(),
-    );
+    this.pointerGate.enter();
   }
 
   private highlightSelf(): void {

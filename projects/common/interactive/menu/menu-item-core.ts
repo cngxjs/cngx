@@ -107,7 +107,6 @@ export function injectMenuItemCore<T = unknown>(
   options: CngxMenuItemCoreOptions<T>,
 ): CngxMenuItemCore {
   const elementRef = inject(ElementRef<HTMLElement>);
-  const pointerGate = injectPointerGate();
   const ad = inject(CngxActiveDescendant, { optional: true });
   if (typeof ngDevMode !== 'undefined' && ngDevMode && !ad) {
     cngxDevWarn(
@@ -134,6 +133,7 @@ export function injectMenuItemCore<T = unknown>(
     ad.highlightByIndex(index);
     return true;
   };
+  const pointerGate = injectPointerGate(options.disabled, () => void highlightSelf());
 
   return {
     id,
@@ -156,7 +156,7 @@ export function injectMenuItemCore<T = unknown>(
       if (options.disabled()) {
         return;
       }
-      pointerGate.enter(options.disabled, () => void highlightSelf());
+      pointerGate.enter();
     },
     // The focus default would move DOM focus onto the `li` (tabindex -1) and
     // off the menu that owns `aria-activedescendant`. A press inside an open

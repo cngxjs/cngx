@@ -150,6 +150,22 @@ describe('injectMenuItemCore', () => {
     }
   });
 
+  it('the first move after a key press highlights the item under the pointer without a pointerenter', () => {
+    const ad = makeAd([]);
+    const { core, host } = setupCore({ ad });
+    document.body.appendChild(host);
+    try {
+      register(ad, core.id, 2);
+      document.dispatchEvent(new PointerEvent('pointermove'));
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+
+      host.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+      expect(ad.highlightByIndex).toHaveBeenCalledWith(2);
+    } finally {
+      host.remove();
+    }
+  });
+
   it('label prefers the explicit input over the trimmed host text content', () => {
     const { core } = setupCore({ options: { labelInput: signal<string | undefined>('Save') } });
     expect(core.label()).toBe('Save');
