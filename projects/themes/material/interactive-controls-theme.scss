@@ -118,15 +118,16 @@
 
 // Row height and label gap of the element hosts. The shells SET their gap
 // token and their touch-target min-block-size inside `@scope` `:scope`
-// (0,1,0), so these sit in a raw rule one element above (0,1,1); consumer
-// override: an unlayered rule on the host. mat-checkbox and mat-radio-button
-// rows are 40px at Material density 0 (the state layer, 40/36/32/28px down
-// to density -3): `--cngx-space-xl` + 8px follows that scale and every
-// `[data-density]` step, and `max()` keeps the coarse-pointer floor. The
-// gap is the twin's distance from the painted box to the label text: its
-// state-layer padding plus the 4px label padding (15px checkbox, 14px
-// radio; the switch has no state-layer padding, 4px). The toggle row equals
-// its 32px track, so it gets no row rule.
+// (0,1,0), so these sit in a raw rule one element above (0,1,1), plus the
+// selector the theme is included in (0,1,2 under the documented `html`);
+// consumer override: an unlayered rule on the host. mat-checkbox and
+// mat-radio-button rows are 40px at Material density 0 (the state layer,
+// 40/36/32/28px down to density -3): `--cngx-space-xl` + 8px follows that
+// scale and every `[data-density]` step, and `max()` keeps the coarse-pointer
+// floor. The gap is the twin's distance from the painted box to the label
+// text: its state-layer padding plus the 4px label padding (15px checkbox,
+// 14px radio; the switch has no state-layer padding, 4px). The toggle row
+// equals its 32px track, so it gets no row rule.
 @mixin metrics($theme) {
   @if mat.get-theme-version($theme) == 1 {
     @layer cngx.components {
