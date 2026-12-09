@@ -7,6 +7,8 @@ import { createDocsResolver, createErrorCodeResolver } from '../data/docs-resolv
 import { migrateUsage, migrateUsageCommand, migrateUsageMarkdown } from './migrate-usage.js';
 import type { CategoryDelta, SignatureChangedEntry, UsageDelta } from '../diff/types.js';
 
+const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 const OLD = fileURLToPath(new URL('../../../test/fixtures/documentation.v-old.sample.json', import.meta.url));
 const NEW = fileURLToPath(new URL('../../../test/fixtures/documentation.v-new.sample.json', import.meta.url));
 const V6 = fileURLToPath(new URL('../../../test/fixtures/documentation.v6.sample.json', import.meta.url));
@@ -66,7 +68,7 @@ describe('migrateUsage', () => {
       ok: false,
       meta: { from, to: to ?? '0.2.0' },
       reason: 'invalid-version',
-      message: expect.stringMatching(new RegExp(`^${message.replace(/[.]/g, '\\.')}`)),
+      message: expect.stringMatching(new RegExp(`^${escapeRegExp(message)}`)),
     });
     expect(resolve).not.toHaveBeenCalled();
   });
