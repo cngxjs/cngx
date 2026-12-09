@@ -30,7 +30,8 @@ export interface CngxMenuDismissPopoverRef {
 }
 
 /**
- * Identifier for the dismissal path that fired most recently.
+ * Identifier for a dismissal path. A trigger keeps the first one to fire in
+ * an open cycle as `lastDismissSource`.
  *
  * - `outside-click` - pointerdown outside the trigger host and the open
  *   menu chain (root popover plus every open submenu panel).

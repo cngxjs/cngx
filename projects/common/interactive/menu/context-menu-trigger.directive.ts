@@ -156,8 +156,8 @@ function contextMenuHostRole(element: HTMLElement, role: string | null): string 
  * focus to the target. Window `scroll` is opt-in via
  * {@link withDismissOnScroll}. Touch users get backdrop dismissal through
  * the same `pointerdown` listener - no ESC dependency.
- * The dismissal source that fired most recently is readable through
- * {@link lastDismissSource}.
+ * The source that closed the menu, the first of its open cycle, is readable
+ * through {@link lastDismissSource}.
  *
  * Override individual sources at app root with `withDismissOnOutsideClick`,
  * `withDismissOnScroll`, `withDismissOnBlur`, `withDismissOnFocusOut`, or
