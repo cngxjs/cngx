@@ -1,0 +1,87 @@
+name: Bug report
+description: Something in a cngx package does not work as documented.
+type: Bug
+labels: ['status: needs triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search the [open issues](https://github.com/cngxjs/cngx/issues) first. A security problem goes through the private report (see SECURITY.md), never a public issue.
+  - type: dropdown
+    id: packages
+    attributes:
+      label: Affected package(s)
+      multiple: true
+      options:
+        - '@cngx/utils'
+        - '@cngx/core'
+        - '@cngx/common'
+        - '@cngx/forms'
+        - '@cngx/ui'
+        - '@cngx/data-display'
+        - '@cngx/interop'
+        - '@cngx/themes'
+        - '@cngx/mcp'
+        - '@cngx/cli'
+        - '@cngx/doctor'
+        - '@cngx/eslint-plugin'
+    validations:
+      required: true
+  - type: input
+    id: cngx-version
+    attributes:
+      label: cngx version
+      description: The installed version, from `npm ls @cngx/core` or your lockfile.
+      placeholder: 0.3.0
+    validations:
+      required: true
+  - type: input
+    id: angular-version
+    attributes:
+      label: Angular version
+      description: From `ng version` or `npm ls @angular/core`.
+      placeholder: 21.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: |
+        One of: a StackBlitz link, a route in the [examples app](https://cngxjs.github.io/cngx/examples/) that shows the bug, or the minimal code (template + component) that reproduces it.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Press Tab until ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include console errors (with the `CNGXnnnn` code, if any) and screenshots where they help.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Browser, device, screen reader
+      description: Optional. Fill in when the bug depends on them, for example a focus or announcement problem.
+      placeholder: |
+        Browser: Chrome 142 / Safari 18
+        Device: iPhone 15, desktop
+        Screen reader: VoiceOver, NVDA 2025.3
+    validations:
+      required: false
