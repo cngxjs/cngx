@@ -46,7 +46,6 @@ describe('interactive-controls Material bridge', () => {
     '--cngx-checkbox-indicator-border',
     '--cngx-checkbox-indicator-checked-bg',
     '--cngx-checkbox-indicator-checked-color',
-    '--cngx-checkbox-indicator-glyph-stroke-width',
     '--cngx-checkbox-indicator-radius',
     '--cngx-checkbox-indicator-size-md',
     '--cngx-radio-gap',
@@ -84,11 +83,6 @@ describe('interactive-controls Material bridge', () => {
     const css = bridgeCss('interactive-controls-theme');
     expect(css).toContain('--cngx-checkbox-indicator-size-md: 18px');
     expect(css).toMatch(/--cngx-checkbox-indicator-border: 2px solid /);
-  });
-
-  it('strokes the checkbox mark like the mat-checkbox mark, in 24-grid units (M3)', () => {
-    const host = arm(bridgeCss('interactive-controls-theme'), 'cngx-checkbox,');
-    expect(host).toContain('--cngx-checkbox-indicator-glyph-stroke-width: 3.12');
   });
 
   it('sizes the radio like the 20px mat-radio-button circle with a 2px ring and a 10px dot (M3)', () => {

@@ -59,10 +59,6 @@
 @mixin base($theme) {
   --cngx-checkbox-indicator-radius: 2px;
   --cngx-checkbox-indicator-size-md: 18px;
-  // The mat-checkbox mark strokes 3.12 units of its 24 viewBox; the token is
-  // in the same grid units. The cngx default is 3. It strokes the dash glyph
-  // too; the indeterminate twin is a 2px bar, a glyph a token cannot match.
-  --cngx-checkbox-indicator-glyph-stroke-width: 3.12;
 
   // mat-radio-button draws a 20px circle with a 2px ring and a 10px dot,
   // fixed M3 metrics. The ring width is in grid units of the 24 viewBox
