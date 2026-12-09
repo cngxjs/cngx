@@ -372,12 +372,17 @@ for (const scheme of ['light', 'dark'] as const) {
       page,
     }) => {
       // Track size, then the thumb box relative to the track: centred at both
-      // ends, 16px off and 24px on.
-      const geometry = async (track: string, thumb: string): Promise<number[]> => {
-        const t = (await page.locator(track).boundingBox())!;
-        const h = (await page.locator(thumb).boundingBox())!;
-        return [t.width, t.height, h.x - t.x, h.y - t.y, h.width, h.height];
-      };
+      // ends, 16px off and 24px on. Both boxes are read in one task: the
+      // Roboto swap can shift the row between two separate reads.
+      const geometry = (track: string, thumb: string): Promise<number[]> =>
+        page.evaluate(
+          ([trackSel, thumbSel]) => {
+            const t = document.querySelector(trackSel)!.getBoundingClientRect();
+            const h = document.querySelector(thumbSel)!.getBoundingClientRect();
+            return [t.width, t.height, h.x - t.x, h.y - t.y, h.width, h.height];
+          },
+          [track, thumb] as const,
+        );
       for (const state of ['off', 'on', 'disabled-off', 'disabled-on'] as const) {
         expect(
           await geometry(
