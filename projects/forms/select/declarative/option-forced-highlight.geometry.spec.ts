@@ -110,6 +110,9 @@ describe('declarative option forced-colors highlight', () => {
 
     expect(computedValue(option, 'background-color')).toBe(highlight);
     expect(computedValue(option, 'color')).toBe(highlightText);
+    // The normal-mode rule draws the ring too; forced colors recolour it.
+    expect(computedValue(option, 'outline-style')).toBe('solid');
+    expect(computedValue(option, 'outline-color')).toBe(highlightText);
   });
 
   it('keeps the HighlightText ring when the listbox sheet loads after select-base', async () => {

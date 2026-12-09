@@ -10,8 +10,8 @@
  *
  * - `[aria-disabled='true']` - 38% text colour + `cursor: not-allowed`
  *   (GrayText under forced colors)
- * - `.cngx-option--highlighted` - primary-tinted background marking the
- *   keyboard-focused row
+ * - `.cngx-option--highlighted` - primary-tinted background plus a 2px
+ *   inset ring in the strong primary marking the keyboard-focused row
  * - `[hidden]` - `display: none` so filtered-out options remove from
  *   layout
  *
@@ -32,6 +32,8 @@
  * - `--cngx-select-option-radius` -> hardcoded `0.125rem`
  * - `--cngx-select-option-highlight-bg` -> `--cngx-color-primary` at
  *   10% alpha
+ * - `--cngx-option-cursor-ring-color` -> `--cngx-select-option-active-indicator`
+ *   -> `--cngx-color-primary-strong` (the cursor ring colour)
  */
 
 /* Layered like select-base.css, so a consumer rule in a later layer and the
@@ -85,6 +87,22 @@
       --cngx-select-option-highlight-bg,
       color-mix(in oklch, var(--cngx-color-primary, oklch(0.66 0.19 50)) 10%, transparent)
     );
+    /* The tint alone is ~1.1:1, so the inset ring is the cursor channel, the
+       chain of the data-mode row. The --cngx-color-primary-strong link only
+       serves a standalone option: with select-base.css loaded the registered
+       select token always resolves. */
+    outline: 2px solid
+      var(
+        --cngx-option-cursor-ring-color,
+        var(
+          --cngx-select-option-active-indicator,
+          var(
+            --cngx-color-primary-strong,
+            oklch(from var(--cngx-color-primary, oklch(0.66 0.19 50)) 0.58 c h)
+          )
+        )
+      );
+    outline-offset: -2px;
   }
 
   .cngx-option__status {
