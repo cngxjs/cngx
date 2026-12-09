@@ -12,10 +12,11 @@
 // switch grows the handle to 24px in both states and draws a glyph, which a
 // bridge cannot add.
 //
-// Every arm is keyed on the host classes `.cngx-checkbox`, `.cngx-radio` and
-// `.cngx-toggle`, which the element and the attribute hosts
-// (`[cngxCheckbox]`, `[cngxRadio]`, `[cngxToggle]`) both carry, so both forms
-// take the same M3 metrics. The checkbox, radio and toggle labels take the
+// The checkbox, radio and toggle arms are keyed on the host classes
+// `.cngx-checkbox`, `.cngx-radio` and `.cngx-toggle`, which the element and the
+// attribute hosts (`[cngxCheckbox]`, `[cngxRadio]`, `[cngxToggle]`) both
+// carry, so both forms take the same M3 metrics. The two group hosts in the
+// host arm stay element selectors (reason there). The checkbox, radio and toggle labels take the
 // M3 body-medium role of their twins' label text (font, size, line height,
 // weight, tracking).
 //

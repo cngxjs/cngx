@@ -117,7 +117,8 @@
       // subtracts 1px, so a 0 edge would drop the selected chip to 30px. The
       // fill paints under the transparent edge (border-box background). The
       // edge token is `inherits: false` and set on the chip, so the selected
-      // chip gets its own raw rule (0,2,1). The start inset of the check is
+      // chip gets its own raw rule (0,2,1), plus the selector the theme is
+      // included in (0,2,2 under the documented `html`). The start inset of the check is
       // 7px + the 1px edge = 8px; with the 20px check and the 8px inner gap
       // the label starts at 36px, like <mat-chip-option>.
       cngx-chip.cngx-chip:is([aria-selected='true'], [aria-checked='true']) {
