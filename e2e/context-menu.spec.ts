@@ -217,5 +217,6 @@ test.describe('CngxContextMenu three-level submenu', () => {
     await page.keyboard.press('ArrowLeft');
     await expect(imageMenu).toBeHidden();
     await expectSettledOpen(exportMenu);
+    await expectSettledOpen(root);
   });
 });
