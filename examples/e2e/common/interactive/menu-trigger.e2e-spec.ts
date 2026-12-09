@@ -2,7 +2,8 @@ import { expect, test } from '../../_test';
 import { gotoDemo } from '../../_helpers';
 
 // Story: CngxMenuTrigger wires a button to a popover-hosted CngxMenu.
-// Clicking the trigger opens the menu; clicking an item activates it.
+// Clicking the trigger opens the menu; the keyboard moves the highlight and
+// Enter activates the highlighted item and closes the menu.
 
 test.describe('common/interactive/menu-trigger', () => {
   test('dropdown-menu: click opens, ArrowDown navigates, Enter activates', async ({ page }) => {
@@ -14,16 +15,24 @@ test.describe('common/interactive/menu-trigger', () => {
 
     const menu = page.getByRole('menu', { name: 'File actions' });
     await expect(menu).toBeVisible();
+    const idOf = async (name: string) =>
+      (await menu.getByRole('menuitem', { name, exact: true }).getAttribute('id'))!;
 
-    const save = page.getByRole('menuitem', { name: 'Save' });
-    await save.click();
+    // A pointer open highlights nothing; the first ArrowDown lands on New.
+    await expect(menu).not.toHaveAttribute('aria-activedescendant', /.+/);
+    await page.keyboard.press('ArrowDown');
+    await expect(menu).toHaveAttribute('aria-activedescendant', await idOf('New'));
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(menu).toHaveAttribute('aria-activedescendant', await idOf('Save'));
+    await page.keyboard.press('Enter');
 
     const lastAction = page
       .locator('.event-row')
       .filter({ has: page.getByText('Last action', { exact: true }) })
       .locator('.event-value');
     await expect(lastAction).toHaveText('save');
-
+    await expect(menu).toBeHidden();
   });
 
   test('dropdown-menu: an outside click on another control closes the menu and keeps focus there', async ({
