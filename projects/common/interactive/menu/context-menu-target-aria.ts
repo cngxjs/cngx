@@ -37,8 +37,43 @@ const EXPANDED_ROLES: ReadonlySet<string> = new Set([
   'switch',
 ]);
 
-const TEXT_INPUT_TYPES: ReadonlySet<string> = new Set(['text', 'email', 'tel', 'url']);
-const BUTTON_INPUT_TYPES: ReadonlySet<string> = new Set(['button', 'submit', 'reset', 'image']);
+/** HTML-AAM implicit role of an `<input>` by `type`. */
+const INPUT_ROLES: ReadonlyMap<string, string> = new Map([
+  ['text', 'textbox'],
+  ['email', 'textbox'],
+  ['tel', 'textbox'],
+  ['url', 'textbox'],
+  ['search', 'searchbox'],
+  ['button', 'button'],
+  ['submit', 'button'],
+  ['reset', 'button'],
+  ['image', 'button'],
+  ['range', 'slider'],
+  ['checkbox', 'checkbox'],
+]);
+
+/** HTML-AAM implicit role of an `<input list>` by `type`, where `list` changes it. */
+const LIST_INPUT_ROLES: ReadonlyMap<string, string> = new Map([
+  ['text', 'combobox'],
+  ['email', 'combobox'],
+  ['tel', 'combobox'],
+  ['url', 'combobox'],
+  ['search', 'combobox'],
+]);
+
+function inputRole(element: HTMLElement): string | null {
+  const type = (element.getAttribute('type') ?? 'text').toLowerCase();
+  const listRole = element.hasAttribute('list') ? LIST_INPUT_ROLES.get(type) : undefined;
+  return listRole ?? INPUT_ROLES.get(type) ?? null;
+}
+
+/** HTML-AAM implicit role of a native host by tag name. */
+const NATIVE_ROLES: ReadonlyMap<string, (element: HTMLElement) => string | null> = new Map([
+  ['button', () => 'button'],
+  ['a', (element: HTMLElement) => (element.hasAttribute('href') ? 'link' : null)],
+  ['textarea', () => 'textbox'],
+  ['input', inputRole],
+]);
 
 /**
  * Role of a context-menu target: the first token of the given `role`, else the
@@ -49,37 +84,7 @@ function contextMenuHostRole(element: HTMLElement, role: string | null): string 
   if (explicit) {
     return explicit;
   }
-  const tag = element.tagName.toLowerCase();
-  if (tag === 'button') {
-    return 'button';
-  }
-  if (tag === 'a') {
-    return element.hasAttribute('href') ? 'link' : null;
-  }
-  if (tag === 'textarea') {
-    return 'textbox';
-  }
-  if (tag !== 'input') {
-    return null;
-  }
-  const type = (element.getAttribute('type') ?? 'text').toLowerCase();
-  const hasList = element.hasAttribute('list');
-  if (TEXT_INPUT_TYPES.has(type)) {
-    return hasList ? 'combobox' : 'textbox';
-  }
-  if (type === 'search') {
-    return hasList ? 'combobox' : 'searchbox';
-  }
-  if (BUTTON_INPUT_TYPES.has(type)) {
-    return 'button';
-  }
-  if (type === 'range') {
-    return 'slider';
-  }
-  if (type === 'checkbox') {
-    return 'checkbox';
-  }
-  return null;
+  return NATIVE_ROLES.get(element.tagName.toLowerCase())?.(element) ?? null;
 }
 
 /**
