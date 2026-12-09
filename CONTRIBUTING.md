@@ -2,6 +2,9 @@
 
 Thank you for your interest in contributing to the CNGX UI Component Libraries!
 
+Taking part means following the [Code of Conduct](CODE_OF_CONDUCT.md). Report
+security problems privately as described in [SECURITY.md](SECURITY.md), never in a public issue.
+
 ## Development Setup
 
 ### Prerequisites
