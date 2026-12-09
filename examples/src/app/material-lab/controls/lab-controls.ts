@@ -24,7 +24,11 @@ import { LabPages } from '../lab-pages';
  * button-toggle segments. Material top (`probe-mat`), cngx bottom
  * (`probe-cngx`), both under the `material-lab-controls-theme` bundle. Each
  * probe carries `data-state` (`off`, `on`, `disabled-off`, `disabled-on`) so
- * the twin spec pairs the same state on both sides.
+ * the twin spec pairs the same state on both sides. The checkbox, radio and
+ * toggle rows end with an attribute host (`<label cngxCheckbox>`, a radio
+ * group of `<label cngxRadio>`, `<label cngxToggle>`), marked
+ * `class="probe-attr" data-host="attr"`, which the spec pins equal to the
+ * element host of the same state.
  *
  * Route: `/#/material-lab/controls`.
  */
@@ -86,6 +90,14 @@ import { LabPages } from '../lab-pages';
           >
             Disabled on
           </cngx-checkbox>
+          <label
+            cngxCheckbox
+            class="probe-attr"
+            data-host="attr"
+            data-state="off"
+            [(value)]="checkboxOffAttr"
+            >Off</label
+          >
         </div>
       </section>
 
@@ -134,6 +146,17 @@ import { LabPages } from '../lab-pages';
             <cngx-radio value="a">Alpha</cngx-radio>
             <cngx-radio value="b">Beta</cngx-radio>
           </cngx-radio-group>
+          <cngx-radio-group
+            class="probe-attr"
+            data-host="attr"
+            data-state="on"
+            label="cngx attribute hosts"
+            orientation="horizontal"
+            [(value)]="radioValueAttr"
+          >
+            <label cngxRadio value="a">Alpha</label>
+            <label cngxRadio value="b">Beta</label>
+          </cngx-radio-group>
         </div>
       </section>
 
@@ -164,6 +187,14 @@ import { LabPages } from '../lab-pages';
           <cngx-toggle class="probe-cngx" data-state="disabled-on" [value]="true" [disabled]="true">
             Disabled on
           </cngx-toggle>
+          <label
+            cngxToggle
+            class="probe-attr"
+            data-host="attr"
+            data-state="off"
+            [(value)]="toggleOffAttr"
+            >Off</label
+          >
         </div>
       </section>
 
@@ -247,6 +278,9 @@ export class LabControls {
   protected readonly radioValue = signal<string | undefined>('b');
   protected readonly toggleOff = signal(false);
   protected readonly toggleOn = signal(true);
+  protected readonly checkboxOffAttr = signal(false);
+  protected readonly radioValueAttr = signal<string | undefined>('b');
+  protected readonly toggleOffAttr = signal(false);
   protected readonly matViews = ['grid', 'list'];
   protected readonly cngxViews = signal<string[]>(['grid', 'list']);
 

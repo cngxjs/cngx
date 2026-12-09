@@ -620,6 +620,82 @@ for (const scheme of ['light', 'dark'] as const) {
       }
     });
 
+    test('checkbox, radio and toggle: the attribute hosts render like the element hosts, LTR and RTL', async ({
+      page,
+    }) => {
+      // `.probe-attr[data-host=attr]` hosts are `<label cngxCheckbox>`, a group
+      // of `<label cngxRadio>` and `<label cngxToggle>`, keyed by the bridge on
+      // the same host classes. Row height, inset and indicator-to-label gap,
+      // the label type and smoothing, and the toggle track size.
+      const attr = (pair: string, state: State, part = ''): string =>
+        `[data-pair=${pair}] .probe-attr[data-host=attr][data-state=${state}] ${part}`.trim();
+      const PAIRS = [
+        [
+          probe('checkbox', 'cngx', 'off'),
+          attr('checkbox', 'off'),
+          '.cngx-checkbox-indicator__box',
+          '.cngx-checkbox__label',
+        ],
+        [
+          probe('radio', 'cngx', 'on', '.cngx-radio:nth-child(2)'),
+          attr('radio', 'on', '.cngx-radio:nth-child(2)'),
+          '.cngx-radio-indicator',
+          '.cngx-radio__label',
+        ],
+        [
+          probe('toggle', 'cngx', 'off'),
+          attr('toggle', 'off'),
+          '.cngx-toggle__track',
+          '.cngx-toggle__label',
+        ],
+      ] as const;
+      for (const dir of ['ltr', 'rtl'] as const) {
+        const rows = await page.evaluate(
+          ([pairs, direction]) => {
+            document.documentElement.dir = direction;
+            const rtl = direction === 'rtl';
+            const measure = (host: string, indicator: string, label: string): (number | string)[] => {
+              const el = document.querySelector(host)!;
+              const r = el.getBoundingClientRect();
+              const box = el.querySelector(indicator)!.getBoundingClientRect();
+              const labelEl = el.querySelector(label)!;
+              const text = Array.from(labelEl.childNodes).find((n) => n.textContent?.trim())!;
+              const range = document.createRange();
+              range.selectNodeContents(text);
+              const t = range.getBoundingClientRect();
+              const type = getComputedStyle(labelEl);
+              const round = (n: number): number => Math.round(n * 100) / 100;
+              return [
+                round(r.height),
+                round(rtl ? r.right - box.right : box.left - r.left),
+                round(rtl ? box.left - t.right : t.left - box.right),
+                round(box.width),
+                round(box.height),
+                ...[
+                  'font-size',
+                  'line-height',
+                  'font-weight',
+                  'letter-spacing',
+                  '-webkit-font-smoothing',
+                  '-moz-osx-font-smoothing',
+                ].map((prop) => type.getPropertyValue(prop)),
+              ];
+            };
+            const out = pairs.map(([element, attribute, indicator, label]) => [
+              measure(element, indicator, label),
+              measure(attribute, indicator, label),
+            ]);
+            document.documentElement.dir = '';
+            return out;
+          },
+          [PAIRS, dir] as const,
+        );
+        for (const [i, [element, attribute]] of rows.entries()) {
+          expect(attribute, `${PAIRS[i][1]} ${dir}`).toEqual(element);
+        }
+      }
+    });
+
     test('slider: the disabled thumb paints the mat-slider disabled handle', async ({ page }) => {
       // mat-slider fades the handle with opacity; the cngx thumb is one opaque
       // sRGB mix over the surface.
