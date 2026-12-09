@@ -8,17 +8,24 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { CngxContextMenu } from './context-menu.component';
 import { CngxContextMenuDivider } from './context-menu-divider.component';
 import { CngxContextMenuItem } from './context-menu-item.component';
+import { CngxContextMenuItemCheckbox } from './context-menu-item-checkbox.component';
 
 // Runs in a real Chromium (the `test-geometry` target). The context menu
 // surface tokens are unset by default and read the foundation at the use site,
 // so a `.dark` / `.light` / `[data-color-scheme]` island paints its own
-// surface, text, border and separator. Before, the tokens were assigned on
-// :root and resolved there, so every island kept the root's values.
+// surface, text, border and separator, and its items their own submenu caret
+// and check colours. Before, the tokens were assigned on :root and resolved
+// there, so every island kept the root's values.
 
 @Component({
   selector: 'cngx-context-menu-scheme-island-host',
   standalone: true,
-  imports: [CngxContextMenu, CngxContextMenuDivider, CngxContextMenuItem],
+  imports: [
+    CngxContextMenu,
+    CngxContextMenuDivider,
+    CngxContextMenuItem,
+    CngxContextMenuItemCheckbox,
+  ],
   styleUrls: ['../../core/theming/layers.css', '../../core/theming/system-tokens.css'],
   encapsulation: ViewEncapsulation.None,
   template: `
@@ -31,10 +38,20 @@ import { CngxContextMenuItem } from './context-menu-item.component';
         <span class="probe-surface" style="color: var(--cngx-color-surface)"></span>
         <span class="probe-text" style="color: var(--cngx-color-text)"></span>
         <span class="probe-border" style="color: var(--cngx-color-border)"></span>
-        <cngx-context-menu ariaLabel="Edit">
+        <span class="probe-muted" style="color: var(--cngx-color-text-muted)"></span>
+        <span class="probe-primary" style="color: var(--cngx-color-primary)"></span>
+        <cngx-context-menu ariaLabel="Edit" class="main">
           <cngx-context-menu-item value="cut">Cut</cngx-context-menu-item>
           <cngx-context-menu-divider />
-          <cngx-context-menu-item value="paste">Paste</cngx-context-menu-item>
+          <cngx-context-menu-item-checkbox class="item-check" value="wrap" [checked]="true">
+            Word wrap
+          </cngx-context-menu-item-checkbox>
+          <cngx-context-menu-item class="item-sub" value="export" [submenu]="sub">
+            Export as
+          </cngx-context-menu-item>
+        </cngx-context-menu>
+        <cngx-context-menu ariaLabel="Export as" #sub="cngxContextMenu">
+          <cngx-context-menu-item value="pdf">PDF</cngx-context-menu-item>
         </cngx-context-menu>
       </section>
     }
@@ -74,7 +91,7 @@ const ink = (scope: ParentNode, selector: string): string =>
 
 /** Opens the island's menu for real: the host lays out only under `:popover-open`. */
 function openMenu(scope: HTMLElement): HTMLElement {
-  const menu = one(scope, 'cngx-context-menu');
+  const menu = one(scope, 'cngx-context-menu.main');
   menu.showPopover();
   expect(menu.matches(':popover-open')).toBe(true);
   return menu;
@@ -88,6 +105,8 @@ function expectMenuFollowsIsland(scope: HTMLElement): void {
   expect(computedValue(one(scope, 'cngx-context-menu-divider'), 'background-color')).toBe(
     ink(scope, '.probe-border'),
   );
+  expect(ink(scope, '.item-sub .cngx-menu-item__suffix')).toBe(ink(scope, '.probe-muted'));
+  expect(ink(scope, '.item-check .cngx-menu-item__check')).toBe(ink(scope, '.probe-primary'));
 }
 
 describe('context menu tokens follow dark and light islands', () => {
