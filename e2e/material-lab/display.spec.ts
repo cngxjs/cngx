@@ -52,6 +52,11 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.waitForFunction(() =>
         Array.from(document.styleSheets).some((sheet) => sheet.href?.endsWith('/material-lab-display-theme.css')),
       );
+      // A late webfont swap shifts rows by sub-pixel amounts: read nothing
+      // before the fonts this page requested are loaded.
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+      });
       // A transition restarted by a later style change rejects its finished
       // promise with AbortError and leaves a replacement behind, so wait in a
       // loop until no finite animation is left.

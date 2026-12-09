@@ -30,7 +30,8 @@
 // Metrics and type: the segment SETs both padding tokens
 // (--cngx-button-toggle-padding-block/-inline, inherits: false) from
 // --cngx-space-* inside `@scope (.cngx-button-toggle)` `:scope` (0,1,0), so
-// metrics() assigns them in a raw rule one element above (0,1,1), on the
+// metrics() assigns them in a raw rule one element above (0,1,1), plus the
+// selector the theme is included in (0,1,2 under the documented `html`), on the
 // rungs: 10px block and 12px inline at density 0, so a 20px label line
 // plus the 1px border gives the 42px M3 group. The segment sets
 // `font: inherit` and a literal font size and has no type tokens, so the
@@ -52,7 +53,9 @@
 // ink at 38%, in raw rules one element above the component's disabled
 // recipe ((0,2,1) over (0,2,0), (0,3,1) over (0,3,0)). Hover: an on-surface state layer at 8% over that transparent
 // rest and over the checked fill, in raw rules (0,4,1). Keyboard focus: the
-// same layer at 12%, in raw rules after the hover ones (0,4,1).
+// same layer at 12%, in raw rules after the hover ones (0,4,1). Each raw
+// rule count above is the rule alone; the selector the theme is included in
+// adds to it (one element under the documented `html`).
 // The shape is routed through the --cngx-radius-md knob for the same
 // reason as the colours: the visible corners are painted by the first and
 // last segment from that knob, and the group radius token derives from it

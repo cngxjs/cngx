@@ -88,7 +88,8 @@
 
 // The chip SETs its padding and gap tokens and writes a literal line height
 // inside `@scope (.cngx-chip)` `:scope` (0,1,0), so these sit in a raw rule
-// one element above (0,1,1). Padding is a rung minus the 1px border: 32px
+// one element above (0,1,1), plus the selector the theme is included in
+// (0,1,2 under the documented `html`). Padding is a rung minus the 1px border: 32px
 // height (20px label line + 2 * 5px + 2 * 1px) and a 12px label inset at
 // density 0. The label-large line height, weight, tracking and family have no
 // token; consumer override: an unlayered property rule on the chip.
@@ -116,7 +117,8 @@
       // subtracts 1px, so a 0 edge would drop the selected chip to 30px. The
       // fill paints under the transparent edge (border-box background). The
       // edge token is `inherits: false` and set on the chip, so the selected
-      // chip gets its own raw rule (0,2,1). The start inset of the check is
+      // chip gets its own raw rule (0,2,1), plus the selector the theme is
+      // included in (0,2,2 under the documented `html`). The start inset of the check is
       // 7px + the 1px edge = 8px; with the 20px check and the 8px inner gap
       // the label starts at 36px, like <mat-chip-option>.
       cngx-chip.cngx-chip:is([aria-selected='true'], [aria-checked='true']) {
