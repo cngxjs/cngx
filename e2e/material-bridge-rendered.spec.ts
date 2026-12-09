@@ -2164,6 +2164,49 @@ test.describe('material-bridge rendered values: filter-chips label', () => {
   });
 });
 
+test.describe('material-bridge rendered values: tab text smoothing', () => {
+  // Material smooths each `.mat-mdc-tab` and each `.mat-mdc-tab-link` on its
+  // own element. The bridge maps it onto the tab button and the routed link,
+  // never onto the hosts, so the panel content keeps the app's smoothing.
+  test.beforeEach(async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: [
+        'projects/common/tabs/styles/tabs-base.css',
+        'projects/ui/tabs/tab-group.component.css',
+        'projects/ui/tabs/tab-nav.component.css',
+      ],
+      bridgeCss: compileBridge('tabs-theme'),
+      html: `
+<cngx-tab-group class="cngx-tab-group">
+  <button id="group-tab" class="cngx-tabs__tab" role="tab">One</button>
+  <p id="group-panel">Panel</p>
+</cngx-tab-group>
+<cngx-tab-nav class="cngx-tab-nav">
+  <a id="nav-link" class="cngx-tab-nav__link" href="#a">One</a>
+</cngx-tab-nav>`,
+    });
+  });
+
+  const SMOOTHING = ['-webkit-font-smoothing', '-moz-osx-font-smoothing'] as const;
+
+  async function smoothing(page: Page, selector: string): Promise<string[]> {
+    return Promise.all(SMOOTHING.map((p) => computedValue(page, selector, p)));
+  }
+
+  test('the tab button and the tab-nav link render with grayscale smoothing', async ({ page }) => {
+    const button = await smoothing(page, '#group-tab');
+    // An engine that reports neither property would make the pin vacuous.
+    expect(button.some((v) => v === 'antialiased' || v === 'grayscale')).toBe(true);
+    expect(await smoothing(page, '#nav-link')).toEqual(button);
+  });
+
+  test('the hosts and the panel keep the default smoothing', async ({ page }) => {
+    const panel = await smoothing(page, '#group-panel');
+    expect(panel).not.toEqual(await smoothing(page, '#group-tab'));
+    expect(await smoothing(page, 'cngx-tab-nav')).toEqual(panel);
+  });
+});
+
 test.describe('material-bridge rendered values: drawer', () => {
   // The lab renders no mat-sidenav next to a cngx drawer, so the M3 sidenav
   // width (`_m3-sidenav.scss`, 360px) is pinned here; the skin default is 220px.

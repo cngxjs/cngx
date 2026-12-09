@@ -165,9 +165,10 @@
     @include color($theme);
     @include density($theme);
   }
-  // Each `.mdc-tab` renders its label with grayscale smoothing on its own
-  // element; the cngx counterpart is the tab button of both hosts.
-  @include bridge.on('.cngx-tabs__tab') {
+  // Material smooths each `.mat-mdc-tab` and each `.mat-mdc-tab-link` on its own
+  // element; the cngx counterparts are the tab button of `cngx-tab-group`
+  // and the routed link of `cngx-tab-nav`.
+  @include bridge.on('.cngx-tabs__tab', '.cngx-tab-nav__link') {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
