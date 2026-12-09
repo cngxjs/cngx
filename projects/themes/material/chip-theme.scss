@@ -88,7 +88,8 @@
 
 // The chip SETs its padding and gap tokens and writes a literal line height
 // inside `@scope (.cngx-chip)` `:scope` (0,1,0), so these sit in a raw rule
-// one element above (0,1,1). Padding is a rung minus the 1px border: 32px
+// one element above (0,1,1), plus the selector the theme is included in
+// (0,1,2 under the documented `html`). Padding is a rung minus the 1px border: 32px
 // height (20px label line + 2 * 5px + 2 * 1px) and a 12px label inset at
 // density 0. The label-large line height, weight, tracking and family have no
 // token; consumer override: an unlayered property rule on the chip.
