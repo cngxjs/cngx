@@ -71,6 +71,7 @@ interface PopoverController {
  * | closed | Alt+ArrowDown | open without moving the highlight |
  * | open | ArrowDown / ArrowUp / Home / End | delegate to AD primitives |
  * | open | Enter / Space | activate the highlighted option |
+ * | open | Alt+ArrowUp | close |
  * | any | Escape | close and restore focus to trigger |
  *
  * A button-led trigger (no co-hosted `CngxListboxSearch`) opens on the first
