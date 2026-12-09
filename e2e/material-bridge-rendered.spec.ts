@@ -697,7 +697,9 @@ html { @include cngx-density.density($theme); }
       expect(await row(page, `#${step}-rb`), step).toEqual([xl + 8, sm * 1.75]);
       expect((await row(page, `#${step}-tg`))[1], step).toBe(xs);
     }
+    expect(await space(page, '#compact', 'xl')).toBe(16);
     expect(await space(page, '#comfortable', 'xl')).toBe(32);
+    expect(await space(page, '#spacious', 'xl')).toBe(40);
   });
 
   test('a Material density -2 theme shrinks the rows to 32px', async ({ page }) => {
