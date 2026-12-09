@@ -167,6 +167,26 @@ describe('CngxFilter', () => {
       expect(dir.predicates().size).toBe(0);
     });
 
+    it('clear() skips filterChange when a predicatesChange listener destroyed the view', () => {
+      const fixture = TestBed.createComponent(TestHost);
+      fixture.detectChanges();
+      const dir = fixture.debugElement.query(By.directive(CngxFilter)).injector.get(CngxFilter);
+      dir.predicatesChange.subscribe(() => fixture.destroy());
+      const original = OutputEmitterRef.prototype.emit;
+      // Read `destroyed` at call time: the predicatesChange ref is destroyed only
+      // after its own (legitimate) emit ran the destroying listener.
+      const destroyedAtCall: boolean[] = [];
+      const emit = vi
+        .spyOn(OutputEmitterRef.prototype, 'emit')
+        .mockImplementation(function (this: OutputEmitterRef<unknown>, value: unknown) {
+          destroyedAtCall.push((this as unknown as { readonly destroyed: boolean }).destroyed);
+          original.call(this, value);
+        });
+      dir.clear();
+      emit.mockRestore();
+      expect(destroyedAtCall).toEqual([false]);
+    });
+
     it('setPredicate uses the default key and coexists with named predicates', () => {
       const dir = getDir();
       dir.addPredicate('role', (v: unknown) => (v as { role: string }).role === 'admin');

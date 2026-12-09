@@ -156,10 +156,12 @@ export class CngxFilter<T = unknown> {
   /** Removes all named predicates and emits `filterChange` with `null`. */
   clear(): void {
     this.predicatesState.set(new Map());
-    if (this.destroyed) {
-      return;
+    if (!this.destroyed) {
+      this.predicatesChange.emit(new Map());
     }
-    this.predicatesChange.emit(new Map());
-    this.filterChange.emit(null);
+    // Re-checked: a predicatesChange listener may destroy the view synchronously.
+    if (!this.destroyed) {
+      this.filterChange.emit(null);
+    }
   }
 }
