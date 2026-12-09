@@ -108,17 +108,18 @@ export type CngxChipStripRovingFactory = (
  * ordering). Extracted from the component so the same focus-state
  * machine doesn't reappear inline in every variant.
  *
- * **Why not `CngxRovingTabindex`.** That directive uses a host
- * `(keydown)` listener that doesn't check modifier keys. Co-located
- * with {@link CngxReorder} on the same chip-strip element it
- * double-fires on `Ctrl+Arrow` (the reorder emits, then roving also
- * moves focus - racy). This controller deliberately skips
- * modifier-pressed events so the paired reorder directive owns that
- * gesture.
+ * **Why not `CngxRovingTabindex`.** That directive finds its items
+ * through `contentChildren(CngxRovingItem)`, which cannot see chips a
+ * component renders in its own view template; this controller locates
+ * each chip by its `data-reorder-index` attribute at focus time. Its
+ * arrows always clamp at the ends, where the directive wraps by default
+ * (`loop`). Modifier-pressed events are skipped, so the paired
+ * {@link CngxReorder} owns that gesture.
  *
  * **Injection context.** Must be called in an injection context
  * (component constructor / field init) when `direction` is omitted,
  * because it then reads {@link injectDirection}.
+ * <example-url>/#/common/interactive/reorder/with-chip-strip-roving</example-url>
  *
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/reorder/chip-strip-roving.ts
  * @since 0.3.0

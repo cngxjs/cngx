@@ -158,8 +158,11 @@ interface ActiveDrag {
  * configured modifier + `ArrowLeft` / `ArrowRight` / `ArrowUp` /
  * `ArrowDown` / `Home` / `End` is pressed, the directive emits
  * `reordered` with the new array and lets the consumer re-focus the
- * moved item (usually via `afterNextRender`). A press at the boundary
- * is consumed without emission.
+ * moved item (usually via `afterNextRender`). `ArrowUp` / `Home` move
+ * toward the start, `ArrowDown` / `End` toward the end; `ArrowLeft` /
+ * `ArrowRight` follow the inline direction from `injectDirection()`, so
+ * under `rtl` `ArrowLeft` moves the item toward the end. A press at the
+ * boundary is consumed without emission.
  *
  * **Forms / commit action agnostic.** The directive never writes to the
  * source signal; it only emits events. Composers (e.g.
@@ -183,6 +186,7 @@ interface ActiveDrag {
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/reorder/reorder.directive.ts
  * @since 0.3.0
  * @relatedTo CngxReorderableMultiSelect, CngxChipStripRovingController
+ * <example-url>/#/common/interactive/reorder/pointer-and-keyboard</example-url>
  * <example-url>/#/forms/select/reorderable-multi-select/basic-drag-chips-via-mouse-touch</example-url>
  * <example-url>/#/forms/select/reorderable-multi-select/commit-action-optimistic-pessimistic-with-supersede</example-url>
  * <example-url>/#/forms/select/reorderable-multi-select/keyboard-reorder-alt-arrow-home-end</example-url>

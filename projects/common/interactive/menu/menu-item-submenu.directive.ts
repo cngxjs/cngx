@@ -46,11 +46,12 @@ import {
  * Until one source is present the brain stays inert: it renders neither
  * `aria-haspopup` nor `aria-expanded` and opens nothing.
  *
- * The submenu popover needs no `[exclusive]` binding: a popover nested
- * inside another never evicts its ancestor, so opening the submenu leaves
- * the parent popover open by default. An explicit `[exclusive]="false"`
- * remains valid (it additionally opts the submenu out of evicting
- * unrelated sibling popovers) but is no longer required for nesting.
+ * A submenu popover placed inside the parent popover needs no `[exclusive]`
+ * binding: a popover nested inside another never evicts its ancestor, so
+ * opening the submenu leaves the parent popover open. Eviction ancestry is
+ * DOM containment, so a submenu popover placed as a sibling of the parent
+ * popover needs `[exclusive]="false"`, otherwise opening it closes the
+ * parent menu.
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/menu-item-submenu.directive.ts

@@ -9,7 +9,8 @@ import { injectMenuItemIndicator } from './menu-item-indicator';
 /**
  * Checkable menu item (`role="menuitemcheckbox"`). Activation (click, Enter
  * or Space) toggles `checked` and emits `checkedChange`. Unlike
- * `CngxMenuItem`, the item carries its own selection state.
+ * `CngxMenuItem`, the item carries its own selection state. Inside a menu
+ * trigger, click and Space keep the menu open and Enter closes it.
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/menu-item-checkbox.directive.ts
