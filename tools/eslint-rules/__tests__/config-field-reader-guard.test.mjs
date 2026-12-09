@@ -64,21 +64,24 @@ export interface CngxWidgetConfig {
 }
 `;
 
+// A sibling counts as a reader only when it reaches the config.
+const ANCHOR = "import type { CngxWidgetConfig } from './the-config';\n";
+
 describe('local/config-field-reader-guard', () => {
   it('passes when every field has a member-access reader in a sibling file', () => {
-    writeSibling('widget.ts', 'const a = cfg.closeLabel; const b = cfg?.retryLabel;');
+    writeSibling('widget.ts', ANCHOR + 'const a = cfg.closeLabel; const b = cfg?.retryLabel;');
     expect(lint(CONFIG)).toEqual([]);
   });
 
   it('reports a field with no reader anywhere', () => {
-    writeSibling('widget.ts', 'const a = cfg.closeLabel;');
+    writeSibling('widget.ts', ANCHOR + 'const a = cfg.closeLabel;');
     const messages = lint(CONFIG);
     expect(messages).toHaveLength(1);
     expect(messages[0].message).toContain("'CngxWidgetConfig.retryLabel'");
   });
 
   it('ignores readers in spec files', () => {
-    writeSibling('widget.ts', 'const a = cfg.closeLabel;');
+    writeSibling('widget.ts', ANCHOR + 'const a = cfg.closeLabel;');
     writeSibling('widget.spec.ts', 'expect(cfg.retryLabel).toBe("Retry");');
     const messages = lint(CONFIG);
     expect(messages).toHaveLength(1);
@@ -86,7 +89,7 @@ describe('local/config-field-reader-guard', () => {
   });
 
   it('does not count an object-literal key as a reader', () => {
-    writeSibling('widget.ts', 'const a = cfg.closeLabel;');
+    writeSibling('widget.ts', ANCHOR + 'const a = cfg.closeLabel;');
     writeSibling('defaults.ts', 'export const DEFAULTS = { retryLabel: "Retry" };');
     const messages = lint(CONFIG);
     expect(messages).toHaveLength(1);
@@ -94,26 +97,26 @@ describe('local/config-field-reader-guard', () => {
   });
 
   it('counts a read inside an inline template string', () => {
-    writeSibling('widget.ts', 'const a = cfg.closeLabel;');
-    writeSibling('comp.ts', 'const template = `<span>{{ config().retryLabel }}</span>`;');
+    writeSibling('widget.ts', ANCHOR + 'const a = cfg.closeLabel;');
+    writeSibling('comp.ts', ANCHOR + 'const template = `<span>{{ config().retryLabel }}</span>`;');
     expect(lint(CONFIG)).toEqual([]);
   });
 
   it('does not count a JSDoc {@link} reference as a reader', () => {
-    writeSibling('widget.ts', 'const a = cfg.closeLabel;');
-    writeSibling('docs.ts', '/** See {@link CngxWidgetConfig.retryLabel}. */\nexport const x = 1;');
+    writeSibling('widget.ts', ANCHOR + 'const a = cfg.closeLabel;');
+    writeSibling('docs.ts', ANCHOR + '/** See {@link CngxWidgetConfig.retryLabel}. */\nexport const x = 1;');
     const messages = lint(CONFIG);
     expect(messages).toHaveLength(1);
     expect(messages[0].message).toContain('retryLabel');
   });
 
   it('keeps a comment-start sequence inside a string from eating a reader', () => {
-    writeSibling('widget.ts', 'const url = "https://example.com"; const a = cfg.closeLabel; const b = cfg.retryLabel;');
+    writeSibling('widget.ts', ANCHOR + 'const url = "https://example.com"; const a = cfg.closeLabel; const b = cfg.retryLabel;');
     expect(lint(CONFIG)).toEqual([]);
   });
 
   it('counts bracket access as a reader', () => {
-    writeSibling('widget.ts', "const a = cfg.closeLabel; const b = cfg['retryLabel'];");
+    writeSibling('widget.ts', ANCHOR + "const a = cfg.closeLabel; const b = cfg['retryLabel'];");
     expect(lint(CONFIG)).toEqual([]);
   });
 
@@ -149,13 +152,13 @@ export class CngxWidgetRef {
   });
 
   it('counts a read in a sibling external .html template', () => {
-    writeSibling('widget.ts', 'const a = cfg.closeLabel;');
+    writeSibling('widget.ts', ANCHOR + 'const a = cfg.closeLabel;');
     writeSibling('widget.html', '<span [attr.aria-label]="config().retryLabel"></span>');
     expect(lint(CONFIG)).toEqual([]);
   });
 
   it('does not count an occurrence inside an HTML comment', () => {
-    writeSibling('widget.ts', 'const a = cfg.closeLabel;');
+    writeSibling('widget.ts', ANCHOR + 'const a = cfg.closeLabel;');
     writeSibling('widget.html', '<!-- shows config().retryLabel when set -->');
     const messages = lint(CONFIG);
     expect(messages).toHaveLength(1);
@@ -199,6 +202,90 @@ export interface CngxWidgetConfig {
     expect(perField).toEqual([]);
     const wholeIface = lint(CONFIG, { ignore: ['CngxWidgetConfig.*'] });
     expect(wholeIface).toEqual([]);
+  });
+
+  it('does not count a read in a file that never reaches the config', () => {
+    writeSibling('widget.ts', ANCHOR + 'const a = cfg.closeLabel;');
+    writeSibling('other.ts', 'const b = unrelated.retryLabel;');
+    const messages = lint(CONFIG);
+    expect(messages).toHaveLength(1);
+    expect(messages[0].message).toContain('retryLabel');
+  });
+
+  it('counts a file that reaches the config through another export', () => {
+    writeSibling(
+      'tokens.ts',
+      ANCHOR + "export const CNGX_WIDGET_CONFIG = new InjectionToken<CngxWidgetConfig>('cfg');",
+    );
+    writeSibling(
+      'widget.ts',
+      "import { CNGX_WIDGET_CONFIG } from './tokens';\nconst cfg = inject(CNGX_WIDGET_CONFIG);\nconst a = cfg.closeLabel; const b = cfg.retryLabel;",
+    );
+    expect(lint(CONFIG)).toEqual([]);
+  });
+
+  it('anchors a multi-line inject* signature', () => {
+    writeSibling(
+      'inject.ts',
+      ANCHOR +
+        'export function injectWidgetConfig(\n  injector?: Injector,\n): Signal<CngxWidgetConfig> {\n  return inject(CNGX_WIDGET_CONFIG, { injector });\n}',
+    );
+    writeSibling(
+      'widget.ts',
+      "import { injectWidgetConfig } from './inject';\nconst cfg = injectWidgetConfig()();\nconst a = cfg.closeLabel; const b = cfg.retryLabel;",
+    );
+    expect(lint(CONFIG)).toEqual([]);
+  });
+
+  it('anchors a Prettier-wrapped token type argument', () => {
+    writeSibling(
+      'tokens.ts',
+      ANCHOR + "export const CNGX_WIDGET_CONFIG = new InjectionToken<\n  CngxWidgetConfig\n>('cfg', { factory: () => ({}) });",
+    );
+    writeSibling(
+      'widget.ts',
+      "import { CNGX_WIDGET_CONFIG } from './tokens';\nconst cfg = inject(CNGX_WIDGET_CONFIG);\nconst a = cfg.closeLabel; const b = cfg.retryLabel;",
+    );
+    expect(lint(CONFIG)).toEqual([]);
+  });
+
+  it('counts an external .html template only when its sibling .ts reaches the config', () => {
+    writeSibling('widget.ts', ANCHOR + 'const a = cfg.closeLabel;');
+    writeSibling('panel.ts', "@Component({ templateUrl: './panel.html' }) export class Panel {}");
+    writeSibling('panel.html', '<span [attr.aria-label]="config().retryLabel"></span>');
+    writeSibling('orphan.html', '<span [attr.aria-label]="config().retryLabel"></span>');
+    const messages = lint(CONFIG);
+    expect(messages).toHaveLength(1);
+    expect(messages[0].message).toContain('retryLabel');
+  });
+
+  it.each(['cfg.retryLabel()', 'cfg.retryLabel?.()', "cfg['retryLabel']()", 'cfg.retryLabel ()'])(
+    'does not count the call %s on a non-callable field',
+    (call) => {
+      writeSibling('widget.ts', ANCHOR + `const a = cfg.closeLabel; ${call};`);
+      const messages = lint(CONFIG);
+      expect(messages).toHaveLength(1);
+      expect(messages[0].message).toContain('retryLabel');
+    },
+  );
+
+  it('counts calls on callable fields', () => {
+    const code = `
+export interface CngxWidgetConfig {
+  readonly onClose?: () => void;
+  readonly onFail?: (
+    label: string,
+  ) => string;
+  readonly labels?: Signal<string>;
+  readonly factory?: Function;
+  format(value: string): string;
+}
+`;
+    writeSibling(
+      'widget.ts',
+      ANCHOR + "cfg.onClose(); cfg.onFail?.('x'); cfg.labels(); cfg['factory'](); cfg.format('y');",
+    );
+    expect(lint(code)).toEqual([]);
   });
 
   it('supports a custom interface pattern', () => {

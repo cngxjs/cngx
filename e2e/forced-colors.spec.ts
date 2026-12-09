@@ -72,6 +72,9 @@ test.describe('forced-colors (WHCM) affordance survival', () => {
         borderBottomColor: cs.borderBottomColor,
         borderBottomWidth: cs.borderBottomWidth,
         borderBottomStyle: cs.borderBottomStyle,
+        outlineColor: cs.outlineColor,
+        outlineStyle: cs.outlineStyle,
+        outlineWidth: cs.outlineWidth,
         fill: cs.fill,
         stroke: cs.stroke,
         canvas,
@@ -647,5 +650,46 @@ test.describe('forced-colors (WHCM) affordance survival', () => {
     await expect(indicator).toBeVisible();
     const s = await readAffordance(indicator);
     expect(s.backgroundColor).toBe(s.highlight);
+  });
+
+  // Bare @cngx/common lists and menus: selection and cursor are background
+  // tints that flatten to Canvas, so the skins re-draw them.
+
+  test('bare listbox: the selection fills with Highlight, the cursor draws a CanvasText ring', async ({ page }) => {
+    await openForced(page, '/#/common/interactive/listbox/base/single-select');
+    const listbox = page.getByRole('listbox', { name: 'Fruits (single)' });
+    await listbox.focus();
+    // autoHighlightFirst is off: the first ArrowDown lands on Apple.
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    // Cherry is disabled and skipped.
+    await page.keyboard.press('ArrowDown');
+    const banana = listbox.getByRole('option', { name: 'Banana' });
+    const date = listbox.getByRole('option', { name: 'Date' });
+    await expect(banana).toHaveAttribute('aria-selected', 'true');
+    await expect(listbox).toHaveAttribute('aria-activedescendant', (await date.getAttribute('id'))!);
+
+    const selected = await readAffordance(banana);
+    expect(selected.backgroundColor).toBe(selected.highlight);
+    const cursor = await readAffordance(date);
+    expect(cursor.outlineStyle).toBe('solid');
+    expect(cursor.outlineWidth).toBe('2px');
+    expect(cursor.outlineColor).toBe(cursor.canvasText);
+  });
+
+  test('bare menu: the cursor fills with Highlight, the separator draws in CanvasText', async ({ page }) => {
+    await openForced(page, '/#/common/interactive/menu/base/action-menu-with-separator');
+    const menu = page.getByRole('menu', { name: 'File actions' });
+    await menu.focus();
+    await page.keyboard.press('ArrowDown');
+    const active = menu.locator('.cngx-menu-item--highlighted');
+    await expect(active).toHaveCount(1);
+    await expect(menu).toHaveAttribute('aria-activedescendant', (await active.getAttribute('id'))!);
+
+    const cursor = await readAffordance(active);
+    expect(cursor.backgroundColor).toBe(cursor.highlight);
+    const separator = await readAffordance(menu.getByRole('separator').first());
+    expect(separator.backgroundColor).toBe(separator.canvasText);
   });
 });

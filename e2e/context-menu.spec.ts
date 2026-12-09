@@ -1,16 +1,45 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 const ROUTE = '/#/common/interactive/context-menu/right-click-target-zone';
+
+// `toBeVisible()` also passes during the 200 ms close transition. Checking the
+// closing class first means a close that starts between the two checks fails
+// the positive one instead of passing a retried negation. A parent that a
+// submenu pick wrongly dismisses still reads open right after the click and
+// starts closing about 100 ms later, so check the parents only once the
+// deeper panel has settled open too.
+async function expectSettledOpen(popover: Locator): Promise<void> {
+  await expect(popover).not.toHaveClass(/cngx-popover--closing/);
+  await expect(popover).toHaveClass(/cngx-popover--open/);
+}
 
 test.describe('CngxContextMenuTrigger demo', () => {
   test('right-click opens the popover and anchors it at pointer', async ({ page }) => {
     await page.goto(ROUTE);
     const zone = page.locator('.demo-context-menu-zone');
-    await zone.click({ button: 'right' });
+    await zone.scrollIntoViewIfNeeded();
+    const zoneBox = (await zone.boundingBox())!;
+    const popover = page.locator('[cngxPopover]');
     const menu = page.locator('[role="menu"]');
-    await expect(menu).toBeVisible();
+
+    const openAt = async (position: { x: number; y: number }) => {
+      await zone.click({ button: 'right', position });
+      await expect(menu).toBeVisible();
+      await expectSettledOpen(popover);
+      return (await popover.boundingBox())!;
+    };
+
+    const first = await openAt({ x: 30, y: 20 });
     // A role-less zone allows no aria-expanded (ARIA 1.2); the trigger gates it.
     await expect(zone).not.toHaveAttribute('aria-expanded');
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    const second = await openAt({ x: 150, y: 60 });
+
+    // bottom-start: the start edge sits on the pointer and follows it.
+    expect(Math.abs(first.x - (zoneBox.x + 30))).toBeLessThanOrEqual(4);
+    expect(Math.abs(second.x - first.x - 120)).toBeLessThanOrEqual(2);
+    expect(Math.abs(second.y - first.y - 40)).toBeLessThanOrEqual(2);
   });
 
   test('Shift+F10 opens the popover from keyboard', async ({ page }) => {
@@ -147,9 +176,9 @@ test.describe('CngxContextMenu three-level submenu', () => {
 
     await exportMenu.getByRole('menuitem', { name: 'Image' }).click();
     const imageMenu = page.getByRole('menu', { name: 'Image format' });
-    await expect(imageMenu).toBeVisible();
-    await expect(root).toBeVisible();
-    await expect(exportMenu).toBeVisible();
+    await expectSettledOpen(imageMenu);
+    await expectSettledOpen(root);
+    await expectSettledOpen(exportMenu);
     // The third panel highlights its first item through its own
     // aria-activedescendant.
     const png = imageMenu.getByRole('menuitem', { name: 'PNG' });
@@ -176,9 +205,9 @@ test.describe('CngxContextMenu three-level submenu', () => {
 
     await page.keyboard.press('Enter');
     const imageMenu = page.getByRole('menu', { name: 'Image format' });
-    await expect(imageMenu).toBeVisible();
-    await expect(root).toBeVisible();
-    await expect(exportMenu).toBeVisible();
+    await expectSettledOpen(imageMenu);
+    await expectSettledOpen(root);
+    await expectSettledOpen(exportMenu);
     const png = imageMenu.getByRole('menuitem', { name: 'PNG' });
     await expect(imageMenu).toHaveAttribute(
       'aria-activedescendant',
@@ -187,6 +216,7 @@ test.describe('CngxContextMenu three-level submenu', () => {
 
     await page.keyboard.press('ArrowLeft');
     await expect(imageMenu).toBeHidden();
-    await expect(exportMenu).toBeVisible();
+    await expectSettledOpen(exportMenu);
+    await expectSettledOpen(root);
   });
 });

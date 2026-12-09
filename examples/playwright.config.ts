@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const BASE_URL = process.env['EXAMPLES_E2E_BASE_URL'] ?? 'http://localhost:4200';
+const PORT = new URL(BASE_URL).port || '4200';
 
 export default defineConfig({
   testDir: './e2e',
@@ -55,7 +56,9 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: 'npm run start:examples',
+    // `start:examples` pins 4200; serve on the base URL's port instead, so a
+    // run against another port never takes over a server the user started.
+    command: `npm run prestart:examples && npx ng serve examples --port ${PORT}`,
     url: BASE_URL,
     reuseExistingServer: !process.env['CI'],
     timeout: 180_000,

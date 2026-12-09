@@ -1,11 +1,13 @@
 import { expect, test } from '../../_test';
 import { gotoDemo } from '../../_helpers';
 
-// Story: CngxMenu with a nested submenu via CngxMenuItemSubmenu. Clicking
-// the parent item reveals the child menu; activating an item closes both.
+// Story: CngxMenu with a nested submenu via CngxMenuItemSubmenu. A root
+// leaf reports its value and closes the File menu; hovering Open Recent
+// reveals the Recent files menu, and a pick there reports its value and
+// closes both menus.
 
 test.describe('common/interactive/menu-submenu', () => {
-  test('two-level: opening File reveals Open Recent submenu', async ({ page }) => {
+  test('two-level: a root leaf reports new and closes the File menu', async ({ page }) => {
     await gotoDemo(page, 'common/interactive/menu/submenu/two-level-submenu');
 
     const fileBtn = page.getByRole('button', { name: 'File' });
@@ -13,13 +15,7 @@ test.describe('common/interactive/menu-submenu', () => {
     const fileMenu = page.getByRole('menu', { name: 'File' });
     await expect(fileMenu).toBeVisible();
 
-    // Hover the parent submenu item to reveal the child.
-    const openRecent = page.getByRole('menuitem', { name: /Open Recent/ });
-    await openRecent.hover();
-
-    // Activate a leaf — both menus close, lastAction updates.
-    const newItem = page.getByRole('menuitem', { name: /New/ });
-    await newItem.click();
+    await page.getByRole('menuitem', { name: /New/ }).click();
 
     const lastAction = page
       .locator('.event-row')
@@ -29,7 +25,7 @@ test.describe('common/interactive/menu-submenu', () => {
     // read the count first and silently asserted '' when the row had not
     // rendered yet, which made this spec flaky rather than strict.
     await expect(lastAction).toHaveText('new');
-
+    await expect(fileMenu).toBeHidden();
   });
 
   test('keyboard: ArrowRight focuses the Recent files menu, ArrowLeft returns to File', async ({
@@ -54,11 +50,17 @@ test.describe('common/interactive/menu-submenu', () => {
     await expect(fileMenu).toBeFocused();
   });
 
-  test('pointer: a click on a file in the sibling submenu panel activates it', async ({ page }) => {
+  test('pointer: hover reveals the Recent files menu, a file pick reports it and closes both menus', async ({
+    page,
+  }) => {
     await gotoDemo(page, 'common/interactive/menu/submenu/two-level-submenu');
 
     await page.getByRole('button', { name: 'File' }).click();
+    const fileMenu = page.getByRole('menu', { name: 'File' });
+    await expect(fileMenu).toBeVisible();
     await page.getByRole('menuitem', { name: /Open Recent/ }).hover();
+    const recentMenu = page.getByRole('menu', { name: 'Recent files' });
+    await expect(recentMenu).toBeVisible();
     const file = page.getByRole('menuitem', { name: 'notes.txt' });
     await expect(file).toBeVisible();
     await file.click();
@@ -68,5 +70,7 @@ test.describe('common/interactive/menu-submenu', () => {
       .filter({ has: page.getByText('Last action', { exact: true }) })
       .locator('.event-value');
     await expect(lastAction).toHaveText('recent:notes.txt');
+    await expect(recentMenu).toBeHidden();
+    await expect(fileMenu).toBeHidden();
   });
 });
