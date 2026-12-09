@@ -155,6 +155,6 @@
     "publint": "^0.3.25",
     "typescript": "~5.9.2",
     "typescript-eslint": "^8.56.1",
-    "vitest": "^4.0.8"
+    "vitest": "^5.1.2"
   }
 }
