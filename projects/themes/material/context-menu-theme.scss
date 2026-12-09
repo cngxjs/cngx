@@ -81,8 +81,7 @@ $_items: ':is(cngx-context-menu-item, button[cngxContextMenuItem], cngx-context-
         letter-spacing: var(--mat-sys-label-large-tracking, 0.006rem);
         // mat-menu-item renders its label with grayscale smoothing; without it
         // the same 500 weight reads bolder on macOS.
-        -webkit-font-smoothing: antialiased;
-        -moz-osx-font-smoothing: grayscale;
+        @include bridge.smoothing;
       }
       // The type role above outranks the checked weight; keep the cue.
       cngx-context-menu #{$_items}.cngx-menu-item--checked {

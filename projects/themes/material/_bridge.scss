@@ -83,6 +83,15 @@ $mdc-elevation-16:
   }
 }
 
+/// Grayscale text smoothing, as Material sets it on the element that renders
+/// a twin's text. Include it inside an `on()` block keyed on the cngx text
+/// element (or on a host whose subtree is only that text), never on a theme
+/// host. An unlayered app rule on the same element overrides it.
+@mixin smoothing() {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
 /// Emits the content block on the selector the mixin is included in, inside
 /// `@layer cngx.components`, as plain declarations without `:where()` (the
 /// system-bridge form). For tokens registered `inherits: true`: they reach

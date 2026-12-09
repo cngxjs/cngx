@@ -169,8 +169,7 @@
   // element; the cngx counterparts are the tab button of `cngx-tab-group`
   // and the routed link of `cngx-tab-nav`.
   @include bridge.on('.cngx-tabs__tab', '.cngx-tab-nav__link') {
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    @include bridge.smoothing;
   }
   @include bridge.on('.cngx-tab-overflow__panel') {
     @include _overflow-panel($theme);

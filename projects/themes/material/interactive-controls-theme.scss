@@ -192,8 +192,7 @@
       line-height: var(--mat-sys-body-medium-line-height);
       font-weight: var(--mat-sys-body-medium-weight);
       letter-spacing: var(--mat-sys-body-medium-tracking);
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
+      @include bridge.smoothing;
     }
   }
 }
