@@ -273,6 +273,29 @@ test.describe('material-bridge rendered values: disabled selection indicators', 
   });
 });
 
+test.describe('material-bridge rendered values: radio ring', () => {
+  // The ring radius follows the stroke width in the component, no bridge
+  // involved: at 2.4 grid units it shrinks to 10.8, so the stroke still ends
+  // on the box edge. An engine that ignores the CSS `r` reports the 11.25
+  // attribute instead.
+  const RING_CSS = ['projects/common/display/radio-indicator/radio-indicator.component.css'] as const;
+
+  test('a 2.4 stroke pulls the ring radius in to 10.8', async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: RING_CSS,
+      bridgeCss: '/* no bridge */',
+      html: `
+<cngx-radio-indicator class="cngx-radio-indicator cngx-radio-indicator--md" style="--cngx-radio-indicator-border-width: 2.4">
+  <svg class="cngx-radio-indicator__svg" viewBox="0 0 24 24">
+    <circle id="ring" class="cngx-radio-indicator__circle" cx="12" cy="12" r="11.25" />
+  </svg>
+</cngx-radio-indicator>`,
+    });
+    expect(parseFloat(await computedValue(page, '#ring', 'r'))).toBeCloseTo(10.8, 5);
+    expect(parseFloat(await computedValue(page, '#ring', 'stroke-width'))).toBeCloseTo(2.4, 5);
+  });
+});
+
 test.describe('material-bridge rendered values: disabled slider thumb', () => {
   // The bridge paints a solid primary handle; the slider disabled recipes
   // re-point fill, ring and track but not the thumb colour. mat-slider paints

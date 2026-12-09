@@ -27,8 +27,8 @@
  * **Slots**
  *
  * - `.cngx-radio-indicator__svg` - the 24x24 SVG filling the host
- * - `.cngx-radio-indicator__circle` - stroked ring (`r=11.25`, so a 1.5
- *   stroke ends exactly on the box edge; wider strokes overflow visibly)
+ * - `.cngx-radio-indicator__circle` - stroked ring; its radius follows the
+ *   stroke width, so a ring of any width ends exactly on the box edge
  * - `.cngx-radio-indicator__dot` - inner dot (`r=12`, scaled by
  *   `--cngx-radio-indicator-dot-scale`, a fraction of the diameter)
  * - `.cngx-radio-indicator__mark` - check path of the `check` skin, drawn
@@ -108,9 +108,11 @@
 
   /**
    * Stroke width of the ring, a unitless number in grid units of the
-   * 24x24 viewBox, so the ring scales with the indicator size. A length
-   * (`2px`) is invalid for this syntax and falls back to the initial
-   * value. Inherited so a host-level override reaches the `__circle`.
+   * 24x24 viewBox, so the ring scales with the indicator size. The ring
+   * radius shrinks by half the width, so the stroke ends on the box edge at
+   * any value. A length (`2px`) is invalid for this syntax and falls back
+   * to the initial value. Inherited so a host-level override reaches the
+   * `__circle`.
    * @group Surface
    */
   @property --cngx-radio-indicator-border-width {
@@ -284,6 +286,10 @@
       fill: var(--cngx-radio-indicator-bg, transparent);
       stroke: currentColor;
       stroke-width: var(--cngx-radio-indicator-border-width, 1.5);
+      /* Half the stroke inside the 12-unit radius: the outer edge stays on
+         the box edge. The `r` attribute (11.25) is the fallback where the
+         property is not applied. */
+      r: calc(12px - var(--cngx-radio-indicator-border-width, 1.5) * 0.5px);
       transition: var(--cngx-radio-indicator-transition);
     }
 
