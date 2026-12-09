@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import {
+  afterNextRender,
   computed,
   DestroyRef,
   Directive,
@@ -8,6 +9,7 @@ import {
   HostAttributeToken,
   inject,
   input,
+  signal,
   untracked,
 } from '@angular/core';
 import { injectDirection } from '@cngx/core';
@@ -60,11 +62,13 @@ import type { CngxContextMenuPanel } from './context-menu-panel';
  * `aria-expanded` on a role that takes that (`button`, `link`, `treeitem`,
  * `checkbox`, `switch`, `row`, ...), and, while this trigger owns the open,
  * `aria-controls` naming the panel's `role="menu"` element on a host that
- * carries `aria-haspopup`. The role is the first token of a static `role`
+ * carries `aria-haspopup`. The role is the first token of the host's `role`
  * attribute, else the implicit role of a native `<button>`, `<a href>`,
  * `<textarea>` or `<input>`. A role-less zone (a plain `<div>`, a `<tr>` without
- * `role="row"`) gets none of the three. A bound `[attr.role]` is not seen: the
- * role is read once at construction. Same gate as `CngxContextMenuTrigger`.
+ * `role="row"`) gets none of the three. The `role` attribute is read once after
+ * the first render, so a role set in the template, by another directive's host
+ * metadata or by a host binding counts; a later role change is not tracked.
+ * Same gate as `CngxContextMenuTrigger`.
  *
  * Only the opening trigger reports `aria-expanded="true"` and `aria-controls`.
  * A panel without the `openOwner` seam (an ejected skin) falls back to plain
@@ -90,9 +94,9 @@ import type { CngxContextMenuPanel } from './context-menu-panel';
   exportAs: 'cngxContextMenuFor',
   standalone: true,
   host: {
-    '[attr.aria-haspopup]': 'haspopupAllowed ? "menu" : null',
-    '[attr.aria-expanded]': 'expandedAllowed ? isOpen() : null',
-    '[attr.aria-controls]': 'haspopupAllowed && isOpen() ? panel().menuHost.id() : null',
+    '[attr.aria-haspopup]': 'haspopupAllowed() ? "menu" : null',
+    '[attr.aria-expanded]': 'expandedAllowed() ? isOpen() : null',
+    '[attr.aria-controls]': 'haspopupAllowed() && isOpen() ? panel().menuHost.id() : null',
     '(contextmenu)': 'handleContextMenu($event)',
     '(keydown)': 'handleKeydown($event)',
   },
@@ -142,14 +146,21 @@ export class CngxContextMenuFor<T = unknown> {
   });
 
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly targetAria = resolveContextMenuTargetAria(
-    this.hostElement,
+  /**
+   * Host `role`: the template-written one until the first render, then the
+   * one on the element, so a role another directive sets through its host
+   * metadata or bindings counts too. Read once, a later role change is not tracked.
+   */
+  private readonly hostRole = signal<string | null>(
     inject(new HostAttributeToken('role'), { optional: true }),
   );
+  private readonly targetAria = computed(() =>
+    resolveContextMenuTargetAria(this.hostElement, this.hostRole()),
+  );
   /** Whether the host role allows `aria-haspopup` (and so `aria-controls`). */
-  protected readonly haspopupAllowed = this.targetAria.haspopup;
+  protected readonly haspopupAllowed = computed(() => this.targetAria().haspopup);
   /** Whether the host role allows `aria-expanded`. */
-  protected readonly expandedAllowed = this.targetAria.expanded;
+  protected readonly expandedAllowed = computed(() => this.targetAria().expanded);
 
   private readonly core = createContextMenuTriggerCore({
     menu: () => this.panel().menuHost,
@@ -229,6 +240,7 @@ export class CngxContextMenuFor<T = unknown> {
   constructor() {
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(() => this.core.destroy());
+    afterNextRender(() => this.hostRole.set(this.hostElement.getAttribute('role')));
     effect(() => {
       // A close before this flush leaves `isOpen` unchanged; the cycle count re-runs the close branch.
       this.core.openCycle();

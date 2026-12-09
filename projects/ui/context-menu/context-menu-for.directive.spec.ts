@@ -1,4 +1,4 @@
-import { Component, type Provider, signal } from '@angular/core';
+import { Component, Directive, type Provider, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -456,10 +456,17 @@ const MENU_PANEL = `
   </cngx-context-menu>`;
 const FOR = '[cngxContextMenuFor]="menu" tabindex="0"';
 
+// A role written by another directive's host metadata, not by the template.
+@Directive({ selector: '[staticHostRole]', host: { role: 'button' } })
+class StaticHostRole {}
+
+@Directive({ selector: '[boundHostRole]', host: { '[attr.role]': '"switch"' } })
+class BoundHostRole {}
+
 @Component({
   template: `<div ${FOR}>x</div>
     ${MENU_PANEL}`,
-  imports: [CngxContextMenu, CngxContextMenuFor],
+  imports: [CngxContextMenu, CngxContextMenuFor, StaticHostRole, BoundHostRole],
 })
 class RoleHost {}
 
@@ -531,6 +538,16 @@ describe('CngxContextMenuFor host-role ARIA gates', () => {
     TestBed.flushEffects();
     fixture.detectChanges();
     expect(attrs(el)).toEqual({ haspopup: null, expanded: null, controls: false });
+  });
+
+  it('reads a role set by another directive in its host metadata', () => {
+    const { el } = openOn(`<div staticHostRole ${FOR}>x</div>`);
+    expect(attrs(el)).toEqual({ haspopup: 'menu', expanded: 'true', controls: true });
+  });
+
+  it('reads a role bound by another directive in its host bindings', () => {
+    const { el } = openOn(`<div boundHostRole ${FOR}>x</div>`);
+    expect(attrs(el)).toEqual({ haspopup: null, expanded: 'true', controls: false });
   });
 
   it('a role-less target still opens the menu', () => {
