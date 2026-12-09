@@ -3,9 +3,9 @@ import type { DemoSpec } from '../../../../dev-tools/demo-spec';
 export const STORY: DemoSpec = {
   title: 'CngxMenuTrigger: dropdown menu',
   subtitle:
-    'ArrowDown / Enter / Space opens the menu, Escape closes it. Arrow keys move the active descendant, typeahead jumps to the next matching label, activation always closes the menu.',
+    'ArrowDown / Enter / Space opens the menu, Escape closes it. Arrow keys move the active descendant, typeahead jumps to the next matching label, activating an item closes the menu.',
   description:
-    'Button that pairs with a <code>CngxMenu</code> inside a <code>CngxPopover</code>. After open, focus moves into the menu, which drives <code>aria-activedescendant</code> through its <code>CngxActiveDescendant</code> host directive. Activation always closes (menu semantics); focus is restored to the trigger after close. <code>pointerdown</code> outside the popover, window <code>blur</code> and Tab out of the menu dismiss by default (Tab leaves focus where it went); <code>Escape</code> is owned by <code>CngxPopover</code>.',
+    'Button that pairs with a <code>CngxMenu</code> inside a <code>CngxPopover</code>. After open, focus moves into the menu, which drives <code>aria-activedescendant</code> through its <code>CngxActiveDescendant</code> host directive. Activating a plain item closes the menu (a submenu parent would open its submenu, a checkbox or radio item stays open on click and Space); focus is restored to the trigger after close. <code>pointerdown</code> outside the trigger and the menu, window <code>blur</code> and Tab out of the menu dismiss by default; Tab leaves focus where it went, and an outside click leaves it on the control the click focused. <code>Escape</code> is owned by <code>CngxPopover</code>.',
   level: 'molecule',
   audience: ['dev', 'a11y'],
   artifact: 'building-block',

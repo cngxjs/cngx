@@ -5,7 +5,7 @@ export const STORY: DemoSpec = {
   subtitle:
     'Checkboxes for independent toggles, radios inside a <code>cngxMenuGroup</code> for exclusive selection.',
   description:
-    'Two menuitem roles that carry their own state. <code>cngxMenuItemCheckbox</code> renders <code>role="menuitemcheckbox"</code> with <code>aria-checked</code> bound to a two-way <code>[(checked)]</code>. <code>cngxMenuItemRadio</code> renders <code>role="menuitemradio"</code> and resolves its mutual-exclusion scope through the enclosing <code>cngxMenuGroup</code> (which provides <code>CNGX_MENU_RADIO_GROUP</code>). When wrapped in a <code>CngxMenuTrigger</code> the menu inherits the dismissal-paths defaults (outside-click and blur close the menu).',
+    'Two menuitem roles that carry their own state. <code>cngxMenuItemCheckbox</code> renders <code>role="menuitemcheckbox"</code> with <code>aria-checked</code> bound to a two-way <code>[(checked)]</code>. <code>cngxMenuItemRadio</code> renders <code>role="menuitemradio"</code> and resolves its mutual-exclusion scope through the enclosing <code>cngxMenuGroup</code> (which provides <code>CNGX_MENU_RADIO_GROUP</code>). Click, Enter and Space toggle an item. Inside a <code>CngxMenuTrigger</code>, click and Space keep the menu open and Enter closes it; the trigger's dismissal defaults apply (an outside click or a window blur closes the menu). The items sit on <code>&lt;div&gt;</code> hosts, so the radio group is valid HTML: a <code>&lt;ul&gt;</code> takes only <code>&lt;li&gt;</code> children.',
   level: 'molecule',
   audience: ['dev', 'a11y'],
   artifact: 'building-block',
@@ -39,17 +39,17 @@ export const STORY: DemoSpec = {
   protected readonly italic = signal(false);
   protected readonly underline = signal(false);
   protected readonly alignment = signal<'left' | 'center' | 'right'>('left');`,
-  template: `  <ul cngxMenu [label]="'Text formatting'" tabindex="0">
-    <li cngxMenuItemCheckbox value="bold" [(checked)]="bold">Bold</li>
-    <li cngxMenuItemCheckbox value="italic" [(checked)]="italic">Italic</li>
-    <li cngxMenuItemCheckbox value="underline" [(checked)]="underline">Underline</li>
-    <li cngxMenuSeparator></li>
+  template: `  <div cngxMenu [label]="'Text formatting'" tabindex="0">
+    <div cngxMenuItemCheckbox value="bold" [(checked)]="bold">Bold</div>
+    <div cngxMenuItemCheckbox value="italic" [(checked)]="italic">Italic</div>
+    <div cngxMenuItemCheckbox value="underline" [(checked)]="underline">Underline</div>
+    <div cngxMenuSeparator></div>
     <div cngxMenuGroup [label]="'Alignment'" name="alignment" [(selectedValue)]="alignment">
-      <li cngxMenuItemRadio value="left">Left</li>
-      <li cngxMenuItemRadio value="center">Center</li>
-      <li cngxMenuItemRadio value="right">Right</li>
+      <div cngxMenuItemRadio value="left">Left</div>
+      <div cngxMenuItemRadio value="center">Center</div>
+      <div cngxMenuItemRadio value="right">Right</div>
     </div>
-  </ul>`,
+  </div>`,
   templateChrome: `<div class="event-grid" style="margin-top:12px">
     <div class="event-row">
       <span class="event-label">Bold</span>
