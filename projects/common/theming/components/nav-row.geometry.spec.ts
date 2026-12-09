@@ -150,6 +150,10 @@ type Fill = (typeof FILLS)[number];
         <cngx-icon cngxNavIcon class="cngx-icon-inked">I</cngx-icon>
         Inked
       </a>
+      <a cngxNavLink href="#inked-active" class="row-icon-inked-active" [active]="true">
+        <cngx-icon cngxNavIcon class="cngx-icon-inked-active">A</cngx-icon>
+        Active inked
+      </a>
     </nav>
     <nav aria-label="Plain">
       <a cngxNavLink href="#plain" class="row-icon-plain">
@@ -704,6 +708,14 @@ describe('forced colors', () => {
     const row = one(root, '.row-active');
     expect(bg(root, '.row-active')).toBe(computedValue(one(root, '.probe-highlight'), 'color'));
     expect(bar(row, 'background-color')).toBe(
+      computedValue(one(root, '.probe-highlighttext'), 'color'),
+    );
+  });
+
+  it('paints an inked cngx-icon on an active row in HighlightText', async () => {
+    await forcedColors();
+    const root = mount();
+    expect(computedValue(one(root, '.cngx-icon-inked-active'), 'color')).toBe(
       computedValue(one(root, '.probe-highlighttext'), 'color'),
     );
   });

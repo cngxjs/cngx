@@ -1185,15 +1185,16 @@
    Canvas) and a heavier weight, too weak a lone cue; re-signal it with
    Highlight. Unlayered so it beats the layered base rule;
    forced-color-adjust:none opts the row out of the UA background forcing in
-   case it renders a <button>, so Highlight paints. The indicator inherits that
-   opt-out, so it needs an explicit system colour: HighlightText on the
-   Highlight row. The same opt-out leaves the active row's focus rings
+   case it renders a <button>, so Highlight paints. The indicator and icon ink
+   inherit that opt-out, so both need an explicit system colour: HighlightText
+   on the Highlight row. The same opt-out leaves the active row's focus rings
    unforced, so it gets one HighlightText ring and no inner ring. */
 @media (forced-colors: active) {
   .cngx-nav-link--active {
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+    --cngx-nav-link-ink: HighlightText;
   }
 
   /* HighlightText next to Canvas does not read, so neither the bar nor the
