@@ -112,6 +112,18 @@ html {
 
 `system-bridge` maps the cngx foundation tokens (`--cngx-color-*`, `--cngx-space-*`, `--cngx-radius-*`, `--cngx-shadow-*`, ...) onto Material's `--mat-sys-*` values; the per-component bridges refine on top. `@angular/material` and `@angular/cdk` are optional peer dependencies - without the bridge, nothing in this package needs them.
 
+### Selection controls
+
+`material/interactive-controls-theme` keys every checkbox, radio and toggle rule on the host classes `.cngx-checkbox`, `.cngx-radio` and `.cngx-toggle`. The element form (`<cngx-checkbox>`) and the attribute form (`<div cngxCheckbox>`) both carry them, so the bridge does not care how the host is written. A `<button cngxCheckbox>` host carries them too, but keeps the browser's button padding, border and background, which the bridge does not reset. Two group selectors differ on purpose: the token arm of `theme()` names `cngx-checkbox-group` and `cngx-radio-group` as elements, because every token there inherits and each leaf matches by its own class; the group-gap arms of `metrics()` key on `.cngx-checkbox-group` and `.cngx-radio-group`, because the gap token is read on the group itself.
+
+To override, write an unlayered rule on the host or the label class. It beats the bridge at any specificity. A rule in `@layer cngx.tokens` or `cngx.base` loses to it. The bridge sets the checkbox and radio row as `min-block-size: max(calc(var(--cngx-space-xl, 32px) + 8px), var(--cngx-target-min, 0px))`, so an override of the row height has to repeat `var(--cngx-target-min, 0px)` in its own `max()`, or it drops the coarse-pointer touch floor:
+
+```css
+.cngx-checkbox {
+  min-block-size: max(48px, var(--cngx-target-min, 0px));
+}
+```
+
 ### Breaking changes: button-family bridges
 
 The button family is bridged by one entry now. Three Sass entry points are gone:

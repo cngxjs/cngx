@@ -29,13 +29,18 @@
     inherits: false;
     initial-value: 0.5rem;
   }
+
+  /* Derive the group gap from the global scale (SET-from-scale rule):
+   * 0.5rem -> sm. Kept in this layer so a Material bridge and a consumer
+   * override still win. */
+  .cngx-radio-group {
+    --cngx-radio-group-gap: var(--cngx-space-sm, 0.5rem);
+  }
 }
 
 @layer cngx.components {
   @scope (.cngx-radio-group) {
     :scope {
-      /* Derive the group gap from the global scale (SET-from-scale rule). 0.5rem -> sm. */
-      --cngx-radio-group-gap: var(--cngx-space-sm, 0.5rem);
       display: inline-flex;
       flex-direction: column;
       gap: var(--cngx-radio-group-gap);

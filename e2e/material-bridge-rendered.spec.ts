@@ -635,18 +635,23 @@ test.describe('material-bridge rendered values: selection-control labels', () =>
 
 test.describe('material-bridge rendered values: selection-control rows', () => {
   // The row rule sits on the doubled host class (0,2,0), above the shells'
-  // `@scope` touch floor (0,1,0); the gaps beat the shells' `cngx.tokens`
-  // SET by layer order. Both are keyed on the host classes, so element and
-  // attribute hosts take them alike. Checkbox and radio rows are
-  // `--cngx-space-xl` + 8px (40px at density 0), floored by
-  // `--cngx-target-min`; the gaps are rungs of the same scale, so every
-  // `[data-density]` step and a Material density theme rescale them.
+  // `@scope` touch floor (0,1,0); the inset, the gaps and the group gaps beat
+  // the shells' and groups' `cngx.tokens` SET by layer order. All are keyed
+  // on the host and group classes, so element and attribute hosts take them
+  // alike. Checkbox and radio rows are `--cngx-space-xl` + 8px (40px at
+  // density 0), floored by `--cngx-target-min`; the inset is half of
+  // (row - box), the twin's state-layer padding, and the gap that inset plus
+  // the twin's fixed 4px label padding, so every `[data-density]` step and a
+  // Material density theme rescale them. Group rows touch like the twin rows,
+  // spaced by `--cngx-target-gap`.
   const CONTROL_CSS = [
     'projects/core/theming/system-tokens.css',
     'projects/core/theming/density-tokens.css',
     'projects/common/interactive/checkbox/checkbox.component.css',
     'projects/common/interactive/radio/radio.component.css',
     'projects/common/interactive/toggle/toggle.component.css',
+    'projects/common/interactive/checkbox-group/checkbox-group.component.css',
+    'projects/common/interactive/radio/radio-group.component.css',
   ] as const;
   const BRIDGE_CSS = compileBridge('interactive-controls-theme');
   const DENSITY_M2_CSS = compileEntry(`
@@ -660,66 +665,101 @@ $theme: mat.define-theme((
 
 html { @include cngx-density.density($theme); }
 `);
-  const hosts = (id: string): string => `
-<cngx-checkbox id="${id}-cb" class="cngx-checkbox"><span class="cngx-checkbox__label">Accept</span></cngx-checkbox>
-<cngx-radio id="${id}-rb" class="cngx-radio"><span class="cngx-radio__label">Small</span></cngx-radio>
-<cngx-toggle id="${id}-tg" class="cngx-toggle"><span class="cngx-toggle__label">Wi-Fi</span></cngx-toggle>`;
+  // The indicator stands in for the display atom, sized by the md token the
+  // bridge maps (18px box, 20px circle); 16px without the bridge.
+  const box = (kind: 'checkbox' | 'radio'): string =>
+    `<span class="cngx-${kind}-indicator" style="display: inline-block; inline-size: var(--cngx-${kind}-indicator-size-md, 16px); block-size: var(--cngx-${kind}-indicator-size-md, 16px)"></span>`;
+  const checkbox = (id: string, tag = 'cngx-checkbox'): string =>
+    `<${tag} id="${id}" class="cngx-checkbox" tabindex="0">${box('checkbox')}<span class="cngx-checkbox__label">Accept</span></${tag}>`;
+  const radio = (id: string, tag = 'cngx-radio'): string =>
+    `<${tag} id="${id}" class="cngx-radio" tabindex="0">${box('radio')}<span class="cngx-radio__label">Small</span></${tag}>`;
+  const toggle = (id: string, tag = 'cngx-toggle'): string =>
+    `<${tag} id="${id}" class="cngx-toggle"><span class="cngx-toggle__label">Wi-Fi</span></${tag}>`;
+  const hosts = (id: string): string =>
+    `${checkbox(`${id}-cb`)}${radio(`${id}-rb`)}${toggle(`${id}-tg`)}`;
+  const groups = (id: string): string => `
+<cngx-checkbox-group id="${id}-cg" class="cngx-checkbox-group">${checkbox(`${id}-cg1`)}${checkbox(`${id}-cg2`)}</cngx-checkbox-group>
+<cngx-radio-group id="${id}-rg" class="cngx-radio-group">${radio(`${id}-rg1`)}${radio(`${id}-rg2`)}</cngx-radio-group>
+<div id="${id}-ag" class="cngx-checkbox-group">${checkbox(`${id}-ag1`, 'label')}${checkbox(`${id}-ag2`, 'label')}</div>
+<div id="${id}-arg" class="cngx-radio-group">${radio(`${id}-arg1`, 'label')}${radio(`${id}-arg2`, 'label')}</div>
+<div id="${id}-loose">${checkbox(`${id}-l1`)}${checkbox(`${id}-l2`)}</div>`;
   const STEPS = ['compact', 'comfortable', 'spacious'] as const;
   const ROWS_HTML = `
 <div style="font: 14px / 20px sans-serif">
   <div id="base">${hosts('base')}</div>
   ${STEPS.map((step) => `<div id="${step}" data-density="${step}">${hosts(step)}</div>`).join('')}
   <div id="floor" style="--cngx-target-min: 44px">${hosts('floor')}</div>
-  <label id="attr-cb" class="cngx-checkbox"><span class="cngx-checkbox__label">Accept</span></label>
-  <label id="attr-rb" class="cngx-radio"><span class="cngx-radio__label">Small</span></label>
-  <label id="attr-tg" class="cngx-toggle"><span class="cngx-toggle__label">Wi-Fi</span></label>
+  <div id="rtl" dir="rtl">${hosts('rtl')}</div>
+  <div id="attr">${checkbox('attr-cb', 'label')}${radio('attr-rb', 'label')}${toggle('attr-tg', 'label')}</div>
+  <div id="fine">${groups('fine')}</div>
+  <div id="coarse" style="--cngx-target-gap: 8px">${groups('coarse')}</div>
 </div>`;
 
-  /** Block size, then the column gap, of one host. */
+  /**
+   * Block size, column gap, then the inset: the distance from the host's
+   * inline-start edge to its first child (the indicator, or the label of a
+   * toggle without a track), read on the host's own direction.
+   */
   function row(page: Page, selector: string): Promise<number[]> {
-    return page
-      .locator(selector)
-      .evaluate((el) => [el.getBoundingClientRect().height, parseFloat(getComputedStyle(el).columnGap)]);
+    return page.locator(selector).evaluate((el) => {
+      const host = el.getBoundingClientRect();
+      const first = el.firstElementChild!.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      const inset = style.direction === 'rtl' ? host.right - first.right : first.left - host.left;
+      return [host.height, parseFloat(style.columnGap), inset].map(
+        (n) => Math.round(n * 100) / 100,
+      );
+    });
+  }
+
+  /** Row gap of a group, then the distance between its two rows. */
+  function groupGap(page: Page, selector: string): Promise<number[]> {
+    return page.locator(selector).evaluate((el) => {
+      const [a, b] = Array.from(el.children).map((c) => c.getBoundingClientRect());
+      return [parseFloat(getComputedStyle(el).rowGap), Math.round((b.top - a.bottom) * 100) / 100];
+    });
   }
 
   async function space(page: Page, scope: string, rung: string): Promise<number> {
     return parseFloat(await computedValue(page, scope, `--cngx-space-${rung}`));
   }
 
-  test('rows are 40px with the twin gaps at density 0', async ({ page }) => {
+  test('rows are 40px with the twin inset and gaps at density 0', async ({ page }) => {
     await renderFixture(page, { componentCss: CONTROL_CSS, bridgeCss: BRIDGE_CSS, html: ROWS_HTML });
-    expect(await row(page, '#base-cb')).toEqual([40, 15]);
-    expect(await row(page, '#base-rb')).toEqual([40, 14]);
-    // The toggle row is its track (no row rule); the fixture has no track.
-    expect((await row(page, '#base-tg'))[1]).toBe(4);
+    expect(await row(page, '#base-cb')).toEqual([40, 15, 11]);
+    expect(await row(page, '#base-rb')).toEqual([40, 14, 10]);
+    // The toggle row is its track (no row rule, no inset); the fixture has no track.
+    expect((await row(page, '#base-tg')).slice(1)).toEqual([4, 0]);
   });
 
-  test('each [data-density] step rescales the rows and gaps from its space rungs', async ({
+  test('each [data-density] step rescales the rows, inset and gaps from its xl rung', async ({
     page,
   }) => {
     await renderFixture(page, { componentCss: CONTROL_CSS, bridgeCss: BRIDGE_CSS, html: ROWS_HTML });
     for (const step of STEPS) {
       const xl = await space(page, `#${step}`, 'xl');
-      const sm = await space(page, `#${step}`, 'sm');
-      const xs = await space(page, `#${step}`, 'xs');
-      expect(await row(page, `#${step}-cb`), step).toEqual([xl + 8, sm * 1.875]);
-      expect(await row(page, `#${step}-rb`), step).toEqual([xl + 8, sm * 1.75]);
-      expect((await row(page, `#${step}-tg`))[1], step).toBe(xs);
+      const cbInset = (xl + 8 - 18) / 2;
+      const rbInset = (xl + 8 - 20) / 2;
+      expect(await row(page, `#${step}-cb`), step).toEqual([xl + 8, cbInset + 4, cbInset]);
+      expect(await row(page, `#${step}-rb`), step).toEqual([xl + 8, rbInset + 4, rbInset]);
+      expect((await row(page, `#${step}-tg`)).slice(1), step).toEqual([4, 0]);
     }
     expect(await space(page, '#compact', 'xl')).toBe(16);
     expect(await space(page, '#comfortable', 'xl')).toBe(32);
     expect(await space(page, '#spacious', 'xl')).toBe(40);
   });
 
-  test('a Material density -2 theme shrinks the rows to 32px', async ({ page }) => {
+  test('a Material density -2 theme shrinks the rows to 32px and the inset to 7 / 6px', async ({
+    page,
+  }) => {
     await renderFixture(page, {
       componentCss: CONTROL_CSS,
       bridgeCss: BRIDGE_CSS + DENSITY_M2_CSS,
       html: ROWS_HTML,
     });
-    expect(await row(page, '#base-cb')).toEqual([32, 6 * 1.875]);
-    expect(await row(page, '#base-rb')).toEqual([32, 6 * 1.75]);
-    expect((await row(page, '#base-tg'))[1]).toBe(3);
+    expect(await row(page, '#base-cb')).toEqual([32, 11, 7]);
+    expect(await row(page, '#base-rb')).toEqual([32, 10, 6]);
+    expect((await row(page, '#base-tg')).slice(1)).toEqual([4, 0]);
   });
 
   test('the coarse-pointer floor lifts the rows to 44px', async ({ page }) => {
@@ -728,43 +768,105 @@ html { @include cngx-density.density($theme); }
     expect((await row(page, '#floor-rb'))[0]).toBe(44);
   });
 
-  test('attribute hosts take the same rows and gaps under the bridge', async ({ page }) => {
+  test('under dir=rtl the inset sits on the inline-start (right) side', async ({ page }) => {
     await renderFixture(page, { componentCss: CONTROL_CSS, bridgeCss: BRIDGE_CSS, html: ROWS_HTML });
-    expect(await row(page, '#attr-cb')).toEqual([40, 15]);
-    expect(await row(page, '#attr-rb')).toEqual([40, 14]);
-    // The toggle row is its track (no row rule); the fixture has no track.
-    expect((await row(page, '#attr-tg'))[1]).toBe(4);
+    expect(await row(page, '#rtl-cb')).toEqual([40, 15, 11]);
+    expect(await row(page, '#rtl-rb')).toEqual([40, 14, 10]);
   });
 
-  test('an unlayered consumer rule on the host beats the bridge gap and row', async ({ page }) => {
-    // The gap arm is a zero-specificity `:where()` and the row a layered raw
-    // rule, so an unlayered rule of any specificity wins over both.
+  test('attribute hosts take the same rows, inset and gaps under the bridge', async ({ page }) => {
+    await renderFixture(page, { componentCss: CONTROL_CSS, bridgeCss: BRIDGE_CSS, html: ROWS_HTML });
+    expect(await row(page, '#attr-cb')).toEqual([40, 15, 11]);
+    expect(await row(page, '#attr-rb')).toEqual([40, 14, 10]);
+    // The toggle row is its track (no row rule, no inset); the fixture has no track.
+    expect((await row(page, '#attr-tg')).slice(1)).toEqual([4, 0]);
+  });
+
+  test('group rows touch on a fine pointer and sit 8px apart under the coarse spacing floor', async ({
+    page,
+  }) => {
+    await renderFixture(page, { componentCss: CONTROL_CSS, bridgeCss: BRIDGE_CSS, html: ROWS_HTML });
+    for (const group of ['cg', 'rg', 'ag', 'arg']) {
+      expect(await groupGap(page, `#fine-${group}`), `fine ${group}`).toEqual([0, 0]);
+      expect(await groupGap(page, `#coarse-${group}`), `coarse ${group}`).toEqual([8, 8]);
+    }
+  });
+
+  test('loose checkbox neighbours drop the sibling margin', async ({ page }) => {
+    await renderFixture(page, { componentCss: CONTROL_CSS, bridgeCss: BRIDGE_CSS, html: ROWS_HTML });
+    expect(await computedValue(page, '#fine-l2', 'margin-inline-start')).toBe('0px');
+  });
+
+  test('the focus ring surrounds the host with the inset inside it', async ({ page }) => {
+    await renderFixture(page, { componentCss: CONTROL_CSS, bridgeCss: BRIDGE_CSS, html: ROWS_HTML });
+    // Keyboard focus, so the shells' `:focus-visible` ring paints. The ring
+    // follows the host border box at the shell's offset; the inset is host
+    // padding, so it lies inside that box.
+    for (const [id, offset, inset] of [
+      ['#base-cb', 2, 11],
+      ['#base-rb', 3, 10],
+    ] as const) {
+      await page.keyboard.press('Tab');
+      const ring = await page.locator(id).evaluate((el) => {
+        const style = getComputedStyle(el);
+        const host = el.getBoundingClientRect();
+        const indicator = el.firstElementChild!.getBoundingClientRect();
+        return {
+          focused: el.matches(':focus-visible'),
+          style: style.outlineStyle,
+          offset: parseFloat(style.outlineOffset),
+          indicatorFromRingEdge:
+            indicator.left - (host.left - parseFloat(style.outlineOffset) - parseFloat(style.outlineWidth)),
+          width: parseFloat(style.outlineWidth),
+        };
+      });
+      expect(ring.focused, id).toBe(true);
+      expect(ring.style, id).toBe('solid');
+      expect(ring.offset, id).toBe(offset);
+      expect(ring.indicatorFromRingEdge, id).toBe(inset + offset + ring.width);
+    }
+  });
+
+  test('an unlayered consumer rule on the host and group beats the bridge', async ({ page }) => {
+    // Every arm is a zero-specificity `:where()` and the row a layered raw
+    // rule, so an unlayered rule of any specificity wins over all of them.
     const consumer = `
-.cngx-checkbox { --cngx-checkbox-gap: 3px; min-block-size: 50px; }
-.cngx-radio { --cngx-radio-gap: 5px; min-block-size: 50px; }
-.cngx-toggle { --cngx-toggle-gap: 7px; }`;
+.cngx-checkbox { --cngx-checkbox-gap: 3px; min-block-size: 50px; padding-inline-start: 1px; }
+.cngx-radio { --cngx-radio-gap: 5px; min-block-size: 50px; padding-inline-start: 2px; }
+.cngx-toggle { --cngx-toggle-gap: 7px; }
+.cngx-checkbox-group { --cngx-checkbox-group-gap: 9px; }
+.cngx-radio-group { --cngx-radio-group-gap: 9px; }`;
     await renderFixture(page, {
       componentCss: CONTROL_CSS,
       bridgeCss: BRIDGE_CSS + consumer,
       html: ROWS_HTML,
     });
-    expect(await row(page, '#base-cb')).toEqual([50, 3]);
-    expect(await row(page, '#base-rb')).toEqual([50, 5]);
+    expect(await row(page, '#base-cb')).toEqual([50, 3, 1]);
+    expect(await row(page, '#base-rb')).toEqual([50, 5, 2]);
     expect((await row(page, '#base-tg'))[1]).toBe(7);
-    expect(await row(page, '#attr-cb')).toEqual([50, 3]);
-    expect(await row(page, '#attr-rb')).toEqual([50, 5]);
+    expect(await row(page, '#attr-cb')).toEqual([50, 3, 1]);
+    expect(await row(page, '#attr-rb')).toEqual([50, 5, 2]);
     expect((await row(page, '#attr-tg'))[1]).toBe(7);
+    for (const group of ['cg', 'rg', 'ag', 'arg']) {
+      expect((await groupGap(page, `#fine-${group}`))[0], group).toBe(9);
+    }
   });
 
-  test('without the bridge the rows keep the label height and the sm gap', async ({ page }) => {
+  test('without the bridge the rows keep the label height, no inset and the sm gaps', async ({
+    page,
+  }) => {
     await renderFixture(page, {
       componentCss: CONTROL_CSS,
       bridgeCss: '/* no bridge */',
       html: ROWS_HTML,
     });
     for (const id of ['#base-cb', '#base-rb', '#base-tg']) {
-      expect(await row(page, id), id).toEqual([20, 8]);
+      expect(await row(page, id), id).toEqual([20, 8, 0]);
     }
+    for (const group of ['cg', 'rg', 'ag', 'arg']) {
+      expect((await groupGap(page, `#fine-${group}`))[0], group).toBe(8);
+    }
+    expect(await computedValue(page, '#fine-l2', 'margin-inline-start')).toBe('16px');
   });
 });
 
@@ -2059,6 +2161,49 @@ test.describe('material-bridge rendered values: filter-chips label', () => {
     expect(await computedValue(page, '#filter-label', 'font-weight')).toBe(
       matSysExtra('label-large-weight'),
     );
+  });
+});
+
+test.describe('material-bridge rendered values: tab text smoothing', () => {
+  // Material smooths each `.mat-mdc-tab` and each `.mat-mdc-tab-link` on its
+  // own element. The bridge maps it onto the tab button and the routed link,
+  // never onto the hosts, so the panel content keeps the app's smoothing.
+  test.beforeEach(async ({ page }) => {
+    await renderFixture(page, {
+      componentCss: [
+        'projects/common/tabs/styles/tabs-base.css',
+        'projects/ui/tabs/tab-group.component.css',
+        'projects/ui/tabs/tab-nav.component.css',
+      ],
+      bridgeCss: compileBridge('tabs-theme'),
+      html: `
+<cngx-tab-group class="cngx-tab-group">
+  <button id="group-tab" class="cngx-tabs__tab" role="tab">One</button>
+  <p id="group-panel">Panel</p>
+</cngx-tab-group>
+<cngx-tab-nav class="cngx-tab-nav">
+  <a id="nav-link" class="cngx-tab-nav__link" href="#a">One</a>
+</cngx-tab-nav>`,
+    });
+  });
+
+  const SMOOTHING = ['-webkit-font-smoothing', '-moz-osx-font-smoothing'] as const;
+
+  async function smoothing(page: Page, selector: string): Promise<string[]> {
+    return Promise.all(SMOOTHING.map((p) => computedValue(page, selector, p)));
+  }
+
+  test('the tab button and the tab-nav link render with grayscale smoothing', async ({ page }) => {
+    const button = await smoothing(page, '#group-tab');
+    // An engine that reports neither property would make the pin vacuous.
+    expect(button.some((v) => v === 'antialiased' || v === 'grayscale')).toBe(true);
+    expect(await smoothing(page, '#nav-link')).toEqual(button);
+  });
+
+  test('the hosts and the panel keep the default smoothing', async ({ page }) => {
+    const panel = await smoothing(page, '#group-panel');
+    expect(panel).not.toEqual(await smoothing(page, '#group-tab'));
+    expect(await smoothing(page, 'cngx-tab-nav')).toEqual(panel);
   });
 });
 

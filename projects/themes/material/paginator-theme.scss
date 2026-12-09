@@ -135,9 +135,13 @@
 }
 
 @mixin theme($theme) {
+  // `mat-paginator` renders its text with grayscale smoothing from its root.
+  // Outside `typography()`, so the published axis mixin never carries it to a
+  // theme host.
   @include bridge.on(cngx-paginator) {
     @include color($theme);
     @include typography($theme);
     @include density($theme);
+    @include bridge.smoothing;
   }
 }

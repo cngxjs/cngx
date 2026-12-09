@@ -165,6 +165,12 @@
     @include color($theme);
     @include density($theme);
   }
+  // Material smooths each `.mat-mdc-tab` and each `.mat-mdc-tab-link` on its own
+  // element; the cngx counterparts are the tab button of `cngx-tab-group`
+  // and the routed link of `cngx-tab-nav`.
+  @include bridge.on('.cngx-tabs__tab', '.cngx-tab-nav__link') {
+    @include bridge.smoothing;
+  }
   @include bridge.on('.cngx-tab-overflow__panel') {
     @include _overflow-panel($theme);
   }

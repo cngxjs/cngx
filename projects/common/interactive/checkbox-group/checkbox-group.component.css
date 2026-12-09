@@ -28,13 +28,18 @@
     inherits: false;
     initial-value: 0.5rem;
   }
+
+  /* Derive the group gap from the global scale (SET-from-scale rule):
+   * 0.5rem -> sm. Kept in this layer so a Material bridge and a consumer
+   * override still win. */
+  .cngx-checkbox-group {
+    --cngx-checkbox-group-gap: var(--cngx-space-sm, 0.5rem);
+  }
 }
 
 @layer cngx.components {
   @scope (.cngx-checkbox-group) {
     :scope {
-      /* Derive the group gap from the global scale (SET-from-scale rule). 0.5rem -> sm. */
-      --cngx-checkbox-group-gap: var(--cngx-space-sm, 0.5rem);
       display: inline-flex;
       flex-direction: column;
       gap: var(--cngx-checkbox-group-gap);
@@ -47,7 +52,8 @@
   }
 
   /* The group spaces its leaves with `gap`, so it zeroes the leaf's public sibling hook.
-     Rooted at the leaf because the leaf SETs the token in its own `@scope`. */
+     Rooted at the leaf because the token is read there; this layer beats the leaf's
+     cngx.tokens SET. */
   @scope (.cngx-checkbox-group > .cngx-checkbox) {
     :scope.cngx-checkbox {
       --cngx-checkbox-sibling-gap: 0;

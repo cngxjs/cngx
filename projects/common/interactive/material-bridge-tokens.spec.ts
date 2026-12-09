@@ -40,15 +40,19 @@ function bridgeTokenNames(bridge: string): readonly string[] {
 describe('interactive-controls Material bridge', () => {
   // every name is consumed by checkbox-indicator.component.css,
   // radio-indicator.component.css, checkbox.component.css,
-  // radio.component.css or toggle.component.css
+  // radio.component.css, toggle.component.css, radio-group.component.css
+  // or checkbox-group.component.css
   const CONSUMED = [
     '--cngx-checkbox-gap',
+    '--cngx-checkbox-group-gap',
     '--cngx-checkbox-indicator-border',
     '--cngx-checkbox-indicator-checked-bg',
     '--cngx-checkbox-indicator-checked-color',
     '--cngx-checkbox-indicator-radius',
     '--cngx-checkbox-indicator-size-md',
+    '--cngx-checkbox-sibling-gap',
     '--cngx-radio-gap',
+    '--cngx-radio-group-gap',
     '--cngx-radio-indicator-border-width',
     '--cngx-radio-indicator-checked-color',
     '--cngx-radio-indicator-color',
@@ -210,7 +214,7 @@ $theme: mat.define-theme((
     expect(css).not.toMatch(/[(,]\s*\.cngx-(checkbox|radio|toggle)__label/);
   });
 
-  it('gives every host form the M3 row height and label gap on the space scale (M3)', () => {
+  it('gives every host form the M3 row height, indicator inset, label gap and group spacing (M3)', () => {
     const css = bridgeCss('interactive-controls-theme');
     // Sass drops the calc() inside max(); the sum stays valid CSS.
     const row = 'min-block-size: max(var(--cngx-space-xl, 32px) + 8px, var(--cngx-target-min, 0px))';
@@ -224,16 +228,36 @@ $theme: mat.define-theme((
     expect(css).toMatch(
       /@layer cngx\.components\s*\{\s*\.cngx-checkbox\.cngx-checkbox,\s*\.cngx-radio\.cngx-radio\s*\{/,
     );
-    // The gaps beat the shells' `cngx.tokens` SET by layer order, in
-    // zero-specificity arms keyed on the host classes.
-    expect(arm(css, '.cngx-checkbox)')).toContain('--cngx-checkbox-gap: calc(var(--cngx-space-sm, 8px) * 1.875)');
-    expect(arm(css, '.cngx-radio)')).toContain('--cngx-radio-gap: calc(var(--cngx-space-sm, 8px) * 1.75)');
-    expect(arm(css, '.cngx-toggle)')).toContain('--cngx-toggle-gap: var(--cngx-space-xs, 4px)');
+    // The inset and gaps beat the shells' `cngx.tokens` SET by layer order,
+    // in zero-specificity arms keyed on the host classes. The inset is half
+    // of (row base - box), the gap that inset plus the twin's fixed 4px
+    // label padding.
+    const cbInset = 'calc((var(--cngx-space-xl, 32px) + 8px - var(--cngx-checkbox-indicator-size-md)) / 2)';
+    const rbInset = 'calc((var(--cngx-space-xl, 32px) + 8px - var(--cngx-radio-indicator-size-md)) / 2)';
+    const checkbox = arm(css, '.cngx-checkbox)');
+    expect(checkbox).toContain(`padding-inline-start: ${cbInset}`);
+    expect(checkbox).toContain(`--cngx-checkbox-gap: calc(${cbInset} + 4px)`);
+    expect(checkbox).toContain('--cngx-checkbox-sibling-gap: 0');
+    const radio = arm(css, '.cngx-radio)');
+    expect(radio).toContain(`padding-inline-start: ${rbInset}`);
+    expect(radio).toContain(`--cngx-radio-gap: calc(${rbInset} + 4px)`);
+    expect(arm(css, '.cngx-toggle)')).toContain('--cngx-toggle-gap: 4px');
     expect(arm(css, '.cngx-toggle)')).not.toContain('min-block-size');
+    expect(arm(css, '.cngx-toggle)')).not.toContain('padding');
+    // The group gaps ride the touch-spacing token, keyed on the group classes.
+    expect(arm(css, '.cngx-checkbox-group)')).toContain(
+      '--cngx-checkbox-group-gap: var(--cngx-target-gap, 0px)',
+    );
+    expect(arm(css, '.cngx-radio-group)')).toContain(
+      '--cngx-radio-group-gap: var(--cngx-target-gap, 0px)',
+    );
     // No arm or raw rule keyed on an element host name.
     expect(css).not.toMatch(/(^|[\s(,])cngx-(checkbox|radio|toggle)[.\s{)]/m);
-    // No literal px gap: every gap rides a space rung.
-    expect(css).not.toMatch(/--cngx-(checkbox|radio|toggle)-gap: \d/);
+    // The bridge writes no property on an indicator element: no selector
+    // names one outside the token host arm.
+    expect(css.match(/:where\([^)]*indicator[^)]*\)/g)).toEqual([
+      expect.stringContaining(':where(.cngx-checkbox,'),
+    ]);
   });
 
   it('maps the check skin mark onto on-primary (M3)', () => {

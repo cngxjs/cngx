@@ -80,8 +80,8 @@ describe('CngxCheckboxGroup geometry', () => {
     expect(computedValue(host, 'flex-wrap')).toBe('wrap');
   });
 
-  // The leaf SETs --cngx-checkbox-sibling-gap in its own `@scope`; the group's override is
-  // rooted at the leaf so it wins on scope proximity and zeroes the sibling margin.
+  // The leaf SETs --cngx-checkbox-sibling-gap in `cngx.tokens`; the group's override is
+  // rooted at the leaf in `cngx.components`, so it wins by layer order and zeroes the sibling margin.
   for (const orientation of ['vertical', 'horizontal'] as const) {
     it(`drops the sibling margin on projected leaves (${orientation})`, () => {
       const [, second, third] = mountLeaves(orientation);
