@@ -5,7 +5,6 @@ import {
   Directive,
   effect,
   ElementRef,
-  HostAttributeToken,
   inject,
   input,
   untracked,
@@ -16,6 +15,7 @@ import {
   createContextMenuTriggerCore,
   type CngxContextMenuTriggerPopoverRef,
 } from './context-menu-trigger-core';
+import { injectContextMenuTargetAria } from './context-menu-target-aria';
 import { CNGX_MENU_DISMISS_HANDLER_FACTORY } from './dismiss-handler';
 import { CNGX_MENU_ANNOUNCER_FACTORY } from './menu-announcer';
 import { injectMenuConfig } from './menu-config';
@@ -26,90 +26,6 @@ import {
 } from './menu-focus-stack';
 import type { CngxMenuHost } from './menu-host.token';
 import { CNGX_MENU_NAV_STRATEGY } from './menu-nav-strategy';
-
-/** Roles that allow `aria-haspopup` (ARIA 1.2, used in plus inherited into). */
-const HASPOPUP_ROLES: ReadonlySet<string> = new Set([
-  'application',
-  'button',
-  'combobox',
-  'gridcell',
-  'link',
-  'menuitem',
-  'slider',
-  'tab',
-  'textbox',
-  'treeitem',
-  'columnheader',
-  'menuitemcheckbox',
-  'menuitemradio',
-  'rowheader',
-  'searchbox',
-]);
-
-/** Roles that allow `aria-expanded` (ARIA 1.2, used in plus inherited into). */
-const EXPANDED_ROLES: ReadonlySet<string> = new Set([
-  'application',
-  'button',
-  'checkbox',
-  'combobox',
-  'gridcell',
-  'link',
-  'listbox',
-  'menuitem',
-  'row',
-  'rowheader',
-  'tab',
-  'treeitem',
-  'columnheader',
-  'menuitemcheckbox',
-  'menuitemradio',
-  'switch',
-]);
-
-const TEXT_INPUT_TYPES: ReadonlySet<string> = new Set(['text', 'email', 'tel', 'url']);
-const BUTTON_INPUT_TYPES: ReadonlySet<string> = new Set(['button', 'submit', 'reset', 'image']);
-
-/**
- * Role of a context-menu target: the first token of a static `role`, else the
- * implicit role of a native host (HTML-AAM), else `null`.
- */
-function contextMenuHostRole(element: HTMLElement, role: string | null): string | null {
-  const explicit = role?.trim().split(/\s+/)[0]?.toLowerCase();
-  if (explicit) {
-    return explicit;
-  }
-  const tag = element.tagName.toLowerCase();
-  if (tag === 'button') {
-    return 'button';
-  }
-  if (tag === 'a') {
-    return element.hasAttribute('href') ? 'link' : null;
-  }
-  if (tag === 'textarea') {
-    return 'textbox';
-  }
-  if (tag !== 'input') {
-    return null;
-  }
-  const type = (element.getAttribute('type') ?? 'text').toLowerCase();
-  const hasList = element.hasAttribute('list');
-  if (TEXT_INPUT_TYPES.has(type)) {
-    return hasList ? 'combobox' : 'textbox';
-  }
-  if (type === 'search') {
-    return hasList ? 'combobox' : 'searchbox';
-  }
-  if (BUTTON_INPUT_TYPES.has(type)) {
-    return 'button';
-  }
-  if (type === 'range') {
-    return 'slider';
-  }
-  if (type === 'checkbox') {
-    return 'checkbox';
-  }
-  return null;
-}
 
 /**
  * Opens a `CngxMenu`-bearing popover at pointer coordinates in response to
@@ -156,8 +72,8 @@ function contextMenuHostRole(element: HTMLElement, role: string | null): string 
  * focus to the target. Window `scroll` is opt-in via
  * {@link withDismissOnScroll}. Touch users get backdrop dismissal through
  * the same `pointerdown` listener - no ESC dependency.
- * The dismissal source that fired most recently is readable through
- * {@link lastDismissSource}.
+ * The source that closed the menu, the first of its open cycle, is readable
+ * through {@link lastDismissSource}.
  *
  * Override individual sources at app root with `withDismissOnOutsideClick`,
  * `withDismissOnScroll`, `withDismissOnBlur`, `withDismissOnFocusOut`, or
@@ -171,10 +87,11 @@ function contextMenuHostRole(element: HTMLElement, role: string | null): string 
  * `aria-expanded` on a role that takes that (`button`, `link`, `treeitem`,
  * `checkbox`, `switch`, ...), and, while open, `aria-controls` naming the
  * `role="menu"` element on a host that carries `aria-haspopup`. The role is the
- * first token of a static `role` attribute, else the implicit role of a native
+ * first token of the host's `role` attribute, else the implicit role of a native
  * `<button>`, `<a href>`, `<textarea>` or `<input>`. A role-less zone (a plain
- * `<div>`) gets none of the three. A bound `[attr.role]` is not seen: the role
- * is read once at construction.
+ * `<div>`) gets none of the three. The `role` attribute is read once after the
+ * first render, so a role set in the template, by another directive's host
+ * metadata or by a host binding counts; a later role change is not tracked.
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/context-menu-trigger.directive.ts
@@ -189,9 +106,9 @@ function contextMenuHostRole(element: HTMLElement, role: string | null): string 
   exportAs: 'cngxContextMenuTrigger',
   standalone: true,
   host: {
-    '[attr.aria-haspopup]': 'haspopupAllowed ? "menu" : null',
-    '[attr.aria-expanded]': 'expandedAllowed ? isOpen() : null',
-    '[attr.aria-controls]': 'haspopupAllowed && isOpen() ? menu().id() : null',
+    '[attr.aria-haspopup]': 'targetAria().haspopup ? "menu" : null',
+    '[attr.aria-expanded]': 'targetAria().expanded ? isOpen() : null',
+    '[attr.aria-controls]': 'targetAria().haspopup && isOpen() ? menu().id() : null',
     '(contextmenu)': 'handleContextMenu($event)',
     '(keydown)': 'handleKeydown($event)',
   },
@@ -206,14 +123,8 @@ export class CngxContextMenuTrigger {
   readonly isOpen = computed<boolean>(() => this.popover().isVisible());
 
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly hostRole = contextMenuHostRole(
-    this.hostElement,
-    inject(new HostAttributeToken('role'), { optional: true }),
-  );
-  /** Whether the host role allows `aria-haspopup` (and so `aria-controls`). */
-  protected readonly haspopupAllowed = this.hostRole !== null && HASPOPUP_ROLES.has(this.hostRole);
-  /** Whether the host role allows `aria-expanded`. */
-  protected readonly expandedAllowed = this.hostRole !== null && EXPANDED_ROLES.has(this.hostRole);
+  /** Which target ARIA the host role allows (`aria-controls` rides on `haspopup`). */
+  protected readonly targetAria = injectContextMenuTargetAria();
 
   private readonly core = createContextMenuTriggerCore({
     menu: () => this.menu(),

@@ -49,7 +49,7 @@ The host carries `aria-hidden="true"` unconditionally. The indicator never parti
 
 ## Sizes
 
-`size` is `sm | md | lg` (default `md`). Each pins `--cngx-radio-indicator-size` to the matching token. Values are in `em`, so the indicator scales with the surrounding font - and matches `CngxCheckboxIndicator` at every step.
+`size` is `sm | md | lg` (default `md`). Each pins `--cngx-radio-indicator-size` to the matching token. Values are in `em`, so the indicator scales with the surrounding font. The defaults match `CngxCheckboxIndicator` at every step; the Material bridge of `@cngx/themes` pins `md` to the M3 metrics instead, 20px for the radio and 18px for the checkbox.
 
 |Variant|Default|Token|
 |-|-|-|

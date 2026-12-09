@@ -1,6 +1,6 @@
 import { CUSTOM_ELEMENTS_SCHEMA, Component, ViewEncapsulation } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { computedValue } from '@cngx/testing/geometry';
+import { composite, computedValue, contrastRatio } from '@cngx/testing/geometry';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { CngxSelectDivider } from './divider.component';
@@ -11,6 +11,46 @@ import { CngxSelectOption } from './option.component';
 // sit in the cngx.components layer like select-base.css: a consumer rule in a
 // later layer overrides their tokens, and under the Material bridge a
 // declarative <cngx-option> row has the height and padding of a data-mode row.
+// A highlighted standalone option draws the inset cursor ring from its own
+// sheet, with or without the listbox skin on the page.
+
+const STANDALONE_TEMPLATE = `
+  <div class="surface" style="background: var(--cngx-color-surface); padding: 4px">
+    <cngx-option class="cursor cngx-option--highlighted" [value]="'red'">Red</cngx-option>
+  </div>
+  <div class="surface dark" style="background: var(--cngx-color-surface); padding: 4px">
+    <cngx-option class="cursor cngx-option--highlighted" [value]="'red'">Red</cngx-option>
+  </div>
+  <div class="surface" dir="rtl" style="background: var(--cngx-color-surface); padding: 4px">
+    <cngx-option class="cursor cngx-option--highlighted" [value]="'red'">Red</cngx-option>
+  </div>
+`;
+
+@Component({
+  selector: 'cngx-declarative-option-standalone-host',
+  standalone: true,
+  imports: [CngxSelectOption],
+  styleUrls: ['../../../core/theming/layers.css', '../../../core/theming/system-tokens.css'],
+  encapsulation: ViewEncapsulation.None,
+  template: STANDALONE_TEMPLATE,
+})
+class StandaloneHost {}
+
+@Component({
+  selector: 'cngx-declarative-option-skin-host',
+  standalone: true,
+  imports: [CngxSelectOption],
+  styleUrls: [
+    '../../../core/theming/layers.css',
+    '../../../core/theming/system-tokens.css',
+    '../../../common/theming/components/cngx-listbox.css',
+  ],
+  encapsulation: ViewEncapsulation.None,
+  template: STANDALONE_TEMPLATE,
+})
+class StandaloneSkinHost {}
+
+const RING = ['outline-style', 'outline-width', 'outline-offset', 'outline-color'] as const;
 
 @Component({
   selector: 'cngx-declarative-option-override-host',
@@ -118,5 +158,44 @@ describe('declarative select parts in the cascade', () => {
     expect(decl.getBoundingClientRect().height).toBe(data.getBoundingClientRect().height);
     expect(computedValue(decl, 'padding-top')).toBe(computedValue(data, 'padding-top'));
     expect(computedValue(decl, 'padding-left')).toBe('16px');
+  });
+});
+
+describe('declarative option cursor ring', () => {
+  const ring = (el: Element): string[] => RING.map((p) => computedValue(el, p));
+  const cursors = (root: ParentNode): HTMLElement[] =>
+    Array.from(root.querySelectorAll<HTMLElement>('.cursor'));
+
+  it('draws a 2px inset ring without the listbox skin', () => {
+    const [light] = cursors(mount(StandaloneHost));
+    expect(computedValue(light, 'outline-style')).toBe('solid');
+    expect(computedValue(light, 'outline-width')).toBe('2px');
+    expect(computedValue(light, 'outline-offset')).toBe('-2px');
+  });
+
+  it('clears 3:1 against the cursor tint and the surface in light and in a dark island', () => {
+    const root = mount(StandaloneHost);
+    const [light, dark] = cursors(root);
+    for (const row of [light, dark]) {
+      const surface = computedValue(row.parentElement!, 'background-color');
+      const colour = computedValue(row, 'outline-color');
+      expect(
+        contrastRatio(colour, composite(surface, computedValue(row, 'background-color'))),
+      ).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(colour, surface)).toBeGreaterThanOrEqual(3);
+    }
+    expect(computedValue(dark, 'outline-color')).not.toBe(computedValue(light, 'outline-color'));
+  });
+
+  it('paints the identical ring with the listbox skin loaded', () => {
+    const plain = cursors(mount(StandaloneHost)).map(ring);
+    mountedRoot?.remove();
+    const skinned = cursors(mount(StandaloneSkinHost)).map(ring);
+    expect(skinned).toEqual(plain);
+  });
+
+  it('draws the same ring under dir="rtl"', () => {
+    const [light, , rtl] = cursors(mount(StandaloneHost));
+    expect(ring(rtl)).toEqual(ring(light));
   });
 });

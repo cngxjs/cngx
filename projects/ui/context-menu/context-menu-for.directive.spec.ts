@@ -1,4 +1,4 @@
-import { Component, type Provider, signal } from '@angular/core';
+import { Component, Directive, type Provider, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +20,7 @@ interface Row {
   template: `
     <div
       class="target"
+      role="button"
       tabindex="0"
       [cngxContextMenuFor]="menu"
       [cngxContextMenuData]="data()"
@@ -41,6 +42,7 @@ class DataHost {
   template: `
     <div
       class="target"
+      role="button"
       tabindex="0"
       [cngxContextMenuFor]="menu"
       [cngxContextMenuData]="data()"
@@ -63,10 +65,22 @@ class ResolverHost {
 
 @Component({
   template: `
-    <div class="target-a" tabindex="0" [cngxContextMenuFor]="menu" [cngxContextMenuData]="rowA">
+    <div
+      class="target-a"
+      role="button"
+      tabindex="0"
+      [cngxContextMenuFor]="menu"
+      [cngxContextMenuData]="rowA"
+    >
       Alpha
     </div>
-    <div class="target-b" tabindex="0" [cngxContextMenuFor]="menu" [cngxContextMenuData]="rowB">
+    <div
+      class="target-b"
+      role="button"
+      tabindex="0"
+      [cngxContextMenuFor]="menu"
+      [cngxContextMenuData]="rowB"
+    >
       Beta
     </div>
     <cngx-context-menu ariaLabel="Shared actions" #menu="cngxContextMenu">
@@ -184,6 +198,8 @@ describe('CngxContextMenuFor', () => {
       expect(panel.context()).toEqual({ id: 1, name: 'Alpha' });
       expect(targetA.getAttribute('aria-expanded')).toBe('true');
       expect(targetB.getAttribute('aria-expanded')).toBe('false');
+      expect(targetA.getAttribute('aria-controls')).toBe(panel.menuHost.id());
+      expect(targetB.hasAttribute('aria-controls')).toBe(false);
     });
 
     it('a later open by the sibling takes over the claim', () => {
@@ -431,5 +447,119 @@ describe('CngxContextMenuFor', () => {
     TestBed.flushEffects();
     fixture.detectChanges();
     expect(target.getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+const MENU_PANEL = `
+  <cngx-context-menu ariaLabel="Actions" #menu="cngxContextMenu">
+    <button type="button">Copy</button>
+  </cngx-context-menu>`;
+const FOR = '[cngxContextMenuFor]="menu" tabindex="0"';
+
+// A role written by another directive's host metadata, not by the template.
+@Directive({ selector: '[staticHostRole]', host: { role: 'button' } })
+class StaticHostRole {}
+
+@Directive({ selector: '[boundHostRole]', host: { '[attr.role]': '"switch"' } })
+class BoundHostRole {}
+
+@Component({
+  template: `<div ${FOR}>x</div>
+    ${MENU_PANEL}`,
+  imports: [CngxContextMenu, CngxContextMenuFor, StaticHostRole, BoundHostRole],
+})
+class RoleHost {}
+
+describe('CngxContextMenuFor host-role ARIA gates', () => {
+  afterEach(() => {
+    document.body
+      .querySelectorAll('.cngx-context-menu-anchor, .cngx-menu-announcer')
+      .forEach((el) => el.remove());
+  });
+
+  function mount(target: string) {
+    TestBed.configureTestingModule({ imports: [RoleHost] });
+    TestBed.overrideTemplate(RoleHost, target + MENU_PANEL);
+    const fixture = TestBed.createComponent(RoleHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const el = fixture.debugElement.query(By.directive(CngxContextMenuFor))
+      .nativeElement as HTMLElement;
+    const panel = fixture.debugElement.query(By.directive(CngxContextMenu))
+      .componentInstance as CngxContextMenu;
+    return { fixture, el, panel };
+  }
+
+  function openOn(target: string) {
+    const mounted = mount(target);
+    rightClick(mounted.el);
+    TestBed.flushEffects();
+    mounted.fixture.detectChanges();
+    expect(mounted.panel.popover.isVisible()).toBe(true);
+    return mounted;
+  }
+
+  const attrs = (el: HTMLElement) => ({
+    haspopup: el.getAttribute('aria-haspopup'),
+    expanded: el.getAttribute('aria-expanded'),
+    controls: el.hasAttribute('aria-controls'),
+  });
+
+  it.each([
+    ['role="button"', `<div role="button" ${FOR}>x</div>`],
+    ['native button', `<button type="button" ${FOR}>x</button>`],
+  ])('%s carries all three while open and aria-controls names the menu host', (_, target) => {
+    const { fixture, el } = openOn(target);
+    expect(attrs(el)).toEqual({ haspopup: 'menu', expanded: 'true', controls: true });
+    const controlled = document.getElementById(el.getAttribute('aria-controls') ?? '');
+    const host = fixture.nativeElement.querySelector('cngx-context-menu');
+    expect(controlled).toBe(host);
+    expect(controlled?.getAttribute('role')).toBe('menu');
+  });
+
+  it('role="textbox" carries aria-haspopup and aria-controls but no aria-expanded', () => {
+    const { el } = openOn(`<div role="textbox" ${FOR}>x</div>`);
+    expect(attrs(el)).toEqual({ haspopup: 'menu', expanded: null, controls: true });
+  });
+
+  it('role="row" carries aria-expanded only', () => {
+    const { el } = openOn(`<table><tbody><tr role="row" ${FOR}><td>x</td></tr></tbody></table>`);
+    expect(attrs(el)).toEqual({ haspopup: null, expanded: 'true', controls: false });
+  });
+
+  it.each([
+    ['role-less div', `<div ${FOR}>x</div>`],
+    ['tr without a role attribute', `<table><tbody><tr ${FOR}><td>x</td></tr></tbody></table>`],
+  ])('%s carries none of the three, closed and open', (_, target) => {
+    const { fixture, el } = mount(target);
+    expect(attrs(el)).toEqual({ haspopup: null, expanded: null, controls: false });
+    rightClick(el);
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(attrs(el)).toEqual({ haspopup: null, expanded: null, controls: false });
+  });
+
+  it('reads a role set by another directive in its host metadata', () => {
+    const { el } = openOn(`<div staticHostRole ${FOR}>x</div>`);
+    expect(attrs(el)).toEqual({ haspopup: 'menu', expanded: 'true', controls: true });
+  });
+
+  it('reads a role bound by another directive in its host bindings', () => {
+    const { el } = openOn(`<div boundHostRole ${FOR}>x</div>`);
+    expect(attrs(el)).toEqual({ haspopup: null, expanded: 'true', controls: false });
+  });
+
+  it('a role-less target still opens the menu', () => {
+    const { panel } = openOn(`<div ${FOR}>x</div>`);
+    expect(panel.popover.isVisible()).toBe(true);
+  });
+
+  it('close drops aria-controls and turns aria-expanded false', () => {
+    const { fixture, el, panel } = openOn(`<div role="button" ${FOR}>x</div>`);
+    panel.popover.hide();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(attrs(el)).toEqual({ haspopup: 'menu', expanded: 'false', controls: false });
   });
 });

@@ -1,6 +1,6 @@
 # cngx theming tokens
 
-Every cngx component themes through `--cngx-*` CSS custom properties with literal fallbacks. Set any token in your own stylesheet to override it; leave it unset to keep the default below. 3233 tokens across 166 components.
+Every cngx component themes through `--cngx-*` CSS custom properties with literal fallbacks. Set any token in your own stylesheet to override it; leave it unset to keep the default below. 3271 tokens across 166 components.
 
 ## CngxA11yPanel
 
@@ -173,12 +173,13 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-select-trigger-invalid-glow`|`0 0 0 3px oklch(0.6 0.18 25 / 0.2)`|State / Trigger invalid|Soft halo layered behind the invalid trigger at focus time. Authored as a `box-shadow` so it composes with any consumer-supplied focus outline.|
 |`--cngx-select-commit-error-padding`|`0.375rem 0.5rem`|State / Commit|Padding of the commit error banner.|
 |`--cngx-select-commit-error-radius`|`0.125rem`|State / Commit|Corner radius of the commit error banner.|
-|`--cngx-select-commit-error-hint-color`|`oklch(0.5 0.2 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
+|`--cngx-select-commit-error-hint-color`|`oklch(0.46 0.18 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
 |`--cngx-select-commit-error-hint-margin`|`0.25rem`|State / Commit|Block-start margin of the commit-error hint, set from the density scale.|
 |`--cngx-select-reorder-list-max-block-size`|`40dvh`|Layout|Height cap of the sortable list of selected values that a reorderable select shows in its sheet under the touch floor. A longer selection scrolls inside the list, so the options below stay reachable.|
 |`--cngx-option-gap`|`var(--cngx-space-sm)`|Layout|Gap between the parts of the option row, such as the check indicator and the label.|
 |`--cngx-select-message-padding`|`var(--cngx-space-sm) var(--cngx-space-sm)`|Layout|Padding of the loading and empty message rows in the panel.|
 |`--cngx-select-chip-fit-badge-reserve`|`5ch`|State / Overflow|Inline space a `chipOverflow: 'fit'` strip keeps free for the `+N` badge. The badge slot is exactly this wide and clips a wider badge; raise it for a projected `*cngxSelectChipOverflow` or a custom `chipOverflowBadge` formatter. Set it on the select, a container or `:root`. Never assigned by the library, so the `5ch` fallback (room for `+99`) resolves against the strip font.|
+|`--cngx-select-commit-error-hint-font-size`|`var(--cngx-font-size-sm)`|Typography|Font size of the commit-error hint under a closed trigger. Unset by default, so it follows the small font rung; the Material bridge sets it to the body-small size of the `mat-error` subscript line.|
 |`--cngx-action-multi-select-min-width`|`var(--cngx-combobox-min-width, var(--cngx-select-min-width, 12rem))`|Layout|Preferred minimum inline size of the select. A standalone or toolbar select is at least this wide; a narrower cell shrinks it, as it does an input. Falls back to `--cngx-combobox-min-width`, then `--cngx-select-min-width`; see {@link --cngx-select-min-width} for why no `initial-value` is declared.|
 |`--cngx-action-multi-select-gap`|`var(--cngx-combobox-gap, var(--cngx-select-gap, var(--cngx-space-xs, 0.375rem)))`|Layout|Gap between the chip list, input, caret, and clear-all button. Falls back to `--cngx-combobox-gap`, then `--cngx-select-gap`; see {@link --cngx-select-gap} for why no `initial-value` is declared.|
 |`--cngx-action-multi-select-padding`|`var(--cngx-combobox-padding, var(--cngx-select-padding, var(--cngx-space-sm, 0.25rem) var(--cngx-space-md, 0.375rem)))`|Layout|Padding shorthand of the trigger. Falls back to `--cngx-combobox-padding`, then `--cngx-select-padding`; see {@link --cngx-select-padding} for why no `initial-value` is declared.|
@@ -269,12 +270,13 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-select-trigger-invalid-glow`|`0 0 0 3px oklch(0.6 0.18 25 / 0.2)`|State / Trigger invalid|Soft halo layered behind the invalid trigger at focus time. Authored as a `box-shadow` so it composes with any consumer-supplied focus outline.|
 |`--cngx-select-commit-error-padding`|`0.375rem 0.5rem`|State / Commit|Padding of the commit error banner.|
 |`--cngx-select-commit-error-radius`|`0.125rem`|State / Commit|Corner radius of the commit error banner.|
-|`--cngx-select-commit-error-hint-color`|`oklch(0.5 0.2 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
+|`--cngx-select-commit-error-hint-color`|`oklch(0.46 0.18 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
 |`--cngx-select-commit-error-hint-margin`|`0.25rem`|State / Commit|Block-start margin of the commit-error hint, set from the density scale.|
 |`--cngx-select-reorder-list-max-block-size`|`40dvh`|Layout|Height cap of the sortable list of selected values that a reorderable select shows in its sheet under the touch floor. A longer selection scrolls inside the list, so the options below stay reachable.|
 |`--cngx-option-gap`|`var(--cngx-space-sm)`|Layout|Gap between the parts of the option row, such as the check indicator and the label.|
 |`--cngx-select-message-padding`|`var(--cngx-space-sm) var(--cngx-space-sm)`|Layout|Padding of the loading and empty message rows in the panel.|
 |`--cngx-select-chip-fit-badge-reserve`|`5ch`|State / Overflow|Inline space a `chipOverflow: 'fit'` strip keeps free for the `+N` badge. The badge slot is exactly this wide and clips a wider badge; raise it for a projected `*cngxSelectChipOverflow` or a custom `chipOverflowBadge` formatter. Set it on the select, a container or `:root`. Never assigned by the library, so the `5ch` fallback (room for `+99`) resolves against the strip font.|
+|`--cngx-select-commit-error-hint-font-size`|`var(--cngx-font-size-sm)`|Typography|Font size of the commit-error hint under a closed trigger. Unset by default, so it follows the small font rung; the Material bridge sets it to the body-small size of the `mat-error` subscript line.|
 |`--cngx-action-select-gap`|`var(--cngx-select-gap, var(--cngx-space-sm, 0.5rem))`|Layout|Gap between the input, clear button, and caret. Falls back to `--cngx-select-gap`; see {@link --cngx-select-gap} for why no `initial-value` is declared.|
 |`--cngx-action-select-min-height`|`var(--cngx-select-min-height, 2.125rem)`|Layout|Minimum block size of the trigger. Falls back to `--cngx-select-min-height`; see {@link --cngx-select-min-height} for why no `initial-value` is declared. The touch floor still lifts the trigger to `--cngx-target-min`.|
 |`--cngx-action-select-padding`|`var(--cngx-select-padding, var(--cngx-space-sm, 0) var(--cngx-space-md, 0.75rem))`|Layout|Padding shorthand of the trigger. Falls back to `--cngx-select-padding`; see {@link --cngx-select-padding} for why no `initial-value` is declared.|
@@ -814,6 +816,8 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 
 |Token|Default|Group|Description|
 |-|-|-|-|
+|`--cngx-button-toggle-gap`|`0.25rem`|Layout|Space between the children of a segment: the check indicator of a checked segment and its label. Set from `--cngx-space-xs` on the segment.|
+|`--cngx-button-toggle-indicator-size`|``|State / Checked|Box of the check glyph on a checked segment; 1rem when unset. Inherits, so a theme sets it on the segment and the glyph below reads it.|
 |`--cngx-button-toggle-padding-block`|`0.4rem`|||
 |`--cngx-button-toggle-padding-inline`|`0.875rem`|||
 
@@ -850,12 +854,12 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-card-subtitle-weight`|`400`|Typography|Font-weight of the subtitle slot.|
 |`--cngx-card-subtitle-color`|`oklch(0.36 0.02 290)`|Typography|Text color of the subtitle slot - muted by default.|
 |`--cngx-card-divider`|`oklch(0.81 0.005 250)`|Surface|Border color of the actions divider.|
-|`--cngx-card-accent-width`|`3px`|Variant / Accent|Width of the top accent stripe applied by `.cngx-card--accent`.|
-|`--cngx-card-accent-color`|`transparent`|Variant / Accent|Color of the top accent stripe. Per-variant rules set it to the matching foundation semantic color.|
-|`--cngx-card-accent-info-bg`|`oklch(0.97 0.03 250)`|Variant / Accent|Tinted background for `.cngx-card--accent-info`. The runtime fallback uses `color-mix()` against `--cngx-color-info`; this static default only matters when a theme pins the token directly.|
-|`--cngx-card-accent-success-bg`|`oklch(0.97 0.04 145)`|Variant / Accent|Tinted background for `.cngx-card--accent-success`.|
+|`--cngx-card-accent-width`|`1px`|Variant / Accent|Border width of an accented card (`.cngx-card--accent-*` other than `neutral`).|
+|`--cngx-card-accent-color`|`transparent`|Variant / Accent|Severity colour of an accented card. Per-variant rules set it to the matching foundation semantic colour; the status icon mixes it 90% into the text colour.|
+|`--cngx-card-accent-info-bg`|`oklch(0.96 0.025 240)`|Variant / Accent|Tinted background for `.cngx-card--accent-info`. Defaults to `--cngx-feedback-info-bg` when the feedback styles are loaded, else to the same recipe: `--cngx-color-info` at a pale lightness and chroma, per scheme.|
+|`--cngx-card-accent-success-bg`|`oklch(0.96 0.04 145)`|Variant / Accent|Tinted background for `.cngx-card--accent-success`.|
 |`--cngx-card-accent-warning-bg`|`oklch(0.97 0.04 75)`|Variant / Accent|Tinted background for `.cngx-card--accent-warning`.|
-|`--cngx-card-accent-danger-bg`|`oklch(0.97 0.03 25)`|Variant / Accent|Tinted background for `.cngx-card--accent-danger`.|
+|`--cngx-card-accent-danger-bg`|`oklch(0.96 0.025 25)`|Variant / Accent|Tinted background for `.cngx-card--accent-danger`.|
 |`--cngx-card-badge-offset`|`-6px`|Layout|Offset of the badge slot from the card corners (negative pulls the badge half-out so it overlaps the edge).|
 |`--cngx-card-badge-size-sm`|`10px`|Sizing|Diameter (and minimum width) of the badge pill at the `sm` size. Also drives the `:empty` status-dot fallback regardless of the `size` input.|
 |`--cngx-card-badge-size-md`|`22px`|Sizing|Diameter (and minimum width) of the badge pill at the `md` size.|
@@ -868,13 +872,15 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-card-badge-border`|`2px solid oklch(1 0 0)`|Surface|Ring around the badge - contrasts the pill against the card surface so the corner anchor reads as a separate element. The `:root` dark-mode override swaps the colour; `inherits: true` so the swap reaches the host element through the cascade.|
 |`--cngx-card-badge-primary-bg`|`var(--cngx-badge-primary-bg)`|Variant / Primary|Background of the `primary` intent. Falls back through `--cngx-badge-primary-bg` then `--cngx-color-primary`.|
 |`--cngx-card-badge-primary-color`|`oklch(1 0 0)`|Variant / Primary|Text colour of the `primary` intent.|
-|`--cngx-card-badge-danger-bg`|`oklch(0.62 0.22 25)`|Variant / Danger|Background of the `danger` intent. Falls back through `--cngx-badge-error-bg` then `--cngx-color-danger`.|
+|`--cngx-card-badge-danger-bg`|`oklch(0.62 0.22 25)`|Variant / Danger|Background of the `danger` intent. Derives from `--cngx-color-danger`.|
 |`--cngx-card-badge-danger-color`|`oklch(1 0 0)`|Variant / Danger|Text colour of the `danger` intent.|
-|`--cngx-card-badge-warning-bg`|`oklch(0.72 0.18 70)`|Variant / Warning|Background of the `warning` intent. Falls back through `--cngx-badge-warning-bg` then `--cngx-color-warning`.|
+|`--cngx-card-badge-warning-bg`|`oklch(0.72 0.18 70)`|Variant / Warning|Background of the `warning` intent. Derives from `--cngx-color-warning`.|
 |`--cngx-card-badge-warning-color`|`oklch(0.2 0.01 250)`|Variant / Warning|Text colour of the `warning` intent.|
-|`--cngx-card-badge-success-bg`|`oklch(0.6 0.15 145)`|Variant / Success|Background of the `success` intent. No `CngxBadge` analogue - falls straight back to `--cngx-color-success`.|
+|`--cngx-card-badge-success-bg`|`oklch(0.6 0.15 145)`|Variant / Success|Background of the `success` intent. Derives from `--cngx-color-success`.|
 |`--cngx-card-badge-success-color`|`oklch(1 0 0)`|Variant / Success|Text colour of the `success` intent.|
-|`--cngx-card-badge-neutral-bg`|`oklch(0.68 0.01 240)`|Variant / Neutral|Background of the `neutral` intent. Falls back through `--cngx-badge-neutral-bg` then `--cngx-color-text-muted`.|
+|`--cngx-card-badge-info-bg`|`oklch(0.65 0.12 240)`|Variant / Info|Background of the `info` intent. Derives from `--cngx-color-info`.|
+|`--cngx-card-badge-info-color`|`oklch(1 0 0)`|Variant / Info|Text colour of the `info` intent.|
+|`--cngx-card-badge-neutral-bg`|`oklch(0.68 0.01 240)`|Variant / Neutral|Background of the `neutral` intent. Derives from `--cngx-color-text-muted`.|
 |`--cngx-card-badge-neutral-color`|`oklch(1 0 0)`|Variant / Neutral|Text colour of the `neutral` intent.|
 
 ## CngxCardGrid
@@ -941,8 +947,9 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |Token|Default|Group|Description|
 |-|-|-|-|
 |`--cngx-checkbox-gap`|`0.5rem`|Layout|Gap between the indicator and the label slot. Falls back to `--cngx-space-sm`.|
+|`--cngx-checkbox-color`|`currentColor`|Surface|Text color of the host shell. Defaults to `currentColor`; the indicator paints its box stroke and glyph in it.|
 |`--cngx-checkbox-sibling-gap`|`1rem`|Layout|Horizontal spacing between adjacent inline `<cngx-checkbox>` siblings. Override with `0` if the consumer wraps siblings in its own flex/grid container.|
-|`--cngx-checkbox-focus-outline`|`2px solid currentColor`|State / Focus|Focus-ring outline shorthand applied via `outline` on the host.|
+|`--cngx-checkbox-focus-outline`|`2px solid currentColor`|State / Focus|Focus-ring outline shorthand applied via `outline` on the host. Defaults to a 2px primary ring, as on the radio.|
 |`--cngx-checkbox-focus-offset`|`2px`|State / Focus|Outline offset of the focus ring.|
 |`--cngx-checkbox-focus-radius`|`0.25rem`|State / Focus|Corner radius applied while focused - keeps the ring rounded around the inline shell.|
 
@@ -956,17 +963,17 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 
 |Token|Default|Group|Description|
 |-|-|-|-|
-|`--cngx-checkbox-size`|`1em`|Layout|Active size of the indicator box. `inherits: true` is load-bearing - the inner `__box` is a child of the host, and the size-variant classes (`--sm` / `--md` / `--lg`) set this token on the host. With `inherits: false` the child would only see the registered initial value and the size variants would render with a constant-sized box inside a variable-sized host frame.|
-|`--cngx-checkbox-color`|`currentColor`|Surface|Text color of the inner glyph in the bare `checkmark` variant. Defaults to `currentColor`.|
-|`--cngx-checkbox-bg`|`transparent`|Surface|Background of the unchecked box. Inherited so a host-level override reaches the `__box` child that consumes it.|
-|`--cngx-checkbox-border`|`1.5px solid currentColor`|Surface|Border shorthand of the unchecked box. Width + style + color in one declaration so a consumer can re-skin the stroke with a single override. Inherited so a host-level override reaches the `__box` child that consumes it.|
-|`--cngx-checkbox-radius`|`2px`|Layout|Corner radius of the box. Defaults to `--cngx-radius-sm`. Inherited so a host-level override reaches the `__box` child that consumes it.|
-|`--cngx-checkbox-checked-bg`|`oklch(0.66 0.19 50)`|State / Checked|Background of the box when checked or indeterminate. Falls back to `--cngx-color-primary`.|
-|`--cngx-checkbox-checked-color`|`oklch(1 0 0)`|State / Checked|Glyph color inside the checked/indeterminate box.|
-|`--cngx-checkbox-size-sm`|`0.875em`|Variant / Size|Size token for the `.cngx-checkbox-indicator--sm` variant. The check and dash glyph never drop below `--cngx-icon-svg-micro-floor` (12px), which fits a box from 14px up; for a smaller box set that token to `0px` as well, so the glyph shrinks with the box.|
-|`--cngx-checkbox-size-md`|`1em`|Variant / Size|Size token for the `.cngx-checkbox-indicator--md` variant (default).|
-|`--cngx-checkbox-size-lg`|`1.25em`|Variant / Size|Size token for the `.cngx-checkbox-indicator--lg` variant.|
-|`--cngx-checkbox-glyph-stroke-width`|`3`|Glyph|Stroke width of the check and dash glyphs, in grid units of their 24x24 viewBox. Heavier than the icon default so the glyph stays legible at checkbox size.|
+|`--cngx-checkbox-indicator-size`|`1em`|Layout|Active size of the indicator box. `inherits: true` is load-bearing - the inner `__box` is a child of the host, and the size-variant classes (`--sm` / `--md` / `--lg`) set this token on the host. With `inherits: false` the child would only see the registered initial value and the size variants would render with a constant-sized box inside a variable-sized host frame.|
+|`--cngx-checkbox-indicator-color`|`currentColor`|Surface|Text color of the indicator host and of the inner glyph in the bare `checkmark` variant. Defaults to `currentColor`, so a colour set on an enclosing `CngxCheckbox` shell reaches the indicator through inheritance.|
+|`--cngx-checkbox-indicator-bg`|`transparent`|Surface|Background of the unchecked box. Inherited so a host-level override reaches the `__box` child that consumes it.|
+|`--cngx-checkbox-indicator-border`|`1.5px solid currentColor`|Surface|Border shorthand of the unchecked box. Width + style + color in one declaration so a consumer can re-skin the stroke with a single override. Inherited so a host-level override reaches the `__box` child that consumes it.|
+|`--cngx-checkbox-indicator-radius`|`2px`|Layout|Corner radius of the box. Defaults to `--cngx-radius-sm`. Inherited so a host-level override reaches the `__box` child that consumes it.|
+|`--cngx-checkbox-indicator-checked-bg`|`oklch(0.66 0.19 50)`|State / Checked|Background of the box when checked or indeterminate. Falls back to `--cngx-color-primary`.|
+|`--cngx-checkbox-indicator-checked-color`|`oklch(1 0 0)`|State / Checked|Glyph color inside the checked/indeterminate box.|
+|`--cngx-checkbox-indicator-size-sm`|`0.875em`|Variant / Size|Size token for the `.cngx-checkbox-indicator--sm` variant. The check and dash glyph never drop below `--cngx-icon-svg-micro-floor` (12px), which fits a box from 14px up; for a smaller box set that token to `0px` as well, so the glyph shrinks with the box.|
+|`--cngx-checkbox-indicator-size-md`|`1em`|Variant / Size|Size token for the `.cngx-checkbox-indicator--md` variant (default).|
+|`--cngx-checkbox-indicator-size-lg`|`1.25em`|Variant / Size|Size token for the `.cngx-checkbox-indicator--lg` variant.|
+|`--cngx-checkbox-indicator-glyph-stroke-width`|`3`|Glyph|Stroke width of the check and dash glyphs, in grid units of their 24x24 viewBox. Heavier than the icon default so the glyph stays legible at checkbox size.|
 
 ## CngxChip
 
@@ -987,7 +994,7 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-chip-hover-color`|`currentColor`|State / Hover|Text color of the hover state.|
 |`--cngx-chip-focus-outline`|`2px solid var(--cngx-color-primary)`|State / Focus|Focus-ring shorthand applied via `outline` on `:focus-visible`. Defaults to the brand primary so the ring contrasts with the chip's own tinted fill (selected or unkeyed) instead of inheriting `currentColor`, which would render the ring in the text color and read as a generic dark border on top of the orange fill.|
 |`--cngx-chip-focus-outline-offset`|`2px`|State / Focus|Outline offset of the focus ring.|
-|`--cngx-chip-selected-bg`|`oklch(0.66 0.19 50 / 0.32)`|State / Selected|Background of the selected state (`[aria-selected=true]` / `[aria-pressed=true]`): the primary mixed with `transparent` at 32%, assigned like `--cngx-chip-bg`.|
+|`--cngx-chip-selected-bg`|`oklch(0.66 0.19 50 / 0.32)`|State / Selected|Background of the selected state (`[aria-selected=true]` / `[aria-checked=true]`): the primary mixed with `transparent` at 32%, assigned like `--cngx-chip-bg`.|
 |`--cngx-chip-selected-color`|`currentColor`|State / Selected|Text color of the selected state.|
 |`--cngx-chip-info-bg`|`oklch(0.65 0.12 240 / 0.16)`|Variant / Info|Background of the `[data-color=info]` variant.|
 |`--cngx-chip-info-color`|`oklch(0.45 0.12 240)`|Variant / Info|Text color of the `[data-color=info]` variant.|
@@ -999,8 +1006,14 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-chip-danger-color`|`oklch(0.5 0.2 25)`|Variant / Danger|Text color of the `[data-color=danger]` variant.|
 |`--cngx-chip-remove-radius`|`999px`|State / Remove|Corner radius of the inline remove button. Fully round by default, so the hover tint and focus ring circle the X inside the pill.|
 |`--cngx-chip-remove-focus-width`|`2px`|State / Remove|Focus-ring width of the inline remove button.|
-|`--cngx-chip-remove-focus-color`|`var(--cngx-color-primary)`|State / Remove|Focus-ring color of the inline remove button. Falls back to `--cngx-color-primary`.|
+|`--cngx-chip-remove-focus-color`|`currentColor`|State / Remove|Focus-ring color of the inline remove button. Falls back to `currentColor`: the focused button takes the full chip ink, which keeps at least 3:1 on the chip fill at rest, selected and on a variant (the ring sits on the fill, where the primary drops below 3:1).|
 |`--cngx-chip-remove-focus-offset`|`-3px`|State / Remove|Focus-ring offset of the inline remove button. Negative by default: the button keeps its 24px hit area, and the ring circles the X inside it instead of tracing the whole target.|
+|`--cngx-chip-selected-hover-bg`|`var(--cngx-chip-selected-bg)`|Surface|Fill of a selected chip under the pointer. Falls back to the selected fill, so the selection stays visible on hover.|
+|`--cngx-chip-disabled-bg`|`color-mix(in oklab, var(--cngx-color-text) 6%, transparent)`|State / Disabled|Fill of a disabled chip. Falls back to the text colour at 6%.|
+|`--cngx-chip-disabled-color`|`color-mix(in oklab, var(--cngx-color-text) 38%, transparent)`|State / Disabled|Text colour of a disabled chip. Falls back to the text colour at 38%.|
+|`--cngx-chip-disabled-selected-bg`|`color-mix(in oklab, var(--cngx-color-text) 16%, transparent)`|State / Disabled|Fill of a disabled selected chip. Falls back to the text colour at 16%, so the selection stays readable.|
+|`--cngx-chip-check-size`|`1rem`|State / Selected|Size of the leading check glyph of a selected chip.|
+|`--cngx-chip-invalid-color`|`var(--cngx-color-danger-strong)`|State / Invalid|Inset edge colour of an invalid chip, and of every chip in an invalid chip listbox. Falls back to `--cngx-color-danger-strong`, which keeps at least 3:1 on the rest and selected fill.|
 
 ## CngxChipGroup
 
@@ -1127,12 +1140,13 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-select-trigger-invalid-glow`|`0 0 0 3px oklch(0.6 0.18 25 / 0.2)`|State / Trigger invalid|Soft halo layered behind the invalid trigger at focus time. Authored as a `box-shadow` so it composes with any consumer-supplied focus outline.|
 |`--cngx-select-commit-error-padding`|`0.375rem 0.5rem`|State / Commit|Padding of the commit error banner.|
 |`--cngx-select-commit-error-radius`|`0.125rem`|State / Commit|Corner radius of the commit error banner.|
-|`--cngx-select-commit-error-hint-color`|`oklch(0.5 0.2 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
+|`--cngx-select-commit-error-hint-color`|`oklch(0.46 0.18 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
 |`--cngx-select-commit-error-hint-margin`|`0.25rem`|State / Commit|Block-start margin of the commit-error hint, set from the density scale.|
 |`--cngx-select-reorder-list-max-block-size`|`40dvh`|Layout|Height cap of the sortable list of selected values that a reorderable select shows in its sheet under the touch floor. A longer selection scrolls inside the list, so the options below stay reachable.|
 |`--cngx-option-gap`|`var(--cngx-space-sm)`|Layout|Gap between the parts of the option row, such as the check indicator and the label.|
 |`--cngx-select-message-padding`|`var(--cngx-space-sm) var(--cngx-space-sm)`|Layout|Padding of the loading and empty message rows in the panel.|
 |`--cngx-select-chip-fit-badge-reserve`|`5ch`|State / Overflow|Inline space a `chipOverflow: 'fit'` strip keeps free for the `+N` badge. The badge slot is exactly this wide and clips a wider badge; raise it for a projected `*cngxSelectChipOverflow` or a custom `chipOverflowBadge` formatter. Set it on the select, a container or `:root`. Never assigned by the library, so the `5ch` fallback (room for `+99`) resolves against the strip font.|
+|`--cngx-select-commit-error-hint-font-size`|`var(--cngx-font-size-sm)`|Typography|Font size of the commit-error hint under a closed trigger. Unset by default, so it follows the small font rung; the Material bridge sets it to the body-small size of the `mat-error` subscript line.|
 |`--cngx-combobox-min-width`|`var(--cngx-select-min-width, 12rem)`|Layout|Preferred minimum inline size of the select. A standalone or toolbar select is at least this wide; a narrower cell shrinks it, as it does an input. Falls back to `--cngx-select-min-width`; see {@link --cngx-select-min-width} for why no `initial-value` is declared.|
 |`--cngx-combobox-gap`|`var(--cngx-select-gap, var(--cngx-space-xs, 0.5rem))`|Layout|Gap between the chip list, input, caret, and clear-all button. Falls back to `--cngx-select-gap`; see {@link --cngx-select-gap} for why no `initial-value` is declared.|
 |`--cngx-combobox-padding`|`var(--cngx-select-padding, var(--cngx-space-sm, 0.5rem) var(--cngx-space-md, 0.75rem))`|Layout|Padding shorthand of the trigger. Falls back to `--cngx-select-padding`; see {@link --cngx-select-padding} for why no `initial-value` is declared.|
@@ -1165,7 +1179,7 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-context-menu-shadow`|`0 4px 16px oklch(0 0 0 / 0.12)`|Surface|Drop-shadow shorthand for the popup. `inherits: true` so a `:root` override reaches the open surface. Falls back through `--cngx-shadow-md`.|
 |`--cngx-context-menu-padding`|`4px`|Layout|Padding inside the popup surface (around the item stack). Derived from `--cngx-space-xs` at the host so density tracks; the registered pixel initial defeats the use-site fallback, so the `:scope` SET is the only mechanism that re-scales it.|
 |`--cngx-context-menu-separator-color`|`oklch(0.88 0.005 250)`|Surface|Color of the separator hairline. Falls back through `--cngx-color-border`.|
-|`--cngx-context-menu-separator-inset`|`4px`|Layout|Block margin above and below the separator hairline. Derived from `--cngx-space-xs` at the host.|
+|`--cngx-context-menu-separator-inset`|`4px`|Layout|Block margin above and below the separator hairline. SET from `--cngx-space-xs` on the divider itself (`inherits: false`).|
 
 ## CngxContextMenuItem
 
@@ -1201,16 +1215,19 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 
 |Token|Default|Group|Description|
 |-|-|-|-|
-|`--cngx-copy-block-gap`|`8px`|Layout|Gap between the content block and the copy button. Falls back to `--cngx-space-sm`.|
-|`--cngx-copy-block-btn-border`|`currentColor`|Surface|Border color of the idle copy button.|
-|`--cngx-copy-block-btn-bg`|`transparent`|Surface|Background of the idle copy button.|
-|`--cngx-copy-block-btn-color`|`currentColor`|Surface|Text color of the idle copy button.|
-|`--cngx-copy-block-btn-radius`|`4px`|Layout|Corner radius of the copy button. Defaults to `--cngx-radius-sm`.|
-|`--cngx-copy-block-btn-padding`|`4px 8px`|Layout|Padding shorthand of the copy button.|
-|`--cngx-copy-block-btn-font-size`|`0.75rem`|Typography|Font-size of the copy-button label. Falls back to `--cngx-font-size-sm`.|
-|`--cngx-copy-block-btn-copied-bg`|`oklch(0.96 0.025 145)`|State / Copied|Background of the copied-state button - soft success tint. `inherits: true` so the :root dark-mode override reaches the button inside the copy-block host.|
-|`--cngx-copy-block-btn-copied-border`|`oklch(0.5 0.12 145)`|State / Copied|Border color of the copied-state button. Falls back to `--cngx-color-success`.|
-|`--cngx-copy-block-btn-copied-color`|`oklch(0.5 0.12 145)`|State / Copied|Text color of the copied-state button. Falls back to `--cngx-color-success`. `inherits: true` so the :root dark-mode override reaches the button.|
+|`--cngx-copy-block-gap`|``|Layout|Gap between the content block and the copy button. Unset by default: `--cngx-space-sm`. Registered without an initial value and inheriting, so an ancestor SET reaches the block.|
+|`--cngx-copy-block-btn-border`|``|Surface|Border color of the idle copy button. Unset by default: `currentColor`. Registered without an initial value and inheriting, so an ancestor SET reaches the button.|
+|`--cngx-copy-block-btn-bg`|``|Surface|Background of the idle copy button. Unset by default: `transparent`. Registered without an initial value and inheriting, so an ancestor SET reaches the button.|
+|`--cngx-copy-block-btn-color`|``|Surface|Text color of the idle copy button. Unset by default: `currentColor`. Registered without an initial value and inheriting, so an ancestor SET reaches the button.|
+|`--cngx-copy-block-btn-radius`|``|Layout|Corner radius of the copy button. Unset by default: `--cngx-radius-sm`. Registered without an initial value and inheriting, so an ancestor SET reaches the button.|
+|`--cngx-copy-block-btn-padding`|``|Layout|Padding shorthand of the copy button. Unset by default: `--cngx-space-xs` `--cngx-space-sm`. Registered without an initial value and inheriting, so an ancestor SET reaches the button.|
+|`--cngx-copy-block-btn-font-size`|``|Typography|Font-size of the copy-button label. Unset by default: `--cngx-font-size-sm`. Registered without an initial value and inheriting, so an ancestor SET reaches the button.|
+|`--cngx-copy-block-btn-copied-bg`|``|State / Copied|Background of the copied-state button. Unset by default: 12% `--cngx-color-success`. Registered without an initial value and inheriting, so an ancestor SET reaches the button.|
+|`--cngx-copy-block-btn-copied-border`|``|State / Copied|Border color of the copied-state button. Unset by default: `--cngx-color-success`. Registered without an initial value and inheriting, so an ancestor SET reaches the button.|
+|`--cngx-copy-block-btn-copied-color`|``|State / Copied|Text color of the copied-state button. Unset by default: `--cngx-color-success-text`. Registered without an initial value and inheriting, so an ancestor SET reaches the button.|
+|`--cngx-copy-block-btn-failed-bg`|``|State / Failed|Background of the failed-state button. Unset by default: 12% `--cngx-color-danger`. Registered without an initial value and inheriting, so an ancestor SET reaches the button.|
+|`--cngx-copy-block-btn-failed-border`|``|State / Failed|Border color of the failed-state button. Unset by default: `--cngx-color-danger`. Registered without an initial value and inheriting, so an ancestor SET reaches the button.|
+|`--cngx-copy-block-btn-failed-color`|``|State / Failed|Text color of the failed-state button. Unset by default: `--cngx-color-danger-text`. Registered without an initial value and inheriting, so an ancestor SET reaches the button.|
 
 ## CngxDataGridAccordion
 
@@ -1449,7 +1466,7 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-filter-builder-action-border`|`oklch(0.82 0 0)`|Surface|Border color of an action button. `inherits: true` so a :root delegating value reaches the button inside the builder host.|
 |`--cngx-filter-builder-action-radius`|`0.375rem`|Layout|Corner radius of an action button.|
 |`--cngx-filter-builder-action-hover-bg`|`oklch(0 0 0 / 0.04)`|State / Hover|Background tint applied on hover / focus-visible of an action button. `inherits: true` so the :root dark-mode override (alpha-on-white in dark) reaches the button.|
-|`--cngx-filter-builder-focus-outline`|`2px solid currentColor`|State / Focus|Focus-ring outline shorthand applied to action buttons.|
+|`--cngx-filter-builder-focus-outline`|`2px solid currentColor`|State / Focus|Focus-ring outline shorthand applied to action buttons, the logic joiner and the expression-row segments. Defaults to a 2px primary ring.|
 |`--cngx-filter-builder-focus-outline-offset`|`2px`|State / Focus|Outline offset of the focus ring.|
 |`--cngx-filter-builder-action-disabled-opacity`|`0.5`|State / Disabled|Opacity multiplier applied to disabled action buttons.|
 |`--cngx-filter-builder-action-remove-fg`|`oklch(0.46 0.18 25)`|Variant / Remove|Foreground color of the destructive remove button. Falls back through `--cngx-filter-builder-error-fg` and then `--cngx-color-danger-text`.|
@@ -1613,11 +1630,12 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 
 |Token|Default|Group|Description|
 |-|-|-|-|
-|`--cngx-listbox-focus-outline-color`|`oklch(0.66 0.19 50)`|State / Focus|Outline of the listbox container when it takes keyboard focus. The container uses `aria-activedescendant`, so it carries focus while the highlighted option is signalled separately by the highlight bg.|
+|`--cngx-listbox-focus-outline-color`|``|State / Focus|Outline of the listbox container when it takes keyboard focus. The container uses `aria-activedescendant`, so it carries focus while the highlighted option is signalled separately by the highlight bg. Unset by default, so the ring reads `--cngx-color-primary` at the use site and follows a dark or light island.|
 |`--cngx-listbox-focus-outline-width`|`2px`|State / Focus|Stroke width of the container focus ring.|
 |`--cngx-listbox-focus-outline-offset`|`2px`|State / Focus|Distance from the container edge to the focus ring.|
-|`--cngx-option-highlight-bg`|`oklch(0.66 0.19 50 / 0.1)`|State / Highlighted|Background tint of the keyboard-highlighted option: the primary mixed with `transparent` at 10% (18% dark), assigned on `:root`. The initial is the light default. A subtree that re-themes `--cngx-color-primary` re-declares this tint too.|
-|`--cngx-option-selected-bg`|`oklch(0.66 0.19 50 / 0.18)`|State / Selected|Background of a selected option: the primary mixed with `transparent` at 18% (28% dark), a step above the highlight so selection reads as committed state. The initial is the light default. A subtree that re-themes `--cngx-color-primary` re-declares this tint too.|
+|`--cngx-option-highlight-bg`|`oklch(0.66 0.19 50 / 0.1)`|State / Highlighted|Background tint of the keyboard-highlighted option: the primary mixed with `transparent` at 10% (18% dark), assigned on `:root` and re-assigned on any `[data-color-scheme]`, `.dark` or `.light` element, so an island follows. The initial is the light default. A subtree that re-themes only `--cngx-color-primary` re-declares this tint too.|
+|`--cngx-option-selected-bg`|`oklch(0.66 0.19 50 / 0.18)`|State / Selected|Background of a selected option: the primary mixed with `transparent` at 18% (28% dark), a step above the highlight so selection reads as committed state. Assigned on `:root` and re-assigned on any `[data-color-scheme]`, `.dark` or `.light` element, so an island follows. The initial is the light default. A subtree that re-themes only `--cngx-color-primary` re-declares this tint too.|
+|`--cngx-option-cursor-ring-color`|``|State / Highlighted|Colour of the inset ring that marks the keyboard-highlighted option. The highlight tint alone reads about 1.1:1 against the surface, so the ring is the cursor's own channel (2px, inset, direction-neutral). Unset by default, so the ring paints `--cngx-color-primary-strong` (the Material system bridge maps it to `--mat-sys-primary`); measured floor 3.7:1 against the cursor tint, the selected tint and the surface in the default theme.|
 |`--cngx-listbox-padding`|`4px`|Layout|Padding shorthand inside the listbox container.|
 |`--cngx-option-padding`|`6px 10px`|Layout|Padding shorthand on each option.|
 |`--cngx-option-min-height`|`0px`|Layout|Minimum block size of each option row. The option floors it against `--cngx-target-min`, so a coarse pointer keeps its tap target.|
@@ -1651,10 +1669,11 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 
 |Token|Default|Group|Description|
 |-|-|-|-|
-|`--cngx-menu-focus-outline-color`|`oklch(0.66 0.19 50)`|State / Focus|Outline of the menu container when it takes keyboard focus - standard 2px ring at the foundation-primary hue. The container uses `aria-activedescendant`, so it carries focus while the highlighted item is signalled separately by the highlight bg.|
+|`--cngx-menu-focus-outline-color`|``|State / Focus|Outline of the menu container when it takes keyboard focus - standard 2px ring at the foundation-primary hue. The container uses `aria-activedescendant`, so it carries focus while the highlighted item is signalled separately by the highlight bg. Unset by default, so the ring reads `--cngx-color-primary` at the use site and follows a dark or light island.|
 |`--cngx-menu-focus-outline-width`|`2px`|State / Focus|Stroke width of the container focus ring.|
 |`--cngx-menu-focus-outline-offset`|`2px`|State / Focus|Distance from the container edge to the focus ring.|
 |`--cngx-menu-item-highlight-bg`|`oklch(0.66 0.19 50 / 0.1)`|State / Highlighted|Background tint of the keyboard-highlighted item. Resolved at `:root` as `color-mix(in oklch, var(--cngx-color-primary) 10%, transparent)` so the tint tracks whichever primary the theme (cngx default, Material bridge, brand override) feeds. The `@property` initial-value below is the literal fallback used when neither the foundation token nor the `:root` declaration resolves.|
+|`--cngx-menu-item-cursor-ring-color`|``|State / Highlighted|Colour of the inset ring that marks the keyboard-highlighted item. The highlight tint alone reads about 1.1:1 against the surface, so the ring is the cursor's own channel (2px, inset, direction-neutral). Unset by default, so the ring paints `--cngx-color-primary-strong` (the Material system bridge maps it to `--mat-sys-primary`); measured floor 3.7:1 against the cursor tint, the selected tint and the surface in the default theme.|
 |`--cngx-menu-bg`|``|Surface|Background of the menu container. Unset by default, so the container paints `--cngx-color-surface`. A host that paints its own surface around the menu sets it to `transparent` on its menu.|
 |`--cngx-menu-border`|``|Surface|Border shorthand of the menu container. Unset by default, so the container draws a 1px `--cngx-color-border` line.|
 |`--cngx-menu-radius`|``|Surface|Corner radius of the menu container. Unset by default, so it follows `--cngx-radius-md`.|
@@ -1664,10 +1683,10 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-menu-item-gap`|`8px`|Layout|Inline gap between an item's slots (icon / label / suffix / kbd).|
 |`--cngx-menu-item-radius`|`4px`|Layout|Corner radius of each menu item.|
 |`--cngx-menu-item-checked-font-weight`|`600`|State / Checked|Font-weight applied to a checked menu item - emphasises committed state vs the transient highlight cursor.|
-|`--cngx-menu-item-checked-color`|`oklch(0.66 0.19 50)`|State / Checked|Color of the leading check or dot indicator on a checked item. Tracks the foundation primary so the cue matches the highlight accent.|
+|`--cngx-menu-item-checked-color`|``|State / Checked|Color of the leading check or dot indicator on a checked item. Unset by default, so the indicator reads `--cngx-color-primary` at the use site: the cue matches the highlight accent and follows a dark or light island.|
 |`--cngx-menu-item-icon-min-width`|`1.25rem`|Layout|Min-width reserved on the leading icon slot - keeps labels vertically aligned across rows when some items have icons and others don't.|
-|`--cngx-menu-item-kbd-color`|`oklch(0.45 0 0)`|Surface|Color of the trailing keyboard-shortcut hint. Defaults to a muted neutral that reads as secondary info next to the label.|
-|`--cngx-menu-separator-color`|`oklch(0.89 0 0)`|Surface|Color of the menu separator hairline. Tracks `--cngx-color-border`.|
+|`--cngx-menu-item-kbd-color`|``|Surface|Color of the trailing keyboard-shortcut hint. Unset by default, so the hint reads `--cngx-color-text-muted` at the use site: secondary info next to the label that follows a dark or light island.|
+|`--cngx-menu-separator-color`|``|Surface|Color of the menu separator hairline. Unset by default, so the hairline reads `--cngx-color-border` at the use site and follows a dark or light island.|
 
 ## CngxMenuButton
 
@@ -1709,10 +1728,11 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 
 |Token|Default|Group|Description|
 |-|-|-|-|
-|`--cngx-menu-focus-outline-color`|`oklch(0.66 0.19 50)`|State / Focus|Outline of the menu container when it takes keyboard focus - standard 2px ring at the foundation-primary hue. The container uses `aria-activedescendant`, so it carries focus while the highlighted item is signalled separately by the highlight bg.|
+|`--cngx-menu-focus-outline-color`|``|State / Focus|Outline of the menu container when it takes keyboard focus - standard 2px ring at the foundation-primary hue. The container uses `aria-activedescendant`, so it carries focus while the highlighted item is signalled separately by the highlight bg. Unset by default, so the ring reads `--cngx-color-primary` at the use site and follows a dark or light island.|
 |`--cngx-menu-focus-outline-width`|`2px`|State / Focus|Stroke width of the container focus ring.|
 |`--cngx-menu-focus-outline-offset`|`2px`|State / Focus|Distance from the container edge to the focus ring.|
 |`--cngx-menu-item-highlight-bg`|`oklch(0.66 0.19 50 / 0.1)`|State / Highlighted|Background tint of the keyboard-highlighted item. Resolved at `:root` as `color-mix(in oklch, var(--cngx-color-primary) 10%, transparent)` so the tint tracks whichever primary the theme (cngx default, Material bridge, brand override) feeds. The `@property` initial-value below is the literal fallback used when neither the foundation token nor the `:root` declaration resolves.|
+|`--cngx-menu-item-cursor-ring-color`|``|State / Highlighted|Colour of the inset ring that marks the keyboard-highlighted item. The highlight tint alone reads about 1.1:1 against the surface, so the ring is the cursor's own channel (2px, inset, direction-neutral). Unset by default, so the ring paints `--cngx-color-primary-strong` (the Material system bridge maps it to `--mat-sys-primary`); measured floor 3.7:1 against the cursor tint, the selected tint and the surface in the default theme.|
 |`--cngx-menu-bg`|``|Surface|Background of the menu container. Unset by default, so the container paints `--cngx-color-surface`. A host that paints its own surface around the menu sets it to `transparent` on its menu.|
 |`--cngx-menu-border`|``|Surface|Border shorthand of the menu container. Unset by default, so the container draws a 1px `--cngx-color-border` line.|
 |`--cngx-menu-radius`|``|Surface|Corner radius of the menu container. Unset by default, so it follows `--cngx-radius-md`.|
@@ -1722,19 +1742,20 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-menu-item-gap`|`8px`|Layout|Inline gap between an item's slots (icon / label / suffix / kbd).|
 |`--cngx-menu-item-radius`|`4px`|Layout|Corner radius of each menu item.|
 |`--cngx-menu-item-checked-font-weight`|`600`|State / Checked|Font-weight applied to a checked menu item - emphasises committed state vs the transient highlight cursor.|
-|`--cngx-menu-item-checked-color`|`oklch(0.66 0.19 50)`|State / Checked|Color of the leading check or dot indicator on a checked item. Tracks the foundation primary so the cue matches the highlight accent.|
+|`--cngx-menu-item-checked-color`|``|State / Checked|Color of the leading check or dot indicator on a checked item. Unset by default, so the indicator reads `--cngx-color-primary` at the use site: the cue matches the highlight accent and follows a dark or light island.|
 |`--cngx-menu-item-icon-min-width`|`1.25rem`|Layout|Min-width reserved on the leading icon slot - keeps labels vertically aligned across rows when some items have icons and others don't.|
-|`--cngx-menu-item-kbd-color`|`oklch(0.45 0 0)`|Surface|Color of the trailing keyboard-shortcut hint. Defaults to a muted neutral that reads as secondary info next to the label.|
-|`--cngx-menu-separator-color`|`oklch(0.89 0 0)`|Surface|Color of the menu separator hairline. Tracks `--cngx-color-border`.|
+|`--cngx-menu-item-kbd-color`|``|Surface|Color of the trailing keyboard-shortcut hint. Unset by default, so the hint reads `--cngx-color-text-muted` at the use site: secondary info next to the label that follows a dark or light island.|
+|`--cngx-menu-separator-color`|``|Surface|Color of the menu separator hairline. Unset by default, so the hairline reads `--cngx-color-border` at the use site and follows a dark or light island.|
 
 ## CngxMenuItemCheckbox
 
 |Token|Default|Group|Description|
 |-|-|-|-|
-|`--cngx-menu-focus-outline-color`|`oklch(0.66 0.19 50)`|State / Focus|Outline of the menu container when it takes keyboard focus - standard 2px ring at the foundation-primary hue. The container uses `aria-activedescendant`, so it carries focus while the highlighted item is signalled separately by the highlight bg.|
+|`--cngx-menu-focus-outline-color`|``|State / Focus|Outline of the menu container when it takes keyboard focus - standard 2px ring at the foundation-primary hue. The container uses `aria-activedescendant`, so it carries focus while the highlighted item is signalled separately by the highlight bg. Unset by default, so the ring reads `--cngx-color-primary` at the use site and follows a dark or light island.|
 |`--cngx-menu-focus-outline-width`|`2px`|State / Focus|Stroke width of the container focus ring.|
 |`--cngx-menu-focus-outline-offset`|`2px`|State / Focus|Distance from the container edge to the focus ring.|
 |`--cngx-menu-item-highlight-bg`|`oklch(0.66 0.19 50 / 0.1)`|State / Highlighted|Background tint of the keyboard-highlighted item. Resolved at `:root` as `color-mix(in oklch, var(--cngx-color-primary) 10%, transparent)` so the tint tracks whichever primary the theme (cngx default, Material bridge, brand override) feeds. The `@property` initial-value below is the literal fallback used when neither the foundation token nor the `:root` declaration resolves.|
+|`--cngx-menu-item-cursor-ring-color`|``|State / Highlighted|Colour of the inset ring that marks the keyboard-highlighted item. The highlight tint alone reads about 1.1:1 against the surface, so the ring is the cursor's own channel (2px, inset, direction-neutral). Unset by default, so the ring paints `--cngx-color-primary-strong` (the Material system bridge maps it to `--mat-sys-primary`); measured floor 3.7:1 against the cursor tint, the selected tint and the surface in the default theme.|
 |`--cngx-menu-bg`|``|Surface|Background of the menu container. Unset by default, so the container paints `--cngx-color-surface`. A host that paints its own surface around the menu sets it to `transparent` on its menu.|
 |`--cngx-menu-border`|``|Surface|Border shorthand of the menu container. Unset by default, so the container draws a 1px `--cngx-color-border` line.|
 |`--cngx-menu-radius`|``|Surface|Corner radius of the menu container. Unset by default, so it follows `--cngx-radius-md`.|
@@ -1744,19 +1765,20 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-menu-item-gap`|`8px`|Layout|Inline gap between an item's slots (icon / label / suffix / kbd).|
 |`--cngx-menu-item-radius`|`4px`|Layout|Corner radius of each menu item.|
 |`--cngx-menu-item-checked-font-weight`|`600`|State / Checked|Font-weight applied to a checked menu item - emphasises committed state vs the transient highlight cursor.|
-|`--cngx-menu-item-checked-color`|`oklch(0.66 0.19 50)`|State / Checked|Color of the leading check or dot indicator on a checked item. Tracks the foundation primary so the cue matches the highlight accent.|
+|`--cngx-menu-item-checked-color`|``|State / Checked|Color of the leading check or dot indicator on a checked item. Unset by default, so the indicator reads `--cngx-color-primary` at the use site: the cue matches the highlight accent and follows a dark or light island.|
 |`--cngx-menu-item-icon-min-width`|`1.25rem`|Layout|Min-width reserved on the leading icon slot - keeps labels vertically aligned across rows when some items have icons and others don't.|
-|`--cngx-menu-item-kbd-color`|`oklch(0.45 0 0)`|Surface|Color of the trailing keyboard-shortcut hint. Defaults to a muted neutral that reads as secondary info next to the label.|
-|`--cngx-menu-separator-color`|`oklch(0.89 0 0)`|Surface|Color of the menu separator hairline. Tracks `--cngx-color-border`.|
+|`--cngx-menu-item-kbd-color`|``|Surface|Color of the trailing keyboard-shortcut hint. Unset by default, so the hint reads `--cngx-color-text-muted` at the use site: secondary info next to the label that follows a dark or light island.|
+|`--cngx-menu-separator-color`|``|Surface|Color of the menu separator hairline. Unset by default, so the hairline reads `--cngx-color-border` at the use site and follows a dark or light island.|
 
 ## CngxMenuItemRadio
 
 |Token|Default|Group|Description|
 |-|-|-|-|
-|`--cngx-menu-focus-outline-color`|`oklch(0.66 0.19 50)`|State / Focus|Outline of the menu container when it takes keyboard focus - standard 2px ring at the foundation-primary hue. The container uses `aria-activedescendant`, so it carries focus while the highlighted item is signalled separately by the highlight bg.|
+|`--cngx-menu-focus-outline-color`|``|State / Focus|Outline of the menu container when it takes keyboard focus - standard 2px ring at the foundation-primary hue. The container uses `aria-activedescendant`, so it carries focus while the highlighted item is signalled separately by the highlight bg. Unset by default, so the ring reads `--cngx-color-primary` at the use site and follows a dark or light island.|
 |`--cngx-menu-focus-outline-width`|`2px`|State / Focus|Stroke width of the container focus ring.|
 |`--cngx-menu-focus-outline-offset`|`2px`|State / Focus|Distance from the container edge to the focus ring.|
 |`--cngx-menu-item-highlight-bg`|`oklch(0.66 0.19 50 / 0.1)`|State / Highlighted|Background tint of the keyboard-highlighted item. Resolved at `:root` as `color-mix(in oklch, var(--cngx-color-primary) 10%, transparent)` so the tint tracks whichever primary the theme (cngx default, Material bridge, brand override) feeds. The `@property` initial-value below is the literal fallback used when neither the foundation token nor the `:root` declaration resolves.|
+|`--cngx-menu-item-cursor-ring-color`|``|State / Highlighted|Colour of the inset ring that marks the keyboard-highlighted item. The highlight tint alone reads about 1.1:1 against the surface, so the ring is the cursor's own channel (2px, inset, direction-neutral). Unset by default, so the ring paints `--cngx-color-primary-strong` (the Material system bridge maps it to `--mat-sys-primary`); measured floor 3.7:1 against the cursor tint, the selected tint and the surface in the default theme.|
 |`--cngx-menu-bg`|``|Surface|Background of the menu container. Unset by default, so the container paints `--cngx-color-surface`. A host that paints its own surface around the menu sets it to `transparent` on its menu.|
 |`--cngx-menu-border`|``|Surface|Border shorthand of the menu container. Unset by default, so the container draws a 1px `--cngx-color-border` line.|
 |`--cngx-menu-radius`|``|Surface|Corner radius of the menu container. Unset by default, so it follows `--cngx-radius-md`.|
@@ -1766,19 +1788,20 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-menu-item-gap`|`8px`|Layout|Inline gap between an item's slots (icon / label / suffix / kbd).|
 |`--cngx-menu-item-radius`|`4px`|Layout|Corner radius of each menu item.|
 |`--cngx-menu-item-checked-font-weight`|`600`|State / Checked|Font-weight applied to a checked menu item - emphasises committed state vs the transient highlight cursor.|
-|`--cngx-menu-item-checked-color`|`oklch(0.66 0.19 50)`|State / Checked|Color of the leading check or dot indicator on a checked item. Tracks the foundation primary so the cue matches the highlight accent.|
+|`--cngx-menu-item-checked-color`|``|State / Checked|Color of the leading check or dot indicator on a checked item. Unset by default, so the indicator reads `--cngx-color-primary` at the use site: the cue matches the highlight accent and follows a dark or light island.|
 |`--cngx-menu-item-icon-min-width`|`1.25rem`|Layout|Min-width reserved on the leading icon slot - keeps labels vertically aligned across rows when some items have icons and others don't.|
-|`--cngx-menu-item-kbd-color`|`oklch(0.45 0 0)`|Surface|Color of the trailing keyboard-shortcut hint. Defaults to a muted neutral that reads as secondary info next to the label.|
-|`--cngx-menu-separator-color`|`oklch(0.89 0 0)`|Surface|Color of the menu separator hairline. Tracks `--cngx-color-border`.|
+|`--cngx-menu-item-kbd-color`|``|Surface|Color of the trailing keyboard-shortcut hint. Unset by default, so the hint reads `--cngx-color-text-muted` at the use site: secondary info next to the label that follows a dark or light island.|
+|`--cngx-menu-separator-color`|``|Surface|Color of the menu separator hairline. Unset by default, so the hairline reads `--cngx-color-border` at the use site and follows a dark or light island.|
 
 ## CngxMenuItemSubmenu
 
 |Token|Default|Group|Description|
 |-|-|-|-|
-|`--cngx-menu-focus-outline-color`|`oklch(0.66 0.19 50)`|State / Focus|Outline of the menu container when it takes keyboard focus - standard 2px ring at the foundation-primary hue. The container uses `aria-activedescendant`, so it carries focus while the highlighted item is signalled separately by the highlight bg.|
+|`--cngx-menu-focus-outline-color`|``|State / Focus|Outline of the menu container when it takes keyboard focus - standard 2px ring at the foundation-primary hue. The container uses `aria-activedescendant`, so it carries focus while the highlighted item is signalled separately by the highlight bg. Unset by default, so the ring reads `--cngx-color-primary` at the use site and follows a dark or light island.|
 |`--cngx-menu-focus-outline-width`|`2px`|State / Focus|Stroke width of the container focus ring.|
 |`--cngx-menu-focus-outline-offset`|`2px`|State / Focus|Distance from the container edge to the focus ring.|
 |`--cngx-menu-item-highlight-bg`|`oklch(0.66 0.19 50 / 0.1)`|State / Highlighted|Background tint of the keyboard-highlighted item. Resolved at `:root` as `color-mix(in oklch, var(--cngx-color-primary) 10%, transparent)` so the tint tracks whichever primary the theme (cngx default, Material bridge, brand override) feeds. The `@property` initial-value below is the literal fallback used when neither the foundation token nor the `:root` declaration resolves.|
+|`--cngx-menu-item-cursor-ring-color`|``|State / Highlighted|Colour of the inset ring that marks the keyboard-highlighted item. The highlight tint alone reads about 1.1:1 against the surface, so the ring is the cursor's own channel (2px, inset, direction-neutral). Unset by default, so the ring paints `--cngx-color-primary-strong` (the Material system bridge maps it to `--mat-sys-primary`); measured floor 3.7:1 against the cursor tint, the selected tint and the surface in the default theme.|
 |`--cngx-menu-bg`|``|Surface|Background of the menu container. Unset by default, so the container paints `--cngx-color-surface`. A host that paints its own surface around the menu sets it to `transparent` on its menu.|
 |`--cngx-menu-border`|``|Surface|Border shorthand of the menu container. Unset by default, so the container draws a 1px `--cngx-color-border` line.|
 |`--cngx-menu-radius`|``|Surface|Corner radius of the menu container. Unset by default, so it follows `--cngx-radius-md`.|
@@ -1788,19 +1811,20 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-menu-item-gap`|`8px`|Layout|Inline gap between an item's slots (icon / label / suffix / kbd).|
 |`--cngx-menu-item-radius`|`4px`|Layout|Corner radius of each menu item.|
 |`--cngx-menu-item-checked-font-weight`|`600`|State / Checked|Font-weight applied to a checked menu item - emphasises committed state vs the transient highlight cursor.|
-|`--cngx-menu-item-checked-color`|`oklch(0.66 0.19 50)`|State / Checked|Color of the leading check or dot indicator on a checked item. Tracks the foundation primary so the cue matches the highlight accent.|
+|`--cngx-menu-item-checked-color`|``|State / Checked|Color of the leading check or dot indicator on a checked item. Unset by default, so the indicator reads `--cngx-color-primary` at the use site: the cue matches the highlight accent and follows a dark or light island.|
 |`--cngx-menu-item-icon-min-width`|`1.25rem`|Layout|Min-width reserved on the leading icon slot - keeps labels vertically aligned across rows when some items have icons and others don't.|
-|`--cngx-menu-item-kbd-color`|`oklch(0.45 0 0)`|Surface|Color of the trailing keyboard-shortcut hint. Defaults to a muted neutral that reads as secondary info next to the label.|
-|`--cngx-menu-separator-color`|`oklch(0.89 0 0)`|Surface|Color of the menu separator hairline. Tracks `--cngx-color-border`.|
+|`--cngx-menu-item-kbd-color`|``|Surface|Color of the trailing keyboard-shortcut hint. Unset by default, so the hint reads `--cngx-color-text-muted` at the use site: secondary info next to the label that follows a dark or light island.|
+|`--cngx-menu-separator-color`|``|Surface|Color of the menu separator hairline. Unset by default, so the hairline reads `--cngx-color-border` at the use site and follows a dark or light island.|
 
 ## CngxMenuSeparator
 
 |Token|Default|Group|Description|
 |-|-|-|-|
-|`--cngx-menu-focus-outline-color`|`oklch(0.66 0.19 50)`|State / Focus|Outline of the menu container when it takes keyboard focus - standard 2px ring at the foundation-primary hue. The container uses `aria-activedescendant`, so it carries focus while the highlighted item is signalled separately by the highlight bg.|
+|`--cngx-menu-focus-outline-color`|``|State / Focus|Outline of the menu container when it takes keyboard focus - standard 2px ring at the foundation-primary hue. The container uses `aria-activedescendant`, so it carries focus while the highlighted item is signalled separately by the highlight bg. Unset by default, so the ring reads `--cngx-color-primary` at the use site and follows a dark or light island.|
 |`--cngx-menu-focus-outline-width`|`2px`|State / Focus|Stroke width of the container focus ring.|
 |`--cngx-menu-focus-outline-offset`|`2px`|State / Focus|Distance from the container edge to the focus ring.|
 |`--cngx-menu-item-highlight-bg`|`oklch(0.66 0.19 50 / 0.1)`|State / Highlighted|Background tint of the keyboard-highlighted item. Resolved at `:root` as `color-mix(in oklch, var(--cngx-color-primary) 10%, transparent)` so the tint tracks whichever primary the theme (cngx default, Material bridge, brand override) feeds. The `@property` initial-value below is the literal fallback used when neither the foundation token nor the `:root` declaration resolves.|
+|`--cngx-menu-item-cursor-ring-color`|``|State / Highlighted|Colour of the inset ring that marks the keyboard-highlighted item. The highlight tint alone reads about 1.1:1 against the surface, so the ring is the cursor's own channel (2px, inset, direction-neutral). Unset by default, so the ring paints `--cngx-color-primary-strong` (the Material system bridge maps it to `--mat-sys-primary`); measured floor 3.7:1 against the cursor tint, the selected tint and the surface in the default theme.|
 |`--cngx-menu-bg`|``|Surface|Background of the menu container. Unset by default, so the container paints `--cngx-color-surface`. A host that paints its own surface around the menu sets it to `transparent` on its menu.|
 |`--cngx-menu-border`|``|Surface|Border shorthand of the menu container. Unset by default, so the container draws a 1px `--cngx-color-border` line.|
 |`--cngx-menu-radius`|``|Surface|Corner radius of the menu container. Unset by default, so it follows `--cngx-radius-md`.|
@@ -1810,10 +1834,10 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-menu-item-gap`|`8px`|Layout|Inline gap between an item's slots (icon / label / suffix / kbd).|
 |`--cngx-menu-item-radius`|`4px`|Layout|Corner radius of each menu item.|
 |`--cngx-menu-item-checked-font-weight`|`600`|State / Checked|Font-weight applied to a checked menu item - emphasises committed state vs the transient highlight cursor.|
-|`--cngx-menu-item-checked-color`|`oklch(0.66 0.19 50)`|State / Checked|Color of the leading check or dot indicator on a checked item. Tracks the foundation primary so the cue matches the highlight accent.|
+|`--cngx-menu-item-checked-color`|``|State / Checked|Color of the leading check or dot indicator on a checked item. Unset by default, so the indicator reads `--cngx-color-primary` at the use site: the cue matches the highlight accent and follows a dark or light island.|
 |`--cngx-menu-item-icon-min-width`|`1.25rem`|Layout|Min-width reserved on the leading icon slot - keeps labels vertically aligned across rows when some items have icons and others don't.|
-|`--cngx-menu-item-kbd-color`|`oklch(0.45 0 0)`|Surface|Color of the trailing keyboard-shortcut hint. Defaults to a muted neutral that reads as secondary info next to the label.|
-|`--cngx-menu-separator-color`|`oklch(0.89 0 0)`|Surface|Color of the menu separator hairline. Tracks `--cngx-color-border`.|
+|`--cngx-menu-item-kbd-color`|``|Surface|Color of the trailing keyboard-shortcut hint. Unset by default, so the hint reads `--cngx-color-text-muted` at the use site: secondary info next to the label that follows a dark or light island.|
+|`--cngx-menu-separator-color`|``|Surface|Color of the menu separator hairline. Unset by default, so the hairline reads `--cngx-color-border` at the use site and follows a dark or light island.|
 
 ## CngxMeta
 
@@ -1873,7 +1897,7 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 
 |Token|Default|Group|Description|
 |-|-|-|-|
-|`--cngx-multi-chip-group-gap`|`0.5rem`|Layout|Gap between chip children. Cascades through the single-select group's `--cngx-chip-group-gap` and then `--cngx-space-sm`.|
+|`--cngx-multi-chip-group-gap`|`0.5rem`|Layout|Gap between chip children. Derives from `--cngx-space-sm`.|
 
 ## CngxMultiSelect
 
@@ -1953,12 +1977,13 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-select-trigger-invalid-glow`|`0 0 0 3px oklch(0.6 0.18 25 / 0.2)`|State / Trigger invalid|Soft halo layered behind the invalid trigger at focus time. Authored as a `box-shadow` so it composes with any consumer-supplied focus outline.|
 |`--cngx-select-commit-error-padding`|`0.375rem 0.5rem`|State / Commit|Padding of the commit error banner.|
 |`--cngx-select-commit-error-radius`|`0.125rem`|State / Commit|Corner radius of the commit error banner.|
-|`--cngx-select-commit-error-hint-color`|`oklch(0.5 0.2 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
+|`--cngx-select-commit-error-hint-color`|`oklch(0.46 0.18 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
 |`--cngx-select-commit-error-hint-margin`|`0.25rem`|State / Commit|Block-start margin of the commit-error hint, set from the density scale.|
 |`--cngx-select-reorder-list-max-block-size`|`40dvh`|Layout|Height cap of the sortable list of selected values that a reorderable select shows in its sheet under the touch floor. A longer selection scrolls inside the list, so the options below stay reachable.|
 |`--cngx-option-gap`|`var(--cngx-space-sm)`|Layout|Gap between the parts of the option row, such as the check indicator and the label.|
 |`--cngx-select-message-padding`|`var(--cngx-space-sm) var(--cngx-space-sm)`|Layout|Padding of the loading and empty message rows in the panel.|
 |`--cngx-select-chip-fit-badge-reserve`|`5ch`|State / Overflow|Inline space a `chipOverflow: 'fit'` strip keeps free for the `+N` badge. The badge slot is exactly this wide and clips a wider badge; raise it for a projected `*cngxSelectChipOverflow` or a custom `chipOverflowBadge` formatter. Set it on the select, a container or `:root`. Never assigned by the library, so the `5ch` fallback (room for `+99`) resolves against the strip font.|
+|`--cngx-select-commit-error-hint-font-size`|`var(--cngx-font-size-sm)`|Typography|Font size of the commit-error hint under a closed trigger. Unset by default, so it follows the small font rung; the Material bridge sets it to the body-small size of the `mat-error` subscript line.|
 |`--cngx-multi-select-min-width`|`var(--cngx-select-min-width, 10rem)`|Layout|Preferred minimum inline size of the select. A standalone or toolbar select is at least this wide; a narrower cell shrinks it, as it does an input. Falls back to `--cngx-select-min-width`; see {@link --cngx-select-min-width} for why no `initial-value` is declared.|
 |`--cngx-multi-select-gap`|`var(--cngx-select-gap, var(--cngx-space-sm, 0.5rem))`|Layout|Gap between the chip list, placeholder, caret, and clear button. Falls back to `--cngx-select-gap`; see {@link --cngx-select-gap} for why no `initial-value` is declared.|
 |`--cngx-multi-select-padding`|`var(--cngx-select-padding, var(--cngx-space-sm, 0.5rem) var(--cngx-space-md, 0.75rem))`|Layout|Padding shorthand of the trigger. Falls back to `--cngx-select-padding`; see {@link --cngx-select-padding} for why no `initial-value` is declared.|
@@ -2577,11 +2602,12 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 
 |Token|Default|Group|Description|
 |-|-|-|-|
-|`--cngx-listbox-focus-outline-color`|`oklch(0.66 0.19 50)`|State / Focus|Outline of the listbox container when it takes keyboard focus. The container uses `aria-activedescendant`, so it carries focus while the highlighted option is signalled separately by the highlight bg.|
+|`--cngx-listbox-focus-outline-color`|``|State / Focus|Outline of the listbox container when it takes keyboard focus. The container uses `aria-activedescendant`, so it carries focus while the highlighted option is signalled separately by the highlight bg. Unset by default, so the ring reads `--cngx-color-primary` at the use site and follows a dark or light island.|
 |`--cngx-listbox-focus-outline-width`|`2px`|State / Focus|Stroke width of the container focus ring.|
 |`--cngx-listbox-focus-outline-offset`|`2px`|State / Focus|Distance from the container edge to the focus ring.|
-|`--cngx-option-highlight-bg`|`oklch(0.66 0.19 50 / 0.1)`|State / Highlighted|Background tint of the keyboard-highlighted option: the primary mixed with `transparent` at 10% (18% dark), assigned on `:root`. The initial is the light default. A subtree that re-themes `--cngx-color-primary` re-declares this tint too.|
-|`--cngx-option-selected-bg`|`oklch(0.66 0.19 50 / 0.18)`|State / Selected|Background of a selected option: the primary mixed with `transparent` at 18% (28% dark), a step above the highlight so selection reads as committed state. The initial is the light default. A subtree that re-themes `--cngx-color-primary` re-declares this tint too.|
+|`--cngx-option-highlight-bg`|`oklch(0.66 0.19 50 / 0.1)`|State / Highlighted|Background tint of the keyboard-highlighted option: the primary mixed with `transparent` at 10% (18% dark), assigned on `:root` and re-assigned on any `[data-color-scheme]`, `.dark` or `.light` element, so an island follows. The initial is the light default. A subtree that re-themes only `--cngx-color-primary` re-declares this tint too.|
+|`--cngx-option-selected-bg`|`oklch(0.66 0.19 50 / 0.18)`|State / Selected|Background of a selected option: the primary mixed with `transparent` at 18% (28% dark), a step above the highlight so selection reads as committed state. Assigned on `:root` and re-assigned on any `[data-color-scheme]`, `.dark` or `.light` element, so an island follows. The initial is the light default. A subtree that re-themes only `--cngx-color-primary` re-declares this tint too.|
+|`--cngx-option-cursor-ring-color`|``|State / Highlighted|Colour of the inset ring that marks the keyboard-highlighted option. The highlight tint alone reads about 1.1:1 against the surface, so the ring is the cursor's own channel (2px, inset, direction-neutral). Unset by default, so the ring paints `--cngx-color-primary-strong` (the Material system bridge maps it to `--mat-sys-primary`); measured floor 3.7:1 against the cursor tint, the selected tint and the surface in the default theme.|
 |`--cngx-listbox-padding`|`4px`|Layout|Padding shorthand inside the listbox container.|
 |`--cngx-option-padding`|`6px 10px`|Layout|Padding shorthand on each option.|
 |`--cngx-option-min-height`|`0px`|Layout|Minimum block size of each option row. The option floors it against `--cngx-target-min`, so a coarse pointer keeps its tap target.|
@@ -2890,7 +2916,7 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |-|-|-|-|
 |`--cngx-progress-label-gap`|`8px`|Layout|Gap between the progress track and the trailing label slot.|
 |`--cngx-progress-height`|`4px`|Layout|Height of the linear track.|
-|`--cngx-progress-track-color`|`oklch(0 0 0 / 0.1)`|Surface|Track color (the unfilled portion).|
+|`--cngx-progress-track-color`|`oklch(0 0 0 / 0.1)`|Surface|Track color (the unfilled portion). Derives from `--cngx-color-text` at 20%, so the lane follows the scheme and stays visible on a tinted page.|
 |`--cngx-progress-border-radius`|`2px`|Layout|Corner radius of the linear track.|
 |`--cngx-progress-color`|`currentColor`|Surface|Fill color of the progress indicator.|
 |`--cngx-progress-transition-duration`|`300ms`|Motion|Duration of the width / dashoffset transition for the determinate fill. Derives from the `--cngx-duration-slow` rung of the motion scale; a `--cngx-duration-*` brand override re-times it library-wide.|
@@ -2933,7 +2959,7 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-radio-indicator-size`|`1em`|Layout|Active size of the radio glyph. `inherits: true` is load-bearing - the inner `__circle` is a child of the host, and the size-variant classes (`--sm` / `--md` / `--lg`) set this token on the host. With `inherits: false` the child would only see the registered initial value, and the size variants would render identically.|
 |`--cngx-radio-indicator-color`|`color-mix(in oklab, currentColor 55%, transparent)`|Surface|Colour of the unchecked ring. Defaults to a 55% mix of the container's text colour, a hairline that still clears 3:1 against the surface (WCAG 1.4.11). Registered, so the default is the initial value, not a read-site fallback.|
 |`--cngx-radio-indicator-bg`|`transparent`|Surface|Background of the unchecked circle. Inherited so a host-level override reaches the `__circle` child that consumes it.|
-|`--cngx-radio-indicator-border-width`|`1.5`|Surface|Stroke width of the ring, a unitless number in grid units of the 24x24 viewBox, so the ring scales with the indicator size. A length (`2px`) is invalid for this syntax and falls back to the initial value. Inherited so a host-level override reaches the `__circle`.|
+|`--cngx-radio-indicator-border-width`|`1.5`|Surface|Stroke width of the ring, a unitless number in grid units of the 24x24 viewBox, so the ring scales with the indicator size. The ring radius shrinks by half the width, so the stroke ends on the box edge at any value. A length (`2px`) is invalid for this syntax and falls back to the initial value. Inherited so a host-level override reaches the `__circle`.|
 |`--cngx-radio-indicator-checked-color`|`oklch(0.66 0.19 50)`|State / Checked|Color applied to the circle border and the inner dot when the radio is checked. Falls back to `--cngx-color-primary`.|
 |`--cngx-radio-indicator-transition`|`fill 120ms ease,
       stroke 120ms ease,
@@ -2958,6 +2984,7 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-slider-fill-color`|`color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 38%, transparent)`|State|Colour of the fill band between the thumbs. The disabled state sets it to a muted text tint.|
 |`--cngx-slider-thumb-border-color`|`color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 38%, transparent)`|State|Border colour of the thumb rings. The disabled state sets it to a muted text tint.|
 |`--cngx-slider-track-color`|`color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 12%, transparent)`|State|Colour of the track outside the fill band. The disabled state sets it to a faint text tint.|
+|`--cngx-slider-value-font-size`|`var(--cngx-font-size-sm)`|Typography|Font size of the combined range value label. Unset by default, so it follows the small font rung; the Material bridge sets it to the label-medium size of `mat-slider`.|
 
 ## CngxRangeSliderTrack
 
@@ -3067,12 +3094,13 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-select-trigger-invalid-glow`|`0 0 0 3px oklch(0.6 0.18 25 / 0.2)`|State / Trigger invalid|Soft halo layered behind the invalid trigger at focus time. Authored as a `box-shadow` so it composes with any consumer-supplied focus outline.|
 |`--cngx-select-commit-error-padding`|`0.375rem 0.5rem`|State / Commit|Padding of the commit error banner.|
 |`--cngx-select-commit-error-radius`|`0.125rem`|State / Commit|Corner radius of the commit error banner.|
-|`--cngx-select-commit-error-hint-color`|`oklch(0.5 0.2 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
+|`--cngx-select-commit-error-hint-color`|`oklch(0.46 0.18 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
 |`--cngx-select-commit-error-hint-margin`|`0.25rem`|State / Commit|Block-start margin of the commit-error hint, set from the density scale.|
 |`--cngx-select-reorder-list-max-block-size`|`40dvh`|Layout|Height cap of the sortable list of selected values that a reorderable select shows in its sheet under the touch floor. A longer selection scrolls inside the list, so the options below stay reachable.|
 |`--cngx-option-gap`|`var(--cngx-space-sm)`|Layout|Gap between the parts of the option row, such as the check indicator and the label.|
 |`--cngx-select-message-padding`|`var(--cngx-space-sm) var(--cngx-space-sm)`|Layout|Padding of the loading and empty message rows in the panel.|
 |`--cngx-select-chip-fit-badge-reserve`|`5ch`|State / Overflow|Inline space a `chipOverflow: 'fit'` strip keeps free for the `+N` badge. The badge slot is exactly this wide and clips a wider badge; raise it for a projected `*cngxSelectChipOverflow` or a custom `chipOverflowBadge` formatter. Set it on the select, a container or `:root`. Never assigned by the library, so the `5ch` fallback (room for `+99`) resolves against the strip font.|
+|`--cngx-select-commit-error-hint-font-size`|`var(--cngx-font-size-sm)`|Typography|Font size of the commit-error hint under a closed trigger. Unset by default, so it follows the small font rung; the Material bridge sets it to the body-small size of the `mat-error` subscript line.|
 |`--cngx-reorderable-multi-select-min-width`|`var(--cngx-multi-select-min-width, var(--cngx-select-min-width, 10rem))`|Layout|Preferred minimum inline size of the select. A standalone or toolbar select is at least this wide; a narrower cell shrinks it, as it does an input. Falls back to `--cngx-multi-select-min-width`, then `--cngx-select-min-width`; see {@link --cngx-select-min-width} for why no `initial-value` is declared.|
 |`--cngx-reorderable-multi-select-gap`|`var(--cngx-multi-select-gap, var(--cngx-select-gap, var(--cngx-space-sm, 0.5rem)))`|Layout|Gap between the chip list, placeholder, caret, and clear button. Falls back to `--cngx-multi-select-gap`, then `--cngx-select-gap`; see {@link --cngx-select-gap} for why no `initial-value` is declared.|
 |`--cngx-reorderable-multi-select-padding`|`var(--cngx-multi-select-padding, var(--cngx-select-padding, var(--cngx-space-sm, 0.375rem) var(--cngx-space-md, 0.5rem)))`|Layout|Padding shorthand of the trigger. Falls back to `--cngx-multi-select-padding`, then `--cngx-select-padding`; see {@link --cngx-select-padding} for why no `initial-value` is declared.|
@@ -3181,12 +3209,13 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-select-trigger-invalid-glow`|`0 0 0 3px oklch(0.6 0.18 25 / 0.2)`|State / Trigger invalid|Soft halo layered behind the invalid trigger at focus time. Authored as a `box-shadow` so it composes with any consumer-supplied focus outline.|
 |`--cngx-select-commit-error-padding`|`0.375rem 0.5rem`|State / Commit|Padding of the commit error banner.|
 |`--cngx-select-commit-error-radius`|`0.125rem`|State / Commit|Corner radius of the commit error banner.|
-|`--cngx-select-commit-error-hint-color`|`oklch(0.5 0.2 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
+|`--cngx-select-commit-error-hint-color`|`oklch(0.46 0.18 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
 |`--cngx-select-commit-error-hint-margin`|`0.25rem`|State / Commit|Block-start margin of the commit-error hint, set from the density scale.|
 |`--cngx-select-reorder-list-max-block-size`|`40dvh`|Layout|Height cap of the sortable list of selected values that a reorderable select shows in its sheet under the touch floor. A longer selection scrolls inside the list, so the options below stay reachable.|
 |`--cngx-option-gap`|`var(--cngx-space-sm)`|Layout|Gap between the parts of the option row, such as the check indicator and the label.|
 |`--cngx-select-message-padding`|`var(--cngx-space-sm) var(--cngx-space-sm)`|Layout|Padding of the loading and empty message rows in the panel.|
 |`--cngx-select-chip-fit-badge-reserve`|`5ch`|State / Overflow|Inline space a `chipOverflow: 'fit'` strip keeps free for the `+N` badge. The badge slot is exactly this wide and clips a wider badge; raise it for a projected `*cngxSelectChipOverflow` or a custom `chipOverflowBadge` formatter. Set it on the select, a container or `:root`. Never assigned by the library, so the `5ch` fallback (room for `+99`) resolves against the strip font.|
+|`--cngx-select-commit-error-hint-font-size`|`var(--cngx-font-size-sm)`|Typography|Font size of the commit-error hint under a closed trigger. Unset by default, so it follows the small font rung; the Material bridge sets it to the body-small size of the `mat-error` subscript line.|
 |`--cngx-select-min-width`|`10rem`|Layout|Preferred minimum inline size of the select. A standalone or toolbar select is at least this wide; a narrower cell shrinks it, as it does an input. It is also the family fallback every variant's min-width token resolves through. No `initial-value`, like {@link --cngx-select-bg}: the use-site fallback survives, and a value set on an ancestor reaches the host.|
 |`--cngx-select-min-height`|`2.125rem`|Layout|Minimum block size of the trigger, and the family fallback every variant's min-height token resolves through. No `initial-value`, like {@link --cngx-select-bg}: the use-site fallback survives, and a value set on the host or an ancestor reaches the trigger, a host descendant. The touch floor still lifts the trigger to `--cngx-target-min`.|
 |`--cngx-select-gap`|`var(--cngx-space-sm, 0.5rem)`|Layout|Gap between the label, caret, and clear button. It is also the family fallback every variant's gap token resolves through. No `initial-value`, like {@link --cngx-select-bg}: the use-site fallback to the spacing scale survives, so a root `[data-density]` compacts it, and a value set on the host or an ancestor reaches the trigger.|
@@ -3209,6 +3238,7 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |Token|Default|Group|Description|
 |-|-|-|-|
 |`--cngx-select-optgroup-padding`|`var(--cngx-space-xs) var(--cngx-space-sm)`|Layout|Padding of the group header label.|
+|`--cngx-select-optgroup-font-weight`|`600`|Typography|Font weight of the group header label. The Material bridge sets it to the title-small weight of `mat-optgroup`; read identically by `.cngx-select__group-header` in `select-base.css`.|
 
 ## CngxSelectOption
 
@@ -3302,12 +3332,13 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-select-trigger-invalid-glow`|`0 0 0 3px oklch(0.6 0.18 25 / 0.2)`|State / Trigger invalid|Soft halo layered behind the invalid trigger at focus time. Authored as a `box-shadow` so it composes with any consumer-supplied focus outline.|
 |`--cngx-select-commit-error-padding`|`0.375rem 0.5rem`|State / Commit|Padding of the commit error banner.|
 |`--cngx-select-commit-error-radius`|`0.125rem`|State / Commit|Corner radius of the commit error banner.|
-|`--cngx-select-commit-error-hint-color`|`oklch(0.5 0.2 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
+|`--cngx-select-commit-error-hint-color`|`oklch(0.46 0.18 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
 |`--cngx-select-commit-error-hint-margin`|`0.25rem`|State / Commit|Block-start margin of the commit-error hint, set from the density scale.|
 |`--cngx-select-reorder-list-max-block-size`|`40dvh`|Layout|Height cap of the sortable list of selected values that a reorderable select shows in its sheet under the touch floor. A longer selection scrolls inside the list, so the options below stay reachable.|
 |`--cngx-option-gap`|`var(--cngx-space-sm)`|Layout|Gap between the parts of the option row, such as the check indicator and the label.|
 |`--cngx-select-message-padding`|`var(--cngx-space-sm) var(--cngx-space-sm)`|Layout|Padding of the loading and empty message rows in the panel.|
 |`--cngx-select-chip-fit-badge-reserve`|`5ch`|State / Overflow|Inline space a `chipOverflow: 'fit'` strip keeps free for the `+N` badge. The badge slot is exactly this wide and clips a wider badge; raise it for a projected `*cngxSelectChipOverflow` or a custom `chipOverflowBadge` formatter. Set it on the select, a container or `:root`. Never assigned by the library, so the `5ch` fallback (room for `+99`) resolves against the strip font.|
+|`--cngx-select-commit-error-hint-font-size`|`var(--cngx-font-size-sm)`|Typography|Font size of the commit-error hint under a closed trigger. Unset by default, so it follows the small font rung; the Material bridge sets it to the body-small size of the `mat-error` subscript line.|
 |`--cngx-select-shell-min-width`|`var(--cngx-select-min-width, 10rem)`|Layout|Preferred minimum inline size of the select. A standalone or toolbar select is at least this wide; a narrower cell shrinks it, as it does an input. Falls back to `--cngx-select-min-width`; see {@link --cngx-select-min-width} for why no `initial-value` is declared.|
 |`--cngx-select-shell-min-height`|`var(--cngx-select-min-height, 2.125rem)`|Layout|Minimum block size of the trigger. Falls back to `--cngx-select-min-height`; see {@link --cngx-select-min-height} for why no `initial-value` is declared. The touch floor still lifts the trigger to `--cngx-target-min`.|
 |`--cngx-select-shell-gap`|`var(--cngx-select-gap, var(--cngx-space-sm, 0.5rem))`|Layout|Gap between the label, caret, and clear button. Falls back to `--cngx-select-gap`; see {@link --cngx-select-gap} for why no `initial-value` is declared.|
@@ -3370,6 +3401,7 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-slider-fill-color`|`color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 38%, transparent)`|State|Colour of the filled part of the track. The disabled state sets it to a muted text tint.|
 |`--cngx-slider-thumb-border-color`|`color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 38%, transparent)`|State|Border colour of the thumb ring. The disabled state sets it to a muted text tint.|
 |`--cngx-slider-track-color`|`color-mix(in oklab, var(--cngx-color-text, oklch(0.2 0.01 250)) 12%, transparent)`|State|Colour of the unfilled track. The disabled state sets it to a faint text tint.|
+|`--cngx-slider-value-font-size`|`var(--cngx-font-size-sm)`|Typography|Font size of the value label and the discrete value bubble. Unset by default, so both follow the small font rung; the Material bridge sets it to the label-medium size of `mat-slider`.|
 
 ## CngxSliderTrack
 
@@ -3505,8 +3537,8 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-step-indicator-font-weight`|`600`|Typography|Font-weight of the indicator glyph.|
 |`--cngx-step-indicator-active-color`|`oklch(1 0 0)`|State / Active|Glyph color used by the active / completed / errored states so the filled disc reads against bright surfaces.|
 |`--cngx-step-indicator-disabled-bg`|`color-mix(in srgb, currentColor 5%, transparent)`|State / Disabled|Background of the disabled indicator disc.|
-|`--cngx-step-completed-color`|`oklch(0.5 0.15 145)`|State / Completed|Background of the completed indicator disc. Falls back to `--cngx-color-success`.|
-|`--cngx-step-errored-color`|`oklch(0.45 0.15 25)`|State / Error|Background of the errored indicator disc. Falls back to `--cngx-color-danger`.|
+|`--cngx-step-completed-color`|`oklch(0.5 0.15 145)`|State / Completed|Background of the completed indicator disc. Derives from `--cngx-color-success` (host SET below).|
+|`--cngx-step-errored-color`|`oklch(0.46 0.18 25)`|State / Error|Errored step colour: the indicator disc and the error label text. Derives from `--cngx-color-danger-text` (host SET below), so the text keeps its contrast in both schemes.|
 |`--cngx-step-refused-color`|``|State / Refused|Fill of a refused-commit marker (the commit action answered `false`) on the dots and the aggregate error line. A refusal is no error, so it wears the rejection amber; a failed commit keeps the danger red (the strong danger fill on the dots, `--cngx-step-errored-color` on the line). Registered without an initial value, so the amber fallback applies until a theme sets it.|
 |`--cngx-step-refused-text-color`|``|State / Refused|Text color of the aggregate line when every marked step is a refused commit. Defaults to the surrounding text colour: amber text would fall under the 4.5:1 text contrast.|
 |`--cngx-step-active-color`|`var(--cngx-step-active-fill)`|State / Active|Background of the active indicator disc. Material consumers override this upstream; un-themed consumers leave it unset so the downstream `--cngx-step-active-fill` cascade lands on `--cngx-color-primary` (or the baked-in primary blue). Not registered as `@property` on purpose - the previous `initial-value: currentColor` defeated the fallback chain by always returning `currentColor` from `var(--cngx-step-active-color, fallback)`.|
@@ -3560,7 +3592,7 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-step-breadcrumb-color-active`|`color-mix(in srgb, currentColor 92%, transparent)`|Skin / breadcrumb|Active-item label colour in the `breadcrumb` skin - full strength. Inherits so the host value reaches the step descendant.|
 |`--cngx-step-breadcrumb-color-completed`|`color-mix(in srgb, currentColor 82%, transparent)`|Skin / breadcrumb|Completed-item label colour in the `breadcrumb` skin. Inherits so the host value reaches the step descendant.|
 |`--cngx-step-breadcrumb-fill-active`|`color-mix(in srgb, currentColor 9%, transparent)`|Skin / breadcrumb|Active-item pill surface in the `breadcrumb` skin - the soft tint behind the current breadcrumb label. Inherits so the host value reaches the step descendant.|
-|`--cngx-step-breadcrumb-check-color`|`oklch(0.5 0.15 145)`|Skin / breadcrumb|Completed-item check colour in the `breadcrumb` skin. Inherits so the host value reaches the step descendant.|
+|`--cngx-step-breadcrumb-check-color`|`oklch(0.46 0.15 145)`|Skin / breadcrumb|Completed-item check colour in the `breadcrumb` skin. Inherits so the host value reaches the step descendant. Defaults to `--cngx-color-success-text`.|
 |`--cngx-step-chevron-horizontal-notch`|`0.75rem`|Skin / path-chevron|Depth of the chevron arrow notch in horizontal orientation. The step's inline padding grows by the same amount to clear it.|
 
 ## CngxStepperFooter
@@ -3969,7 +4001,7 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |-|-|-|-|
 |`--cngx-toggle-gap`|`0.5rem`|Layout|Gap between the track and the label slot. Falls back to `--cngx-space-sm`.|
 |`--cngx-toggle-color`|`currentColor`|Surface|Text color of the host shell. Defaults to `currentColor`.|
-|`--cngx-toggle-focus-outline`|`2px solid currentColor`|State / Focus|Focus-ring outline shorthand.|
+|`--cngx-toggle-focus-outline`|`2px solid currentColor`|State / Focus|Focus-ring outline shorthand. Defaults to a 2px primary ring, as on the radio.|
 |`--cngx-toggle-focus-offset`|`2px`|State / Focus|Outline offset of the focus ring.|
 |`--cngx-toggle-focus-radius`|`0.25rem`|State / Focus|Corner radius applied while focused.|
 |`--cngx-toggle-transition`|`150ms ease`|Motion|Transition duration + easing for the track/thumb animation. Derives from the `--cngx-duration-fast` rung of the motion scale; a `--cngx-duration-*` brand override re-times it library-wide.|
@@ -3978,10 +4010,14 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-toggle-track-radius`|`9999px`|Layout|Corner radius of the track. Defaults to a full pill.|
 |`--cngx-toggle-track-bg-off`|`oklch(0 0 0 / 0.25)`|State / Off|Background of the off-state track - neutral muted by default. `inherits: true` so the :root dark-mode override reaches the track inside the toggle host.|
 |`--cngx-toggle-track-bg-on`|`var(--cngx-color-primary)`|State / On|Background of the on-state track. Unset by default, so the track paints the `--cngx-color-primary` in scope.|
+|`--cngx-toggle-track-bg-disabled-off`|`color-mix(in oklab, var(--cngx-color-text) 12%, transparent)`|State / Disabled|Background of the off-state track while disabled. Unset by default, so the track paints a faint 12% tint of `--cngx-color-text`.|
+|`--cngx-toggle-track-bg-disabled-on`|`color-mix(in oklab, var(--cngx-color-text) 38%, transparent)`|State / Disabled|Background of the on-state track while disabled. Unset by default, so the track paints the 38% disabled recipe of `--cngx-color-text`.|
 |`--cngx-toggle-thumb-inset`|`0.125rem`|Layout|Inset of the thumb inside the track (resting position).|
 |`--cngx-toggle-thumb-size`|`1rem`|Layout|Diameter of the circular thumb.|
 |`--cngx-toggle-thumb-travel`|`1rem`|State / On|Horizontal translation applied to the thumb when checked.|
 |`--cngx-toggle-thumb-bg`|`oklch(1 0 0)`|Surface|Background of the thumb.|
+|`--cngx-toggle-track-outline-width`|`0px`|Surface|Width of the outline drawn inside the track edge. An inset shadow, not a border, so the absolutely placed thumb keeps its position and the track its size. `0px` by default: no outline.|
+|`--cngx-toggle-track-outline-color`|`transparent`|Surface|Colour of the outline drawn inside the track edge. Transparent by default; set it per state (for example transparent on the checked track) through the state classes.|
 |`--cngx-toggle-thumb-shadow`|`0 1px 2px oklch(0 0 0 / 0.25)`|Surface|Drop-shadow applied to the thumb so it lifts off the track.|
 
 ## CngxTooltip
@@ -4080,12 +4116,13 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-select-trigger-invalid-glow`|`0 0 0 3px oklch(0.6 0.18 25 / 0.2)`|State / Trigger invalid|Soft halo layered behind the invalid trigger at focus time. Authored as a `box-shadow` so it composes with any consumer-supplied focus outline.|
 |`--cngx-select-commit-error-padding`|`0.375rem 0.5rem`|State / Commit|Padding of the commit error banner.|
 |`--cngx-select-commit-error-radius`|`0.125rem`|State / Commit|Corner radius of the commit error banner.|
-|`--cngx-select-commit-error-hint-color`|`oklch(0.5 0.2 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
+|`--cngx-select-commit-error-hint-color`|`oklch(0.46 0.18 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
 |`--cngx-select-commit-error-hint-margin`|`0.25rem`|State / Commit|Block-start margin of the commit-error hint, set from the density scale.|
 |`--cngx-select-reorder-list-max-block-size`|`40dvh`|Layout|Height cap of the sortable list of selected values that a reorderable select shows in its sheet under the touch floor. A longer selection scrolls inside the list, so the options below stay reachable.|
 |`--cngx-option-gap`|`var(--cngx-space-sm)`|Layout|Gap between the parts of the option row, such as the check indicator and the label.|
 |`--cngx-select-message-padding`|`var(--cngx-space-sm) var(--cngx-space-sm)`|Layout|Padding of the loading and empty message rows in the panel.|
 |`--cngx-select-chip-fit-badge-reserve`|`5ch`|State / Overflow|Inline space a `chipOverflow: 'fit'` strip keeps free for the `+N` badge. The badge slot is exactly this wide and clips a wider badge; raise it for a projected `*cngxSelectChipOverflow` or a custom `chipOverflowBadge` formatter. Set it on the select, a container or `:root`. Never assigned by the library, so the `5ch` fallback (room for `+99`) resolves against the strip font.|
+|`--cngx-select-commit-error-hint-font-size`|`var(--cngx-font-size-sm)`|Typography|Font size of the commit-error hint under a closed trigger. Unset by default, so it follows the small font rung; the Material bridge sets it to the body-small size of the `mat-error` subscript line.|
 |`--cngx-tree-select-min-width`|`var(--cngx-select-min-width, 10rem)`|Layout|Preferred minimum inline size of the select. A standalone or toolbar select is at least this wide; a narrower cell shrinks it, as it does an input. Falls back to `--cngx-select-min-width`; see {@link --cngx-select-min-width} for why no `initial-value` is declared.|
 |`--cngx-tree-select-trigger-gap`|`var(--cngx-select-gap, var(--cngx-space-sm, 0.5rem))`|Layout|Gap between the value summary, clear button, and caret. Falls back to `--cngx-select-gap`; see {@link --cngx-select-gap} for why no `initial-value` is declared.|
 |`--cngx-tree-select-trigger-height`|`var(--cngx-select-min-height, 2.125rem)`|Layout|Minimum block size of the trigger. Falls back to `--cngx-select-min-height`; see {@link --cngx-select-min-height} for why no `initial-value` is declared. The touch floor still lifts the trigger to `--cngx-target-min`.|
@@ -4231,12 +4268,13 @@ Every cngx component themes through `--cngx-*` CSS custom properties with litera
 |`--cngx-select-trigger-invalid-glow`|`0 0 0 3px oklch(0.6 0.18 25 / 0.2)`|State / Trigger invalid|Soft halo layered behind the invalid trigger at focus time. Authored as a `box-shadow` so it composes with any consumer-supplied focus outline.|
 |`--cngx-select-commit-error-padding`|`0.375rem 0.5rem`|State / Commit|Padding of the commit error banner.|
 |`--cngx-select-commit-error-radius`|`0.125rem`|State / Commit|Corner radius of the commit error banner.|
-|`--cngx-select-commit-error-hint-color`|`oklch(0.5 0.2 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
+|`--cngx-select-commit-error-hint-color`|`oklch(0.46 0.18 25)`|State / Commit|Text colour of the commit-error hint shown under a closed trigger. Defaults to the danger-text contrast tier so it clears 4.5:1 like the inline banner.|
 |`--cngx-select-commit-error-hint-margin`|`0.25rem`|State / Commit|Block-start margin of the commit-error hint, set from the density scale.|
 |`--cngx-select-reorder-list-max-block-size`|`40dvh`|Layout|Height cap of the sortable list of selected values that a reorderable select shows in its sheet under the touch floor. A longer selection scrolls inside the list, so the options below stay reachable.|
 |`--cngx-option-gap`|`var(--cngx-space-sm)`|Layout|Gap between the parts of the option row, such as the check indicator and the label.|
 |`--cngx-select-message-padding`|`var(--cngx-space-sm) var(--cngx-space-sm)`|Layout|Padding of the loading and empty message rows in the panel.|
 |`--cngx-select-chip-fit-badge-reserve`|`5ch`|State / Overflow|Inline space a `chipOverflow: 'fit'` strip keeps free for the `+N` badge. The badge slot is exactly this wide and clips a wider badge; raise it for a projected `*cngxSelectChipOverflow` or a custom `chipOverflowBadge` formatter. Set it on the select, a container or `:root`. Never assigned by the library, so the `5ch` fallback (room for `+99`) resolves against the strip font.|
+|`--cngx-select-commit-error-hint-font-size`|`var(--cngx-font-size-sm)`|Typography|Font size of the commit-error hint under a closed trigger. Unset by default, so it follows the small font rung; the Material bridge sets it to the body-small size of the `mat-error` subscript line.|
 |`--cngx-typeahead-gap`|`var(--cngx-select-gap, var(--cngx-space-sm, 0.5rem))`|Layout|Gap between the input, clear button, and caret. Falls back to `--cngx-select-gap`; see {@link --cngx-select-gap} for why no `initial-value` is declared.|
 |`--cngx-typeahead-min-height`|`var(--cngx-select-min-height, 2.125rem)`|Layout|Minimum block size of the trigger. Falls back to `--cngx-select-min-height`; see {@link --cngx-select-min-height} for why no `initial-value` is declared. The touch floor still lifts the trigger to `--cngx-target-min`.|
 |`--cngx-typeahead-padding`|`var(--cngx-select-padding, var(--cngx-space-sm, 0) var(--cngx-space-md, 0.75rem))`|Layout|Padding shorthand of the trigger. Falls back to `--cngx-select-padding`; see {@link --cngx-select-padding} for why no `initial-value` is declared.|

@@ -52,6 +52,18 @@ and nulls out on close.
 </cngx-context-menu>
 ```
 
+## ARIA on the target
+
+`CngxContextMenuFor` writes on the target only what its role allows (ARIA
+1.2): `aria-haspopup="menu"` and, while its own open is showing,
+`aria-controls` on a role that takes `aria-haspopup` (`button`, `link`,
+`treeitem`, `textbox`, ...), `aria-expanded` on a role that takes it (`row`
+included). Implicit roles are derived only for a native `<button>`, `<a href>`,
+`<textarea>` and `<input>`: a `<tr>` maps to `row` in HTML-AAM, but without
+`role="row"` the gate treats it as role-less. A role-less zone (a plain `<div>`,
+such a `<tr>`) gets none of them.
+Same gate as `CngxContextMenuTrigger`.
+
 ## Items
 
 `CngxContextMenuItem` (dual selector: `cngx-context-menu-item` or

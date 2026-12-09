@@ -209,6 +209,30 @@ describe('createPanelLifecycleEmitter', () => {
     expect(calls()).toBe(1);
   });
 
+  it('restores focus when focus sits on <html> at close', async () => {
+    const fixture = TestBed.createComponent(LifecycleProbe);
+    const c = fixture.componentInstance;
+    const { button, calls } = focusCountingButton();
+    c.target.set(new ElementRef(button));
+    c.panelOpen.set(true);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+
+    const root = document.documentElement;
+    try {
+      root.setAttribute('tabindex', '-1');
+      root.focus();
+      expect(document.activeElement).toBe(root);
+      c.panelOpen.set(false);
+      TestBed.flushEffects();
+      await drainMicrotasks();
+      expect(calls()).toBe(1);
+    } finally {
+      root.blur();
+      root.removeAttribute('tabindex');
+    }
+  });
+
   it('does not restore focus when restoreFocus is false', async () => {
     const fixture = TestBed.createComponent(NoRestoreProbe);
     const c = fixture.componentInstance;

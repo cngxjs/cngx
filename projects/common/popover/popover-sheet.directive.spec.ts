@@ -316,7 +316,16 @@ describe('CngxPopoverSheet', () => {
     delete fakeWindow['CloseWatcher'];
     document.body.removeAttribute('style');
     document.documentElement.removeAttribute('style');
+    document.documentElement.blur();
+    document.documentElement.removeAttribute('tabindex');
   });
+
+  function focusDocumentRoot(): HTMLElement {
+    const root = document.documentElement;
+    root.setAttribute('tabindex', '-1');
+    root.focus();
+    return root;
+  }
 
   function setup(configure?: (host: SheetHost) => void) {
     const fixture = TestBed.createComponent(SheetHost);
@@ -438,6 +447,18 @@ describe('CngxPopoverSheet', () => {
       host.request.set('anchored');
       flush();
       expect(document.activeElement).not.toBe(document.body);
+      expect(document.activeElement).toBe(q('.opener'));
+    });
+
+    it('re-homes focus to the opener when focus sits on <html> at the flip to anchored', () => {
+      const ctx = setup();
+      const { host, flush, q } = ctx;
+      openFromOpener(ctx);
+      const docRoot = focusDocumentRoot();
+      expect(document.activeElement).toBe(docRoot);
+
+      host.request.set('anchored');
+      flush();
       expect(document.activeElement).toBe(q('.opener'));
     });
 
@@ -844,6 +865,30 @@ describe('CngxPopoverSheet', () => {
 
       ctx.host.popover().hide();
       expect(document.activeElement).toBe(opener);
+    });
+
+    it('returns focus to the anchor when the pre-open focus sat on <html>', () => {
+      const ctx = setup();
+      const opener = ctx.q<HTMLButtonElement>('.opener');
+      ctx.host.popover().setAnchorElement(opener);
+      const docRoot = focusDocumentRoot();
+      expect(document.activeElement).toBe(docRoot);
+      opener.click();
+      ctx.flush();
+      expect(ctx.panel.contains(document.activeElement)).toBe(true);
+
+      ctx.host.popover().hide();
+      expect(document.activeElement).toBe(opener);
+    });
+
+    it('restores focus when it moved to <html> before the close', () => {
+      const ctx = setup();
+      openFromOpener(ctx);
+      const docRoot = focusDocumentRoot();
+      expect(document.activeElement).toBe(docRoot);
+
+      ctx.host.popover().hide();
+      expect(document.activeElement).toBe(ctx.q('.opener'));
     });
 
     it('falls back to the anchor when the saved opener refuses focus', () => {

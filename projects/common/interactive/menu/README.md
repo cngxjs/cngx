@@ -136,6 +136,8 @@ While checked, each item inserts a leading `aria-hidden` indicator as its first 
 </div>
 ```
 
+The trigger writes only the ARIA its host role allows. This role-less `<div>` gets no `aria-haspopup`, `aria-expanded` or `aria-controls`; a host with a static role that takes them (`button`, `link`, `treeitem`, ...) or a native `<button>` gets them (see [Accessibility](#accessibility)).
+
 ## Family map
 
 | Symbol | Purpose |
@@ -275,7 +277,7 @@ Or component-scope, when only one menu surface needs different policy:
 })
 ```
 
-Touch users get backdrop dismissal through the same `pointerdown` listener - no `Escape` key required. The dismissal source that fired most recently is exposed as `lastDismissSource` on both trigger directives (`exportAs: 'cngxMenuTrigger'` and `exportAs: 'cngxContextMenuTrigger'`). Swap the whole handler via `CNGX_MENU_DISMISS_HANDLER_FACTORY` when telemetry or test doubles are needed.
+Touch users get backdrop dismissal through the same `pointerdown` listener - no `Escape` key required. The source that closed the menu is exposed as `lastDismissSource` on both trigger directives (`exportAs: 'cngxMenuTrigger'` and `exportAs: 'cngxContextMenuTrigger'`). It holds the first source of each open cycle: an outside click on a focusable control reports `'outside-click'`, and the `'focus-out'` that follows is dropped. Swap the whole handler via `CNGX_MENU_DISMISS_HANDLER_FACTORY` when telemetry or test doubles are needed.
 
 `lastDismissSource()` reports `'escape'` when the Escape closes the root menu: no submenu is open and the popover's Escape close is on. One known gap: a non-menu popover opened above the menu takes the Escape, and the source still reads `'escape'` while the menu stays open. An Escape in an open submenu closes that submenu and leaves the source unchanged, and an Escape on a popover with `[closeOnEscape]="false"` closes nothing and reports nothing. The close itself belongs to `CngxPopover`, which owns `closeOnEscape`; the dismiss handler only reports the keystroke and the trigger commits it when the root closes.
 

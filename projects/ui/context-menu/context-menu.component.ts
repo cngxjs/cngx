@@ -80,6 +80,7 @@ import { CNGX_CONTEXT_MENU_PANEL, type CngxContextMenuPanel } from './context-me
   },
   hostDirectives: [
     { directive: CngxPopover, inputs: ['offset', 'closeOnEscape'], outputs: ['opened', 'closed'] },
+    // Keep CngxMenu after CngxPopover: its [attr.id] wins, so aria-controls resolves.
     { directive: CngxMenu, inputs: ['label: ariaLabel'] },
   ],
   template: `

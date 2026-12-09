@@ -1338,7 +1338,7 @@ export class CngxSelectShell<T = unknown>
   // CngxOptionInteractionHost: projected `<cngx-option>` elements
   // inject AD `{ optional: true }`; when missing they fall back to
   // this host via `CNGX_OPTION_INTERACTION_HOST` and call
-  // `activate()` / `highlight()` from their click + pointerenter
+  // `activate()` / `highlight()` from their click + gated pointerenter
   // handlers. State is derived, so no DOM walking and no event delegation.
 
   /** @internal */

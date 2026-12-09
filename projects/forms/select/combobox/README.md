@@ -94,7 +94,7 @@ Returning `true` from `[searchMatchFn]` bypasses client-side filtering so the pa
 ```
 
 - **Summary slot:** `*cngxComboboxTriggerLabel` (mutually exclusive with `*cngxComboboxChip`) replaces the chip strip in front of the `<input>` whenever projected, with or without a selection.
-- **Key inputs:** `[closeOnSelect]` (default `false`), `[searchDebounceMs]` (default `300`, `0` for immediate), `[inputMode]`, `[enterKeyHint]`, and `[chipRemoveAriaLabel]`.
+- **Key inputs:** `[closeOnSelect]` (default `false`; ignored with a `[commitAction]`, where the panel stays open on every pick), `[searchDebounceMs]` (default `300`, `0` for immediate), `[inputMode]`, `[enterKeyHint]`, and `[chipRemoveAriaLabel]`.
 
 ## Chip overflow, touch summary, and mobile sheet
 
@@ -119,7 +119,7 @@ Queries all [`CngxMultiSelect` slots](../multi-select/README.md#template-slots) 
 |-|-|
 | Printable key | Filters options and opens the panel. |
 | `ArrowDown` / `ArrowUp` | Moves the active option highlight (`PageDown` / `PageUp` jumps +/-10). |
-| `Enter` | Toggles the highlighted option (`closeOnSelect: false` keeps the panel open). |
+| `Enter` | Toggles the highlighted option. The panel stays open unless `closeOnSelect` is `true` and no `commitAction` is bound. |
 | `Backspace` (empty input) | Removes the trailing chip through the commit-aware removal handler. |
 | `Escape` | Closes the panel. |
 

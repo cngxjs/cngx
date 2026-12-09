@@ -69,7 +69,7 @@ The explicit anchor wins over the trigger. When the anchor unmounts, the trigger
 
 ### Focus return
 
-On close, `CngxPopoverTrigger` can return focus to the element that was focused before the popover opened. It only does so when focus would otherwise be lost (on `body` or inside the panel); a close that moved focus to another control leaves it there. The decision resolves in this order:
+On close, `CngxPopoverTrigger` can return focus to the element that was focused before the popover opened. It only does so when focus would otherwise be lost (on `body`, on `<html>` or inside the panel); a close that moved focus to another control leaves it there. The decision resolves in this order:
 
 1. `[restoreFocus]` on the trigger, when bound.
 2. The composer claim on the popover (`restoreFocusHint()`). `CngxPopoverPanel` claims `true`, so a panel returns focus to its trigger by default. A menu trigger claims `false`, because the menu focus stack restores.

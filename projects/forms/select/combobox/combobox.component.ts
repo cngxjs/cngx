@@ -531,8 +531,8 @@ export class CngxCombobox<T = unknown> implements CngxFormFieldControl {
   /**
    * Value write while `commitAction` runs. `'optimistic'` (default) applies the
    * change at once and rolls it back on error; `'pessimistic'` holds it behind
-   * a row spinner until the commit succeeds. `closeOnSelect` decides whether a
-   * pick closes the panel.
+   * a row spinner until the commit succeeds. In both modes the panel stays
+   * open on every pick; `closeOnSelect` applies only without a `commitAction`.
    */
   readonly commitMode = input<CngxSelectCommitMode>('optimistic');
   /**

@@ -124,11 +124,57 @@ describe('CngxOption', () => {
     const host = fixture.debugElement.queryAll(By.directive(CngxOption))[1].nativeElement as HTMLElement;
     let activatedValue: unknown = null;
     ad.activated.subscribe((v) => (activatedValue = v));
+    // Arm the shared pointer gate: an earlier spec's keydown may have disarmed it.
+    document.dispatchEvent(new PointerEvent('pointermove'));
     host.dispatchEvent(new PointerEvent('pointerenter'));
     TestBed.flushEffects();
     fixture.detectChanges();
     expect(ad.activeValue()).toBe('b');
     expect(activatedValue).toBeNull();
+  });
+
+  it('pointerenter after a key press waits for the pointer to move over the option', () => {
+    const { fixture, ad } = setup();
+    const host = fixture.debugElement.queryAll(By.directive(CngxOption))[1].nativeElement as HTMLElement;
+    document.dispatchEvent(new PointerEvent('pointermove'));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    host.dispatchEvent(new PointerEvent('pointerenter'));
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(ad.activeValue()).toBeNull();
+
+    host.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(ad.activeValue()).toBe('b');
+  });
+
+  it('an option that mounts under a resting pointer waits for a move, with no key pressed', () => {
+    // The move happens before the options mount, so nothing has disarmed the gate yet.
+    document.dispatchEvent(new PointerEvent('pointermove'));
+    const { fixture, ad } = setup();
+    const host = fixture.debugElement.queryAll(By.directive(CngxOption))[1].nativeElement as HTMLElement;
+    host.dispatchEvent(new PointerEvent('pointerenter'));
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(ad.activeValue()).toBeNull();
+
+    host.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(ad.activeValue()).toBe('b');
+  });
+
+  it('the first move after a key press highlights the option under the pointer without a pointerenter', () => {
+    const { fixture, ad } = setup();
+    const host = fixture.debugElement.queryAll(By.directive(CngxOption))[1].nativeElement as HTMLElement;
+    document.dispatchEvent(new PointerEvent('pointermove'));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+
+    host.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    expect(ad.activeValue()).toBe('b');
   });
 
   it('resolvedLabel falls back to host textContent when label input is empty', () => {

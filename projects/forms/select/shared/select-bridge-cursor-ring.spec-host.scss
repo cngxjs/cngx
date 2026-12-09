@@ -1,0 +1,27 @@
+// Test-only entry for select-bridge-cursor-ring.geometry.spec.ts: the M3 system
+// tokens (a color-scheme theme), the system bridge and the working-tree select
+// bridge, the way a consumer stylesheet includes them. Not shipped.
+@use '@angular/material' as mat;
+@use '../../../themes/material/system-bridge' as system;
+@use '../../../themes/material/select-theme' as select;
+
+$palette: (
+  theme-type: color-scheme,
+  primary: mat.$azure-palette,
+);
+$theme: mat.define-theme(
+  (
+    color: $palette,
+  )
+);
+
+html {
+  @include mat.theme(
+    (
+      color: $palette,
+      density: 0,
+    )
+  );
+  @include system.theme($theme);
+  @include select.theme($theme);
+}

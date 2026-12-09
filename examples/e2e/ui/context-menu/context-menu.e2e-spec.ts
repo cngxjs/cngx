@@ -20,11 +20,15 @@ test.describe('ui/context-menu', () => {
     await expect(page.locator('header.cngx-ex-intro')).toBeVisible();
 
     const menu = page.locator('[role="menu"]');
+    const zone = page.locator('.demo-ctx-zone').first();
     await expect(menu).toBeHidden();
 
-    await page.locator('.demo-ctx-zone').first().click({ button: 'right' });
+    await zone.click({ button: 'right' });
     await expect(menu).toBeVisible();
     await expect(menu.getByText('Copy', { exact: true })).toBeVisible();
+    // A role-less zone allows no aria-haspopup / aria-expanded (ARIA 1.2); the trigger gates them.
+    await expect(zone).not.toHaveAttribute('aria-haspopup');
+    await expect(zone).not.toHaveAttribute('aria-expanded');
 
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
@@ -42,7 +46,8 @@ test.describe('ui/context-menu', () => {
 
     await page.keyboard.press('Tab');
     await expect(menu).toBeHidden();
-    await expect(zone).toHaveAttribute('aria-expanded', 'false');
+    // A role-less zone allows no aria-expanded (ARIA 1.2); the trigger gates it.
+    await expect(zone).not.toHaveAttribute('aria-expanded');
     await expect(zone).not.toBeFocused();
   });
 

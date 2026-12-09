@@ -27,6 +27,7 @@ import {
   createKeyedRegistry,
   createSlotRegistry,
   createTransitionTracker,
+  isUnclaimedFocus,
 } from '@cngx/core/utils';
 import { cngxDevWarn, CngxRuntimeError } from '@cngx/utils';
 
@@ -488,10 +489,10 @@ export class CngxPopoverSheet
     if (emitClosing) {
       this.closing.emit();
     }
-    // On body counts as lost: CngxPopover's own teardown blurs the panel
-    // before this one runs when both are destroyed together.
+    // Unclaimed (body or html) counts as lost: CngxPopover's own teardown
+    // blurs the panel before this one runs when both are destroyed together.
     const active = this.doc.activeElement;
-    const focusLost = !active || active === this.doc.body || this.host.contains(active);
+    const focusLost = isUnclaimedFocus(active, this.doc) || this.host.contains(active);
     if (this.restoreFocus() && focusLost) {
       this.focusFirstTaker([this.restoreTarget(), this.savedFocus, this.focusableAnchor()]);
     }
@@ -556,7 +557,7 @@ export class CngxPopoverSheet
     afterNextRender(
       () => {
         const active = this.doc.activeElement;
-        const lost = !active || active === this.doc.body || this.host.contains(active);
+        const lost = isUnclaimedFocus(active, this.doc) || this.host.contains(active);
         if (lost) {
           this.focusFirstTaker([this.focusableAnchor(), opener]);
         }
@@ -589,9 +590,10 @@ export class CngxPopoverSheet
   // iOS Safari does not focus a button on tap (with or without VoiceOver),
   // so the pre-open snapshot is often body. Fall back to the popover's
   // anchor when it can take focus, so the close lands back on the opener.
+  // An `<html>` snapshot is unclaimed focus as well.
   private openerToRestore(): HTMLElement | null {
     const origin = this.popover.focusOrigin();
-    if (origin && origin !== this.doc.body) {
+    if (!isUnclaimedFocus(origin, this.doc)) {
       return origin;
     }
     return this.focusableAnchor();
