@@ -2,8 +2,8 @@ import type { DemoSpec } from '../../../../dev-tools/demo-spec';
 
 export const STORY: DemoSpec = {
   title: 'CngxOption: Flat options with active-descendant',
-  subtitle: 'Arrow keys navigate. Enter/Space or click activates. Pointerenter highlights without firing the activation output.',
-  description: 'Single option directive that registers with a surrounding CngxActiveDescendant. Each option exposes a stable unique id (always in DOM) so the AD container can reference it via aria-activedescendant; click highlights + activates, pointerenter highlights only. The container holds focus throughout - options never receive DOM focus (active-descendant variant of the WAI-ARIA listbox pattern).',
+  subtitle: 'Arrow keys navigate. Enter/Space or click activates. Hovering highlights without firing the activation output.',
+  description: 'Single option directive that registers with a surrounding CngxActiveDescendant. Each option exposes a stable unique id (always in DOM) so the AD container can reference it via aria-activedescendant; click highlights + activates, hovering highlights only (after the pointer moves, so a panel opened by keyboard under a resting pointer keeps the keyboard highlight). The container holds focus throughout - options never receive DOM focus (active-descendant variant of the WAI-ARIA listbox pattern).',
   level: 'atom',
   audience: ['dev', 'a11y'],
   artifact: 'building-block',
