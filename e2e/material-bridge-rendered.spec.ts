@@ -736,6 +736,26 @@ html { @include cngx-density.density($theme); }
     expect((await row(page, '#attr-tg'))[1]).toBe(4);
   });
 
+  test('an unlayered consumer rule on the host beats the bridge gap and row', async ({ page }) => {
+    // The gap arm is a zero-specificity `:where()` and the row a layered raw
+    // rule, so an unlayered rule of any specificity wins over both.
+    const consumer = `
+.cngx-checkbox { --cngx-checkbox-gap: 3px; min-block-size: 50px; }
+.cngx-radio { --cngx-radio-gap: 5px; min-block-size: 50px; }
+.cngx-toggle { --cngx-toggle-gap: 7px; }`;
+    await renderFixture(page, {
+      componentCss: CONTROL_CSS,
+      bridgeCss: BRIDGE_CSS + consumer,
+      html: ROWS_HTML,
+    });
+    expect(await row(page, '#base-cb')).toEqual([50, 3]);
+    expect(await row(page, '#base-rb')).toEqual([50, 5]);
+    expect((await row(page, '#base-tg'))[1]).toBe(7);
+    expect(await row(page, '#attr-cb')).toEqual([50, 3]);
+    expect(await row(page, '#attr-rb')).toEqual([50, 5]);
+    expect((await row(page, '#attr-tg'))[1]).toBe(7);
+  });
+
   test('without the bridge the rows keep the label height and the sm gap', async ({ page }) => {
     await renderFixture(page, {
       componentCss: CONTROL_CSS,
