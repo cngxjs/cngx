@@ -809,7 +809,7 @@ async function startLocalRegistry(tarballFiles) {
       return;
     }
     try {
-      const upstream = await fetch(`https://registry.npmjs.org/${path.replace('/', '%2f')}`);
+      const upstream = await fetch(`https://registry.npmjs.org/${path.replace(/^(@[^/]+)\//, '$1%2f')}`);
       response.writeHead(upstream.status, { 'content-type': 'application/json' });
       response.end(Buffer.from(await upstream.arrayBuffer()));
     } catch (error) {
