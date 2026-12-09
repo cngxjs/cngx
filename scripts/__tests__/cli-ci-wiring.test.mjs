@@ -233,21 +233,21 @@ describe('cli core copy guard wiring', () => {
     });
 
     it('fails an mcp job without the artifact download', () => {
-      const mutated = workflow.replace(/( +)- name: Download build output\n\1  uses: actions\/download-artifact@v4\n\1  with:\n\1    name: build-output\n(?=\1- name: Build mcp)/, '');
+      const mutated = workflow.replace(/( +)- name: Download build output\n\1  uses: actions\/download-artifact@[^\n]+\n\1  with:\n\1    name: build-output\n(?=\1- name: Build mcp)/, '');
 
       expect(mutated).not.toBe(workflow);
       expect(requiredSteps(mutated)).toEqual(['no build-output download before build:mcp']);
     });
 
     it('fails a conditional Node 20 setup step', () => {
-      const mutated = workflow.replace(/( +)- uses: actions\/setup-node@v4\n\1  with:\n\1    node-version: 20\n/, '$1- uses: actions/setup-node@v4\n$1  if: false\n$1  with:\n$1    node-version: 20\n');
+      const mutated = workflow.replace(/( +)- uses: (actions\/setup-node@[^\n]+)\n\1  with:\n\1    node-version: 20\n/, '$1- uses: $2\n$1  if: false\n$1  with:\n$1    node-version: 20\n');
 
       expect(mutated).not.toBe(workflow);
       expect(requiredSteps(mutated)).toEqual(['the Node 20 setup step is conditional or may fail']);
     });
 
     it('fails a Node 20 setup step with continue-on-error', () => {
-      const mutated = workflow.replace(/( +)- uses: actions\/setup-node@v4\n\1  with:\n\1    node-version: 20\n/, '$1- uses: actions/setup-node@v4\n$1  continue-on-error: true\n$1  with:\n$1    node-version: 20\n');
+      const mutated = workflow.replace(/( +)- uses: (actions\/setup-node@[^\n]+)\n\1  with:\n\1    node-version: 20\n/, '$1- uses: $2\n$1  continue-on-error: true\n$1  with:\n$1    node-version: 20\n');
 
       expect(mutated).not.toBe(workflow);
       expect(requiredSteps(mutated)).toEqual(['the Node 20 setup step is conditional or may fail']);
