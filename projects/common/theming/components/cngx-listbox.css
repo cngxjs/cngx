@@ -19,9 +19,10 @@
  *
  * **State modifiers**
  *
- * - `--highlighted` - low-alpha primary tint plus a 2px inset ring
- *   (keyboard cursor via `aria-activedescendant`, pointer highlight
- *   too); the ring survives the selected tint, so a selected cursor
+ * - `--highlighted` - low-alpha primary tint plus an inset ring
+ *   `--cngx-option-cursor-ring-width` wide (2px by default; keyboard
+ *   cursor via `aria-activedescendant`, pointer highlight too); the
+ *   ring survives the selected tint, so a selected cursor
  *   row still reads as the cursor
  * - `--selected` - higher-alpha primary tint so committed state
  *   reads stronger than the transient cursor
@@ -38,6 +39,9 @@
  *   read at the use site, so it follows a dark or light island
  * - `--cngx-option-cursor-ring-color` -> `--cngx-color-primary-strong`,
  *   read at the use site
+ * - `--cngx-option-cursor-ring-width` -> `2px`, inherited, so a value
+ *   set on the panel or the listbox reaches every option; the inset
+ *   offset is its negative, also under forced colors
  * - `--cngx-option-highlight-bg`, `--cngx-option-selected-bg` ->
  *   `--cngx-color-primary`, mixed with `transparent` at 10% / 18%.
  *   Assigned on `:root` and re-assigned on any `[data-color-scheme]`,
@@ -133,7 +137,8 @@
   /**
    * Colour of the inset ring that marks the keyboard-highlighted option.
    * The highlight tint alone reads about 1.1:1 against the surface, so
-   * the ring is the cursor's own channel (2px, inset, direction-neutral).
+   * the ring is the cursor's own channel (inset, direction-neutral, as
+ * wide as `--cngx-option-cursor-ring-width`).
    * Unset by default, so the ring paints `--cngx-color-primary-strong`
    * (the Material system bridge maps it to `--mat-sys-primary`);
    * measured floor 3.7:1 against the cursor tint, the selected tint and
@@ -146,6 +151,23 @@
   @property --cngx-option-cursor-ring-color {
     syntax: '*';
     inherits: true;
+  }
+
+  /**
+   * Stroke width of the inset cursor ring on the keyboard-highlighted
+   * option, in normal and forced-colors mode. The ring is drawn inside
+   * the row (its offset is the negative width), so a wider ring never
+   * spills into the neighbour rows. Inherited, so a value set on the
+   * panel or the listbox reaches every option. The select data rows,
+   * the tree-select nodes and the declarative `<cngx-option>` of
+   * `@cngx/forms/select` read it too.
+   * @group State / Highlighted
+   * @see [[--cngx-option-cursor-ring-color]]
+   */
+  @property --cngx-option-cursor-ring-width {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 2px;
   }
 
   /**
@@ -296,7 +318,7 @@
      the background. */
   .cngx-option--highlighted {
     background: var(--cngx-option-highlight-bg);
-    outline: 2px solid
+    outline: var(--cngx-option-cursor-ring-width, 2px) solid
       var(
         --cngx-option-cursor-ring-color,
         var(
@@ -304,7 +326,7 @@
           oklch(from var(--cngx-color-primary, oklch(0.66 0.19 50)) 0.58 c h)
         )
       );
-    outline-offset: -2px;
+    outline-offset: calc(-1 * var(--cngx-option-cursor-ring-width, 2px));
   }
 
   .cngx-option--selected {
@@ -327,8 +349,8 @@
  * both flatten to Canvas - the committed selection and the cursor vanish.
  * Re-signal the committed selection with the Highlight pair, and draw the
  * transient cursor as an inset CanvasText outline so the two stay distinct and
- * combinable. Normal mode draws the same 2px inset ring shape in the strong
- * primary; this rule recolours it CanvasText. Unlayered + direct selectors
+ * combinable. Normal mode draws the same inset ring shape (same width token) in
+ * the strong primary; this rule recolours it CanvasText. Unlayered + direct selectors
  * (outside @layer) to beat the layered component rule. */
 @media (forced-colors: active) {
   .cngx-option--selected {
@@ -346,8 +368,8 @@
     --_cngx-forced-ink: HighlightText;
   }
   .cngx-option--highlighted {
-    outline: 2px solid CanvasText;
-    outline-offset: -2px;
+    outline: var(--cngx-option-cursor-ring-width, 2px) solid CanvasText;
+    outline-offset: calc(-1 * var(--cngx-option-cursor-ring-width, 2px));
   }
   /* Disabled is painted by colour, which the forced palette overrides;
    * re-signal it with GrayText, as a GrayText fill when selected. */
