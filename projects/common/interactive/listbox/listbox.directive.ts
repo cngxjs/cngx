@@ -8,7 +8,8 @@ import {
   model,
 } from '@angular/core';
 
-import { CngxActiveDescendant } from '@cngx/common/a11y';
+import { CngxActiveDescendant, type ActiveDescendantItem } from '@cngx/common/a11y';
+import { arrayEqual } from '@cngx/utils';
 
 import type { CngxListboxSearch } from './listbox-search.directive';
 import { CngxOption } from './option.directive';
@@ -249,29 +250,51 @@ export class CngxListbox<T = unknown> {
   /** Current search term (empty when no `cngxSearchRef` is bound). */
   readonly searchTerm = computed<string>(() => this.cngxSearchRef()?.term() ?? '');
 
-  /** Options filtered by `searchTerm` through the search matcher. */
-  readonly filteredOptions = computed(() => {
-    const term = this.searchTerm();
-    const search = this.cngxSearchRef();
-    if (term === '' || !search) {
-      return this.options();
-    }
-    const matchFn = search.matchFn();
-    return this.options().filter((opt) =>
-      matchFn(
-        {
-          id: opt.id,
-          value: opt.value(),
-          label: opt.resolvedLabel(),
-          disabled: opt.disabled(),
-        },
-        term,
-      ),
-    );
-  });
+  /**
+   * One matcher item per option, reused while its fields hold. The default
+   * matcher caches each folded label on the item object, so a fresh literal
+   * per recompute would refold every label on every keystroke.
+   */
+  private readonly matchItems = new WeakMap<CngxOption, ActiveDescendantItem>();
+
+  /**
+   * Options filtered by `searchTerm` through the search matcher. The matcher
+   * receives the same item object per option until the option's value, label
+   * or disabled state changes.
+   */
+  readonly filteredOptions = computed<readonly CngxOption[]>(
+    () => {
+      const term = this.searchTerm();
+      const search = this.cngxSearchRef();
+      if (term === '' || !search) {
+        return this.options();
+      }
+      const matchFn = search.matchFn();
+      return this.options().filter((opt) => matchFn(this.matchItem(opt), term));
+    },
+    { equal: arrayEqual },
+  );
 
   /** Whether the current search term matches at least one option. */
   readonly hasSearchResults = computed<boolean>(() => this.filteredOptions().length > 0);
+
+  private matchItem(opt: CngxOption): ActiveDescendantItem {
+    const value = opt.value();
+    const label = opt.resolvedLabel();
+    const disabled = opt.disabled();
+    const cached = this.matchItems.get(opt);
+    const unchanged =
+      cached !== undefined &&
+      Object.is(cached.value, value) &&
+      cached.label === label &&
+      cached.disabled === disabled;
+    if (unchanged) {
+      return cached;
+    }
+    const item: ActiveDescendantItem = { id: opt.id, value, label, disabled };
+    this.matchItems.set(opt, item);
+    return item;
+  }
 
   /**
    * Select the given value. In single mode, replaces the current selection.
