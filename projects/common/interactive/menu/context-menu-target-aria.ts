@@ -27,24 +27,22 @@ const HASPOPUP_ROLES: ReadonlySet<string> = new Set([
   'searchbox',
 ]);
 
-/** Roles that allow `aria-expanded` (ARIA 1.2, used in plus inherited into). */
-const EXPANDED_ROLES: ReadonlySet<string> = new Set([
+/**
+ * Roles on which `aria-expanded` states the menu-button popup (APG Menu Button):
+ * a subset of `HASPOPUP_ROLES` that allows `aria-expanded` (ARIA 1.2) and does
+ * not use it for its own expansion (`treeitem`, `combobox` excluded).
+ */
+const MENU_EXPANDED_ROLES: ReadonlySet<string> = new Set([
   'application',
   'button',
-  'checkbox',
-  'combobox',
+  'columnheader',
   'gridcell',
   'link',
-  'listbox',
   'menuitem',
-  'row',
-  'rowheader',
-  'tab',
-  'treeitem',
-  'columnheader',
   'menuitemcheckbox',
   'menuitemradio',
-  'switch',
+  'rowheader',
+  'tab',
 ]);
 
 /** HTML-AAM implicit role of an `<input>` by `type`. */
@@ -106,28 +104,30 @@ function contextMenuHostRole(element: HTMLElement, role: string | null): string 
 export interface CngxContextMenuTargetAria {
   /** The role allows `aria-haspopup`, and so `aria-controls` while the menu is open. */
   readonly haspopup: boolean;
-  /** The role allows `aria-expanded`. */
+  /** The role takes `aria-expanded` as the menu-button state; implies `haspopup`. */
   readonly expanded: boolean;
 }
 
 /**
  * Resolves which target ARIA a context-menu trigger may write on its host.
  *
- * ARIA 1.2 allows `aria-haspopup` and `aria-expanded` only on certain roles
- * (used in plus inherited into), so a trigger on a role-less zone must write
- * neither. The role is the first token of the given `role` attribute (case
- * folded), else the HTML-AAM implicit role of a native `<button>`, `<a href>`,
- * `<textarea>` or `<input>` (by `type`, `list` turns a text or search input
- * into a combobox), else none. No other implicit role is derived: a `<tr>`
- * (HTML-AAM `row`) or `<li>` (`listitem`) without a `role` attribute is
- * treated as role-less.
+ * ARIA 1.2 allows `aria-haspopup` only on certain roles (used in plus
+ * inherited into), so a trigger on a role-less zone must write neither
+ * attribute. `aria-expanded` follows the APG Menu Button pattern: it is written
+ * only on a role that also takes `aria-haspopup`, and never on a role that owns
+ * `aria-expanded` for its own expansion (`treeitem`, `combobox`, `row`). The
+ * role is the first token of the given `role` attribute (case folded), else the
+ * HTML-AAM implicit role of a native `<button>`, `<a href>`, `<textarea>` or
+ * `<input>` (by `type`, `list` turns a text or search input into a combobox),
+ * else none. A `<tr>` or `<li>` without a `role` attribute is treated as
+ * role-less: implicit roles other than the four native hosts are not derived.
  *
  * Pure and DI-free: the caller passes the host's `role` attribute.
  * {@link injectContextMenuTargetAria} wraps it for a directive host.
  *
  * @param element The trigger host.
  * @param role The host's `role` attribute, `null` when absent.
- * @returns Whether the role allows `aria-haspopup` and `aria-expanded`.
+ * @returns Whether the role takes `aria-haspopup` and the menu-button `aria-expanded`.
  *
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/context-menu-target-aria.ts
  * @internal
@@ -140,7 +140,7 @@ export function resolveContextMenuTargetAria(
   if (hostRole === null) {
     return { haspopup: false, expanded: false };
   }
-  return { haspopup: HASPOPUP_ROLES.has(hostRole), expanded: EXPANDED_ROLES.has(hostRole) };
+  return { haspopup: HASPOPUP_ROLES.has(hostRole), expanded: MENU_EXPANDED_ROLES.has(hostRole) };
 }
 
 /**
@@ -155,7 +155,7 @@ export function resolveContextMenuTargetAria(
  *
  * Call in an injection context (a field initializer or the constructor).
  *
- * @returns Whether the host role allows `aria-haspopup` and `aria-expanded`.
+ * @returns Whether the host role takes `aria-haspopup` and the menu-button `aria-expanded`.
  *
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/context-menu-target-aria.ts
  * @internal

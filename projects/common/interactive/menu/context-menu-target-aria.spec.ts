@@ -13,19 +13,51 @@ function resolve(html: string) {
   return resolveContextMenuTargetAria(target, target.getAttribute('role'));
 }
 
+const ROLES = [
+  'application',
+  'button',
+  'checkbox',
+  'columnheader',
+  'combobox',
+  'gridcell',
+  'link',
+  'listbox',
+  'menuitem',
+  'menuitemcheckbox',
+  'menuitemradio',
+  'row',
+  'rowheader',
+  'searchbox',
+  'slider',
+  'switch',
+  'tab',
+  'textbox',
+  'treeitem',
+];
+
 describe('resolveContextMenuTargetAria', () => {
   it.each([
     ['role="button"', '<div role="button"></div>'],
-    ['role="treeitem"', '<div role="treeitem"></div>'],
+    ['role="link"', '<div role="link"></div>'],
+    ['role="application"', '<div role="application"></div>'],
+    ['role="gridcell"', '<div role="gridcell"></div>'],
+    ['role="columnheader"', '<div role="columnheader"></div>'],
+    ['role="rowheader"', '<div role="rowheader"></div>'],
+    ['role="tab"', '<div role="tab"></div>'],
+    ['role="menuitem"', '<div role="menuitem"></div>'],
+    ['role="menuitemcheckbox"', '<div role="menuitemcheckbox"></div>'],
+    ['role="menuitemradio"', '<div role="menuitemradio"></div>'],
     ['native button', '<button type="button"></button>'],
-    ['input[type=search][list]', '<input type="search" list="l">'],
-    ['input[type=text][list]', '<input type="text" list="l">'],
     ['a[href]', '<a href="#x"></a>'],
   ])('%s allows aria-haspopup and aria-expanded', (_, html) => {
     expect(resolve(html)).toEqual({ haspopup: true, expanded: true });
   });
 
   it.each([
+    ['role="treeitem"', '<div role="treeitem"></div>'],
+    ['role="combobox"', '<div role="combobox"></div>'],
+    ['input[type=search][list]', '<input type="search" list="l">'],
+    ['input[type=text][list]', '<input type="text" list="l">'],
     ['role="slider"', '<div role="slider"></div>'],
     ['role="textbox"', '<div role="textbox"></div>'],
     ['textarea', '<textarea></textarea>'],
@@ -39,12 +71,8 @@ describe('resolveContextMenuTargetAria', () => {
     ['role="checkbox"', '<div role="checkbox"></div>'],
     ['role="switch"', '<div role="switch"></div>'],
     ['role="row"', '<div role="row"></div>'],
+    ['role="listbox"', '<div role="listbox"></div>'],
     ['input[type=checkbox]', '<input type="checkbox">'],
-  ])('%s allows aria-expanded only', (_, html) => {
-    expect(resolve(html)).toEqual({ haspopup: false, expanded: true });
-  });
-
-  it.each([
     ['input[type=radio]', '<input type="radio">'],
     ['input[type=hidden]', '<input type="hidden">'],
     ['role-less div', '<div></div>'],
@@ -54,6 +82,11 @@ describe('resolveContextMenuTargetAria', () => {
     expect(resolve(html)).toEqual({ haspopup: false, expanded: false });
   });
 
+  it.each(ROLES)('role="%s" writes aria-expanded only together with aria-haspopup', (role) => {
+    const { haspopup, expanded } = resolve(`<div role="${role}"></div>`);
+    expect(!expanded || haspopup).toBe(true);
+  });
+
   it('reads only the first token of the role and folds its case', () => {
     expect(resolve('<div role="BUTTON menuitem"></div>')).toEqual({
       haspopup: true,
@@ -61,7 +94,7 @@ describe('resolveContextMenuTargetAria', () => {
     });
     expect(resolve('<div role="  Checkbox button"></div>')).toEqual({
       haspopup: false,
-      expanded: true,
+      expanded: false,
     });
   });
 
@@ -69,7 +102,7 @@ describe('resolveContextMenuTargetAria', () => {
     const button = el('<button type="button"></button>');
     expect(resolveContextMenuTargetAria(button, 'checkbox')).toEqual({
       haspopup: false,
-      expanded: true,
+      expanded: false,
     });
   });
 
