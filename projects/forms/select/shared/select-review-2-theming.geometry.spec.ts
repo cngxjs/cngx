@@ -305,6 +305,18 @@ describe('select review 2 theming', () => {
     expect(contrast(ring, panelBg)).toBeGreaterThanOrEqual(3);
   });
 
+  it('the active tree node takes a consumer ring width on the panel', async () => {
+    const fixture = mount((h) => h.variant.set('tree'));
+    const root = fixture.nativeElement as HTMLElement;
+    await open(fixture);
+    const panel = one(root, '.cngx-select__panel');
+    panel.style.setProperty('--cngx-option-cursor-ring-width', '3px');
+    const node = one(panel, '.cngx-tree-select__node:not([aria-disabled="true"])');
+    node.classList.add('cngx-tree-select__node--active');
+    expect(computedValue(node, 'outline-width')).toBe('3px');
+    expect(computedValue(node, 'outline-offset')).toBe('-3px');
+  });
+
   // E5 - the tree container keeps a focus-visible outline.
   it('E5: the tree container shows a focus-visible outline', async () => {
     const fixture = mount((h) => h.variant.set('tree'));

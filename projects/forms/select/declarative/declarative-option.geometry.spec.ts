@@ -187,6 +187,18 @@ describe('declarative option cursor ring', () => {
     expect(computedValue(dark, 'outline-color')).not.toBe(computedValue(light, 'outline-color'));
   });
 
+  it('takes a consumer ring width with and without the listbox skin', () => {
+    for (const host of [StandaloneHost, StandaloneSkinHost]) {
+      mountedRoot?.remove();
+      const root = mount(host);
+      root.style.setProperty('--cngx-option-cursor-ring-width', '3px');
+      for (const cursor of cursors(root)) {
+        expect(computedValue(cursor, 'outline-width')).toBe('3px');
+        expect(computedValue(cursor, 'outline-offset')).toBe('-3px');
+      }
+    }
+  });
+
   it('paints the identical ring with the listbox skin loaded', () => {
     const plain = cursors(mount(StandaloneHost)).map(ring);
     mountedRoot?.remove();

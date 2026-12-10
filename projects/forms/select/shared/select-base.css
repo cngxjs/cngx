@@ -1433,9 +1433,9 @@
     background: var(--cngx-select-option-highlight-bg);
     /* The tint alone is ~1.1:1 against the panel, so the inset ring is the
        cursor channel: the listbox skin's shape, direction-neutral. */
-    outline: 2px solid
+    outline: var(--cngx-option-cursor-ring-width, 2px) solid
       var(--cngx-option-cursor-ring-color, var(--cngx-select-option-active-indicator));
-    outline-offset: -2px;
+    outline-offset: calc(-1 * var(--cngx-option-cursor-ring-width, 2px));
   }
   .cngx-select__option--pending {
     cursor: progress;
@@ -2422,8 +2422,8 @@
     /* An outline inside the Highlight plate marks the active row apart from a
        merely selected one (which carries a CanvasText bar below); HighlightText
        reads on the plate. */
-    outline: 2px solid HighlightText;
-    outline-offset: -2px;
+    outline: var(--cngx-option-cursor-ring-width, 2px) solid HighlightText;
+    outline-offset: calc(-1 * var(--cngx-option-cursor-ring-width, 2px));
     /* Chromium paints a Canvas backplate behind the label text; without the
      * opt-out the HighlightText label sits on that plate and vanishes. The
      * opt-out is inherited, so the row declares its ink for nested indicators
