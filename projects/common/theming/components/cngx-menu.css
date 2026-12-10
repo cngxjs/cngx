@@ -45,6 +45,7 @@
  * - `--cngx-menu-item-checked-color` -> `--cngx-color-primary`
  * - `--cngx-menu-separator-color` -> `--cngx-color-border`
  * - `--cngx-menu-item-kbd-color` -> `--cngx-color-text-muted`
+ * - `--cngx-menu-item-kbd-font-size` -> `0.75rem`
  * - `--cngx-menu-item-cursor-ring-color` -> `--cngx-color-primary-strong`
  * - `--cngx-menu-item-cursor-ring-width` -> `2px`, inherited; the inset
  *   offset is its negative, also under forced colors
@@ -291,6 +292,16 @@
   }
 
   /**
+   * Font size of the trailing keyboard-shortcut hint. Unset by default,
+   * so the hint paints `0.75rem` at the use site.
+   * @group Surface
+   */
+  @property --cngx-menu-item-kbd-font-size {
+    syntax: '*';
+    inherits: true;
+  }
+
+  /**
    * Color of the menu separator hairline. Unset by default, so the
    * hairline reads `--cngx-color-border` at the use site and follows a
    * dark or light island.
@@ -506,7 +517,7 @@
   .cngx-menu-item__kbd {
     margin-inline-start: auto;
     color: var(--cngx-menu-item-kbd-color, var(--cngx-color-text-muted, oklch(0.5 0.01 250)));
-    font-size: 0.75rem;
+    font-size: var(--cngx-menu-item-kbd-font-size, 0.75rem);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     flex-shrink: 0;
   }
@@ -514,7 +525,8 @@
   [cngxMenuSeparator] {
     display: block;
     height: 1px;
-    margin: 4px 6px;
+    /* From the space scale, so the gap around the hairline follows density. */
+    margin: var(--cngx-space-xs, 4px) calc(var(--cngx-space-xs, 4px) * 1.5);
     background: var(--cngx-menu-separator-color, var(--cngx-color-border, oklch(0.89 0 0)));
     list-style: none;
   }
