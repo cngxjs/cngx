@@ -189,8 +189,11 @@ describe.each([false, true])('cursor ring width token, forced colors %s', (force
     expect(matchMedia('(forced-colors: active)').matches).toBe(forced);
     const root = mount();
     one(root, '.scope').style.setProperty('--cngx-option-cursor-ring-width', '3px');
-    expect(read(root, '.opt-cursor', 'outline-style')).toBe('solid');
-    expect(read(root, '.opt-cursor', 'outline-width')).toBe('3px');
-    expect(read(root, '.opt-cursor', 'outline-offset')).toBe('-3px');
+    one(root, '.scope').style.setProperty('--cngx-menu-item-cursor-ring-width', '3px');
+    for (const selector of ['.opt-cursor', '.menu-cursor']) {
+      expect(read(root, selector, 'outline-style')).toBe('solid');
+      expect(read(root, selector, 'outline-width')).toBe('3px');
+      expect(read(root, selector, 'outline-offset')).toBe('-3px');
+    }
   });
 });
