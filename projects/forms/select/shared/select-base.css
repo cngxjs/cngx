@@ -2398,11 +2398,14 @@
 
 /* Forced-colors (Windows High Contrast Mode) survival. The trigger and panel
  * keep a 1px solid border and the focus ring is `outline`-based, so all three
- * self-heal - the UA forces their colour to an opaque system colour. Chosen
- * options survive via the check glyph. The one genuine break is the
- * keyboard-active option row: its tint flattens to Canvas. Re-signal it (and
- * its check glyph) with the Highlight pair; normal mode draws the same 2px
- * inset ring, which this rule recolours HighlightText inside the plate. Kept
+ * self-heal - the UA forces their colour to an opaque system colour. A chosen
+ * option survives through the check glyph and the inline-start CanvasText bar
+ * below, plus the Highlight plate of the listbox skin when `cngx-listbox.css`
+ * is loaded. The keyboard-active option row breaks: its tint flattens to
+ * Canvas. Re-signal it (and its check glyph) with the Highlight pair; normal
+ * mode draws the same inset ring, which this rule recolours HighlightText
+ * inside the plate. A disabled highlighted data row is the exception: it gets
+ * no Highlight plate and keeps its GrayText label and the layered ring. Kept
  * top-level and unlayered (outside @layer/@scope) so it beats the layered
  * `.cngx-select__option.cngx-option--highlighted` base rule without
  * !important (unlayered beats layered). The listbox skin's forced cursor rule
@@ -2436,9 +2439,12 @@
     color: HighlightText;
   }
 
-  /* A selected row that is not the active one: the author tint collapses to
-     Canvas, so it re-signals with a 2px CanvasText bar on the inline-start
-     edge. Covers the data-mode modifier (`cngx-select__option--selected`) and
+  /* A selected row that is not the active one re-signals with a 2px
+     CanvasText bar on the inline-start edge. Without the listbox skin the
+     author tint collapses to Canvas and the bar is the signal; with it,
+     `cngx-listbox.css` paints the selected row Highlight and the bar sits on
+     that plate. The active row stays apart through its HighlightText ring.
+     Covers the data-mode modifier (`cngx-select__option--selected`) and
      the declarative / shell atom class (`cngx-option--selected`). The `:is()`
      prefix scopes the atom class to the two select row kinds: this sheet is
      global, so a bare atom class would also bar the selected `[cngxOption]`
