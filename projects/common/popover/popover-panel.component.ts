@@ -52,10 +52,10 @@ const injectPopoverPanelLanguage = createLanguageSection('popover', CNGX_POPOVER
  *
  * ### Focus return
  * On by default: when the panel closes and focus would otherwise be lost
- * (on `body` or inside the panel), its `CngxPopoverTrigger` returns focus
- * to the element focused before open. Opt out with `[restoreFocus]="false"`
- * on the trigger. A close that moves focus to another control leaves it
- * there.
+ * (on `body`, on `<html>` or inside the panel), its `CngxPopoverTrigger`
+ * returns focus to the element focused before open. Opt out with
+ * `[restoreFocus]="false"` on the trigger. A close that moves focus to
+ * another control leaves it there.
  *
  * The `variant` input is a free-form string mapped to a CSS class
  * (`cngx-popover-panel--{variant}`). Five variants are pre-themed

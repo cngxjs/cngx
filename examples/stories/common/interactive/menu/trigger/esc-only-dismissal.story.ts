@@ -38,7 +38,7 @@ export const STORY: DemoSpec = {
   >
     Open tutorial menu
   </button>
-  <div cngxPopover #pop="cngxPopover">
+  <div cngxPopover #pop="cngxPopover" placement="bottom-start">
     <ul
       cngxMenu
       [label]="'Tutorial steps'"

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { CngxKeyboardShortcut } from '../keyboard/keyboard-shortcut.directive';
 import { CngxMenuItem } from './menu-item.directive';
 import {
   CngxMenuItemIcon,
@@ -134,5 +135,36 @@ describe('Menu item slot aria-hidden override', () => {
     expect(icon.hasAttribute('aria-hidden')).toBe(false);
     expect(suffix.hasAttribute('aria-hidden')).toBe(false);
     expect(kbd.hasAttribute('aria-hidden')).toBe(false);
+  });
+});
+
+@Component({
+  template: `
+    <ul cngxMenu [label]="'File'" tabindex="0">
+      <li cngxMenuItem value="save" [cngxKeyboardShortcut]="'mod+s'">
+        <span cngxMenuItemLabel>Save</span>
+        <kbd cngxMenuItemKbd>Ctrl+S</kbd>
+      </li>
+    </ul>
+  `,
+  imports: [CngxMenu, CngxMenuItem, CngxMenuItemLabel, CngxMenuItemKbd, CngxKeyboardShortcut],
+})
+class ShortcutItemHost {}
+
+describe('Menu item composed with CngxKeyboardShortcut', () => {
+  beforeEach(() => TestBed.configureTestingModule({ imports: [ShortcutItemHost] }));
+
+  it('carries aria-keyshortcuts on the menuitem while the kbd hint stays out of its label', () => {
+    const fixture = TestBed.createComponent(ShortcutItemHost);
+    fixture.detectChanges();
+    const itemDebug = fixture.debugElement.query(By.directive(CngxMenuItem));
+    const item = itemDebug.nativeElement as HTMLElement;
+    const kbd = fixture.debugElement.query(By.directive(CngxMenuItemKbd))
+      .nativeElement as HTMLElement;
+
+    expect(item.getAttribute('role')).toBe('menuitem');
+    expect(item.getAttribute('aria-keyshortcuts')).toBe('Control+S');
+    expect(kbd.getAttribute('aria-hidden')).toBe('true');
+    expect(itemDebug.injector.get(CngxMenuItem).label()).toBe('Save');
   });
 });

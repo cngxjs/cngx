@@ -149,7 +149,7 @@ export class MyRadio implements CngxRovingAnchor {
 
 ### Removing the focused item
 
-When the item that holds focus leaves the list and focus dropped to `body`, focus moves after render to the item that now holds the tab stop (WAI-ARIA APG: focus moves to the next item after a deletion):
+When the item that holds focus leaves the list and focus dropped to `<body>` or `<html>`, focus moves after render to the item that now holds the tab stop (WAI-ARIA APG: focus moves to the next item after a deletion):
 
 - The next item, else the previous one at the end of the list; the first enabled item when that one is disabled.
 - A removed disabled item that held focus without the tab stop hands focus back to the item that holds the stop.

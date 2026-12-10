@@ -73,16 +73,36 @@ export class CngxMenuItemSuffix {}
 /**
  * Marker directive for the keyboard-shortcut hint position inside a
  * `[cngxMenuItem]`. Applies `cngx-menu-item__kbd` and defaults the host
- * to `aria-hidden="true"` - the visual hint duplicates the underlying
- * accelerator already wired to the consumer's command, AT readout of the
- * hint would just repeat the label. Typically placed on a `<kbd>`.
+ * to `aria-hidden="true"` - the hint only shows an accelerator that is
+ * wired on the item (see below); AT readout of the hint would just repeat
+ * it. Typically placed on a `<kbd>`.
  * Override with `[attr.aria-hidden]="null"` if the hint is a consumer's
  * primary affordance.
+ *
+ * The hint stays `aria-hidden` and writes no `aria-keyshortcuts`. To
+ * announce the shortcut, put `[cngxKeyboardShortcut]` on the menu item: it
+ * registers the accelerator and writes `aria-keyshortcuts` on the
+ * `menuitem`. Its scope is `'global'` by default, so the accelerator fires
+ * while the item is rendered, also with the menu closed, like a desktop
+ * menu accelerator. A Ctrl, Meta or Alt combo skips the menu's arrow-key
+ * and typeahead handling: the `CngxActiveDescendant` keydown handler the
+ * menu hosts and the menu trigger both return on those modifiers.
+ *
+ * ```html
+ * <li cngxMenuItem [cngxKeyboardShortcut]="'mod+s'" (shortcutTriggered)="save()">
+ *   <span cngxMenuItemLabel>Save</span>
+ *   <kbd cngxMenuItemKbd>Ctrl+S</kbd>
+ * </li>
+ * ```
+ *
+ * `mod` resolves to Meta on macOS and to Ctrl elsewhere, so `Ctrl+S` above
+ * is the non-macOS hint. Build the hint text from the same combo
+ * (`resolveKeyComboParts`) so it matches the key that fires.
  *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/menu-item-slot.directives.ts
  * @since 0.3.0
- * @relatedTo CngxMenuItem, CngxMenuItemIcon, CngxMenuItemLabel, CngxMenuItemSuffix
+ * @relatedTo CngxMenuItem, CngxMenuItemIcon, CngxMenuItemLabel, CngxMenuItemSuffix, CngxKeyboardShortcut
  * <example-url>/#/common/interactive/menu/base/action-menu-with-separator</example-url>
  */
 @Directive({
