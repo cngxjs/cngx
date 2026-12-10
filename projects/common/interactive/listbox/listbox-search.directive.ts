@@ -6,7 +6,9 @@ import { createLabelMatcher, injectLocale } from '@cngx/core/utils';
 import { CngxSearch } from '../keyboard/search.directive';
 
 /**
- * Matcher function used by CngxListboxSearch to filter options.
+ * Matcher function used by CngxListboxSearch to filter options. The matcher
+ * receives the same item object per option until its value, label or disabled
+ * state changes, so a matcher may cache per item.
  */
 export type ListboxMatchFn = (option: ActiveDescendantItem, term: string) => boolean;
 

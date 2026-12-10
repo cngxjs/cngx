@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ActiveDescendantItem } from '@cngx/common/a11y';
 
+import { CngxListboxSearch, type ListboxMatchFn } from './listbox-search.directive';
 import { CngxListbox } from './listbox.directive';
 import { CngxOption } from './option.directive';
 
@@ -552,5 +553,193 @@ describe('CngxListbox - externalActivation', () => {
     expect(listbox.value()).toBe('b');
     expect(fixture.componentInstance.value()).toBe('b');
     expect(fixture.componentInstance.changes()).toBe(1);
+  });
+});
+
+@Component({
+  template: `
+    <input cngxListboxSearch [debounceMs]="0" [matchFn]="matchFn" #search="cngxListboxSearch" />
+    <div cngxListbox label="Matcher" [cngxSearchRef]="search" tabindex="0">
+      @for (f of fruits(); track $index) {
+        <div cngxOption [value]="f.value" [label]="f.label" [disabled]="f.disabled ?? false">
+          {{ f.label }}
+        </div>
+      }
+    </div>
+  `,
+  imports: [CngxListbox, CngxOption, CngxListboxSearch],
+})
+class MatcherHost {
+  readonly fruits = signal<Fruit[]>([
+    { value: 'a', label: 'Apple' },
+    { value: 'b', label: 'Banana' },
+    { value: 'c', label: 'Apricot' },
+  ]);
+  readonly matchFn = vi.fn<ListboxMatchFn>((item, term) =>
+    item.label.toLowerCase().includes(term.toLowerCase()),
+  );
+}
+
+@Component({
+  template: `
+    <input cngxListboxSearch [debounceMs]="0" #search="cngxListboxSearch" />
+    <div cngxListbox label="Default matcher" [cngxSearchRef]="search" tabindex="0">
+      @for (f of fruits; track f.value) {
+        <div cngxOption [value]="f.value" [label]="f.label">{{ f.label }}</div>
+      }
+    </div>
+  `,
+  imports: [CngxListbox, CngxOption, CngxListboxSearch],
+})
+class DefaultMatcherHost {
+  readonly fruits: Fruit[] = [
+    { value: 'a', label: 'Apple' },
+    { value: 'b', label: 'Banana' },
+    { value: 'c', label: 'Apricot' },
+  ];
+}
+
+describe('CngxListbox - search matcher items', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    TestBed.configureTestingModule({ imports: [MatcherHost, DefaultMatcherHost] });
+  });
+
+  function setup(): {
+    fixture: ReturnType<typeof TestBed.createComponent<MatcherHost>>;
+    listbox: CngxListbox<string>;
+    type: (term: string) => void;
+    lastItemFor: (value: string) => ActiveDescendantItem | undefined;
+  } {
+    const fixture = TestBed.createComponent(MatcherHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const listbox = fixture.debugElement
+      .query(By.directive(CngxListbox))
+      .injector.get(CngxListbox) as CngxListbox<string>;
+    const input = fixture.debugElement.query(By.directive(CngxListboxSearch))
+      .nativeElement as HTMLInputElement;
+    const type = (term: string): void => {
+      input.value = term;
+      input.dispatchEvent(new Event('input'));
+      vi.advanceTimersByTime(1);
+      TestBed.flushEffects();
+      fixture.detectChanges();
+    };
+    const lastItemFor = (value: string): ActiveDescendantItem | undefined =>
+      fixture.componentInstance.matchFn.mock.calls
+        .map(([item]) => item)
+        .filter((item) => item.value === value)
+        .at(-1);
+    return { fixture, listbox, type, lastItemFor };
+  }
+
+  it('hands the matcher the same item per option and keeps the array when the matches hold', () => {
+    const { fixture, listbox, type, lastItemFor } = setup();
+    type('ap');
+    const first = listbox.filteredOptions();
+    const appleItem = lastItemFor('a');
+    expect(first.map((o) => o.value())).toEqual(['a', 'c']);
+
+    const callsBefore = fixture.componentInstance.matchFn.mock.calls.length;
+    type('p');
+    const second = listbox.filteredOptions();
+    expect(fixture.componentInstance.matchFn.mock.calls.length).toBeGreaterThan(callsBefore);
+    expect(lastItemFor('a')).toBe(appleItem);
+    expect(second.map((o) => o.value())).toEqual(['a', 'c']);
+    // Compared as a boolean: a failing toBe would diff two arrays of directive instances.
+    expect(second === first).toBe(true);
+  });
+
+  it('hands the matcher a new item once the option label changes', () => {
+    const { fixture, listbox, type, lastItemFor } = setup();
+    type('ap');
+    listbox.filteredOptions();
+    const appleItem = lastItemFor('a');
+
+    fixture.componentInstance.fruits.update((list) =>
+      list.map((f) => (f.value === 'a' ? { ...f, label: 'Apfel' } : f)),
+    );
+    fixture.detectChanges();
+    const filtered = listbox.filteredOptions();
+
+    const next = lastItemFor('a');
+    expect(next).not.toBe(appleItem);
+    expect(next?.label).toBe('Apfel');
+    expect(filtered.map((o) => o.value())).toEqual(['a', 'c']);
+  });
+
+  it('hands the matcher a new item once the option value changes', () => {
+    const { fixture, listbox, type, lastItemFor } = setup();
+    type('ap');
+    listbox.filteredOptions();
+    const apple = listbox.options()[0];
+    const appleItem = lastItemFor('a');
+
+    fixture.componentInstance.fruits.update((list) =>
+      list.map((f) => (f.value === 'a' ? { ...f, value: 'z' } : f)),
+    );
+    fixture.detectChanges();
+    const filtered = listbox.filteredOptions();
+
+    // Same option instance, so the item cache decides, not a re-created option.
+    expect(listbox.options()[0] === apple).toBe(true);
+    const next = lastItemFor('z');
+    expect(next).toBeDefined();
+    expect(next).not.toBe(appleItem);
+    expect(filtered.map((o) => o.value())).toEqual(['z', 'c']);
+  });
+
+  it('hands the matcher a new item once the option disabled state changes', () => {
+    const { fixture, listbox, type, lastItemFor } = setup();
+    type('ap');
+    listbox.filteredOptions();
+    const apple = listbox.options()[0];
+    const appleItem = lastItemFor('a');
+
+    fixture.componentInstance.fruits.update((list) =>
+      list.map((f) => (f.value === 'a' ? { ...f, disabled: true } : f)),
+    );
+    fixture.detectChanges();
+    listbox.filteredOptions();
+
+    expect(listbox.options()[0] === apple).toBe(true);
+    const next = lastItemFor('a');
+    expect(next).not.toBe(appleItem);
+    expect(next?.disabled).toBe(true);
+  });
+
+  it('folds each option label once across terms with the default matcher', () => {
+    const fixture = TestBed.createComponent(DefaultMatcherHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const listbox = fixture.debugElement
+      .query(By.directive(CngxListbox))
+      .injector.get(CngxListbox) as CngxListbox<string>;
+    const input = fixture.debugElement.query(By.directive(CngxListboxSearch))
+      .nativeElement as HTMLInputElement;
+    const type = (term: string): void => {
+      input.value = term;
+      input.dispatchEvent(new Event('input'));
+      vi.advanceTimersByTime(1);
+      TestBed.flushEffects();
+      fixture.detectChanges();
+    };
+    // The fold normalizes the lowercased label, so each label fold shows up as
+    // one `normalize` call on that text; term folds run on the term text.
+    const folded = new Set(['apple', 'banana', 'apricot']);
+    const normalize = vi.spyOn(String.prototype, 'normalize');
+    try {
+      type('ap');
+      expect(listbox.filteredOptions().map((o) => o.value())).toEqual(['a', 'c']);
+      type('p');
+      expect(listbox.filteredOptions().map((o) => o.value())).toEqual(['a', 'c']);
+      const labelFolds = normalize.mock.contexts.filter((ctx) => folded.has(String(ctx)));
+      expect(labelFolds.length).toBe(3);
+    } finally {
+      normalize.mockRestore();
+    }
   });
 });
