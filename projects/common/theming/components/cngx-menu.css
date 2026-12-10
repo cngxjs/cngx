@@ -150,7 +150,9 @@
    * item, in normal and forced-colors mode. The ring is drawn inside the
    * item (its offset is the negative width), so a wider ring never
    * spills into the neighbour items. Inherited, so a value set on the
-   * menu reaches every item.
+   * menu reaches every item. Keep it positive: 0 or a negative value
+   * removes the ring, the only cursor cue on a disabled item in
+   * forced-colors mode.
    * @group State / Highlighted
    * @see [[--cngx-menu-item-cursor-ring-color]]
    */

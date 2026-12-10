@@ -34,6 +34,8 @@
  *   10% alpha
  * - `--cngx-option-cursor-ring-color` -> `--cngx-select-option-active-indicator`
  *   -> `--cngx-color-primary-strong` (the cursor ring colour)
+ * - `--cngx-option-cursor-ring-width` -> hardcoded `2px` (the cursor ring
+ *   width)
  */
 
 /* Layered like select-base.css, so a consumer rule in a later layer and the

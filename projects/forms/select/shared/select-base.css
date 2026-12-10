@@ -324,8 +324,9 @@
   }
 
   /**
-   * Colour of the inset cursor ring on the keyboard-active row (2px, inset,
-   * direction-neutral). The background tint alone is ~1.1:1 against the panel;
+   * Colour of the inset cursor ring on the keyboard-active row (inset,
+   * direction-neutral, as wide as `--cngx-option-cursor-ring-width`). The
+   * background tint alone is ~1.1:1 against the panel;
    * this opaque ring carries the active affordance at >= 3:1 against the row
    * tint, which the regular primary misses in light. Delegates to the strong
    * primary below, so it follows the scheme and a re-theme.

@@ -61,6 +61,8 @@
  *   10% alpha (the `--active` tint, shared with the flat option rows)
  * - `--cngx-option-cursor-ring-color` -> `--cngx-select-option-active-indicator`
  *   -> `--cngx-color-primary-strong` (the `--active` cursor ring colour)
+ * - `--cngx-option-cursor-ring-width` - 2px (the `--active` cursor ring
+ *   width)
  *
  * **Dark mode**
  *

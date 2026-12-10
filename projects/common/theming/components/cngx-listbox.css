@@ -160,7 +160,8 @@
    * spills into the neighbour rows. Inherited, so a value set on the
    * panel or the listbox reaches every option. The select data rows,
    * the tree-select nodes and the declarative `<cngx-option>` of
-   * `@cngx/forms/select` read it too.
+   * `@cngx/forms/select` read it too. Keep it positive: 0 or a negative
+   * value removes the ring, the only cursor cue in forced-colors mode.
    * @group State / Highlighted
    * @see [[--cngx-option-cursor-ring-color]]
    */
