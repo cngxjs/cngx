@@ -33,7 +33,9 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  * focused element inside the label is left to it, and on a native
  * `<button cngxCheckbox>` host the click the browser synthesizes is the
  * only activation; give it `type="button"`, or inside a `<form>` that
- * click submits.
+ * click submits. A `<button>` host also keeps the browser's button
+ * padding, border and background, which the checkbox does not reset:
+ * prefer a `<div>` or `<span>` host, or reset them in your own styles.
  *
  * `value` and `indeterminate` are both `ModelSignal<boolean>` so
  * consumers can two-way-bind both: `[(value)]` for the canonical

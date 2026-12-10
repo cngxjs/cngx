@@ -48,7 +48,7 @@ Two selectors, same component:
 - `<cngx-toggle>` as element: renders the track + thumb skin and projects label content via `<ng-content>`.
 - `[cngxToggle]` as attribute: renders the same track, thumb and label markup on a host element you choose, for example a `div` in a settings row. The skin comes along; only the host element changes.
 
-Both forms emit `role="switch"`. On a native `<button cngxToggle>` the browser turns Space and Enter into a click, and that click is the only activation: the key handler leaves a button host alone. Give a button host `type="button"`: inside a `<form>` an untyped button submits on that click.
+Both forms emit `role="switch"`. On a native `<button cngxToggle>` the browser turns Space and Enter into a click, and that click is the only activation: the key handler leaves a button host alone. Give a button host `type="button"`: inside a `<form>` an untyped button submits on that click. A `<button>` host also keeps the browser's button padding, border and background, which the toggle does not reset; prefer a `<div>` or `<span>` host, or reset them in your own styles.
 
 ## API
 

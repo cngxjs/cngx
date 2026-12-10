@@ -51,7 +51,10 @@ import { CNGX_RADIO_GROUP, type CngxRadioGroupContract } from './radio-group.tok
  * the key's default (also while disabled) and select once per
  * press; on a native `<button cngxRadio>` leaf the click the
  * browser synthesizes is the only activation; give it
- * `type="button"`, or inside a `<form>` that click submits.
+ * `type="button"`, or inside a `<form>` that click submits. A
+ * `<button>` leaf also keeps the browser's button padding, border and
+ * background, which the radio does not reset: prefer a `<div>` or
+ * `<span>` leaf, or reset them in your own styles.
  *
  * The `[attr.name]` host binding is **cosmetic** (parity with
  * native `<input type="radio" name="…">` markup expectations);
