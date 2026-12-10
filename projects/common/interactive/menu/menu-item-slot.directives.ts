@@ -79,10 +79,26 @@ export class CngxMenuItemSuffix {}
  * Override with `[attr.aria-hidden]="null"` if the hint is a consumer's
  * primary affordance.
  *
+ * The hint stays `aria-hidden` and writes no `aria-keyshortcuts`. To
+ * announce the shortcut, put `[cngxKeyboardShortcut]` on the menu item: it
+ * registers the accelerator and writes `aria-keyshortcuts` on the
+ * `menuitem`. Its scope is `'global'` by default, so the accelerator fires
+ * while the item is rendered, also with the menu closed, like a desktop
+ * menu accelerator; a modifier combo never reaches the menu's own key
+ * handling, because the `CngxActiveDescendant` keydown handler the menu
+ * hosts returns on Ctrl, Meta and Alt.
+ *
+ * ```html
+ * <li cngxMenuItem [cngxKeyboardShortcut]="'mod+s'" (shortcutTriggered)="save()">
+ *   <span cngxMenuItemLabel>Save</span>
+ *   <kbd cngxMenuItemKbd>Ctrl+S</kbd>
+ * </li>
+ * ```
+ *
  * @wcag AA
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/menu-item-slot.directives.ts
  * @since 0.3.0
- * @relatedTo CngxMenuItem, CngxMenuItemIcon, CngxMenuItemLabel, CngxMenuItemSuffix
+ * @relatedTo CngxMenuItem, CngxMenuItemIcon, CngxMenuItemLabel, CngxMenuItemSuffix, CngxKeyboardShortcut
  * <example-url>/#/common/interactive/menu/base/action-menu-with-separator</example-url>
  */
 @Directive({
