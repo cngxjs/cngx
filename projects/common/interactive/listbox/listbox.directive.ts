@@ -252,8 +252,9 @@ export class CngxListbox<T = unknown> {
 
   /**
    * One matcher item per option, reused while its fields hold. The default
-   * matcher caches each folded label on the item object, so a fresh literal
-   * per recompute would refold every label on every keystroke.
+   * matcher caches each folded label in a WeakMap keyed by the item object,
+   * so a fresh literal per recompute would refold every label on every
+   * keystroke.
    */
   private readonly matchItems = new WeakMap<CngxOption, ActiveDescendantItem>();
 
