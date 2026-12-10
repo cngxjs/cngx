@@ -49,7 +49,10 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
  * once, and a key from a focused element inside the label is left to it.
  * On a native `<button cngxToggle>` host the click the browser synthesizes
  * for Space and Enter is the only activation; give it `type="button"`,
- * or inside a `<form>` that click submits.
+ * or inside a `<form>` that click submits. A `<button>` host also keeps
+ * the browser's button padding, border and background, which the toggle
+ * does not reset: prefer a `<div>` or `<span>` host, or reset them in
+ * your own styles.
  *
  * ```html
  * <cngx-toggle [(value)]="emailNotifications">
