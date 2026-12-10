@@ -42,6 +42,12 @@ const SCHEMES: readonly Scheme[] = ['light-root', 'dark-root', 'dark-island'];
         <div cngxMenuItem class="menu-plain">
           <span class="cngx-menu-item__label">Paste</span>
         </div>
+        <div
+          cngxMenuItem
+          class="cngx-menu-item--disabled cngx-menu-item--highlighted menu-disabled-cursor"
+        >
+          <span class="cngx-menu-item__label">Cut</span>
+        </div>
       </div>
     </section>
   `,
@@ -195,5 +201,19 @@ describe.each([false, true])('cursor ring width token, forced colors %s', (force
       expect(read(root, selector, 'outline-width')).toBe('3px');
       expect(read(root, selector, 'outline-offset')).toBe('-3px');
     }
+  });
+});
+
+describe('cursor ring width token, forced disabled menu item', () => {
+  it('takes a consumer width on the disabled cursor ring and insets it by the same amount', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    expect(matchMedia('(forced-colors: active)').matches).toBe(true);
+    const root = mount();
+    one(root, '.scope').style.setProperty('--cngx-menu-item-cursor-ring-width', '3px');
+    expect(read(root, '.menu-disabled-cursor', 'outline-style')).toBe('solid');
+    expect(read(root, '.menu-disabled-cursor', 'outline-width')).toBe('3px');
+    expect(read(root, '.menu-disabled-cursor', 'outline-offset')).toBe('-3px');
   });
 });
