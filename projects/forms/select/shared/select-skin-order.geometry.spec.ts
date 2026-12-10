@@ -110,6 +110,13 @@ describe('select row vs the listbox skin loaded last', () => {
     expect(computedValue(query(root, '.cursor'), 'outline-color')).toBe('rgb(0, 128, 0)');
   });
 
+  it('lets a consumer ring width on the listbox reach the select row ring and its inset', () => {
+    const root = mount();
+    query(root, '.listbox').style.setProperty('--cngx-option-cursor-ring-width', '3px');
+    expect(computedValue(query(root, '.cursor'), 'outline-width')).toBe('3px');
+    expect(computedValue(query(root, '.cursor'), 'outline-offset')).toBe('-3px');
+  });
+
   it('draws the same ring under dir="rtl"', () => {
     const root = mount();
     const cursor = query(root, '.cursor');

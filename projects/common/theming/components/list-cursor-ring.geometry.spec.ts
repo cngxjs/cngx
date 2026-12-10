@@ -4,6 +4,7 @@ import { Component, ViewEncapsulation } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { composite, computedValue, contrastRatio, rasterise } from '@cngx/testing/geometry';
 import { afterEach, describe, expect, it } from 'vitest';
+import { cdp } from 'vitest/browser';
 
 // Runs in a real Chromium (the `test-geometry` target). The option and menu
 // cursor tints read about 1.1:1 against the surface, and the selected tint
@@ -40,6 +41,12 @@ const SCHEMES: readonly Scheme[] = ['light-root', 'dark-root', 'dark-island'];
         </div>
         <div cngxMenuItem class="menu-plain">
           <span class="cngx-menu-item__label">Paste</span>
+        </div>
+        <div
+          cngxMenuItem
+          class="cngx-menu-item--disabled cngx-menu-item--highlighted menu-disabled-cursor"
+        >
+          <span class="cngx-menu-item__label">Cut</span>
         </div>
       </div>
     </section>
@@ -83,12 +90,13 @@ function outline(root: ParentNode, selector: string): [string, string, string, s
   ];
 }
 
-afterEach(() => {
+afterEach(async () => {
   document.documentElement.removeAttribute('data-color-scheme');
   document.documentElement.removeAttribute('dir');
   document.documentElement.style.removeProperty('--cngx-color-primary');
   mountedRoot?.remove();
   mountedRoot = null;
+  await cdp().send('Emulation.setEmulatedMedia', { features: [] });
 });
 
 describe.each(SCHEMES)('listbox and menu cursor ring, %s', (scheme) => {
@@ -174,5 +182,38 @@ describe('cursor ring colour', () => {
     one(root, '.scope').style.setProperty('--cngx-menu-item-cursor-ring-color', 'rgb(4, 5, 6)');
     expect(read(root, '.opt-cursor', 'outline-color')).toBe('rgb(1, 2, 3)');
     expect(read(root, '.menu-cursor', 'outline-color')).toBe('rgb(4, 5, 6)');
+  });
+});
+
+describe.each([false, true])('cursor ring width token, forced colors %s', (forced) => {
+  it('takes a consumer width on the ring and insets it by the same amount', async () => {
+    if (forced) {
+      await cdp().send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'forced-colors', value: 'active' }],
+      });
+    }
+    expect(matchMedia('(forced-colors: active)').matches).toBe(forced);
+    const root = mount();
+    one(root, '.scope').style.setProperty('--cngx-option-cursor-ring-width', '3px');
+    one(root, '.scope').style.setProperty('--cngx-menu-item-cursor-ring-width', '3px');
+    for (const selector of ['.opt-cursor', '.menu-cursor']) {
+      expect(read(root, selector, 'outline-style')).toBe('solid');
+      expect(read(root, selector, 'outline-width')).toBe('3px');
+      expect(read(root, selector, 'outline-offset')).toBe('-3px');
+    }
+  });
+});
+
+describe('cursor ring width token, forced disabled menu item', () => {
+  it('takes a consumer width on the disabled cursor ring and insets it by the same amount', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    expect(matchMedia('(forced-colors: active)').matches).toBe(true);
+    const root = mount();
+    one(root, '.scope').style.setProperty('--cngx-menu-item-cursor-ring-width', '3px');
+    expect(read(root, '.menu-disabled-cursor', 'outline-style')).toBe('solid');
+    expect(read(root, '.menu-disabled-cursor', 'outline-width')).toBe('3px');
+    expect(read(root, '.menu-disabled-cursor', 'outline-offset')).toBe('-3px');
   });
 });

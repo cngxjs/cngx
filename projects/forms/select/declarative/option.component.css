@@ -34,6 +34,8 @@
  *   10% alpha
  * - `--cngx-option-cursor-ring-color` -> `--cngx-select-option-active-indicator`
  *   -> `--cngx-color-primary-strong` (the cursor ring colour)
+ * - `--cngx-option-cursor-ring-width` -> hardcoded `2px` (the cursor ring
+ *   width)
  */
 
 /* Layered like select-base.css, so a consumer rule in a later layer and the
@@ -91,7 +93,7 @@
        chain of the data-mode row. The --cngx-color-primary-strong link only
        serves a standalone option: with select-base.css loaded the registered
        select token always resolves. */
-    outline: 2px solid
+    outline: var(--cngx-option-cursor-ring-width, 2px) solid
       var(
         --cngx-option-cursor-ring-color,
         var(
@@ -102,7 +104,7 @@
           )
         )
       );
-    outline-offset: -2px;
+    outline-offset: calc(-1 * var(--cngx-option-cursor-ring-width, 2px));
   }
 
   .cngx-option__status {

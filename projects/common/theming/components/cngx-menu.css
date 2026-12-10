@@ -23,7 +23,8 @@
  *
  * **State modifiers**
  *
- * - `--highlighted` - tinted background plus a 2px inset ring (keyboard
+ * - `--highlighted` - tinted background plus an inset ring
+ *   `--cngx-menu-item-cursor-ring-width` wide (2px by default; keyboard
  *   cursor via `aria-activedescendant`, pointer highlight too)
  * - `--disabled` - 38% text (the disabled field recipe), never opacity,
  *   shortcut and checked glyph included; `cursor: not-allowed`; GrayText
@@ -44,7 +45,10 @@
  * - `--cngx-menu-item-checked-color` -> `--cngx-color-primary`
  * - `--cngx-menu-separator-color` -> `--cngx-color-border`
  * - `--cngx-menu-item-kbd-color` -> `--cngx-color-text-muted`
+ * - `--cngx-menu-item-kbd-font-size` -> `0.75rem`
  * - `--cngx-menu-item-cursor-ring-color` -> `--cngx-color-primary-strong`
+ * - `--cngx-menu-item-cursor-ring-width` -> `2px`, inherited; the inset
+ *   offset is its negative, also under forced colors
  * - `--cngx-menu-bg` -> `--cngx-color-surface`
  * - `--cngx-menu-border` -> 1px `--cngx-color-border`
  * - `--cngx-menu-radius` -> `--cngx-radius-md`
@@ -127,7 +131,8 @@
   /**
    * Colour of the inset ring that marks the keyboard-highlighted item.
    * The highlight tint alone reads about 1.1:1 against the surface, so
-   * the ring is the cursor's own channel (2px, inset, direction-neutral).
+   * the ring is the cursor's own channel (inset, direction-neutral, as
+   * wide as `--cngx-menu-item-cursor-ring-width`).
    * Unset by default, so the ring paints `--cngx-color-primary-strong`
    * (the Material system bridge maps it to `--mat-sys-primary`);
    * measured floor 3.7:1 against the cursor tint, the selected tint and
@@ -138,6 +143,23 @@
   @property --cngx-menu-item-cursor-ring-color {
     syntax: '*';
     inherits: true;
+  }
+
+  /**
+   * Stroke width of the inset cursor ring on the keyboard-highlighted
+   * item, in normal and forced-colors mode. The ring is drawn inside the
+   * item (its offset is the negative width), so a wider ring never
+   * spills into the neighbour items. Inherited, so a value set on the
+   * menu reaches every item. Keep it positive: 0 or a negative value
+   * removes the ring, the only cursor cue on a disabled item in
+   * forced-colors mode.
+   * @group State / Highlighted
+   * @see [[--cngx-menu-item-cursor-ring-color]]
+   */
+  @property --cngx-menu-item-cursor-ring-width {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 2px;
   }
 
   /**
@@ -272,6 +294,16 @@
   }
 
   /**
+   * Font size of the trailing keyboard-shortcut hint. Unset by default,
+   * so the hint paints `0.75rem` at the use site.
+   * @group Surface
+   */
+  @property --cngx-menu-item-kbd-font-size {
+    syntax: '*';
+    inherits: true;
+  }
+
+  /**
    * Color of the menu separator hairline. Unset by default, so the
    * hairline reads `--cngx-color-border` at the use site and follows a
    * dark or light island.
@@ -395,7 +427,7 @@
      cursor's channel. */
   .cngx-menu-item--highlighted {
     background: var(--cngx-menu-item-highlight-bg);
-    outline: 2px solid
+    outline: var(--cngx-menu-item-cursor-ring-width, 2px) solid
       var(
         --cngx-menu-item-cursor-ring-color,
         var(
@@ -403,7 +435,7 @@
           oklch(from var(--cngx-color-primary, oklch(0.66 0.19 50)) 0.58 c h)
         )
       );
-    outline-offset: -2px;
+    outline-offset: calc(-1 * var(--cngx-menu-item-cursor-ring-width, 2px));
   }
 
   /* Disabled by colour, never opacity (the field recipe). The shortcut and
@@ -487,7 +519,7 @@
   .cngx-menu-item__kbd {
     margin-inline-start: auto;
     color: var(--cngx-menu-item-kbd-color, var(--cngx-color-text-muted, oklch(0.5 0.01 250)));
-    font-size: 0.75rem;
+    font-size: var(--cngx-menu-item-kbd-font-size, 0.75rem);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     flex-shrink: 0;
   }
@@ -495,7 +527,8 @@
   [cngxMenuSeparator] {
     display: block;
     height: 1px;
-    margin: 4px 6px;
+    /* From the space scale, so the gap around the hairline follows density. */
+    margin: var(--cngx-space-xs, 4px) calc(var(--cngx-space-xs, 4px) * 1.5);
     background: var(--cngx-menu-separator-color, var(--cngx-color-border, oklch(0.89 0 0)));
     list-style: none;
   }
@@ -524,8 +557,8 @@
     background: Highlight;
     color: HighlightText;
     --_cngx-forced-ink: HighlightText;
-    outline: 2px solid HighlightText;
-    outline-offset: -2px;
+    outline: var(--cngx-menu-item-cursor-ring-width, 2px) solid HighlightText;
+    outline-offset: calc(-1 * var(--cngx-menu-item-cursor-ring-width, 2px));
   }
   .cngx-menu-item--highlighted .cngx-menu-item__kbd,
   .cngx-menu-item--highlighted > .cngx-menu-item__indicator {
@@ -552,7 +585,7 @@
     background: Canvas;
     color: GrayText;
     --_cngx-forced-ink: GrayText;
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
+    outline: var(--cngx-menu-item-cursor-ring-width, 2px) solid Highlight;
+    outline-offset: calc(-1 * var(--cngx-menu-item-cursor-ring-width, 2px));
   }
 }

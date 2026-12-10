@@ -61,6 +61,8 @@
  *   10% alpha (the `--active` tint, shared with the flat option rows)
  * - `--cngx-option-cursor-ring-color` -> `--cngx-select-option-active-indicator`
  *   -> `--cngx-color-primary-strong` (the `--active` cursor ring colour)
+ * - `--cngx-option-cursor-ring-width` - 2px (the `--active` cursor ring
+ *   width)
  *
  * **Dark mode**
  *
@@ -453,7 +455,7 @@
      * Both sit after the selected rule; --active is doubled
      * (.node.node--active) to clear the [aria-checked] attribute selector's
      * specificity. The active state reuses the flat option-list highlight token
-     * and draws the same 2px inset cursor ring as a flat row (the tint alone is
+     * and draws the same inset cursor ring as a flat row (the tint alone is
      * ~1.1:1), so the tree highlights identically to the rest of the family and
      * themes through the same Material bridge mapping. */
     .cngx-tree-select__node:hover {
@@ -465,7 +467,7 @@
         --cngx-select-option-highlight-bg,
         color-mix(in oklch, var(--cngx-color-primary, oklch(0.66 0.19 50)) 10%, transparent)
       );
-      outline: 2px solid
+      outline: var(--cngx-option-cursor-ring-width, 2px) solid
         var(
           --cngx-option-cursor-ring-color,
           var(
@@ -476,7 +478,7 @@
             )
           )
         );
-      outline-offset: -2px;
+      outline-offset: calc(-1 * var(--cngx-option-cursor-ring-width, 2px));
     }
 
     /* Disabled fades by colour, never opacity: 38% text, the recipe of a
@@ -659,8 +661,8 @@
   .cngx-tree-select__node.cngx-tree-select__node--active:not([aria-disabled='true']) {
     background: Highlight;
     color: HighlightText;
-    outline: 2px solid HighlightText;
-    outline-offset: -2px;
+    outline: var(--cngx-option-cursor-ring-width, 2px) solid HighlightText;
+    outline-offset: calc(-1 * var(--cngx-option-cursor-ring-width, 2px));
     /* Chromium paints a Canvas backplate behind the label text; without the
      * opt-out the HighlightText label sits on that plate and vanishes. The
      * opt-out is inherited, so the node declares its ink for its checkbox. */

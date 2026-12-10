@@ -88,6 +88,24 @@ describe.each(SCHEMES)('select cursor rows under forced colors, %s', (scheme) =>
     }
   });
 
+  it('take a consumer ring width on the forced ring and its inset', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [
+        { name: 'forced-colors', value: 'active' },
+        { name: 'prefers-color-scheme', value: scheme },
+      ],
+    });
+    const root = mount();
+    root.style.setProperty('--cngx-option-cursor-ring-width', '3px');
+    const ink = computedValue(one(root, '.probe-highlighttext'), 'color');
+    for (const sel of ['.option-cursor', '.node-active']) {
+      const row = one(root, sel);
+      expect(computedValue(row, 'outline-color'), sel).toBe(ink);
+      expect(computedValue(row, 'outline-width'), sel).toBe('3px');
+      expect(computedValue(row, 'outline-offset'), sel).toBe('-3px');
+    }
+  });
+
   it('keeps GrayText on a disabled active tree node', async () => {
     await cdp().send('Emulation.setEmulatedMedia', {
       features: [
