@@ -16,7 +16,7 @@ Tests using `CngxAutofocus` must use `vi.useFakeTimers()` when a delay is specif
 
 ### CngxFocusRestore
 
-Captures the currently focused element on initialization and restores focus when the host element is destroyed while focus is inside it or on `<body>`; focus the user moved elsewhere stays put. Prevents focus from falling to `<body>` when dynamic content closes (dialogs, panels, tabs).
+Captures the currently focused element on initialization and restores focus when the host element is destroyed while focus is inside it or on `<body>` or `<html>`; focus the user moved elsewhere stays put. Prevents focus from falling to `<body>` when dynamic content closes (dialogs, panels, tabs).
 
 #### Inputs
 
@@ -34,11 +34,11 @@ Captures the currently focused element on initialization and restores focus when
 
 #### Destroy rule
 
-Destroy and the `true -> false` edge restore only when focus was lost: it is inside the host or on `<body>`. Focus the user moved elsewhere in the meantime stays where it is.
+Destroy and the `true -> false` edge restore only when focus was lost: it is inside the host or on `<body>` or `<html>`. Focus the user moved elsewhere in the meantime stays where it is.
 
 #### Fallback Resolution
 
-1. Stored element (if still in DOM, not `<body>` and not inside the host)
+1. Stored element (if still in DOM, not `<body>` or `<html>` and not inside the host)
 2. Explicit `fallback` input
 3. Nearest focusable ancestor matching `CNGX_FOCUSABLE_SELECTOR` (`<a href>`, enabled form controls, `<details>` summary, editable content, `[tabindex]` other than `-1`)
 4. No action (element is no longer available)
