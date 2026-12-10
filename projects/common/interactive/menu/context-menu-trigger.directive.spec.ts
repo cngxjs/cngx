@@ -60,7 +60,7 @@ const input = (type: string) => `<input type="${type}" ${TRIGGER} />`;
 @Directive({ selector: '[staticHostRole]', host: { role: 'button' } })
 class StaticHostRole {}
 
-@Directive({ selector: '[boundHostRole]', host: { '[attr.role]': '"switch"' } })
+@Directive({ selector: '[boundHostRole]', host: { '[attr.role]': '"textbox"' } })
 class BoundHostRole {}
 
 // Each case overrides the template with its own target element.
@@ -110,7 +110,6 @@ describe('CngxContextMenuTrigger host-role ARIA gates', () => {
 
   it.each([
     ['role="button"', zone('button')],
-    ['role="treeitem"', zone('treeitem')],
     ['native button', `<button type="button" ${TRIGGER}>x</button>`],
   ])('%s carries all three while open and aria-controls names the menu', (_, target) => {
     const el = openOn(target);
@@ -120,10 +119,12 @@ describe('CngxContextMenuTrigger host-role ARIA gates', () => {
   });
 
   it.each([
+    ['role="treeitem"', zone('treeitem')],
     ['role="slider"', zone('slider')],
     ['role="textbox"', zone('textbox')],
     ['textarea', `<textarea ${TRIGGER}></textarea>`],
     ['input[type=search]', input('search')],
+    ['input[type=text][list]', `<input type="text" list="l" ${TRIGGER} />`],
   ])('%s carries aria-haspopup and aria-controls but no aria-expanded', (_, target) => {
     expect(attrs(openOn(target))).toEqual({ haspopup: 'menu', expanded: null, controls: true });
   });
@@ -132,11 +133,6 @@ describe('CngxContextMenuTrigger host-role ARIA gates', () => {
     ['role="checkbox"', zone('checkbox')],
     ['role="switch"', zone('switch')],
     ['input[type=checkbox]', input('checkbox')],
-  ])('%s carries aria-expanded only', (_, target) => {
-    expect(attrs(openOn(target))).toEqual({ haspopup: null, expanded: 'true', controls: false });
-  });
-
-  it.each([
     ['input[type=radio]', input('radio')],
     ['input[type=hidden]', input('hidden')],
   ])('%s carries none of the three', (_, target) => {
@@ -150,7 +146,7 @@ describe('CngxContextMenuTrigger host-role ARIA gates', () => {
 
   it('reads a role bound by another directive in its host bindings', () => {
     const el = openOn(`<div boundHostRole tabindex="0" ${TRIGGER}>x</div>`);
-    expect(attrs(el)).toEqual({ haspopup: null, expanded: 'true', controls: false });
+    expect(attrs(el)).toEqual({ haspopup: 'menu', expanded: null, controls: true });
   });
 
   it('drops aria-controls on close and turns aria-expanded false', () => {

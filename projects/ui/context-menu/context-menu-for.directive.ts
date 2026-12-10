@@ -56,17 +56,19 @@ import type { CngxContextMenuPanel } from './context-menu-panel';
  *
  * The target writes only what its role allows (ARIA 1.2): `aria-haspopup="menu"`
  * on a role that takes it (`button`, `link`, `treeitem`, `textbox`, ...),
- * `aria-expanded` on a role that takes that (`button`, `link`, `treeitem`,
- * `checkbox`, `switch`, `row`, ...), and, while this trigger owns the open,
- * `aria-controls` naming the panel's `role="menu"` element on a host that
- * carries `aria-haspopup`. The role is the first token of the host's `role`
- * attribute, else the implicit role of a native `<button>`, `<a href>`,
- * `<textarea>` or `<input>`. Any other implicit role is not derived: a `<tr>`
- * maps to `row` in HTML-AAM, but without `role="row"` the gate treats it as
- * role-less. A role-less zone (a plain `<div>`, such a `<tr>`) gets none of the
- * three. The `role` attribute is read once after
- * the first render, so a role set in the template, by another directive's host
- * metadata or by a host binding counts; a later role change is not tracked.
+ * `aria-expanded` only on a role that also takes `aria-haspopup` and does not
+ * own `aria-expanded` (`button`, `link`, `gridcell`, `menuitem`, ...; not on
+ * `treeitem`, `combobox`, `row`, `checkbox`, `switch` or `listbox`), and, while
+ * this trigger owns the open, `aria-controls` naming the panel's `role="menu"`
+ * element on a host that carries `aria-haspopup`. The role is the first token
+ * of the host's `role` attribute, else the implicit role of a native
+ * `<button>`, `<a href>`, `<textarea>` or `<input>`. A `<tr>` without `role` is
+ * treated as role-less (implicit roles are not derived), and a `role="row"`
+ * target gets none of the three either, so a treegrid row keeps its own
+ * `aria-expanded`. A role-less zone (a plain `<div>`) gets none of the three.
+ * The `role` attribute is read once after the first render, so a role set in
+ * the template, by another directive's host metadata or by a host binding
+ * counts; a later role change is not tracked.
  * Same gate as `CngxContextMenuTrigger`.
  *
  * Only the opening trigger reports `aria-expanded="true"` and `aria-controls`.

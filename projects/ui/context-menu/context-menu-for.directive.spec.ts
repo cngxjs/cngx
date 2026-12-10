@@ -460,7 +460,7 @@ const FOR = '[cngxContextMenuFor]="menu" tabindex="0"';
 @Directive({ selector: '[staticHostRole]', host: { role: 'button' } })
 class StaticHostRole {}
 
-@Directive({ selector: '[boundHostRole]', host: { '[attr.role]': '"switch"' } })
+@Directive({ selector: '[boundHostRole]', host: { '[attr.role]': '"textbox"' } })
 class BoundHostRole {}
 
 @Component({
@@ -518,19 +518,18 @@ describe('CngxContextMenuFor host-role ARIA gates', () => {
     expect(controlled?.getAttribute('role')).toBe('menu');
   });
 
-  it('role="textbox" carries aria-haspopup and aria-controls but no aria-expanded', () => {
-    const { el } = openOn(`<div role="textbox" ${FOR}>x</div>`);
+  it.each([
+    ['role="textbox"', `<div role="textbox" ${FOR}>x</div>`],
+    ['role="treeitem"', `<div role="treeitem" ${FOR}>x</div>`],
+  ])('%s carries aria-haspopup and aria-controls but no aria-expanded', (_, target) => {
+    const { el } = openOn(target);
     expect(attrs(el)).toEqual({ haspopup: 'menu', expanded: null, controls: true });
-  });
-
-  it('role="row" carries aria-expanded only', () => {
-    const { el } = openOn(`<table><tbody><tr role="row" ${FOR}><td>x</td></tr></tbody></table>`);
-    expect(attrs(el)).toEqual({ haspopup: null, expanded: 'true', controls: false });
   });
 
   it.each([
     ['role-less div', `<div ${FOR}>x</div>`],
     ['tr without a role attribute', `<table><tbody><tr ${FOR}><td>x</td></tr></tbody></table>`],
+    ['role="row"', `<table><tbody><tr role="row" ${FOR}><td>x</td></tr></tbody></table>`],
   ])('%s carries none of the three, closed and open', (_, target) => {
     const { fixture, el } = mount(target);
     expect(attrs(el)).toEqual({ haspopup: null, expanded: null, controls: false });
@@ -547,7 +546,7 @@ describe('CngxContextMenuFor host-role ARIA gates', () => {
 
   it('reads a role bound by another directive in its host bindings', () => {
     const { el } = openOn(`<div boundHostRole ${FOR}>x</div>`);
-    expect(attrs(el)).toEqual({ haspopup: null, expanded: 'true', controls: false });
+    expect(attrs(el)).toEqual({ haspopup: 'menu', expanded: null, controls: true });
   });
 
   it('a role-less target still opens the menu', () => {
