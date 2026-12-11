@@ -2,6 +2,7 @@
 
 import { Component, ViewEncapsulation } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { CngxCheckboxIndicator, CngxRadioIndicator } from '@cngx/common/display';
 import { computedValue } from '@cngx/testing/geometry';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cdp } from 'vitest/browser';
@@ -183,5 +184,104 @@ describe.each(SCHEMES)('select selected bar under forced colors, %s', (scheme) =
     const row = one(root, '.foreign-selected');
     expect(computedValue(row, 'border-inline-start-style')).toBe('none');
     expect(computedValue(row, 'border-inline-start-width')).toBe('0px');
+  });
+});
+
+// The bare checkmark paints `--cngx-select-check-color` through the indicator
+// token, and a selected row opts out of forcing for its bar, so under forced
+// colors the primary leaked onto the glyph. A selected row's checkmark takes
+// the row ink instead: HighlightText on the listbox skin's Highlight plate,
+// CanvasText without the skin. The boxed and radio indicators keep their own
+// forced rules, so the new rule must not reach them.
+const FORCED_CHECKMARK =
+  '.cngx-select__option--selected .cngx-select__check.cngx-checkbox-indicator--checkmark';
+
+const GLYPH_ROWS = `
+  <div role="listbox">
+    <div
+      class="cngx-select__option cngx-select__option--selected cngx-option cngx-option--selected mark-row"
+    >
+      <cngx-checkbox-indicator class="cngx-select__check" variant="checkmark" [checked]="true" />
+      Red
+    </div>
+    <div
+      class="cngx-select__option cngx-select__option--selected cngx-option cngx-option--selected box-row"
+    >
+      <cngx-checkbox-indicator class="cngx-select__check" variant="checkbox" [checked]="true" />
+      Green
+    </div>
+    <div
+      class="cngx-select__option cngx-select__option--selected cngx-option cngx-option--selected radio-row"
+    >
+      <cngx-radio-indicator class="cngx-select__check" [checked]="true" />
+      Blue
+    </div>
+  </div>
+  <span class="probe-ink" style="color: CanvasText; border-color: HighlightText"></span>
+`;
+
+@Component({
+  selector: 'cngx-select-forced-glyph-skinned-host',
+  standalone: true,
+  imports: [CngxCheckboxIndicator, CngxRadioIndicator],
+  styleUrls: [
+    '../../../core/theming/system-tokens.css',
+    '../../../common/theming/components/cngx-listbox.css',
+    './select-base.css',
+  ],
+  encapsulation: ViewEncapsulation.None,
+  template: GLYPH_ROWS,
+})
+class SkinnedGlyphHost {}
+
+@Component({
+  selector: 'cngx-select-forced-glyph-bare-host',
+  standalone: true,
+  imports: [CngxCheckboxIndicator, CngxRadioIndicator],
+  styleUrls: ['../../../core/theming/system-tokens.css', './select-base.css'],
+  encapsulation: ViewEncapsulation.None,
+  template: GLYPH_ROWS,
+})
+class BareGlyphHost {}
+
+describe.each(SCHEMES)('select selected check glyph under forced colors, %s', (scheme) => {
+  async function mountGlyphs(
+    host: typeof SkinnedGlyphHost | typeof BareGlyphHost,
+  ): Promise<HTMLElement> {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [
+        { name: 'forced-colors', value: 'active' },
+        { name: 'prefers-color-scheme', value: scheme },
+      ],
+    });
+    const fixture = TestBed.createComponent(host);
+    mountedRoot = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(mountedRoot);
+    fixture.detectChanges();
+    return mountedRoot;
+  }
+
+  it('paints the checkmark HighlightText on a skinned selected row', async () => {
+    const root = await mountGlyphs(SkinnedGlyphHost);
+    const highlightText = computedValue(one(root, '.probe-ink'), 'border-top-color');
+    const glyph = one(root, '.mark-row .cngx-checkbox-indicator__check');
+    expect(computedValue(glyph, 'color')).toBe(highlightText);
+  });
+
+  it('paints the checkmark CanvasText on a selected row without the listbox skin', async () => {
+    const root = await mountGlyphs(BareGlyphHost);
+    const canvasText = computedValue(one(root, '.probe-ink'), 'color');
+    const row = one(root, '.mark-row');
+    // Proves the skin sheet of an earlier host is gone: no row ink declared.
+    expect(getComputedStyle(row).getPropertyValue('--_cngx-forced-ink').trim()).toBe('');
+    const glyph = one(root, '.mark-row .cngx-checkbox-indicator__check');
+    expect(computedValue(glyph, 'color')).toBe(canvasText);
+  });
+
+  it('leaves the boxed checkbox and the radio indicator to their own forced rules', async () => {
+    const root = await mountGlyphs(SkinnedGlyphHost);
+    expect(one(root, '.mark-row .cngx-select__check').matches(FORCED_CHECKMARK)).toBe(true);
+    expect(one(root, '.box-row .cngx-select__check').matches(FORCED_CHECKMARK)).toBe(false);
+    expect(one(root, '.radio-row .cngx-select__check').matches(FORCED_CHECKMARK)).toBe(false);
   });
 });

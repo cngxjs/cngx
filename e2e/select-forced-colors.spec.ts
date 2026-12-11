@@ -104,6 +104,35 @@ test.describe('select forced-colors (WHCM) row paint', () => {
     expect(s['outline-color']).toBe(sys.highlightText);
   });
 
+  // The bare checkmark paints the primary through the indicator token, and a
+  // selected row opts out of forcing for its bar, so the primary leaked onto
+  // the glyph. Once the cursor leaves "Red", its glyph takes the row ink. The
+  // examples app loads the listbox skin, which paints a selected row as a
+  // Highlight plate, so the ink is HighlightText; without the skin it is
+  // CanvasText (select-forced-cursor.geometry.spec.ts pins both).
+  test('a selected, not active option paints its check glyph in the row ink', async ({ page }) => {
+    await openForced(page, '/#/forms/select/single-select/clearable');
+    await openPanel(page);
+    await expect(
+      page.locator('.cngx-ex-artifact .cngx-option--highlighted', { hasText: 'Red' }),
+    ).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await expect(
+      page.locator('.cngx-ex-artifact .cngx-option--highlighted', { hasText: 'Green' }),
+    ).toBeVisible();
+    const row = page.locator(
+      '.cngx-ex-artifact .cngx-select__option--selected:not(.cngx-option--highlighted)',
+      { hasText: 'Red' },
+    );
+    const glyph = row.locator('.cngx-checkbox-indicator__check');
+    await expect(glyph).toBeVisible();
+    const sys = await systemColours(page);
+    const rowInk = await style(row, ['color']);
+    const s = await style(glyph, ['color']);
+    expect(rowInk['color']).toBe(sys.highlightText);
+    expect(s['color']).toBe(sys.highlightText);
+  });
+
   // further C - a disabled reorder move button fades to GrayText: the keyboard
   // move buttons only render under the touch floor, so that check lives in a
   // direct component mount at
