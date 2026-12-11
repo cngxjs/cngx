@@ -25,14 +25,14 @@ import type { CngxTreetableFlatNode } from './models';
   standalone: true,
   hostDirectives: [CngxHoverable],
   host: {
-    '[style.--cngx-row-depth]': 'node().depth',
+    '[style.--cngx-row-depth]': 'rowDepth()',
     '[class.cngx-treetable__row--highlighted]': 'highlighted()',
     '[class.cngx-treetable__row--selected]': 'selected()',
     '[attr.aria-level]': 'node().depth + 1',
     '[attr.aria-posinset]': 'node().posinset',
     '[attr.aria-setsize]': 'node().setsize',
     '[attr.aria-expanded]': 'expanded()',
-    '[attr.aria-selected]': 'selectionEnabled() ? selected() : null',
+    '[attr.aria-selected]': 'ariaSelected()',
     '(focusin)': 'focused.emit()',
   },
 })
@@ -79,6 +79,14 @@ export class CngxTreetableRow<T = unknown> {
 
   /** `true` when both `highlight` is enabled and the row is currently hovered. */
   readonly highlighted = computed(() => this.highlight() && this.hoverable.hovered());
+
+  // One read per signal per host block: rows of a `@for` share one consumer,
+  // and a second, non-adjacent read of `node` walks its producer list.
+  protected readonly rowDepth = computed(() => this.node().depth);
+  // Same reason for `selected`, which the selected class reads as well.
+  protected readonly ariaSelected = computed(() =>
+    this.selectionEnabled() ? this.selected() : null,
+  );
 
   /** Moves DOM focus onto the row's host element (the roving tab stop). */
   focus(): void {

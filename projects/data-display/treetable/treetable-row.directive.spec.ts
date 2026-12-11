@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -86,6 +86,33 @@ describe('CngxTreetableRow', () => {
     const fixture = TestBed.createComponent(SelectedHost);
     fixture.detectChanges();
     const el = fixture.debugElement.query(By.css('div')).nativeElement as HTMLElement;
+    expect(el.classList.contains('cngx-treetable__row--selected')).toBe(true);
+  });
+
+  it('keeps aria-selected and the selected class in step across a selection flip', () => {
+    @Component({
+      template: `<div
+        cngxTreetableRow
+        [node]="node"
+        [selectionEnabled]="true"
+        [selected]="selected()"
+      ></div>`,
+      imports: [CngxTreetableRow],
+    })
+    class FlipHost {
+      node = mockNode;
+      readonly selected = signal(false);
+    }
+    TestBed.configureTestingModule({ imports: [FlipHost] });
+    const fixture = TestBed.createComponent(FlipHost);
+    fixture.detectChanges();
+    const el = fixture.debugElement.query(By.css('div')).nativeElement as HTMLElement;
+    expect(el.getAttribute('aria-selected')).toBe('false');
+    expect(el.classList.contains('cngx-treetable__row--selected')).toBe(false);
+
+    fixture.componentInstance.selected.set(true);
+    fixture.detectChanges();
+    expect(el.getAttribute('aria-selected')).toBe('true');
     expect(el.classList.contains('cngx-treetable__row--selected')).toBe(true);
   });
 });
