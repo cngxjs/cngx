@@ -139,14 +139,14 @@
         }
     ],
     "playgroundDependencies": {
-        "@cngx/utils": "0.3.0",
-        "@cngx/core": "0.3.0",
-        "@cngx/common": "0.3.0",
-        "@cngx/forms": "0.3.0",
-        "@cngx/ui": "0.3.0",
-        "@cngx/data-display": "0.3.0",
-        "@cngx/interop": "0.3.0",
-        "@cngx/themes": "0.3.0",
+        "@cngx/utils": "0.4.0",
+        "@cngx/core": "0.4.0",
+        "@cngx/common": "0.4.0",
+        "@cngx/forms": "0.4.0",
+        "@cngx/ui": "0.4.0",
+        "@cngx/data-display": "0.4.0",
+        "@cngx/interop": "0.4.0",
+        "@cngx/themes": "0.4.0",
         "@angular/material": "^21.2.14",
         "libphonenumber-js": "^1.11.0"
     },

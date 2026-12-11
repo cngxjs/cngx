@@ -5,6 +5,143 @@ squash-merged pull request. Non-library scopes (examples, examples-gen, docs,
 ci, build, chore) and non-consumer-facing types are omitted by design.
 See CONTRIBUTING.md for the workflow.
 
+## 0.4.0 (2026-12-11)
+
+
+### Features
+
+- **common,forms:** token the cursor ring width on lists and menus and the menu shortcut size ([#1039](https://github.com/cngxjs/cngx/issues/1039)) ([5f3730e](https://github.com/cngxjs/cngx/commit/5f3730e4d9eb263d0681667a1a6ddfee3151efc6))
+- **common/interactive:** show a check indicator on checked button toggles ([#985](https://github.com/cngxjs/cngx/issues/985)) ([5fbb5d1](https://github.com/cngxjs/cngx/commit/5fbb5d17e0fddd6e6ffbf99b01d301580957b7f0))
+
+### Bug Fixes
+
+- **common:** close three async-state api gaps from the slice 2 review ([#948](https://github.com/cngxjs/cngx/issues/948)) ([94af11e](https://github.com/cngxjs/cngx/commit/94af11e174db32575d3d9565bff0adec5a63e4de))
+- **common:** warn in dev when cngxAsync fails a first load without an error template ([#951](https://github.com/cngxjs/cngx/issues/951)) ([3cee77b](https://github.com/cngxjs/cngx/commit/3cee77bc17ab62ebbe7dd52b60e5e25339af6872))
+- **common:** let cngxAsync opt out of CNGX1085 with error: null ([#961](https://github.com/cngxjs/cngx/issues/961)) ([478b83b](https://github.com/cngxjs/cngx/commit/478b83b2554a54ad1ad7c5e860625050cb676f61))
+- **common:** fix chip leaf keyboard and gate the chip remove button ([#987](https://github.com/cngxjs/cngx/issues/987)) ([acdf48c](https://github.com/cngxjs/cngx/commit/acdf48c929affc232100183caa55fe5c6ead907a))
+- **common:** paint the chip selected, focus, invalid, busy and disabled states ([#989](https://github.com/cngxjs/cngx/issues/989)) ([f49f7db](https://github.com/cngxjs/cngx/commit/f49f7db3cc5225e725c4021f8029f2569b5ecec2))
+- **common:** move focus on when the focused roving item is removed and land Tab on the selected chip ([#994](https://github.com/cngxjs/cngx/issues/994)) ([5f51430](https://github.com/cngxjs/cngx/commit/5f51430e700a7bdb3d4aa97e98e8991d7b5ffa19))
+- **common:** paint a cursor ring on lists and menus and resolve their scheme islands ([#998](https://github.com/cngxjs/cngx/issues/998)) ([e6ec548](https://github.com/cngxjs/cngx/commit/e6ec5487d3cdd8ea549d08ceae3a5070e09bec04))
+- **common:** move focus into each submenu and treat the open submenu chain as inside ([#1002](https://github.com/cngxjs/cngx/issues/1002)) ([ae5314d](https://github.com/cngxjs/cngx/commit/ae5314d3cb7cac935e268bfc7534ac970a586f66))
+- **common,forms,ui:** close the listbox trigger on every pick, gate trigger ARIA on the host role ([#1001](https://github.com/cngxjs/cngx/issues/1001)) ([9a720af](https://github.com/cngxjs/cngx/commit/9a720afb6a017c35f8093ea145ea70fbc0b4cbc4))
+- **common,forms,ui:** close the menu pointer and focus edges and the select row costs ([#1043](https://github.com/cngxjs/cngx/issues/1043)) ([49d4b4d](https://github.com/cngxjs/cngx/commit/49d4b4d6e6804c613915840a56a6ba6bf060bc38))
+- **common,themes:** match checkbox, radio, toggle and slider to their M3 twins ([#997](https://github.com/cngxjs/cngx/issues/997)) ([c00ba8d](https://github.com/cngxjs/cngx/commit/c00ba8dcdf9ac2e3bd75ef11321ea4173aa5df26))
+- **common,themes:** match the nav icon ink, radio ring, control labels and rows to their M3 twins ([#1012](https://github.com/cngxjs/cngx/issues/1012)) ([e24d1c1](https://github.com/cngxjs/cngx/commit/e24d1c1e4e469710e6c46e270b8b18122b4210de))
+- **common,themes:** reach the attribute hosts of the selection controls under the material bridge ([#1025](https://github.com/cngxjs/cngx/issues/1025)) ([2985ab4](https://github.com/cngxjs/cngx/commit/2985ab4823ad1d52da21aa8042af45c87400ca5f))
+- **common,themes:** inset and smooth the selection controls like their material twins ([#1035](https://github.com/cngxjs/cngx/issues/1035)) ([9e9d9aa](https://github.com/cngxjs/cngx/commit/9e9d9aa0b55f1f26ae8776d4edb6e16d97603d95))
+- **common,ui:** route menu activation in one place and toggle checkable items from the keyboard ([#1000](https://github.com/cngxjs/cngx/issues/1000)) ([1cae754](https://github.com/cngxjs/cngx/commit/1cae754352f953b8e6097c56fccc27e76edf83a5))
+- **common,ui:** gate the context menu target ARIA on its role and resolve its tokens in islands ([#1031](https://github.com/cngxjs/cngx/issues/1031)) ([ca1d646](https://github.com/cngxjs/cngx/commit/ca1d6465c744d758bf5ad1879e6937bbbc5129bc))
+- **common,ui:** write aria-expanded on a context menu target only where it describes the menu ([#1037](https://github.com/cngxjs/cngx/issues/1037)) ([534cf1f](https://github.com/cngxjs/cngx/commit/534cf1f61610af91e3c6c5d7331f2dad110e89e9))
+- **common,ui:** contain paint on transform-animated controls to stop overlap flicker ([#1042](https://github.com/cngxjs/cngx/issues/1042)) ([fcad608](https://github.com/cngxjs/cngx/commit/fcad608f95aaa213adb4497286b0c557cc83c774))
+- **common/data:** stop CngxFilter emitting after destroy ([#1028](https://github.com/cngxjs/cngx/issues/1028)) ([1971725](https://github.com/cngxjs/cngx/commit/197172524ab8ade0573003cdc94bf41c682fee83))
+- **common/interactive:** settle a context menu closed before its open effect ran ([#953](https://github.com/cngxjs/cngx/issues/953)) ([f9a856e](https://github.com/cngxjs/cngx/commit/f9a856e495a16dd050cab196ac3694133ba92662))
+- **common/interactive:** announce aggregator errors via the live announcer while region is hidden ([#955](https://github.com/cngxjs/cngx/issues/955)) ([c7f4d21](https://github.com/cngxjs/cngx/commit/c7f4d21b74798eb7e765cf472bc6cc314bfff055))
+- **common/interactive:** keep the selection groups in step with their form field ([#971](https://github.com/cngxjs/cngx/issues/971)) ([53e11e0](https://github.com/cngxjs/cngx/commit/53e11e0893a6410320e5bd73562ec0fc4a6a6c2c))
+- **common/interactive:** follow the inline direction in slider pointer input, slider geometry and toggle travel ([#973](https://github.com/cngxjs/cngx/issues/973)) ([af4dc27](https://github.com/cngxjs/cngx/commit/af4dc27b17c0bbe8bdf5745785032a3fda5500bd))
+- **common/interactive:** route leaf activation keys through one rule and keep reasoned disabled controls focusable ([#975](https://github.com/cngxjs/cngx/issues/975)) ([4ecc1f7](https://github.com/cngxjs/cngx/commit/4ecc1f79c82646adf4a8f5b9c118f1e9507910fb))
+- **common/interactive:** align the slider value model and lock it under a readonly field ([#976](https://github.com/cngxjs/cngx/issues/976)) ([49c7bb8](https://github.com/cngxjs/cngx/commit/49c7bb8e96168d7abf7bb215bcafa0080dd2db24))
+- **common/interactive:** land Tab on the checked radio and toggle, and give the toggle group all four arrows ([#977](https://github.com/cngxjs/cngx/issues/977)) ([8cb5f6d](https://github.com/cngxjs/cngx/commit/8cb5f6dd81e89f04f95f1fa9c8d932d01753293b))
+- **common/interactive:** keep chip input text until validation settles and guard its keyboard paths ([#986](https://github.com/cngxjs/cngx/issues/986)) ([ebfd5f7](https://github.com/cngxjs/cngx/commit/ebfd5f7fc7cf046b4de7a40a3cd1765086be9e64))
+- **common/interactive:** give the chip controls the field contract and expose the interaction chip as a checkbox ([#991](https://github.com/cngxjs/cngx/issues/991)) ([4d117d5](https://github.com/cngxjs/cngx/commit/4d117d5afe748fa971b2b845783185ec15816727))
+- **common/interactive:** remove the dead menu config and close the reorder keyboard gaps ([#999](https://github.com/cngxjs/cngx/issues/999)) ([15872f5](https://github.com/cngxjs/cngx/commit/15872f52321da143c0cb8ce86f3f866ad12a1143))
+- **common/interactive:** keep the keyboard highlight when a panel opens under a resting pointer ([#1030](https://github.com/cngxjs/cngx/issues/1030)) ([6b9e0cf](https://github.com/cngxjs/cngx/commit/6b9e0cffeb863736a09c2db1a91ccb48d0694c55))
+- **common/interactive:** hand the search matcher one stable item per option so its label cache hits ([#1040](https://github.com/cngxjs/cngx/issues/1040)) ([58de12e](https://github.com/cngxjs/cngx/commit/58de12e65e1edcac35a5501104bc32e84e1daf23))
+- **common/popover:** run the tooltip open and close transition ([#962](https://github.com/cngxjs/cngx/issues/962)) ([7b0ca9c](https://github.com/cngxjs/cngx/commit/7b0ca9c71561fdd261241079a0118411656c571c))
+- **common/tabs:** drop scroll-snap from the non-scrollable tab strip ([#950](https://github.com/cngxjs/cngx/issues/950)) ([06a7286](https://github.com/cngxjs/cngx/commit/06a7286ba595742628ea74d0a9910f48c3c81487))
+- **core,common,forms,ui:** count focus on html as lost at every focus restore site ([#1033](https://github.com/cngxjs/cngx/issues/1033)) ([6ddba20](https://github.com/cngxjs/cngx/commit/6ddba2096d3661a77329626cf596f9e1c4dbcbbb))
+- **forms/input:** keep the mask caret on its digit when a regroup follows focus ([#956](https://github.com/cngxjs/cngx/issues/956)) ([e43de9e](https://github.com/cngxjs/cngx/commit/e43de9e344c5f74aa16bc57c792e41ba890e9d5b))
+- **forms/input:** ship the phone mask table with the entry instead of loading it on demand ([#958](https://github.com/cngxjs/cngx/issues/958)) ([a92f757](https://github.com/cngxjs/cngx/commit/a92f75726740ba6b5757b79f256aa3d5a707edf3))
+- **forms/select:** draw the cursor as an inset ring on every select row and scope its forced rules ([#1032](https://github.com/cngxjs/cngx/issues/1032)) ([ea02e5a](https://github.com/cngxjs/cngx/commit/ea02e5a3ba825171d8cd5d81a4030cb423a0e662))
+- **scripts:** make CI pass again after the 0.3.0 release ([#943](https://github.com/cngxjs/cngx/issues/943)) ([a458341](https://github.com/cngxjs/cngx/commit/a458341539a490f04d0bcf481f670851fea30ac8))
+- **scripts:** stamp DEFAULT_MCP_VERSION in the release run ([#944](https://github.com/cngxjs/cngx/issues/944)) ([000d593](https://github.com/cngxjs/cngx/commit/000d593c350f7ced69c095261bdb1af07222f2f3))
+- **scripts:** normalize Windows paths in the examples generator ([#954](https://github.com/cngxjs/cngx/issues/954)) ([66ddc3e](https://github.com/cngxjs/cngx/commit/66ddc3e2c34e25da8cbed33d5ffb8c32c3f733fb))
+- **themes/material:** paint the select shadow, menu separator and toggle surface like Material ([#952](https://github.com/cngxjs/cngx/issues/952)) ([6086d11](https://github.com/cngxjs/cngx/commit/6086d112bcca37edd783279998f9d722b5b7e0ad))
+- **themes/material:** match the selectable chip and the toggle focus to their Material twins ([#959](https://github.com/cngxjs/cngx/issues/959)) ([a495e52](https://github.com/cngxjs/cngx/commit/a495e52e1c10810f2004a180d6820cbd3d560ef3))
+- **themes/material:** bring drawer, avatar pill, filter chips, optgroup and recycler onto M3 ([#967](https://github.com/cngxjs/cngx/issues/967)) ([4ce8e6d](https://github.com/cngxjs/cngx/commit/4ce8e6d8e5c9859829f3be44f896fa1d6262ab3c))
+- **themes/material:** bring the slider value labels and select commit-error hint onto M3 type roles ([#969](https://github.com/cngxjs/cngx/issues/969)) ([ebd58c0](https://github.com/cngxjs/cngx/commit/ebd58c078dc2f02d42ce9ff70ff040e505b13d8c))
+- **themes/material:** fade disabled selection controls and the slider thumb under the bridge ([#972](https://github.com/cngxjs/cngx/issues/972)) ([bbcd96c](https://github.com/cngxjs/cngx/commit/bbcd96cf2c30897e323319410fde8ff7e8e2c60c))
+- **themes/material:** paint the disabled button-toggle segments and toggle in the m3 disabled roles ([#983](https://github.com/cngxjs/cngx/issues/983)) ([86200eb](https://github.com/cngxjs/cngx/commit/86200ebb922024009c14866c243254c783cca370))
+- **ui/sidenav:** keep the resize handle hit zone past the rail edge in Safari ([#965](https://github.com/cngxjs/cngx/issues/965)) ([492d875](https://github.com/cngxjs/cngx/commit/492d875ba589f68b7aed7f75e91f860da1c41e77))
+
+### Performance Improvements
+
+- **common,data-display,forms,ui:** read each signal once per host block ([#1041](https://github.com/cngxjs/cngx/issues/1041)) ([b6d401c](https://github.com/cngxjs/cngx/commit/b6d401c6684fc177bd6aa5aab8a1ed42daf41721))
+
+### BREAKING CHANGES
+
+- **common/interactive:** keep the selection groups in step with their form field ([#971](https://github.com/cngxjs/cngx/issues/971))
+- **common/interactive:** `CngxSliderRangeHost` (the contract behind
+`CNGX_SLIDER_RANGE`) has three new required members: `currentValue:
+Signal<readonly [number, number]>` (the ordered, snapped and clamped
+tuple the thumbs read), `startRaised: Signal<boolean>` (true while both
+thumbs meet in the upper half of the track) and `isReadonly:
+Signal<boolean>` (true while a readonly field bridges the range). A
+custom implementer of `CNGX_SLIDER_RANGE` must add them. Consumers of
+`cngx-range-slider` / `[cngxRangeSliderTrack]` are not affected.
+- **common/interactive:** give the chip controls the field contract and expose the interaction chip as a checkbox ([#991](https://github.com/cngxjs/cngx/issues/991))
+- **common,ui:** 1. `CngxContextMenuTriggerCore.openActiveSubmenu()` is replaced by
+`routeActivation(menu: CngxMenuHost)`, which opens, keeps open or
+closes.
+2. `CngxMenuFocusStack.handleActivation` no longer opens submenus or
+closes on a leaf; it calls `ad.activateCurrent(event.key)` and the
+activation routing decides. Custom `CNGX_MENU_FOCUS_STACK_FACTORY`
+implementations must follow.
+3. `@cngx/ui/context-menu`: leaves close the menu on activation (remove
+manual `menu.popover.hide()` calls from `(select)`), and checkable
+organism items close on Enter.
+4. `injectMenuItemCore`: `options.onActivate` no longer runs inside
+`handleClick()`; it runs through the returned `core.onActivate()`, which
+the active-descendant calls only when the variant exposes it as
+`onActivate` on its `CNGX_AD_ITEM` handle. `CngxMenuItemCore.label` is
+now `Signal<string>` instead of the method `label(): string` (call sites
+stay valid; a type implementing `CngxMenuItemCore` breaks).
+
+<!-- A breaking change (`!` in the title) adds an ng update migration: a
+new key in projects/core/schematics/migrations/migrations.json. When no
+codemod can do the change, write "not migratable" after the colon below;
+the migration-gate check reads that line. -->
+- **common,forms,ui:** 1. `CngxListboxTrigger` writes `aria-activedescendant` only on a host
+with a static `role="combobox"`. A plain `<button>` trigger loses the
+attribute; add `role="combobox"` and an `aria-labelledby` to keep it.
+2. `CngxListboxTrigger` with `closeOnSelect` (default `true`) now also
+closes on a pointer pick. A host that closes the panel itself binds
+`[closeOnSelect]="false"`.
+3. `@cngx/ui/paginator`: the page-size, page-of-pages and pages-overflow
+triggers carry `role="combobox"` instead of the implicit `button` role.
+4. `CngxContextMenuTrigger` on a role-less host writes no
+`aria-haspopup` and no `aria-expanded`.
+5. `CngxListbox.selectAll()` keeps disabled and unrendered selected
+values.
+6. `CngxCombobox` with `[closeOnSelect]="true"` and a `commitAction`
+(either mode): a keyboard pick no longer closes the panel (it closed at
+once before).
+
+<!-- A breaking change (`!` in the title) adds an ng update migration: a
+new key in projects/core/schematics/migrations/migrations.json. When no
+codemod can do the change, write "not migratable" after the colon below;
+the migration-gate check reads that line. -->
+- **common:** 1. A custom `CNGX_MENU_FOCUS_STACK_FACTORY` must move DOM focus into
+each submenu it opens with `focus` set (keyboard and activation opens)
+and back to the parent when a level that held focus closes. Keys from
+inside the open chain are no longer forwarded to the stack top: only
+`ArrowRight`, `ArrowLeft` and a submenu `Escape` are routed, so a stack
+that leaves focus on the root sends the keys of an open submenu to the
+root menu. Keys that reach the trigger host still go to the stack top.
+The new parameters (`openSubmenuFor(submenu, focus?)`,
+`handleEscape(event, menu?)`, `captureFocus(fallback?)`) are optional,
+so such a factory still compiles.
+2. `lastDismissSource` / `closedBy()` no longer report `'escape'` for an
+`Escape` that closes only a submenu or that `[closeOnEscape]="false"`
+ignores, and that `Escape` is no longer announced. Within one open cycle
+the first dismiss source wins.
+
+<!-- A breaking change (`!` in the title) adds an ng update migration: a
+new key in projects/core/schematics/migrations/migrations.json. When no
+codemod can do the change, write "not migratable" after the colon below;
+the migration-gate check reads that line. -->
+- **common,ui:** gate the context menu target ARIA on its role and resolve its tokens in islands ([#1031](https://github.com/cngxjs/cngx/issues/1031))
+- **common,ui:** write aria-expanded on a context menu target only where it describes the menu ([#1037](https://github.com/cngxjs/cngx/issues/1037))
+
 ## 0.3.0 (2026-11-26)
 
 
@@ -589,7 +726,7 @@ them|
 keys of `CngxStepperConfig` and `CngxTabsConfig` are typed `L |
 Signal<L>`.
 
-Migration:
+Migration (full list in `core-concepts/i18n-migration.md`):
 
 |Before|After|
 |-|-|
@@ -622,6 +759,9 @@ The landmark name keeps its precedence: `ariaLabels.stepperRegion` /
 is closed (242 to 210 rows). The live-region manifest now enforces the
 no-respeak spec of every stepper and tabs region, including five
 error-line regions the guard found once the bundle became a Signal read.
+- Every changed or removed type line in the `.d.ts` of `common/stepper`,
+`common/tabs`, `ui/stepper`, `ui/tabs`, `ui/mat-stepper` and
+`ui/mat-tabs` has a bullet in `core-concepts/i18n-migration.md`.
 - Known limit: the guard follows copy within one class, so copy that
 reaches a live region through a derived Signal of another unit (the
 Material `Step <id>` label) is covered by specs only.
@@ -635,7 +775,7 @@ the `examples/e2e/core/i18n` Playwright suite.
 listed above read `undefined` when unbound; `createTimelineFallbackCopy`
 returns a `Signal`.
 
-Migration:
+Migration (full list in `core-concepts/i18n-migration.md`):
 
 |Before|After|
 |-|-|
@@ -674,7 +814,7 @@ Signal<L>`; `injectSelectConfig()`, `injectActionSelectConfig()` and
 Signals; the select copy inputs listed above read `undefined` when
 unbound.
 
-Migration:
+Migration (full list in `core-concepts/i18n-migration.md`):
 
 |Before|After|
 |-|-|
@@ -713,6 +853,8 @@ own no-respeak test in the manifest.
 - The guard now sees a copy type through an intersection (`Labels &
 Required<...>`), so a stricter resolved type cannot hide a live region
 from discovery.
+- Every changed or removed type line in the `@cngx/forms/select` `.d.ts`
+has a bullet in `core-concepts/i18n-migration.md`.
 - Validated locally: `npm run lint`, `npm test`, `npm run test:scripts`,
 `npm run build:libs`, `npm run build:examples`, `npm run docs:json`, the
 `examples/e2e/core/i18n` Playwright suite, and `e2e/action-select` /
@@ -729,7 +871,7 @@ launch in the local sandbox; CI covers it.
 `CngxFilterBuilderAnnouncerSources.i18n` is a Signal;
 `CngxPhoneInput.countries` reads `undefined` when unbound.
 
-Migration:
+Migration (full list in `core-concepts/i18n-migration.md`):
 
 |Before|After|
 |-|-|
@@ -772,6 +914,8 @@ switch immediately.
 password-strength and treetable live regions have their no-respeak tests
 in the manifest. Each no-respeak test was checked to fail without
 `untracked`.
+- Every changed or removed type line in the `.d.ts` of the four touched
+entries has a bullet in `core-concepts/i18n-migration.md`.
 - Validated locally: `npm run lint`, `npm test`, `npm run test:scripts`,
 `npm run build:libs`, `npm run build:examples`, `npm run docs:json` and
 the `examples/e2e/core/i18n` Playwright suite (16/16, Chromium).
@@ -784,7 +928,7 @@ returns a Signal; `CngxPaginatorConfig.ariaLabels` / `.announcements` /
 | Signal<T>` and hold a Signal once a Signal was passed to their
 feature; the copy inputs listed above read `undefined` when unbound.
 
-Migration:
+Migration (full list in `core-concepts/i18n-migration.md`):
 
 |Before|After|
 |-|-|
@@ -812,6 +956,8 @@ default; leave both unbound to use a custom `count` formatter.
 - Reactive-i18n guard: every ratchet row assigned to this step is closed
 (99 to 43 rows), and all 12 live regions of this step have their
 no-respeak tests in the manifest, now enforced.
+- Every changed or removed public type line in the `.d.ts` of the seven
+touched entries has a bullet in `core-concepts/i18n-migration.md`.
 - Validated locally: `npm run lint`, `npm test`, `npm run test:scripts`,
 `npm run build:libs`, `npm run build:examples`, `npm run docs:json` and
 the `examples/e2e/core/i18n` Playwright suite (17/17, Chromium).
@@ -825,7 +971,7 @@ Signal<T>` and hold a Signal once a Signal was passed to their feature
 `CngxTocConfig.ariaLabels`, `CngxA11yPanelConfig.labels` / `.axes`); the
 copy inputs listed above read `undefined` when unbound.
 
-Migration:
+Migration (full list in `core-concepts/i18n-migration.md`):
 
 |Before|After|
 |-|-|
@@ -850,7 +996,9 @@ view or busy change, also while `[live]` is `'off'`.
 - Reactive-i18n guard: every remaining ratchet row is closed (43 to 0),
 and the 4 live regions of this step have their no-respeak tests in the
 manifest, now enforced.
-- `@cngx/core/utils` only gains `createDefaultsFill`.
+- Every changed or removed public type line in the `.d.ts` of the seven
+touched entries has a bullet in `core-concepts/i18n-migration.md`;
+`@cngx/core/utils` only gains `createDefaultsFill`.
 - Validated locally: `npm run lint`, `npm test`, `npm run test:scripts`,
 `npm run build:libs`, `npm run build:examples`, `npm run docs:json` and
 the `examples/e2e/core/i18n` Playwright suite (18/18, Chromium).
@@ -858,7 +1006,7 @@ the `examples/e2e/core/i18n` Playwright suite (18/18, Chromium).
 stepper keys and two internal exports are removed, and two optional
 surfaces become required.
 
-Migration:
+Migration (full list in `core-concepts/i18n-migration.md`):
 
 |Before|After|
 |-|-|

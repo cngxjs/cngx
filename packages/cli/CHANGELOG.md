@@ -6,6 +6,10 @@ with the cngx libraries: `@cngx/cli` X.Y.Z bundles the X.Y.Z snapshot, and
 `--cngx-version` or the installed release still grounds an answer against
 another release.
 
+## 0.4.0 - 2026-12-11
+
+Released in lockstep with the cngx libraries; no changes in this package.
+
 ## 0.3.0 - 2026-11-26
 
 ### Added
