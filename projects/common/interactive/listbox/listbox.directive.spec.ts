@@ -395,6 +395,68 @@ describe('CngxListbox - compareWith reaches the active descendant', () => {
   });
 });
 
+const OBJ_A = { id: 'a' };
+const OBJ_A_COPY = { id: 'a' };
+
+@Component({
+  template: `
+    <div
+      cngxListbox
+      [label]="'Values'"
+      [multiple]="true"
+      [selectedValues]="selected()"
+      [compareWith]="compare()"
+      tabindex="0"
+    >
+      @for (v of values; track $index) {
+        <div cngxOption [value]="v" [label]="'Value ' + $index">Value {{ $index }}</div>
+      }
+    </div>
+  `,
+  imports: [CngxListbox, CngxOption],
+})
+class SelectionMatchHost {
+  readonly values: readonly unknown[] = [0, -0, NaN, OBJ_A, OBJ_A_COPY, 'x'];
+  readonly selected = signal<unknown[]>([]);
+  readonly compare = signal<(a: unknown, b: unknown) => boolean>(Object.is);
+  readonly options = viewChildren(CngxOption);
+}
+
+describe('CngxListbox - selection match', () => {
+  function marked(selected: unknown[], compare?: (a: unknown, b: unknown) => boolean): boolean[] {
+    const fixture = TestBed.createComponent(SelectionMatchHost);
+    fixture.componentInstance.selected.set(selected);
+    if (compare) {
+      fixture.componentInstance.compare.set(compare);
+    }
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    return fixture.componentInstance.options().map((o) => o.isSelected());
+  }
+
+  it('tells 0 and -0 apart under the default Object.is', () => {
+    expect(marked([0])).toEqual([true, false, false, false, false, false]);
+    expect(marked([-0])).toEqual([false, true, false, false, false, false]);
+  });
+
+  it('matches NaN under the default Object.is', () => {
+    expect(marked([NaN])).toEqual([false, false, true, false, false, false]);
+  });
+
+  it('matches objects by reference under the default Object.is', () => {
+    expect(marked([OBJ_A, 'x'])).toEqual([false, false, false, true, false, true]);
+  });
+
+  it('still asks a custom compareWith for every option', () => {
+    const byId = vi.fn(
+      (a: unknown, b: unknown) =>
+        Object.is(a, b) || (a as { id?: string })?.id === (b as { id?: string })?.id,
+    );
+    expect(marked([OBJ_A], byId)).toEqual([false, false, false, true, true, false]);
+    expect(byId).toHaveBeenCalledWith(OBJ_A, OBJ_A_COPY);
+  });
+});
+
 describe('CngxListbox - server render', () => {
   beforeEach(() => {
     // afterNextRender reads the ngServerMode global, not PLATFORM_ID.
