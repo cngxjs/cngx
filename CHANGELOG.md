@@ -140,6 +140,16 @@ See CONTRIBUTING.md for the workflow.
 
 ## 0.3.0 (2026-11-26)
 
+> [!IMPORTANT]
+> **Why the libraries jump from 0.1.0-rc.9 to 0.3.0.** 0.3.0 is the first
+> release in which the libraries, `@cngx/mcp` and `@cngx/cli` ship together at
+> one version. `@cngx/mcp` had already been released on its own as 0.1.0 and
+> 0.2.0 while the libraries were still at 0.1.0-rc.9. Releasing everything at
+> the libraries' version would have moved `@cngx/mcp` backwards, so every
+> package moved to 0.3.0 at once, the way Angular went from 2 straight to 4 to
+> bring its router (then 3.x) in line. The libraries never had a 0.1.0 or 0.2.0
+> release; 0.3.0 is their first stable one.
+
 ### Features
 
 - **cli:** add the cngx cli over the shared query core ([#677](https://github.com/cngxjs/cngx/issues/677)) ([0dd4cc4](https://github.com/cngxjs/cngx/commit/0dd4cc40dd0b5e126f45811e9e5648c930352e2e))
