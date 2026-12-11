@@ -370,10 +370,6 @@ export function createMenuTriggerLifecycle(
   // routed too: otherwise the popover's global Escape hides the submenu past
   // the stack.
   let keydownDoc: Document | null = null;
-  // The last keydown routed from the chain: a host that forwards keys (the
-  // context-menu organism panels) hands the same event to routeHostKey after
-  // the routing already mutated the chain.
-  let lastChainKeyEvent: KeyboardEvent | null = null;
 
   const onChainKeydown = (event: KeyboardEvent): void => {
     const doc = deps.hostElement.ownerDocument;
@@ -384,7 +380,6 @@ export function createMenuTriggerLifecycle(
     if (!inChain && !strandedEscape) {
       return;
     }
-    lastChainKeyEvent = event;
     route(event, target ?? doc);
   };
 
@@ -399,7 +394,6 @@ export function createMenuTriggerLifecycle(
   const detachKeydown = (): void => {
     keydownDoc?.removeEventListener('keydown', onChainKeydown, true);
     keydownDoc = null;
-    lastChainKeyEvent = null;
   };
 
   // The close event of the popover, subscribed once per popover reference and
@@ -461,10 +455,7 @@ export function createMenuTriggerLifecycle(
     routeHostKey(event: KeyboardEvent): void {
       // A key at the trigger host comes from the host's own tree, so
       // `event.target` needs no composed path here.
-      if (
-        event === lastChainKeyEvent ||
-        (event.target instanceof Node && menuChainContains(event.target))
-      ) {
+      if (event.target instanceof Node && menuChainContains(event.target)) {
         return;
       }
       route(event, null);

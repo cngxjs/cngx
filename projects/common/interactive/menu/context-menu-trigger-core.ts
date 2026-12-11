@@ -128,9 +128,11 @@ export interface CngxContextMenuTriggerCore {
   /** `contextmenu` host handler - consults `resolveOpen` before opening. */
   handleContextMenu(event: MouseEvent): void;
   /**
-   * Keydown host handler - `Shift+F10` opens at the host centre; while open,
-   * a key from outside the root popover routes through the shared menu
-   * lifecycle (submenu keys, and navigation to an open submenu).
+   * Keydown handler of the trigger host, its only caller - `Shift+F10` opens
+   * at the host centre; while open, a host key from outside the menu chain
+   * routes through the shared menu lifecycle (submenu keys, and navigation to
+   * an open submenu). Keys inside the chain reach the lifecycle through its
+   * document capture listener.
    */
   handleKeydown(event: KeyboardEvent): void;
   /**

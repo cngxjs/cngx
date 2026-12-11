@@ -48,8 +48,8 @@ import type { CngxContextMenuPanel } from './context-menu-panel';
  * only feeds the resolver.
  *
  * Many triggers may dock the same panel. Each open claims ownership on the
- * panel, so only the opening trigger reports `aria-expanded="true"`, forwards
- * the panel's keydown into its core, and runs its dismiss binding - sibling
+ * panel, so only the opening trigger reports `aria-expanded="true"`, routes
+ * the panel's activations into its core, and runs its dismiss binding - sibling
  * triggers stay collapsed and inert for opens they did not perform.
  *
  * ### ARIA on the target
@@ -197,21 +197,19 @@ export class CngxContextMenuFor<T = unknown> {
   });
 
   /** Panel-forwarded seams, stable identities so registration is idempotent. */
-  private readonly forwardKeydown = (event: KeyboardEvent): void => this.core.handleKeydown(event);
   private readonly forwardActivation = (menu: CngxMenuHost): void =>
     this.core.routeActivation(menu);
   private readonly forwardSubmenuNote = (): void => this.core.noteActiveSubmenuOpened();
 
   /**
    * Claim the shared panel for this trigger's open: record ownership, then
-   * register the keydown/activation/submenu-note forwarders. Registration
+   * register the activation/submenu-note forwarders. Registration
    * happens on open (not on construction), so the OPENING trigger owns the
    * handlers instead of whichever sibling was constructed last.
    */
   private claimPanel(): void {
     const panel = this.panel();
     panel.claimOpen?.(this);
-    panel.setKeydownHandler?.(this.forwardKeydown);
     panel.setActivationHandler?.(this.forwardActivation);
     panel.setSubmenuNoteHandler?.(this.forwardSubmenuNote);
   }
@@ -225,7 +223,6 @@ export class CngxContextMenuFor<T = unknown> {
     if (panel.openOwner && panel.openOwner() !== this) {
       return;
     }
-    panel.setKeydownHandler?.(null);
     panel.setActivationHandler?.(null);
     panel.setSubmenuNoteHandler?.(null);
     panel.releaseOpen?.(this);
@@ -260,10 +257,11 @@ export class CngxContextMenuFor<T = unknown> {
       rootMenu: () => this.panel().menuHost,
       rootOpen: () => this.isOpen(),
     });
-    // Open moves focus into the panel (a sibling of this trigger), so submenu
-    // ArrowRight/ArrowLeft/Escape land on the panel and are forwarded to the
-    // core through the handlers claimPanel() registers per open. Release the
-    // claim when the popover closes, so the next opener starts clean.
+    // Open moves focus into the panel (a sibling of this trigger). Its keys
+    // reach the core through the core's document capture listener; its
+    // activations and submenu notes through the handlers claimPanel()
+    // registers per open. Release the claim when the popover closes, so the
+    // next opener starts clean.
     effect(() => {
       // Same fast-close edge as the open-state effect: a close before this
       // flush leaves `isVisible()` unchanged, the cycle count re-runs the release.
