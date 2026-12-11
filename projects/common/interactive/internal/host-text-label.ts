@@ -10,10 +10,6 @@ import {
   untracked,
 } from '@angular/core';
 
-// Mirrors the live label of `CngxOption` (`listbox/option.directive.ts`),
-// keyed on a selector instead of the option chrome attribute, until the
-// option adopts this helper (`menu-accepted-debt.md` §24).
-
 /**
  * Plain-text projection of `el` minus every subtree matching `skipSelector`
  * (icon, kbd and suffix slots must not become part of the name).
