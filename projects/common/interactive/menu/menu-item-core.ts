@@ -5,7 +5,7 @@ import { coerceSignal, nextUid } from '@cngx/core/utils';
 import { cngxDevWarn } from '@cngx/utils';
 
 import { injectPointerGate } from '../internal/pointer-gate';
-import { injectHostTextLabel } from './host-text-label';
+import { injectHostTextLabel } from '../internal/host-text-label';
 import { CNGX_MENU_ANNOUNCER_FACTORY } from './menu-announcer';
 import { injectMenuConfig } from './menu-config';
 
