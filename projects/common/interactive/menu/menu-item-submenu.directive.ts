@@ -204,8 +204,10 @@ export class CngxMenuItemSubmenu implements CngxMenuSubmenuLike {
   }
 
   /**
-   * Composed hover-intent atom (hostDirective). Its own host listeners cover
-   * the parent item; the constructor effect feeds the popover panel in as a
+   * Composed hover-intent atom (hostDirective). On the parent item its enter
+   * comes from the menu item core's pointer-gated highlight (this directive
+   * provides `CNGX_HOVER_INTENT_ENTER_OWNER`), its leave from its own host
+   * listener; the constructor effect feeds the popover panel in as a
    * satellite surface, so `active()` settles `true` after `submenuOpenDelay`
    * ms over either element and back `false` after `submenuCloseDelay` ms off
    * both. The atom owns every timer (and its destroy cleanup).

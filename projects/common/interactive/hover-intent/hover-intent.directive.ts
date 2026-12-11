@@ -201,6 +201,8 @@ export class CngxHoverIntent {
    * events here so ONE debounced intent covers the combined surface: an enter
    * on either element cancels a pending leave timer exactly like the host's
    * own listeners, so crossing the gap between the elements never flickers.
+   * Also the only enter path of a host whose composer owns the enter
+   * (`CngxMenuItemSubmenu`, which feeds it from the pointer-gated highlight).
    */
   notifyEnter(): void {
     this.schedule(true, this.driver()?.hoverEnterDelay() ?? this.enterDelay());

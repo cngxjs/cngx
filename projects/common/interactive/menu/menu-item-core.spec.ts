@@ -4,6 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CngxActiveDescendant } from '@cngx/common/a11y';
 
+import {
+  CNGX_HOVER_INTENT_ENTER_OWNER,
+  CngxHoverIntent,
+} from '../hover-intent/hover-intent.directive';
 import { CNGX_MENU_ANNOUNCER_FACTORY } from './menu-announcer';
 import { injectMenuItemCore, type CngxMenuItemCoreOptions } from './menu-item-core';
 
@@ -28,6 +32,7 @@ function setupCore(opts?: {
   ad?: ReturnType<typeof makeAd> | null;
   options?: Partial<CngxMenuItemCoreOptions<string>>;
   text?: string;
+  providers?: Provider[];
 }) {
   const announce = vi.fn();
   const host = document.createElement('button');
@@ -36,6 +41,7 @@ function setupCore(opts?: {
   const providers: Provider[] = [
     { provide: ElementRef, useValue: new ElementRef(host) },
     { provide: CNGX_MENU_ANNOUNCER_FACTORY, useValue: () => ({ announce }) },
+    ...(opts?.providers ?? []),
   ];
   if (opts?.ad) {
     providers.push({ provide: CngxActiveDescendant, useValue: opts.ad });
@@ -182,6 +188,30 @@ describe('injectMenuItemCore', () => {
     } finally {
       host.remove();
     }
+  });
+
+  it('feeds a same-element hover intent only when the item owns the enter', () => {
+    const notifyEnter = vi.fn();
+    const intent = { provide: CngxHoverIntent, useValue: { notifyEnter } };
+
+    const plainAd = makeAd([]);
+    const { core: plain } = setupCore({ ad: plainAd, providers: [intent] });
+    register(plainAd, plain.id, 2);
+    document.dispatchEvent(new PointerEvent('pointermove'));
+    plain.handlePointerEnter();
+    expect(plainAd.highlightByIndex).toHaveBeenCalledWith(2);
+    expect(notifyEnter).not.toHaveBeenCalled();
+
+    const ownerAd = makeAd([]);
+    const { core: owner } = setupCore({
+      ad: ownerAd,
+      providers: [intent, { provide: CNGX_HOVER_INTENT_ENTER_OWNER, useValue: true }],
+    });
+    register(ownerAd, owner.id, 2);
+    document.dispatchEvent(new PointerEvent('pointermove'));
+    owner.handlePointerEnter();
+    expect(ownerAd.highlightByIndex).toHaveBeenCalledWith(2);
+    expect(notifyEnter).toHaveBeenCalledTimes(1);
   });
 
   it('label prefers the explicit input over the trimmed host text content', () => {
