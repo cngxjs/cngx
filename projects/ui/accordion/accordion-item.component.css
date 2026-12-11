@@ -54,6 +54,7 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
+  contain: paint;
 }
 
 .cngx-accordion-item__header:focus-visible {
