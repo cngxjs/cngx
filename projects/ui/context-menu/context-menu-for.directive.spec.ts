@@ -553,6 +553,8 @@ describe('CngxContextMenuFor host-role ARIA gates', () => {
     ['role-less div', `<div ${FOR}>x</div>`],
     ['tr without a role attribute', `<table><tbody><tr ${FOR}><td>x</td></tr></tbody></table>`],
     ['role="row"', `<table><tbody><tr role="row" ${FOR}><td>x</td></tr></tbody></table>`],
+    ['role="combobox"', `<div role="combobox" ${FOR}>x</div>`],
+    ['input[type=text][list]', `<input type="text" list="l" ${FOR} />`],
   ])('%s carries none of the three, closed and open', (_, target) => {
     const { fixture, el } = mount(target);
     expect(attrs(el)).toEqual({ haspopup: null, expanded: null, controls: false });

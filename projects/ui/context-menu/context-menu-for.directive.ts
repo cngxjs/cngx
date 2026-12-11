@@ -65,7 +65,9 @@ import type { CngxContextMenuPanel } from './context-menu-panel';
  * `<button>`, `<a href>`, `<textarea>` or `<input>`. A `<tr>` without `role` is
  * treated as role-less (implicit roles are not derived), and a `role="row"`
  * target gets none of the three either, so a treegrid row keeps its own
- * `aria-expanded`. A role-less zone (a plain `<div>`) gets none of the three.
+ * `aria-expanded`. A role-less zone (a plain `<div>`) gets none of the three,
+ * and neither does a combobox target (`role="combobox"`, a text or search
+ * `<input list>`): its own `aria-haspopup` names its popup.
  * The `role` attribute is read once after the first render, so a role set in
  * the template, by another directive's host metadata or by a host binding
  * counts; a later role change is not tracked.

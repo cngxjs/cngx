@@ -55,9 +55,6 @@ describe('resolveContextMenuTargetAria', () => {
 
   it.each([
     ['role="treeitem"', '<div role="treeitem"></div>'],
-    ['role="combobox"', '<div role="combobox"></div>'],
-    ['input[type=search][list]', '<input type="search" list="l">'],
-    ['input[type=text][list]', '<input type="text" list="l">'],
     ['role="slider"', '<div role="slider"></div>'],
     ['role="textbox"', '<div role="textbox"></div>'],
     ['textarea', '<textarea></textarea>'],
@@ -69,6 +66,9 @@ describe('resolveContextMenuTargetAria', () => {
 
   it.each([
     ['role="checkbox"', '<div role="checkbox"></div>'],
+    ['role="combobox"', '<div role="combobox"></div>'],
+    ['input[type=search][list]', '<input type="search" list="l">'],
+    ['input[type=text][list]', '<input type="text" list="l">'],
     ['role="switch"', '<div role="switch"></div>'],
     ['role="row"', '<div role="row"></div>'],
     ['role="listbox"', '<div role="listbox"></div>'],

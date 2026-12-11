@@ -124,7 +124,6 @@ describe('CngxContextMenuTrigger host-role ARIA gates', () => {
     ['role="textbox"', zone('textbox')],
     ['textarea', `<textarea ${TRIGGER}></textarea>`],
     ['input[type=search]', input('search')],
-    ['input[type=text][list]', `<input type="text" list="l" ${TRIGGER} />`],
   ])('%s carries aria-haspopup and aria-controls but no aria-expanded', (_, target) => {
     expect(attrs(openOn(target))).toEqual({ haspopup: 'menu', expanded: null, controls: true });
   });
@@ -132,6 +131,8 @@ describe('CngxContextMenuTrigger host-role ARIA gates', () => {
   it.each([
     ['role="checkbox"', zone('checkbox')],
     ['role="switch"', zone('switch')],
+    ['role="combobox"', zone('combobox')],
+    ['input[type=text][list]', `<input type="text" list="l" ${TRIGGER} />`],
     ['input[type=checkbox]', input('checkbox')],
     ['input[type=radio]', input('radio')],
     ['input[type=hidden]', input('hidden')],
