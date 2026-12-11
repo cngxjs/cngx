@@ -16,6 +16,7 @@ import { cngxDevWarn } from '@cngx/utils';
 
 import {
   CNGX_HOVER_INTENT_DEFAULTS,
+  CNGX_HOVER_INTENT_ENTER_OWNER,
   CngxHoverIntent,
 } from '../hover-intent/hover-intent.directive';
 import { CNGX_MENU_ANNOUNCER_FACTORY } from './menu-announcer';
@@ -65,9 +66,11 @@ import {
   exportAs: 'cngxMenuItemSubmenu',
   standalone: true,
   // Debounced hover intent over the parent item: CngxHoverIntent's own
-  // pointerenter/pointerleave listeners replace hand-rolled ones; the popover
-  // panel is fed in as a satellite surface (see the constructor effect), so
-  // ONE debounce covers parent + panel and crossing the gap never flickers.
+  // pointerleave listener replaces a hand-rolled one; its pointerenter is
+  // owned by the menu item core, which feeds notifyEnter() through the
+  // pointer gate. The popover panel is fed in as a satellite surface (see the
+  // constructor effect), so ONE debounce covers parent + panel and crossing
+  // the gap never flickers.
   hostDirectives: [CngxHoverIntent],
   // Element-injector provider: the composed CngxHoverIntent resolves its dwell
   // defaults from here, so the menu config's submenuOpenDelay/submenuCloseDelay
@@ -81,6 +84,9 @@ import {
         return { enterDelay: cfg.submenuOpenDelay, leaveDelay: cfg.submenuCloseDelay };
       },
     },
+    // The item core starts the dwell through the pointer gate, so a resting
+    // pointer never opens the submenu after a keyboard open.
+    { provide: CNGX_HOVER_INTENT_ENTER_OWNER, useValue: true },
   ],
   host: {
     '[id]': 'id',

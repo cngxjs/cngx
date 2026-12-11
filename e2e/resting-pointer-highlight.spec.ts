@@ -169,7 +169,7 @@ test.describe('a panel opened by keyboard under a resting pointer keeps the keyb
     );
   });
 
-  test('submenu: records whether a resting pointer opens a submenu (informational)', async ({
+  test('submenu: a keyboard open under a resting pointer keeps the submenu closed until the pointer moves', async ({
     page,
   }) => {
     await page.goto('/#/common/interactive/menu/submenu/two-level-submenu');
@@ -185,14 +185,12 @@ test.describe('a panel opened by keyboard under a resting pointer keeps the keyb
     await trigger.focus();
     await page.keyboard.press('Enter');
     await expect(submenuItem).toBeVisible();
+    await settle(page);
     // The window is longer than the hover-intent open dwell.
-    const opened = await submenu.waitFor({ state: 'visible', timeout: 1000 }).then(
-      () => true,
-      () => false,
-    );
-    test.info().annotations.push({
-      type: 'resting-pointer-submenu',
-      description: `submenu visible after a keyboard open under a resting pointer: ${opened}`,
-    });
+    await page.waitForTimeout(1000);
+    await expect(submenu).toBeHidden();
+
+    await page.mouse.move(park.x + 2, park.y);
+    await expect(submenu).toBeVisible();
   });
 });

@@ -80,6 +80,20 @@ export const CNGX_HOVER_INTENT_DRIVER = new InjectionToken<CngxHoverIntentDriver
 );
 
 /**
+ * `true` when a composer on the same element owns the host's `pointerenter`:
+ * the atom then ignores its own enter listener and starts the dwell only
+ * through {@link CngxHoverIntent.notifyEnter}. `CngxMenuItemSubmenu` provides
+ * it so the dwell waits for the pointer gate (a resting pointer never opens a
+ * submenu after a keyboard open). Resolved lazily with `self: true`; the
+ * leave path is unchanged.
+ *
+ * @internal
+ */
+export const CNGX_HOVER_INTENT_ENTER_OWNER = new InjectionToken<boolean>(
+  'CNGX_HOVER_INTENT_ENTER_OWNER',
+);
+
+/**
  * Debounced hover-intent primitive. Turns raw pointer enter/leave into a
  * boolean signal that flips `true` only after the pointer has rested on the
  * host for `enterDelay` ms of continuous hover, and back to `false` after
@@ -157,12 +171,22 @@ export class CngxHoverIntent {
     }
     return this.resolvedDriver;
   }
+  private resolvedEnterOwned: boolean | undefined = undefined;
+  private enterOwned(): boolean {
+    this.resolvedEnterOwned ??= this.injector.get(CNGX_HOVER_INTENT_ENTER_OWNER, false, {
+      self: true,
+    });
+    return this.resolvedEnterOwned;
+  }
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.clearPending());
   }
 
   protected handleEnter(): void {
+    if (this.enterOwned()) {
+      return;
+    }
     this.notifyEnter();
   }
 

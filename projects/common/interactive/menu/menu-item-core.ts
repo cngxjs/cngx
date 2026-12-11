@@ -4,6 +4,7 @@ import { CngxActiveDescendant } from '@cngx/common/a11y';
 import { coerceSignal, nextUid } from '@cngx/core/utils';
 import { cngxDevWarn } from '@cngx/utils';
 
+import { CngxHoverIntent } from '../hover-intent/hover-intent.directive';
 import { injectPointerGate } from '../internal/pointer-gate';
 import { injectHostTextLabel } from '../internal/host-text-label';
 import { CNGX_MENU_ANNOUNCER_FACTORY } from './menu-announcer';
@@ -133,7 +134,14 @@ export function injectMenuItemCore<T = unknown>(
     ad.highlightByIndex(index);
     return true;
   };
-  const pointerGate = injectPointerGate(options.disabled, () => void highlightSelf());
+  // A submenu item's hover intent starts with the highlight, so an armed
+  // `pointerenter` and the arming `pointermove` both start the dwell and a
+  // disarmed enter starts nothing (`CNGX_HOVER_INTENT_ENTER_OWNER`).
+  const intent = inject(CngxHoverIntent, { self: true, optional: true });
+  const pointerGate = injectPointerGate(options.disabled, () => {
+    highlightSelf();
+    intent?.notifyEnter();
+  });
 
   return {
     id,
