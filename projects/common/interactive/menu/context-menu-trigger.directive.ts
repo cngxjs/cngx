@@ -110,7 +110,7 @@ import { CNGX_MENU_NAV_STRATEGY } from './menu-nav-strategy';
   host: {
     '[attr.aria-haspopup]': 'targetAria().haspopup ? "menu" : null',
     '[attr.aria-expanded]': 'targetAria().expanded ? isOpen() : null',
-    '[attr.aria-controls]': 'targetAria().haspopup && isOpen() ? menu().id() : null',
+    '[attr.aria-controls]': 'ariaControls()',
     '(contextmenu)': 'handleContextMenu($event)',
     '(keydown)': 'handleKeydown($event)',
   },
@@ -127,6 +127,11 @@ export class CngxContextMenuTrigger {
   private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   /** Which target ARIA the host role allows (`aria-controls` rides on `haspopup`). */
   protected readonly targetAria = injectContextMenuTargetAria();
+  // One read per signal per host block: repeated atoms share one consumer, and
+  // a second, non-adjacent read of `targetAria` or `isOpen` walks its producer list.
+  protected readonly ariaControls = computed<string | null>(() =>
+    this.targetAria().haspopup && this.isOpen() ? this.menu().id() : null,
+  );
 
   private readonly core = createContextMenuTriggerCore({
     menu: () => this.menu(),

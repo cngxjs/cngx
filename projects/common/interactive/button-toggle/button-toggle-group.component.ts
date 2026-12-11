@@ -62,7 +62,7 @@ import {
     '[attr.aria-describedby]': 'groupHost.fieldDescribedBy()',
     '[attr.aria-orientation]': 'orientation()',
     '[attr.aria-busy]': 'ariaBusy() ? "true" : null',
-    '[class.cngx-button-toggle-group--horizontal]': 'orientation() === "horizontal"',
+    '[class.cngx-button-toggle-group--horizontal]': 'horizontalClass()',
     '(focusin)': 'handleFocusIn()',
     '(focusout)': 'handleFocusOut()',
   },
@@ -93,6 +93,9 @@ export class CngxButtonToggleGroup<T = unknown>
   readonly errorMessageId = input<string | null>(null);
   /** Layout direction, reflected as `aria-orientation`; all four arrow keys always move focus. */
   readonly orientation = input<'horizontal' | 'vertical'>('horizontal');
+  // One read per signal per host block: repeated atoms share one consumer, and
+  // a second, non-adjacent read of `orientation` walks its producer list.
+  protected readonly horizontalClass = computed<boolean>(() => this.orientation() === 'horizontal');
   /** Emitted as `aria-label`; a non-empty label replaces the `cngx-form-field` label reference. */
   readonly label = input<string | undefined>(undefined);
 

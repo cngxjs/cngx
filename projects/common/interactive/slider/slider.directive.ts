@@ -65,7 +65,7 @@ import { createSliderInteraction, pointerFraction } from './slider-interaction';
     '[attr.aria-disabled]': 'isDisabled() || null',
     '[attr.aria-readonly]': 'isReadonly() || null',
     '[attr.aria-describedby]': 'reason.resolvedDescribedBy()',
-    '[attr.tabindex]': 'isDisabled() ? -1 : 0',
+    '[attr.tabindex]': 'hostTabindex()',
     '[style.touch-action]': "'none'",
     '[style.--cngx-slider-fraction]': 'core.fraction()',
     '(keydown)': 'interaction.handleKeydown($event)',
@@ -127,6 +127,9 @@ export class CngxSliderTrack implements CngxControlValue<number> {
    * `aria-disabled`; the input itself is never overwritten by the field.
    */
   readonly isDisabled = computed(() => this.disabled() || this.field.disabled());
+  // One read per signal per host block: repeated atoms share one consumer, and
+  // a second, non-adjacent read of `isDisabled` walks its producer list.
+  protected readonly hostTabindex = computed<number>(() => (this.isDisabled() ? -1 : 0));
 
   /**
    * Whether a readonly field bridges this track. Blocks keyboard and pointer

@@ -117,15 +117,15 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
     class: 'cngx-chip-interaction',
     role: 'checkbox',
     '[attr.id]': 'id()',
-    '[attr.aria-checked]': 'value() ? "true" : "false"',
-    '[attr.aria-disabled]': 'effectiveDisabled() ? "true" : null',
+    '[attr.aria-checked]': 'ariaCheckedAttr()',
+    '[attr.aria-disabled]': 'ariaDisabledAttr()',
     '[attr.aria-readonly]': 'groupHost.fieldReadonly() ? "true" : null',
     '[attr.aria-invalid]': '(invalid() || errorState()) ? "true" : null',
     '[attr.aria-labelledby]': 'ariaLabelledBy()',
     '[attr.aria-required]': 'groupHost.fieldRequired() ? "true" : null',
     '[attr.aria-errormessage]': 'errorMessageId() ?? groupHost.fieldErrorMessage()',
     '[attr.aria-describedby]': 'ariaDescribedBy()',
-    '[attr.tabindex]': 'effectiveDisabled() ? -1 : 0',
+    '[attr.tabindex]': 'hostTabindex()',
     '[class.cngx-chip-interaction--selected]': 'value()',
     '[class.cngx-chip-interaction--disabled]': 'effectiveDisabled()',
     '(click)': 'handleClick($event)',
@@ -260,6 +260,17 @@ export class CngxChipInteraction<T = unknown>
   /** The consumer `disabled` OR the disabled state of the field this chip is the control of. */
   protected readonly effectiveDisabled = computed(
     () => this.disabled() || this.groupHost.fieldDisabled(),
+  );
+
+  // One read per signal per host block: repeated atoms share one consumer, and
+  // a second, non-adjacent read of `effectiveDisabled` walks its producer list.
+  protected readonly ariaDisabledAttr = computed<'true' | null>(() =>
+    this.effectiveDisabled() ? 'true' : null,
+  );
+  protected readonly hostTabindex = computed<number>(() => (this.effectiveDisabled() ? -1 : 0));
+  // Same reason for `value`.
+  protected readonly ariaCheckedAttr = computed<'true' | 'false'>(() =>
+    this.value() ? 'true' : 'false',
   );
 
   /** Disabled, or the control of a readonly field: the value stays, focus stays reachable. */

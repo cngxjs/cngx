@@ -44,6 +44,30 @@ describe('CngxMenuItemCheckbox', () => {
     expect(items[1].getAttribute('aria-checked')).toBe('true');
   });
 
+  it('sets aria-disabled only while disabled', () => {
+    @Component({
+      template: `
+        <ul cngxMenu [label]="'View'" tabindex="0">
+          <li cngxMenuItemCheckbox value="bold" [disabled]="off()">Bold</li>
+        </ul>
+      `,
+      imports: [CngxMenu, CngxMenuItemCheckbox],
+    })
+    class DisabledCheckboxHost {
+      readonly off = signal(false);
+    }
+
+    const fixture = TestBed.createComponent(DisabledCheckboxHost);
+    fixture.detectChanges();
+    const item = fixture.debugElement.query(By.directive(CngxMenuItemCheckbox))
+      .nativeElement as HTMLElement;
+    expect(item.hasAttribute('aria-disabled')).toBe(false);
+
+    fixture.componentInstance.off.set(true);
+    fixture.detectChanges();
+    expect(item.getAttribute('aria-disabled')).toBe('true');
+  });
+
   it('click toggles checked state', () => {
     const fixture = TestBed.createComponent(CheckboxHost);
     fixture.detectChanges();
@@ -216,6 +240,32 @@ describe('CngxMenuItemRadio', () => {
     fixture.detectChanges();
     expect(radios[0].getAttribute('aria-checked')).toBe('true');
     expect(radios[2].getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('sets aria-disabled only while disabled', () => {
+    @Component({
+      template: `
+        <ul cngxMenu [label]="'Alignment'" tabindex="0">
+          <div cngxMenuGroup [label]="'Alignment'" name="align">
+            <li cngxMenuItemRadio value="left" [disabled]="off()">Left</li>
+          </div>
+        </ul>
+      `,
+      imports: [CngxMenu, CngxMenuGroup, CngxMenuItemRadio],
+    })
+    class DisabledRadioHost {
+      readonly off = signal(false);
+    }
+
+    const fixture = TestBed.createComponent(DisabledRadioHost);
+    fixture.detectChanges();
+    const radio = fixture.debugElement.query(By.directive(CngxMenuItemRadio))
+      .nativeElement as HTMLElement;
+    expect(radio.hasAttribute('aria-disabled')).toBe(false);
+
+    fixture.componentInstance.off.set(true);
+    fixture.detectChanges();
+    expect(radio.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('click on one radio selects it and deselects others', () => {

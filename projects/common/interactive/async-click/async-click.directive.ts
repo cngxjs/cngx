@@ -167,9 +167,9 @@ export interface CngxAsyncSettle {
     class: 'cngx-async',
     '(click)': 'handleClick($event)',
     '[class.cngx-async--pending]': 'busyVisible()',
-    '[class.cngx-async--success]': 'succeeded() && !busyVisible()',
-    '[class.cngx-async--error]': 'failed() && !busyVisible()',
-    '[attr.aria-busy]': 'pending() || busyVisible() || busy() || hostBusy() || null',
+    '[class.cngx-async--success]': 'successClass()',
+    '[class.cngx-async--error]': 'errorClass()',
+    '[attr.aria-busy]': 'ariaBusyAttr()',
     '[attr.aria-disabled]': 'ariaDisabledAttr()',
   },
 })
@@ -528,6 +528,17 @@ export class CngxAsyncClick implements CngxAsyncRunState {
   readonly ariaDisabledAttr = computed<'true' | null>(() =>
     this.pending() || this.busyVisible() || this.blocked() ? 'true' : null,
   );
+
+  // One read per signal per host block: repeated atoms share one consumer, and
+  // a second, non-adjacent read of `busyVisible` walks its producer list.
+  protected readonly ariaBusyAttr = computed<true | null>(
+    () => this.pending() || this.busyVisible() || this.busy() || this.hostBusy() || null,
+  );
+  // Same reason: the success and error classes read `busyVisible` as well.
+  protected readonly successClass = computed<boolean>(
+    () => this.succeeded() && !this.busyVisible(),
+  );
+  protected readonly errorClass = computed<boolean>(() => this.failed() && !this.busyVisible());
 
   /**
    * Announcement copy for the current state: the succeeded or failed text

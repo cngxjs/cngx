@@ -65,13 +65,13 @@ function createThumbValue(
   host: {
     role: 'slider',
     '[attr.aria-valuemin]': 'bounds().min()',
-    '[attr.aria-valuemax]': 'bounds().max()',
+    '[attr.aria-valuemax]': 'ariaValueMax()',
     '[attr.aria-valuenow]': 'core.clampedValue()',
     '[attr.aria-valuetext]': 'core.ariaValueText()',
     '[attr.aria-orientation]': 'range.orientation()',
     '[attr.aria-disabled]': 'range.isDisabled() || null',
     '[attr.aria-readonly]': 'range.isReadonly() || null',
-    '[attr.tabindex]': 'range.isDisabled() ? -1 : 0',
+    '[attr.tabindex]': 'hostTabindex()',
     '[style.touch-action]': "'none'",
     '[style.--cngx-slider-fraction]': 'core.fraction()',
     '[style.z-index]': "raised() ? 'var(--cngx-slider-raised-z, 1)' : null",
@@ -103,6 +103,11 @@ export class CngxSliderThumb {
 
   /** Sibling-clamped bounds for this thumb, selected reactively by position. */
   protected readonly bounds = computed(() => this.range.boundsFor(this.position()));
+  // One read per signal per host block: repeated atoms share one consumer, and
+  // a second, non-adjacent read of `bounds` walks its producer list.
+  protected readonly ariaValueMax = computed<number>(() => this.bounds().max());
+  // Same reason for `range.isDisabled`.
+  protected readonly hostTabindex = computed<number>(() => (this.range.isDisabled() ? -1 : 0));
 
   private readonly value = createThumbValue(this.range, this.position);
 

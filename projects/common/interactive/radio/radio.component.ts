@@ -92,8 +92,8 @@ import { CNGX_RADIO_GROUP, type CngxRadioGroupContract } from './radio-group.tok
   host: {
     class: 'cngx-radio',
     role: 'radio',
-    '[attr.aria-checked]': 'radioChecked() ? "true" : "false"',
-    '[attr.aria-disabled]': 'radioDisabled() ? "true" : null',
+    '[attr.aria-checked]': 'ariaCheckedAttr()',
+    '[attr.aria-disabled]': 'ariaDisabledAttr()',
     '[attr.aria-describedby]': 'describedById()',
     '[attr.name]': 'group.name()',
     '[class.cngx-radio--checked]': 'radioChecked()',
@@ -166,6 +166,16 @@ export class CngxRadio<T = unknown> implements CngxRovingAnchor {
   readonly rovingAnchor: Signal<boolean> = this.radioChecked;
 
   protected readonly radioDisabled = computed(() => this.group.isDisabled() || this.disabled());
+
+  // One read per signal per host block: repeated atoms share one consumer, and
+  // a second, non-adjacent read of `radioChecked` walks its producer list.
+  protected readonly ariaCheckedAttr = computed<'true' | 'false'>(() =>
+    this.radioChecked() ? 'true' : 'false',
+  );
+  // Same reason for `radioDisabled`.
+  protected readonly ariaDisabledAttr = computed<'true' | null>(() =>
+    this.radioDisabled() ? 'true' : null,
+  );
 
   /** Disabled, or the group is the control of a readonly field: no value write, focus stays. */
   private readonly interactionLocked = computed(

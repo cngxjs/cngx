@@ -236,6 +236,19 @@ describe('CngxRangeSliderTrack + CngxSliderThumb', () => {
       reason = signal('');
     }
 
+    it('takes both thumbs out of the tab order while disabled', () => {
+      const fixture = TestBed.createComponent(ReasonHost);
+      fixture.detectChanges();
+      const thumbs = fixture.debugElement
+        .queryAll(By.directive(CngxSliderThumb))
+        .map((de) => de.nativeElement as HTMLElement);
+      thumbs.forEach((thumb) => expect(thumb.getAttribute('tabindex')).toBe('0'));
+
+      fixture.componentInstance.off.set(true);
+      fixture.detectChanges();
+      thumbs.forEach((thumb) => expect(thumb.getAttribute('tabindex')).toBe('-1'));
+    });
+
     it('gates the group reason id and the sr-only span on disabled AND a reason', () => {
       const fixture = TestBed.createComponent(ReasonHost);
       fixture.detectChanges();

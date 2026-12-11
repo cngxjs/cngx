@@ -1,4 +1,4 @@
-import { Directive, inject, input } from '@angular/core';
+import { computed, Directive, inject, input } from '@angular/core';
 
 import { CNGX_AD_ITEM, type CngxAdItemHandle } from '@cngx/common/a11y';
 
@@ -34,7 +34,7 @@ import { injectMenuItemCore } from './menu-item-core';
     '[id]': 'id',
     '[class.cngx-menu-item--highlighted]': 'isHighlighted()',
     '[class.cngx-menu-item--disabled]': 'disabled()',
-    '[attr.aria-disabled]': 'disabled() || null',
+    '[attr.aria-disabled]': 'ariaDisabledAttr()',
     '[attr.tabindex]': '-1',
     '(click)': 'handleClick()',
     '(pointerenter)': 'handlePointerEnter()',
@@ -60,6 +60,9 @@ export class CngxMenuItem<T = unknown> implements CngxAdItemHandle {
    * suffix slots.
    */
   readonly labelInput = input<string | undefined>(undefined, { alias: 'label' });
+  // One read per signal per host block: repeated atoms share one consumer, and
+  // a second, non-adjacent read of `disabled` walks its producer list.
+  protected readonly ariaDisabledAttr = computed<true | null>(() => this.disabled() || null);
 
   /** Activation step of a wrapping component shell (`CNGX_MENU_ITEM_ACTIVATION`). */
   private readonly activation = inject(CNGX_MENU_ITEM_ACTIVATION, { self: true, optional: true });

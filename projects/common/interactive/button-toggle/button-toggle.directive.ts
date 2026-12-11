@@ -71,7 +71,7 @@ type ParentResolution<T> = SingleResolution<T> | MultiResolution<T>;
     '[attr.role]': 'hostRole()',
     '[attr.aria-checked]': 'ariaChecked()',
     '[attr.aria-pressed]': 'ariaPressed()',
-    '[attr.aria-disabled]': 'toggleDisabled() ? "true" : null',
+    '[attr.aria-disabled]': 'ariaDisabledAttr()',
     '[attr.aria-describedby]': 'describedBy()',
     '[class.cngx-button-toggle--checked]': 'toggleChecked()',
     '[class.cngx-button-toggle--disabled]': 'toggleDisabled()',
@@ -103,6 +103,11 @@ export class CngxButtonToggle<T = unknown> implements CngxRovingAnchor {
 
   protected readonly toggleDisabled = computed(
     () => this.resolved.group.isDisabled() || this.disabled(),
+  );
+  // One read per signal per host block: repeated atoms share one consumer, and
+  // a second, non-adjacent read of `toggleDisabled` walks its producer list.
+  protected readonly ariaDisabledAttr = computed<'true' | null>(() =>
+    this.toggleDisabled() ? 'true' : null,
   );
 
   /** Disabled, or the group is the control of a readonly field: no value write, focus stays. */

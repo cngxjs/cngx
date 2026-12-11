@@ -209,6 +209,31 @@ describe('CngxButtonMultiToggleGroup + CngxButtonToggle (multi mode)', () => {
     expect(groupEl.getAttribute('aria-orientation')).toBe('horizontal');
   });
 
+  it('carries the horizontal class only while the orientation is horizontal', () => {
+    @Component({
+      template: `
+        <cngx-button-multi-toggle-group label="Axis" [orientation]="orientation()">
+          <button cngxButtonToggle value="x">X</button>
+        </cngx-button-multi-toggle-group>
+      `,
+      imports: [CngxButtonMultiToggleGroup, CngxButtonToggle],
+    })
+    class AxisHost {
+      readonly orientation = signal<'horizontal' | 'vertical'>('horizontal');
+    }
+
+    const fixture = TestBed.createComponent(AxisHost);
+    fixture.detectChanges();
+    const groupEl = fixture.debugElement.query(
+      By.directive(CngxButtonMultiToggleGroup),
+    ).nativeElement as HTMLElement;
+    expect(groupEl.classList.contains('cngx-button-multi-toggle-group--horizontal')).toBe(true);
+
+    fixture.componentInstance.orientation.set('vertical');
+    fixture.detectChanges();
+    expect(groupEl.classList.contains('cngx-button-multi-toggle-group--horizontal')).toBe(false);
+  });
+
   it('aria-busy reflects state.status() === "loading" reactively', () => {
     @Component({
       template: `

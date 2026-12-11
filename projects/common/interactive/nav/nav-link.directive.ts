@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   afterRenderEffect,
+  computed,
   Directive,
   ElementRef,
   inject,
@@ -58,7 +59,7 @@ import { injectNavInitial } from './nav-initial';
   host: {
     '[class.cngx-nav-link]': 'true',
     '[class.cngx-nav-link--active]': 'active()',
-    '[attr.aria-current]': 'active() ? ariaCurrent() : null',
+    '[attr.aria-current]': 'ariaCurrentAttr()',
     '[attr.tabindex]': 'needsFocusFix() ? 0 : null',
     '[attr.role]': "needsFocusFix() ? 'link' : null",
     '[style.--cngx-nav-depth]': 'depth()',
@@ -124,6 +125,12 @@ export class CngxNavLink {
    * Common values: `'page'` (default), `'step'`, `'location'`, `'true'`.
    */
   readonly ariaCurrent = input<string>('page');
+
+  // One read per signal per host block: repeated atoms share one consumer, and
+  // a second, non-adjacent read of `active` walks its producer list.
+  protected readonly ariaCurrentAttr = computed<string | null>(() =>
+    this.active() ? this.ariaCurrent() : null,
+  );
 
   /** Nesting depth for indentation. Consumer sets manually - no ancestor injection. */
   readonly depth = input<number>(0);

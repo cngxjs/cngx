@@ -346,6 +346,34 @@ describe('CngxRadioGroup + CngxRadio', () => {
     expect(groupEl.getAttribute('aria-required')).toBe('true');
   });
 
+  it('reflects orientation as aria-orientation and the horizontal class', () => {
+    @Component({
+      template: `
+        <cngx-radio-group [(value)]="v" [orientation]="orientation()">
+          <cngx-radio value="a">A</cngx-radio>
+        </cngx-radio-group>
+      `,
+      imports: [CngxRadioGroup, CngxRadio],
+    })
+    class OrientationHost {
+      v = signal<string | undefined>(undefined);
+      orientation = signal<'horizontal' | 'vertical'>('vertical');
+    }
+
+    const { groupEl: defaultEl } = setup();
+    expect(defaultEl.getAttribute('aria-orientation')).toBe('vertical');
+    expect(defaultEl.classList.contains('cngx-radio-group--horizontal')).toBe(false);
+
+    const fixture = TestBed.createComponent(OrientationHost);
+    fixture.detectChanges();
+    const groupEl = fixture.debugElement.query(By.directive(CngxRadioGroup))
+      .nativeElement as HTMLElement;
+    fixture.componentInstance.orientation.set('horizontal');
+    fixture.detectChanges();
+    expect(groupEl.getAttribute('aria-orientation')).toBe('horizontal');
+    expect(groupEl.classList.contains('cngx-radio-group--horizontal')).toBe(true);
+  });
+
   it('toggles aria-invalid reactively; aria-errormessage tracks errorMessageId always-in-DOM', () => {
     @Component({
       template: `

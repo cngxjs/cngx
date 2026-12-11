@@ -572,6 +572,7 @@ describe('CngxButtonToggleGroup arrow axis', () => {
     press('ArrowDown');
     expect(host.v()).toBe('list');
     expect(groupEl.getAttribute('aria-orientation')).toBe('horizontal');
+    expect(groupEl.classList.contains('cngx-button-toggle-group--horizontal')).toBe(true);
   });
 
   it('selects the next toggle on ArrowRight in a vertical group', () => {
@@ -579,5 +580,6 @@ describe('CngxButtonToggleGroup arrow axis', () => {
     press('ArrowRight');
     expect(host.v()).toBe('list');
     expect(groupEl.getAttribute('aria-orientation')).toBe('vertical');
+    expect(groupEl.classList.contains('cngx-button-toggle-group--horizontal')).toBe(false);
   });
 });
