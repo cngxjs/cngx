@@ -98,7 +98,7 @@ import type { CngxContextMenuPanel } from './context-menu-panel';
   host: {
     '[attr.aria-haspopup]': 'targetAria().haspopup ? "menu" : null',
     '[attr.aria-expanded]': 'targetAria().expanded ? isOpen() : null',
-    '[attr.aria-controls]': 'targetAria().haspopup && isOpen() ? panel().menuHost.id() : null',
+    '[attr.aria-controls]': 'ariaControls()',
     '(contextmenu)': 'handleContextMenu($event)',
     '(keydown)': 'handleKeydown($event)',
   },
@@ -149,6 +149,12 @@ export class CngxContextMenuFor<T = unknown> {
 
   /** Which target ARIA the host role allows (`aria-controls` rides on `haspopup`). */
   protected readonly targetAria = injectContextMenuTargetAria();
+
+  // One read per signal per host block: repeated targets share one consumer,
+  // and `aria-controls` re-reads `targetAria` and `isOpen` after other bindings.
+  protected readonly ariaControls = computed<string | null>(() =>
+    this.targetAria().haspopup && this.isOpen() ? this.panel().menuHost.id() : null,
+  );
 
   private readonly core = createContextMenuTriggerCore({
     menu: () => this.panel().menuHost,

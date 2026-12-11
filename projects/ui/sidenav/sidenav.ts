@@ -197,8 +197,8 @@ const WIDTH_CLASSES: ReadonlySet<string> = new Set<SidenavWidthClass>([
     '[class.cngx-sidenav--resizing]': 'resizing()',
     '[style.--cngx-sidenav-width]': 'effectiveWidth()',
     '[style.--cngx-sidenav-mini-width]': 'miniWidth() ?? null',
-    '[style.--cngx-sidebar-size]': 'effectiveWidth()',
-    '[style.--cngx-sidebar-rail-size]': 'miniWidth() ?? null',
+    '[style.--cngx-sidebar-size]': 'sidebarSize()',
+    '[style.--cngx-sidebar-rail-size]': 'sidebarRailSize()',
     '[attr.data-nav-railed]': "railed() ? 'true' : 'false'",
   },
   imports: [CngxResizable],
@@ -804,6 +804,11 @@ export class CngxSidenav
     const px = this.widthPx();
     return px === null ? this.width() : `${px}px`;
   });
+  // One read per signal per host block: repeated sidenavs share one consumer,
+  // and the sidebar alias re-reads `effectiveWidth` after the mini width.
+  protected readonly sidebarSize = computed(() => this.effectiveWidth());
+  // Same reason for `miniWidth`, read by both mini width properties.
+  protected readonly sidebarRailSize = computed(() => this.miniWidth() ?? null);
   /** @internal Resize bounds in px; a non-px bound falls back to 120 / 600. */
   protected readonly minPx = computed(() => parsePx(this.minWidth()) ?? 120);
   protected readonly maxPx = computed(() => parsePx(this.maxWidth()) ?? 600);

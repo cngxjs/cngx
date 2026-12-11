@@ -64,8 +64,8 @@ const CIRCLE_DASH_ARRAY = `${CIRCUMFERENCE}, ${CIRCUMFERENCE}`;
     '[class.cngx-progress--determinate]': 'isDeterminate()',
     '[class.cngx-progress--indeterminate]': '!isDeterminate()',
     role: 'progressbar',
-    '[attr.aria-valuemin]': 'isDeterminate() ? 0 : null',
-    '[attr.aria-valuemax]': 'isDeterminate() ? 100 : null',
+    '[attr.aria-valuemin]': 'ariaValueMin()',
+    '[attr.aria-valuemax]': 'ariaValueMax()',
     '[attr.aria-valuenow]': 'ariaValueNow()',
     '[attr.aria-valuetext]': 'ariaValueText()',
     '[attr.aria-label]': 'resolvedLabel()',
@@ -146,6 +146,11 @@ export class CngxProgress {
 
   /** @internal */
   protected readonly isDeterminate = computed(() => this.effectiveProgress() !== undefined);
+  // One read per signal per host block: repeated progress bars share one
+  // consumer, and the determinate classes re-read `isDeterminate` after the attributes.
+  protected readonly ariaValueMin = computed(() => (this.isDeterminate() ? 0 : null));
+  // Same reason: a second raw read here would follow `aria-valuemin`'s.
+  protected readonly ariaValueMax = computed(() => (this.isDeterminate() ? 100 : null));
 
   /** @internal - `null` removes the attribute from the DOM for indeterminate mode. */
   protected readonly ariaValueNow = computed(() => this.effectiveProgress() ?? null);

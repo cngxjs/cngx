@@ -132,12 +132,12 @@ export class CngxAlertAction {}
     '[class.cngx-alert--collapsed]': 'collapsed()',
     // WAI-ARIA - role/aria-* present only while visible to avoid stale announcements.
     '[attr.role]': 'isVisible() ? ariaRole() : null',
-    '[attr.aria-atomic]': 'isVisible() ? ariaAtomic() : null',
+    '[attr.aria-atomic]': 'ariaAtomicAttr()',
     // No aria-expanded: collapse is visual-only (SR reads full content) and
     // expanded-state ARIA belongs on a controlling widget, not on alert/status.
-    '[attr.aria-label]': 'isVisible() ? (title() || null) : null',
+    '[attr.aria-label]': 'ariaLabelAttr()',
     '[attr.aria-busy]': 'isStateBusy() || null',
-    '[attr.hidden]': '!isVisible() || null',
+    '[attr.hidden]': 'hiddenAttr()',
     '(animationend)': 'handleAnimationEnd($event)',
     '(pointerenter)': 'handlePointerEnter()',
     '(pointerleave)': 'handlePointerLeave()',
@@ -304,6 +304,17 @@ export class CngxAlert {
     const phase = this.visibilityPhase();
     return phase === 'entering' || phase === 'visible';
   });
+
+  // One read per signal per host block: repeated alerts share one consumer,
+  // and `role`, `aria-atomic`, `aria-label` and `hidden` all derive from `isVisible`.
+  protected readonly ariaAtomicAttr = computed(() => (this.isVisible() ? this.ariaAtomic() : null));
+  // Same reason for the `aria-label` read of `isVisible`.
+  // An empty title maps to no attribute, so `??` would not do.
+  protected readonly ariaLabelAttr = computed(() =>
+    this.isVisible() && this.title() ? this.title() : null,
+  );
+  // Same reason for the `hidden` read of `isVisible`.
+  protected readonly hiddenAttr = computed(() => !this.isVisible() || null);
 
   /** @internal - collapsed state (read-only public view). */
   protected readonly collapsed = this.collapsedState.asReadonly();

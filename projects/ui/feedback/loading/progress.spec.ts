@@ -88,4 +88,14 @@ describe('CngxProgress i18n and locale', () => {
     fixture.detectChanges();
     expect(valueText()).toBeNull();
   });
+
+  it('sets aria-valuemin and aria-valuemax only while determinate', () => {
+    const { fixture, host } = render();
+    expect(host.getAttribute('aria-valuemin')).toBe('0');
+    expect(host.getAttribute('aria-valuemax')).toBe('100');
+    fixture.componentInstance.progress.set(undefined);
+    fixture.detectChanges();
+    expect(host.hasAttribute('aria-valuemin')).toBe(false);
+    expect(host.hasAttribute('aria-valuemax')).toBe(false);
+  });
 });
