@@ -20,14 +20,7 @@ body = """
 ## {{ version | trim_start_matches(pat="v") }} ({{ timestamp | date(format="%Y-%m-%d") }})
 {% if version == "v0.3.0" %}
 > [!IMPORTANT]
-> **Why the libraries jump from 0.1.0-rc.9 to 0.3.0.** 0.3.0 is the first
-> release in which the libraries, `@cngx/mcp` and `@cngx/cli` ship together at
-> one version. `@cngx/mcp` had already been released on its own as 0.1.0 and
-> 0.2.0 while the libraries were still at 0.1.0-rc.9. Releasing everything at
-> the libraries' version would have moved `@cngx/mcp` backwards, so every
-> package moved to 0.3.0 at once, the way Angular went from 2 straight to 4 to
-> bring its router (then 3.x) in line. The libraries never had a 0.1.0 or 0.2.0
-> release; 0.3.0 is their first stable one.
+> **Why the libraries jump from 0.1.0-rc.9 to 0.3.0.** 0.3.0 is the first release in which the libraries, `@cngx/mcp` and `@cngx/cli` ship together at one version. `@cngx/mcp` had already been released on its own as 0.1.0 and 0.2.0 while the libraries were still at 0.1.0-rc.9. Releasing everything at the libraries' version would have moved `@cngx/mcp` backwards, so every package moved to 0.3.0 at once, the way Angular went from 2 straight to 4 to bring its router (then 3.x) in line. The libraries never had a 0.1.0 or 0.2.0 release; 0.3.0 is their first stable one.
 {%- endif %}
 {% else %}
 ## Unreleased

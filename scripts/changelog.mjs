@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Runs git-cliff with the given arguments, then repairs the tables that a
-// commit body hard-wrapped and collapses the blank-line runs of the template.
+// Runs git-cliff with the given arguments, then repairs what a hard-wrapped
+// commit body breaks (table rows, paragraph lines) and collapses the
+// blank-line runs of the template.
 // A breaking-change footer is copied verbatim from the squash-merge body,
 // which wraps at ~72 columns, so a migration table arrives with rows split
 // over several lines and renders as broken text. The template (cliff.toml)
@@ -78,6 +79,56 @@ export function joinWrappedTableRows(text) {
   return out.join('\n');
 }
 
+const LIST_ITEM = /^\s*(?:[-*+]|\d+[.)])\s/;
+const FENCE = /^\s*(?:```|~~~)/;
+
+// A line that opens its own block: a list item, heading, quote or fence.
+const opensBlock = (line) =>
+  LIST_ITEM.test(line) || /^\s*#/.test(line) || /^\s*>/.test(line) || FENCE.test(line);
+
+/**
+ * Joins the hard-wrapped lines of every paragraph and list item into one line.
+ * A commit body wraps at ~72 columns, and viewers that render a single line
+ * break as a break (editor previews, some GitHub views) show the breaking
+ * changes as a ragged column. Run after {@link joinWrappedTableRows}: a table
+ * row (a line after a header or another row) stays on its own line, and so do
+ * list items, headings, quotes, fenced code and blank lines. A prose line that
+ * only starts with `|` (a wrapped `T | U` type) joins its paragraph.
+ */
+export function unwrapParagraphs(text) {
+  const lines = text.split('\n');
+  const out = [];
+  let inFence = false;
+  let joinable = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (FENCE.test(line)) {
+      inFence = !inFence;
+      joinable = false;
+      out.push(line);
+      continue;
+    }
+    if (inFence || isBlank(line)) {
+      joinable = false;
+      out.push(line);
+      continue;
+    }
+    const tableRow = isRowStart(line) && (isHeaderAt(lines, i) || isRowStart(lines[i - 1] ?? ''));
+    if (tableRow) {
+      joinable = false;
+      out.push(line);
+      continue;
+    }
+    if (joinable && !opensBlock(line)) {
+      out[out.length - 1] = `${out[out.length - 1].trimEnd()} ${line.trim()}`;
+      continue;
+    }
+    out.push(line);
+    joinable = !/^\s*#/.test(line) && !/^\s*>/.test(line);
+  }
+  return out.join('\n');
+}
+
 /** Collapses every run of blank lines into one, as the template leaves gaps of two or three. */
 export function collapseBlankLines(text) {
   return text.replace(/\n(?:[ \t]*\n){2,}/g, '\n\n');
@@ -85,7 +136,7 @@ export function collapseBlankLines(text) {
 
 /** Every repair the changelog gets after git-cliff rendered it. */
 export function tidyChangelog(text) {
-  return collapseBlankLines(joinWrappedTableRows(text));
+  return collapseBlankLines(unwrapParagraphs(joinWrappedTableRows(text)));
 }
 
 /** The changelog file a git-cliff argument list writes. */

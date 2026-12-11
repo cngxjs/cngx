@@ -5,6 +5,7 @@ import {
   collapseBlankLines,
   joinWrappedTableRows,
   tidyChangelog,
+  unwrapParagraphs,
 } from '../changelog.mjs';
 
 const lines = (...rows) => rows.join('\n');
@@ -62,6 +63,71 @@ describe('joinWrappedTableRows', () => {
   it('stops a join at a blank line when the row never closes', () => {
     const text = lines('|A|B|', '|-|-|', '|a|open', 'tail', '', 'Prose.');
     expect(joinWrappedTableRows(text)).toBe(lines('|A|B|', '|-|-|', '|a|open tail', '', 'Prose.'));
+  });
+});
+
+describe('unwrapParagraphs', () => {
+  it('joins the wrapped lines of a paragraph into one', () => {
+    const text = lines(
+      '  injectButtonCore, provideButtonDescribedBy,',
+      '  CngxButtonCore,',
+      '  are no longer exported.',
+      '',
+      '  Next paragraph',
+      '  wraps too.',
+    );
+    expect(unwrapParagraphs(text)).toBe(
+      lines(
+        '  injectButtonCore, provideButtonDescribedBy, CngxButtonCore, are no longer exported.',
+        '',
+        '  Next paragraph wraps too.',
+      ),
+    );
+  });
+
+  it('keeps list items apart and joins each item with its own tail', () => {
+    const text = lines(
+      '  1. `a()` is replaced by',
+      '  `b()`, which opens.',
+      '  2. `c` no longer',
+      '  closes.',
+      '  - nested item',
+      '  tail',
+      '- **scope:** title',
+    );
+    expect(unwrapParagraphs(text)).toBe(
+      lines(
+        '  1. `a()` is replaced by `b()`, which opens.',
+        '  2. `c` no longer closes.',
+        '  - nested item tail',
+        '- **scope:** title',
+      ),
+    );
+  });
+
+  it('leaves table rows, headings and quotes on their own lines', () => {
+    const text = lines(
+      'Migration:',
+      '|Before|After|',
+      '|-|-|',
+      '|a|b|',
+      '## 0.3.0 (2026-11-26)',
+      '> [!IMPORTANT]',
+      '> **Why.** One line.',
+    );
+    expect(unwrapParagraphs(text)).toBe(text);
+  });
+
+  it('joins a prose line that only starts with a pipe into its paragraph', () => {
+    const text = lines('  `Config.i18n` is typed `T', '  | Signal<T>` and holds a Signal.');
+    expect(unwrapParagraphs(text)).toBe(
+      '  `Config.i18n` is typed `T | Signal<T>` and holds a Signal.',
+    );
+  });
+
+  it('leaves fenced code alone', () => {
+    const text = lines('```ts', 'const a = 1;', 'const b = 2;', '```');
+    expect(unwrapParagraphs(text)).toBe(text);
   });
 });
 
