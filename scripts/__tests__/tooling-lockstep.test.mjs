@@ -10,19 +10,12 @@ import { compareReleaseVersions } from '../publish.mjs';
 // so the root, packages/mcp and packages/cli manifests agree on main.
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const versionOf = (...path) => JSON.parse(readFileSync(join(ROOT, ...path, 'package.json'), 'utf8')).version;
+const versionOf = (...path) =>
+  JSON.parse(readFileSync(join(ROOT, ...path, 'package.json'), 'utf8')).version;
 
 // Exact triples allowed to differ, each with a written reason. The release
 // that aligns the group makes its row unreachable; the next PR drops it.
-const LOCKSTEP_EXEMPT = [
-  {
-    root: '0.1.0-rc.9',
-    mcp: '0.2.0',
-    cli: '0.1.0',
-    closesWith: '0.3.0',
-    reason: 'pre-alignment, closes with the first joint release 0.3.0',
-  },
-];
+const LOCKSTEP_EXEMPT = [];
 
 /** Whether the three versions are equal or match one exemption row exactly. */
 function lockstepHolds(versions, exempt) {
@@ -34,7 +27,11 @@ function lockstepHolds(versions, exempt) {
 }
 
 describe('tooling lockstep', () => {
-  const versions = { root: versionOf(), mcp: versionOf('packages', 'mcp'), cli: versionOf('packages', 'cli') };
+  const versions = {
+    root: versionOf(),
+    mcp: versionOf('packages', 'mcp'),
+    cli: versionOf('packages', 'cli'),
+  };
 
   it('keeps the root, @cngx/mcp and @cngx/cli at one version', () => {
     expect(lockstepHolds(versions, LOCKSTEP_EXEMPT), JSON.stringify(versions)).toBe(true);
@@ -57,20 +54,28 @@ describe('tooling lockstep', () => {
 });
 
 describe('lockstepHolds', () => {
-  const row = LOCKSTEP_EXEMPT[0];
+  // The pre-alignment row that 0.3.0 closed, kept as data for the matcher.
+  const row = {
+    root: '0.1.0-rc.9',
+    mcp: '0.2.0',
+    cli: '0.1.0',
+    closesWith: '0.3.0',
+    reason: 'pre-alignment',
+  };
+  const exempt = [row];
 
   it('accepts three equal versions, with the exemption inert', () => {
-    expect(lockstepHolds({ root: '0.3.0', mcp: '0.3.0', cli: '0.3.0' }, LOCKSTEP_EXEMPT)).toBe(true);
+    expect(lockstepHolds({ root: '0.3.0', mcp: '0.3.0', cli: '0.3.0' }, exempt)).toBe(true);
   });
 
   it('accepts only the exact exempt triple', () => {
-    expect(lockstepHolds({ root: row.root, mcp: row.mcp, cli: row.cli }, LOCKSTEP_EXEMPT)).toBe(true);
-    expect(lockstepHolds({ root: row.root, mcp: row.mcp, cli: '0.1.1' }, LOCKSTEP_EXEMPT)).toBe(false);
-    expect(lockstepHolds({ root: '0.1.0-rc.10', mcp: row.mcp, cli: row.cli }, LOCKSTEP_EXEMPT)).toBe(false);
+    expect(lockstepHolds({ root: row.root, mcp: row.mcp, cli: row.cli }, exempt)).toBe(true);
+    expect(lockstepHolds({ root: row.root, mcp: row.mcp, cli: '0.1.1' }, exempt)).toBe(false);
+    expect(lockstepHolds({ root: '0.1.0-rc.10', mcp: row.mcp, cli: row.cli }, exempt)).toBe(false);
   });
 
   it('refuses one member behind the others', () => {
-    expect(lockstepHolds({ root: '0.3.1', mcp: '0.3.1', cli: '0.3.0' }, LOCKSTEP_EXEMPT)).toBe(false);
+    expect(lockstepHolds({ root: '0.3.1', mcp: '0.3.1', cli: '0.3.0' }, exempt)).toBe(false);
     expect(lockstepHolds({ root: '0.3.1', mcp: '0.3.0', cli: '0.3.1' }, [])).toBe(false);
   });
 });

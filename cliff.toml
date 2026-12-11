@@ -18,6 +18,10 @@ See CONTRIBUTING.md for the workflow.
 body = """
 {% if version %}
 ## {{ version | trim_start_matches(pat="v") }} ({{ timestamp | date(format="%Y-%m-%d") }})
+{% if version == "v0.3.0" %}
+> [!IMPORTANT]
+> **Why the libraries jump from 0.1.0-rc.9 to 0.3.0.** 0.3.0 is the first release in which the libraries, `@cngx/mcp` and `@cngx/cli` ship together at one version. `@cngx/mcp` had already been released on its own as 0.1.0 and 0.2.0 while the libraries were still at 0.1.0-rc.9. Releasing everything at the libraries' version would have moved `@cngx/mcp` backwards, so every package moved to 0.3.0 at once, the way Angular went from 2 straight to 4 to bring its router (then 3.x) in line. The libraries never had a 0.1.0 or 0.2.0 release; 0.3.0 is their first stable one.
+{%- endif %}
 {% else %}
 ## Unreleased
 {% endif %}
@@ -33,7 +37,14 @@ body = """
 {%- if breaking | length > 0 %}
 ### BREAKING CHANGES
 {% for commit in breaking %}
-- {% if commit.scope %}**{{ commit.scope }}:** {{ commit.breaking_description }}{% else %}{{ commit.breaking_description }}{% endif %}
+{%- set description = commit.breaking_description | trim %}
+{%- if description is containing("\n") %}
+- {% if commit.scope %}**{{ commit.scope }}:**{% endif %}
+
+{{ description | indent(prefix="  ", first=true) }}
+{% else %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ description }}
+{%- endif %}
 {%- endfor %}
 {% endif %}
 """
@@ -55,6 +66,19 @@ filter_commits = true
 protect_breaking_commits = true
 tag_pattern = "v[0-9]*"
 sort_commits = "oldest"
+
+# The squash-merge body carries the PR template. Its HTML comment between the
+# breaking-change footer and the `Migration:` line leaks into the breaking
+# description, together with every section after it; dropping the comments
+# lets the description stop at `Migration:`. A body without a `Migration:` line
+# still runs on into "Other information" (internal PR notes), so that section
+# goes too, and an empty `Migration:` line it leaves at the end goes with it
+# (git-cliff drops a commit whose last footer has no value).
+commit_preprocessors = [
+  { pattern = "(?s)<!--.*?-->", replace = "" },
+  { pattern = "(?s)\\n#{2,3} Other information.*", replace = "" },
+  { pattern = "(?m)^Migration:[ \\t]*$", replace = "" },
+]
 
 # First match wins. Scope-skip runs first so a feat(examples) is dropped
 # regardless of its type; the trailing catch-all drops every type that is not

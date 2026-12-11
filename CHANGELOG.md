@@ -1,12 +1,8 @@
 # Changelog
 
-All notable changes to the cngx libraries. Each entry corresponds to one
-squash-merged pull request. Non-library scopes (examples, examples-gen, docs,
-ci, build, chore) and non-consumer-facing types are omitted by design.
-See CONTRIBUTING.md for the workflow.
+All notable changes to the cngx libraries. Each entry corresponds to one squash-merged pull request. Non-library scopes (examples, examples-gen, docs, ci, build, chore) and non-consumer-facing types are omitted by design. See CONTRIBUTING.md for the workflow.
 
 ## 0.4.0 (2026-12-11)
-
 
 ### Features
 
@@ -70,80 +66,39 @@ See CONTRIBUTING.md for the workflow.
 ### BREAKING CHANGES
 
 - **common/interactive:** keep the selection groups in step with their form field ([#971](https://github.com/cngxjs/cngx/issues/971))
-- **common/interactive:** `CngxSliderRangeHost` (the contract behind
-`CNGX_SLIDER_RANGE`) has three new required members: `currentValue:
-Signal<readonly [number, number]>` (the ordered, snapped and clamped
-tuple the thumbs read), `startRaised: Signal<boolean>` (true while both
-thumbs meet in the upper half of the track) and `isReadonly:
-Signal<boolean>` (true while a readonly field bridges the range). A
-custom implementer of `CNGX_SLIDER_RANGE` must add them. Consumers of
-`cngx-range-slider` / `[cngxRangeSliderTrack]` are not affected.
+- **common/interactive:**
+
+  `CngxSliderRangeHost` (the contract behind `CNGX_SLIDER_RANGE`) has three new required members: `currentValue: Signal<readonly [number, number]>` (the ordered, snapped and clamped tuple the thumbs read), `startRaised: Signal<boolean>` (true while both thumbs meet in the upper half of the track) and `isReadonly: Signal<boolean>` (true while a readonly field bridges the range). A custom implementer of `CNGX_SLIDER_RANGE` must add them. Consumers of `cngx-range-slider` / `[cngxRangeSliderTrack]` are not affected.
+
 - **common/interactive:** give the chip controls the field contract and expose the interaction chip as a checkbox ([#991](https://github.com/cngxjs/cngx/issues/991))
-- **common,ui:** 1. `CngxContextMenuTriggerCore.openActiveSubmenu()` is replaced by
-`routeActivation(menu: CngxMenuHost)`, which opens, keeps open or
-closes.
-2. `CngxMenuFocusStack.handleActivation` no longer opens submenus or
-closes on a leaf; it calls `ad.activateCurrent(event.key)` and the
-activation routing decides. Custom `CNGX_MENU_FOCUS_STACK_FACTORY`
-implementations must follow.
-3. `@cngx/ui/context-menu`: leaves close the menu on activation (remove
-manual `menu.popover.hide()` calls from `(select)`), and checkable
-organism items close on Enter.
-4. `injectMenuItemCore`: `options.onActivate` no longer runs inside
-`handleClick()`; it runs through the returned `core.onActivate()`, which
-the active-descendant calls only when the variant exposes it as
-`onActivate` on its `CNGX_AD_ITEM` handle. `CngxMenuItemCore.label` is
-now `Signal<string>` instead of the method `label(): string` (call sites
-stay valid; a type implementing `CngxMenuItemCore` breaks).
+- **common,ui:**
 
-<!-- A breaking change (`!` in the title) adds an ng update migration: a
-new key in projects/core/schematics/migrations/migrations.json. When no
-codemod can do the change, write "not migratable" after the colon below;
-the migration-gate check reads that line. -->
-- **common,forms,ui:** 1. `CngxListboxTrigger` writes `aria-activedescendant` only on a host
-with a static `role="combobox"`. A plain `<button>` trigger loses the
-attribute; add `role="combobox"` and an `aria-labelledby` to keep it.
-2. `CngxListboxTrigger` with `closeOnSelect` (default `true`) now also
-closes on a pointer pick. A host that closes the panel itself binds
-`[closeOnSelect]="false"`.
-3. `@cngx/ui/paginator`: the page-size, page-of-pages and pages-overflow
-triggers carry `role="combobox"` instead of the implicit `button` role.
-4. `CngxContextMenuTrigger` on a role-less host writes no
-`aria-haspopup` and no `aria-expanded`.
-5. `CngxListbox.selectAll()` keeps disabled and unrendered selected
-values.
-6. `CngxCombobox` with `[closeOnSelect]="true"` and a `commitAction`
-(either mode): a keyboard pick no longer closes the panel (it closed at
-once before).
+  1. `CngxContextMenuTriggerCore.openActiveSubmenu()` is replaced by `routeActivation(menu: CngxMenuHost)`, which opens, keeps open or closes.
+  2. `CngxMenuFocusStack.handleActivation` no longer opens submenus or closes on a leaf; it calls `ad.activateCurrent(event.key)` and the activation routing decides. Custom `CNGX_MENU_FOCUS_STACK_FACTORY` implementations must follow.
+  3. `@cngx/ui/context-menu`: leaves close the menu on activation (remove manual `menu.popover.hide()` calls from `(select)`), and checkable organism items close on Enter.
+  4. `injectMenuItemCore`: `options.onActivate` no longer runs inside `handleClick()`; it runs through the returned `core.onActivate()`, which the active-descendant calls only when the variant exposes it as `onActivate` on its `CNGX_AD_ITEM` handle. `CngxMenuItemCore.label` is now `Signal<string>` instead of the method `label(): string` (call sites stay valid; a type implementing `CngxMenuItemCore` breaks).
 
-<!-- A breaking change (`!` in the title) adds an ng update migration: a
-new key in projects/core/schematics/migrations/migrations.json. When no
-codemod can do the change, write "not migratable" after the colon below;
-the migration-gate check reads that line. -->
-- **common:** 1. A custom `CNGX_MENU_FOCUS_STACK_FACTORY` must move DOM focus into
-each submenu it opens with `focus` set (keyboard and activation opens)
-and back to the parent when a level that held focus closes. Keys from
-inside the open chain are no longer forwarded to the stack top: only
-`ArrowRight`, `ArrowLeft` and a submenu `Escape` are routed, so a stack
-that leaves focus on the root sends the keys of an open submenu to the
-root menu. Keys that reach the trigger host still go to the stack top.
-The new parameters (`openSubmenuFor(submenu, focus?)`,
-`handleEscape(event, menu?)`, `captureFocus(fallback?)`) are optional,
-so such a factory still compiles.
-2. `lastDismissSource` / `closedBy()` no longer report `'escape'` for an
-`Escape` that closes only a submenu or that `[closeOnEscape]="false"`
-ignores, and that `Escape` is no longer announced. Within one open cycle
-the first dismiss source wins.
+- **common,forms,ui:**
 
-<!-- A breaking change (`!` in the title) adds an ng update migration: a
-new key in projects/core/schematics/migrations/migrations.json. When no
-codemod can do the change, write "not migratable" after the colon below;
-the migration-gate check reads that line. -->
+  1. `CngxListboxTrigger` writes `aria-activedescendant` only on a host with a static `role="combobox"`. A plain `<button>` trigger loses the attribute; add `role="combobox"` and an `aria-labelledby` to keep it.
+  2. `CngxListboxTrigger` with `closeOnSelect` (default `true`) now also closes on a pointer pick. A host that closes the panel itself binds `[closeOnSelect]="false"`.
+  3. `@cngx/ui/paginator`: the page-size, page-of-pages and pages-overflow triggers carry `role="combobox"` instead of the implicit `button` role.
+  4. `CngxContextMenuTrigger` on a role-less host writes no `aria-haspopup` and no `aria-expanded`.
+  5. `CngxListbox.selectAll()` keeps disabled and unrendered selected values.
+  6. `CngxCombobox` with `[closeOnSelect]="true"` and a `commitAction` (either mode): a keyboard pick no longer closes the panel (it closed at once before).
+
+- **common:**
+
+  1. A custom `CNGX_MENU_FOCUS_STACK_FACTORY` must move DOM focus into each submenu it opens with `focus` set (keyboard and activation opens) and back to the parent when a level that held focus closes. Keys from inside the open chain are no longer forwarded to the stack top: only `ArrowRight`, `ArrowLeft` and a submenu `Escape` are routed, so a stack that leaves focus on the root sends the keys of an open submenu to the root menu. Keys that reach the trigger host still go to the stack top. The new parameters (`openSubmenuFor(submenu, focus?)`, `handleEscape(event, menu?)`, `captureFocus(fallback?)`) are optional, so such a factory still compiles.
+  2. `lastDismissSource` / `closedBy()` no longer report `'escape'` for an `Escape` that closes only a submenu or that `[closeOnEscape]="false"` ignores, and that `Escape` is no longer announced. Within one open cycle the first dismiss source wins.
+
 - **common,ui:** gate the context menu target ARIA on its role and resolve its tokens in islands ([#1031](https://github.com/cngxjs/cngx/issues/1031))
 - **common,ui:** write aria-expanded on a context menu target only where it describes the menu ([#1037](https://github.com/cngxjs/cngx/issues/1037))
 
 ## 0.3.0 (2026-11-26)
 
+> [!IMPORTANT]
+> **Why the libraries jump from 0.1.0-rc.9 to 0.3.0.** 0.3.0 is the first release in which the libraries, `@cngx/mcp` and `@cngx/cli` ship together at one version. `@cngx/mcp` had already been released on its own as 0.1.0 and 0.2.0 while the libraries were still at 0.1.0-rc.9. Releasing everything at the libraries' version would have moved `@cngx/mcp` backwards, so every package moved to 0.3.0 at once, the way Angular went from 2 straight to 4 to bring its router (then 3.x) in line. The libraries never had a 0.1.0 or 0.2.0 release; 0.3.0 is their first stable one.
 
 ### Features
 
@@ -336,23 +291,17 @@ the migration-gate check reads that line. -->
 - **common,forms,ui,themes:** move the close and action buttons onto the cngx button core ([#674](https://github.com/cngxjs/cngx/issues/674))
 - **forms:** delete the remaining select review leftovers and the CngxAffixRow alias ([#678](https://github.com/cngxjs/cngx/issues/678))
 - **themes:** give the cngx button family the Material 3 bridge ([#679](https://github.com/cngxjs/cngx/issues/679))
-- **themes/material:** `--cngx-breadcrumb-overflow-trigger-width` and
-`--cngx-breadcrumb-overflow-trigger-height` are removed. The overflow
-trigger is now the xs icon-button square instead of the fixed 32x26 box.
+- **themes/material:**
 
-- To change the trigger size, set `--cngx-icon-button-size` on
-`.cngx-breadcrumb__overflow-trigger` from an unlayered app rule.
-- The colour and radius tokens are unchanged.
+  `--cngx-breadcrumb-overflow-trigger-width` and `--cngx-breadcrumb-overflow-trigger-height` are removed. The overflow trigger is now the xs icon-button square instead of the fixed 32x26 box.
 
-Visible change (not breaking): with the Material bridge included,
-neutral `outline` and `ghost` buttons across the app now render primary
-labels, matching `mat-stroked-button` and `mat-button`. An app that
-wants the previous on-surface label can set `--cngx-button-tone-text` on
-those buttons.
+  - To change the trigger size, set `--cngx-icon-button-size` on `.cngx-breadcrumb__overflow-trigger` from an unlayered app rule.
+  - The colour and radius tokens are unchanged.
 
-The removed tokens set a box that no longer exists: the trigger is sized
-by the icon-button contract, so there is no value a codemod could carry
-over.
+  Visible change (not breaking): with the Material bridge included, neutral `outline` and `ghost` buttons across the app now render primary labels, matching `mat-stroked-button` and `mat-button`. An app that wants the previous on-surface label can set `--cngx-button-tone-text` on those buttons.
+
+  The removed tokens set a box that no longer exists: the trigger is sized by the icon-button contract, so there is no value a codemod could carry over.
+
 - **utils:** draw every default glyph from one framework-agnostic icon set ([#690](https://github.com/cngxjs/cngx/issues/690))
 - **mcp:** harden the cli and mcp query core ([#698](https://github.com/cngxjs/cngx/issues/698))
 - **forms/select:** route every select commit through one commit ledger ([#706](https://github.com/cngxjs/cngx/issues/706))
@@ -365,107 +314,64 @@ over.
 - **core/theming:** derive the primary and danger text and strong rungs via relative colour syntax ([#725](https://github.com/cngxjs/cngx/issues/725))
 - **common/interactive:** emit settled per cngxAsyncClick run and hand actions an abort signal ([#729](https://github.com/cngxjs/cngx/issues/729))
 - **ui/feedback:** draw the toast on the overlay surface with an alert-style action ([#739](https://github.com/cngxjs/cngx/issues/739))
-- **common/button:** injectButtonCore, provideButtonDescribedBy,
-CngxButtonCore,
-CngxButtonCoreDefaults, CngxButtonCoreInputs and hasAccessibleName are
-no
-longer exported; build a custom host on CngxButtonBrain. Host-class
-inputs
-(variant, tone, size, disabled, disabledReason, describedBy, type) and
-blocked
-moved to CngxButtonBrain.
-- **common/layout:** an open `over` CngxDrawerPanel is a page modal dialog
-by default (`role="dialog"`, `aria-modal`, focus trap, inert page,
-scroll lock); set `modality="contained"` or `modality="none"` for the
-old non-blocking panel. `DrawerMode` drops `side`. CngxDrawerPanel no
-longer forwards the focus-trap `enabled` and `autoFocus` inputs; the
-modality drives the trap. `CngxDrawerPanel.drawerRef()` is typed
-`CngxDrawerHost` instead of `CngxDrawer`.
-- **ui/feedback:** toasts beyond the outlet's maxVisible no longer
-auto-dismiss
-while hidden; their timer is held until they are shown, unless every
-visible
-toast is persistent.
-- **common/popover:** CngxPopover.setHaspopup and CngxPopover.setControls are
-replaced by claimHaspopup / releaseHaspopup and claimControls /
-releaseControls. Composers claim with an owner (usually `this`) and
-release that owner's claim on destroy; the last live claim wins and a
-release keeps a co-composer's claim. Replace setHaspopup(v) with
-claimHaspopup(this, v) and setControls(s) with claimControls(this, s),
-plus releaseHaspopup(this) / releaseControls(this) on destroy.
+- **common/button:**
+
+  injectButtonCore, provideButtonDescribedBy, CngxButtonCore, CngxButtonCoreDefaults, CngxButtonCoreInputs and hasAccessibleName are no longer exported; build a custom host on CngxButtonBrain. Host-class inputs (variant, tone, size, disabled, disabledReason, describedBy, type) and blocked moved to CngxButtonBrain.
+
+- **common/layout:**
+
+  an open `over` CngxDrawerPanel is a page modal dialog by default (`role="dialog"`, `aria-modal`, focus trap, inert page, scroll lock); set `modality="contained"` or `modality="none"` for the old non-blocking panel. `DrawerMode` drops `side`. CngxDrawerPanel no longer forwards the focus-trap `enabled` and `autoFocus` inputs; the modality drives the trap. `CngxDrawerPanel.drawerRef()` is typed `CngxDrawerHost` instead of `CngxDrawer`.
+
+- **ui/feedback:**
+
+  toasts beyond the outlet's maxVisible no longer auto-dismiss while hidden; their timer is held until they are shown, unless every visible toast is persistent.
+
+- **common/popover:**
+
+  CngxPopover.setHaspopup and CngxPopover.setControls are replaced by claimHaspopup / releaseHaspopup and claimControls / releaseControls. Composers claim with an owner (usually `this`) and release that owner's claim on destroy; the last live claim wins and a release keeps a co-composer's claim. Replace setHaspopup(v) with claimHaspopup(this, v) and setControls(s) with claimControls(this, s), plus releaseHaspopup(this) / releaseControls(this) on destroy.
+
 - **core:** harden key combo matching and add combo helpers ([#747](https://github.com/cngxjs/cngx/issues/747))
-- **common/popover:** cngx-popover-action is replaced by
-button[cngxPopoverAction] (confirm,
-[action] required) and button[cngxPopoverDismiss] (dismiss). The role
-and variant inputs
-and PopoverActionVariant are removed; variant and tone come from the
-button family
-(primary -> solid + tone primary, danger -> solid + tone danger, ghost
--> ghost,
-secondary -> the outline default). Size is pinned sm. The panel accent
-no longer tints
-footer actions. The eight --cngx-popover-action-* tokens are removed.
-CNGX1035 is retired.
+- **common/popover:**
 
-### Other information
+  cngx-popover-action is replaced by button[cngxPopoverAction] (confirm, [action] required) and button[cngxPopoverDismiss] (dismiss). The role and variant inputs and PopoverActionVariant are removed; variant and tone come from the button family (primary -> solid + tone primary, danger -> solid + tone danger, ghost -> ghost, secondary -> the outline default). Size is pinned sm. The panel accent no longer tints footer actions. The eight --cngx-popover-action-* tokens are removed. CNGX1035 is retired.
 
-- `examples/e2e/common/popover/link-list.e2e-spec.ts:39` (Escape from a
-link returns focus to the button) fails intermittently on `main` as
-well; it is not touched here and gets its own fix.
 - **common/interactive:** add the hotkey registry and run CngxKeyboardShortcut on it ([#749](https://github.com/cngxjs/cngx/issues/749))
 - **forms/select:** select review 2 strand A - behaviour and a11y ([#734](https://github.com/cngxjs/cngx/issues/734))
-- **ui/sidenav:** |Before|After|
-|-|-|
-|`mode="mini"`|`mode="side"` + `[(collapsed)]`, peek via
-`expandOnHover`|
-|`mode="push"`|`mode="side"` + `collapsedAs="hidden"` + `[(collapsed)]`|
-|`--cngx-sidenav-layout-wide`|`--cngx-sidenav-width-class` rule block
-(48rem / 64rem)|
-|`auto` side-to-over switch auto-opens the overlay|every width-class
-change starts closed|
-|sidenav `id` input|id comes from the sidebar (`cngx-sidebar-N`)|
-|every overlay modal|`modality` input, `'page'` by default|
-|`withSidenavShortcut` on every rail|start rail only; end rails need an
-explicit `[shortcut]`|
-|two rails on one combo both toggle|one binding wins (`CNGX1077`)|
-|resize ARIA trio omitted for non-px bounds|always rendered, non-px
-bounds clamp to 120 / 600 px|
+- **ui/sidenav:**
 
-`CngxSidenavLayout` no longer locks the html scroll or listens on
-`document`; a consumer that relied on either gets the surface's scoped
-lock and dismissal instead.
-- **common/interactive:** |Before|After|
-|-|-|
-|`#btn="cngxActionButton"` then `btn.succeededLabel()`,
-`btn.externalState()`, `btn.toastSuccess()` and the other status / toast
-inputs|template bindings unchanged (forwarded host-directive inputs);
-programmatic reads go through `inject(CNGX_ACTION_STATUS)` or
-`CngxActionToast`|
-|`CngxActionButton.hostState` / `hostInteraction`|removed; `status`,
-`busyVisible`, `state` stay on the class|
-|`CngxPopoverAction.succeededAnnouncement` / `failedAnnouncement` /
-`autoAnnounce` / `closeOnSuccessDelay` / `hostInteraction` on the
-class|bindings unchanged; read through `CNGX_ACTION_STATUS` /
-`CngxPopoverCloseOnSuccess`|
-|`toastSuccessDuration` default 3000 ms (`cngxActionButton`,
-`[cngxToastOn]`)|unset; the toaster resolves it (`withToasts({
-defaultDuration })`, else 5000 ms). Bind `[toastSuccessDuration]="3000"`
-for the old timing. Error toasts stay persistent|
-|popover closes after its own success, also while `[externalState]` is
-bound|closes on `CNGX_ACTION_STATUS.outcome`: an external `success` edge
-closes, an own run under `[externalState]` does not|
-|a projected `cngxSucceeded` is not spoken|the rendered result cell is
-the settle announcement|
+  |Before|After|
+  |-|-|
+  |`mode="mini"`|`mode="side"` + `[(collapsed)]`, peek via `expandOnHover`|
+  |`mode="push"`|`mode="side"` + `collapsedAs="hidden"` + `[(collapsed)]`|
+  |`--cngx-sidenav-layout-wide`|`--cngx-sidenav-width-class` rule block (48rem / 64rem)|
+  |`auto` side-to-over switch auto-opens the overlay|every width-class change starts closed|
+  |sidenav `id` input|id comes from the sidebar (`cngx-sidebar-N`)|
+  |every overlay modal|`modality` input, `'page'` by default|
+  |`withSidenavShortcut` on every rail|start rail only; end rails need an explicit `[shortcut]`|
+  |two rails on one combo both toggle|one binding wins (`CNGX1077`)|
+  |resize ARIA trio omitted for non-px bounds|always rendered, non-px bounds clamp to 120 / 600 px|
+
+  `CngxSidenavLayout` no longer locks the html scroll or listens on `document`; a consumer that relied on either gets the surface's scoped lock and dismissal instead.
+
+- **common/interactive:**
+
+  |Before|After|
+  |-|-|
+  |`#btn="cngxActionButton"` then `btn.succeededLabel()`, `btn.externalState()`, `btn.toastSuccess()` and the other status / toast inputs|template bindings unchanged (forwarded host-directive inputs); programmatic reads go through `inject(CNGX_ACTION_STATUS)` or `CngxActionToast`|
+  |`CngxActionButton.hostState` / `hostInteraction`|removed; `status`, `busyVisible`, `state` stay on the class|
+  |`CngxPopoverAction.succeededAnnouncement` / `failedAnnouncement` / `autoAnnounce` / `closeOnSuccessDelay` / `hostInteraction` on the class|bindings unchanged; read through `CNGX_ACTION_STATUS` / `CngxPopoverCloseOnSuccess`|
+  |`toastSuccessDuration` default 3000 ms (`cngxActionButton`, `[cngxToastOn]`)|unset; the toaster resolves it (`withToasts({ defaultDuration })`, else 5000 ms). Bind `[toastSuccessDuration]="3000"` for the old timing. Error toasts stay persistent|
+  |popover closes after its own success, also while `[externalState]` is bound|closes on `CNGX_ACTION_STATUS.outcome`: an external `success` edge closes, an own run under `[externalState]` does not|
+  |a projected `cngxSucceeded` is not spoken|the rendered result cell is the settle announcement|
+
 - **common/tabs:** name the tab group from the tabs i18n label unless an aria label is configured ([#771](https://github.com/cngxjs/cngx/issues/771))
 - **common:** name the tab group and the stepper through their i18n label only ([#775](https://github.com/cngxjs/cngx/issues/775))
-- **common/button:** |Before|After|
-|-|-|
-|`CngxContextMenuTriggerPopoverRef` (`@cngx/common/interactive`) needs
-`show`, `hide`, `isVisible`, `elementRef`, `setAnchorElement`, `id`|also
-needs `claimPositionTryFallbacks(owner, value)` and
-`releasePositionTryFallbacks(owner)`. `CngxPopover` implements both;
-only a custom popover ref passed to the context-menu core has to add
-them|
+- **common/button:**
+
+  |Before|After|
+  |-|-|
+  |`CngxContextMenuTriggerPopoverRef` (`@cngx/common/interactive`) needs `show`, `hide`, `isVisible`, `elementRef`, `setAnchorElement`, `id`|also needs `claimPositionTryFallbacks(owner, value)` and `releasePositionTryFallbacks(owner)`. `CngxPopover` implements both; only a custom popover ref passed to the context-menu core has to add them|
+
 - **ui/nav-rail:** add the navigation rail on nav atoms that carry their own row skin ([#788](https://github.com/cngxjs/cngx/issues/788))
 - **common,ui:** skin the accordion by class and document the skin and story ownership rules ([#854](https://github.com/cngxjs/cngx/issues/854))
 - **themes/material:** stop bridging Angular Material M2 themes ([#914](https://github.com/cngxjs/cngx/issues/914))
@@ -473,7 +379,6 @@ them|
 - **common/interactive:** report, show and announce a failed copy in the copy units ([#930](https://github.com/cngxjs/cngx/issues/930))
 
 ## 0.1.0-rc.9 (2026-10-22)
-
 
 ### Features
 
@@ -577,7 +482,6 @@ them|
 - **forms/select:** summarize the combobox and action multi-select selection under the touch floor ([#646](https://github.com/cngxjs/cngx/issues/646))
 
 ## 0.1.0-rc.8 (2026-10-08)
-
 
 ### Features
 
@@ -712,8 +616,10 @@ them|
 
 ### BREAKING CHANGES
 
-- **core:** `onTransitionDone` now returns a `TransitionDoneHandle`
-(`{ flush(): void; cancel(): void }`) instead of a bare function.
+- **core:**
+
+  `onTransitionDone` now returns a `TransitionDoneHandle` (`{ flush(): void; cancel(): void }`) instead of a bare function.
+
 - **forms:** filter-builder system upgrade - row controller, open operators, editor host, pill rows ([#389](https://github.com/cngxjs/cngx/issues/389))
 - **core:** collapse the preference axes onto a shared factory and exclude 'auto' from subtree inputs ([#393](https://github.com/cngxjs/cngx/issues/393))
 - **common/popover:** convert the writable signal surface to setter methods ([#394](https://github.com/cngxjs/cngx/issues/394))
@@ -721,295 +627,132 @@ them|
 - **forms/filter-builder:** drop the no-op skeletonCount knob, re-register pill width tokens ([#454](https://github.com/cngxjs/cngx/issues/454))
 - **ui:** make sidenav, paginator and breadcrumb responsive by default ([#460](https://github.com/cngxjs/cngx/issues/460))
 - **ui,common,data-display:** move the legacy width detections onto the container contract ([#461](https://github.com/cngxjs/cngx/issues/461))
-- **common:** `CNGX_STEPPER_I18N` and `CNGX_TABS_I18N` are now
-`InjectionToken<Signal<T>>`, and the `ariaLabels` / `fallbackLabels`
-keys of `CngxStepperConfig` and `CngxTabsConfig` are typed `L |
-Signal<L>`.
+- **common:**
 
-Migration (full list in `core-concepts/i18n-migration.md`):
+  `CNGX_STEPPER_I18N` and `CNGX_TABS_I18N` are now `InjectionToken<Signal<T>>`, and the `ariaLabels` / `fallbackLabels` keys of `CngxStepperConfig` and `CngxTabsConfig` are typed `L | Signal<L>`.
 
-|Before|After|
-|-|-|
+  Migration (full list in `core-concepts/i18n-migration.md`):
 
-|`inject(CNGX_STEPPER_I18N).stepperLabel`|`inject(CNGX_STEPPER_I18N)().stepperLabel`,
-read in a `computed()` or template|
-|`injectTabsI18n().tabsLabel`|`injectTabsI18n()().tabsLabel`|
-|`{ provide: CNGX_STEPPER_I18N, useValue: bundle
-}`|`provideStepperI18n(withStepperI18nLabels(overrides))`, or `useValue`
-with a Signal|
-|Hand-written `CngxStepperI18nFeature` / `CngxTabsI18nFeature`:
-`(bundle) => ({ ...bundle, x })`|`(bundle) =>
-createOverrideMerge(bundle, { x })`|
-|`config.ariaLabels?.stepperRegion` off `injectStepperConfig()` /
-`injectTabsConfig()`|`coerceSignal(config.ariaLabels)()?.stepperRegion`|
-|`i18n` option of `createStepperAnnouncementBuilders`,
-`createStepperSlotContextBuilders`, `createStepperAccname`,
-`createStepperGroupSummary`, `createTabGroupAnnouncements`,
-`createTabDismissals` as a plain bundle|pass `inject*I18n()` (a Signal)|
-|`createMatStepHandle(step, idSeed, bundle)`|`createMatStepHandle(step,
-idSeed, injectStepperI18n())`|
+  |Before|After|
+  |-|-|
+  |`inject(CNGX_STEPPER_I18N).stepperLabel`|`inject(CNGX_STEPPER_I18N)().stepperLabel`, read in a `computed()` or template|
+  |`injectTabsI18n().tabsLabel`|`injectTabsI18n()().tabsLabel`|
+  |`{ provide: CNGX_STEPPER_I18N, useValue: bundle }`|`provideStepperI18n(withStepperI18nLabels(overrides))`, or `useValue` with a Signal|
+  |Hand-written `CngxStepperI18nFeature` / `CngxTabsI18nFeature`: `(bundle) => ({ ...bundle, x })`|`(bundle) => createOverrideMerge(bundle, { x })`|
+  |`config.ariaLabels?.stepperRegion` off `injectStepperConfig()` / `injectTabsConfig()`|`coerceSignal(config.ariaLabels)()?.stepperRegion`|
+  |`i18n` option of `createStepperAnnouncementBuilders`, `createStepperSlotContextBuilders`, `createStepperAccname`, `createStepperGroupSummary`, `createTabGroupAnnouncements`, `createTabDismissals` as a plain bundle|pass `inject*I18n()` (a Signal)|
+  |`createMatStepHandle(step, idSeed, bundle)`|`createMatStepHandle(step, idSeed, injectStepperI18n())`|
 
-The landmark name keeps its precedence: `ariaLabels.stepperRegion` /
-`tabsRegion` (English defaults) win over the i18n `stepperLabel` /
-`tabsLabel`, so localise the landmark through `with*AriaLabels` as well.
+  The landmark name keeps its precedence: `ariaLabels.stepperRegion` / `tabsRegion` (English defaults) win over the i18n `stepperLabel` / `tabsLabel`, so localise the landmark through `with*AriaLabels` as well.
 
-### Other information
+- **common:**
 
-- Reactive-i18n guard: every ratchet row for the stepper and tabs tokens
-is closed (242 to 210 rows). The live-region manifest now enforces the
-no-respeak spec of every stepper and tabs region, including five
-error-line regions the guard found once the bundle became a Signal read.
-- Every changed or removed type line in the `.d.ts` of `common/stepper`,
-`common/tabs`, `ui/stepper`, `ui/tabs`, `ui/mat-stepper` and
-`ui/mat-tabs` has a bullet in `core-concepts/i18n-migration.md`.
-- Known limit: the guard follows copy within one class, so copy that
-reaches a live region through a derived Signal of another unit (the
-Material `Step <id>` label) is covered by specs only.
-- Validated locally: `npm run lint`, `npm test`, `npm run test:scripts`,
-`npm run build:libs`, `npm run build:examples`, `npm run docs:json`, and
-the `examples/e2e/core/i18n` Playwright suite.
-- **common:** `CNGX_CARD_I18N`, `CNGX_CHART_I18N` and
-`CNGX_RECYCLER_I18N` are now `InjectionToken<Signal<T>>`; the `labels` /
-`ariaLabels` keys of `CngxDialogDefaults`, `CngxMenuConfig` and
-`CngxTimelineConfig` are typed `L | Signal<L>`; the common copy inputs
-listed above read `undefined` when unbound; `createTimelineFallbackCopy`
-returns a `Signal`.
+  `CNGX_CARD_I18N`, `CNGX_CHART_I18N` and `CNGX_RECYCLER_I18N` are now `InjectionToken<Signal<T>>`; the `labels` / `ariaLabels` keys of `CngxDialogDefaults`, `CngxMenuConfig` and `CngxTimelineConfig` are typed `L | Signal<L>`; the common copy inputs listed above read `undefined` when unbound; `createTimelineFallbackCopy` returns a `Signal`.
 
-Migration (full list in `core-concepts/i18n-migration.md`):
+  Migration (full list in `core-concepts/i18n-migration.md`):
 
-|Before|After|
-|-|-|
-|`inject(CNGX_CARD_I18N).selected`|`inject(CNGX_CARD_I18N)().selected`,
-read in a `computed()` or template|
+  |Before|After|
+  |-|-|
+  |`inject(CNGX_CARD_I18N).selected`|`inject(CNGX_CARD_I18N)().selected`, read in a `computed()` or template|
+  |`inject(CNGX_CHART_I18N).summary(x)`|`inject(CNGX_CHART_I18N)().summary(x)`|
+  |`inject(CNGX_RECYCLER_I18N).empty()`|`inject(CNGX_RECYCLER_I18N)().empty()`|
+  |`{ provide: CNGX_CARD_I18N, useValue: bundle }`|`provideCardI18n(withCardI18nLabels(overrides))`, or `useValue` with a Signal|
+  |`injectDialogConfig().labels.close`|`coerceSignal(injectDialogConfig().labels)().close`|
+  |`injectMenuConfig().ariaLabels.itemActivated`|`coerceSignal(injectMenuConfig().ariaLabels)().itemActivated`|
+  |`injectTimelineConfig().labels?.retry`|a field `coerceSignal(injectTimelineConfig().labels ?? NO_LABELS)`, then `labels().retry`|
+  |Hand-written menu / timeline feature spreading `cfg.ariaLabels` / `config.labels`|`createOverrideMerge(...)` / `createNestedOverrideMerge(..., 'status')`|
+  |`directive.succeededAnnouncement()` read programmatically|read `directive.announcement()`; the input is `undefined` when unbound|
+  |`createTimelineFallbackCopy(config).retry`|`createTimelineFallbackCopy(config)().retry`|
+  |`CngxTimelineViewFactory` with plain `labels`|`labels` is a `Signal`; read the announcement copy in `untracked(() => labels().loading)`|
 
-|`inject(CNGX_CHART_I18N).summary(x)`|`inject(CNGX_CHART_I18N)().summary(x)`|
-
-|`inject(CNGX_RECYCLER_I18N).empty()`|`inject(CNGX_RECYCLER_I18N)().empty()`|
-|`{ provide: CNGX_CARD_I18N, useValue: bundle
-}`|`provideCardI18n(withCardI18nLabels(overrides))`, or `useValue` with
-a Signal|
-
-|`injectDialogConfig().labels.close`|`coerceSignal(injectDialogConfig().labels)().close`|
-
-|`injectMenuConfig().ariaLabels.itemActivated`|`coerceSignal(injectMenuConfig().ariaLabels)().itemActivated`|
-|`injectTimelineConfig().labels?.retry`|a field
-`coerceSignal(injectTimelineConfig().labels ?? NO_LABELS)`, then
-`labels().retry`|
-|Hand-written menu / timeline feature spreading `cfg.ariaLabels` /
-`config.labels`|`createOverrideMerge(...)` /
-`createNestedOverrideMerge(..., 'status')`|
-|`directive.succeededAnnouncement()` read programmatically|read
-`directive.announcement()`; the input is `undefined` when unbound|
-
-|`createTimelineFallbackCopy(config).retry`|`createTimelineFallbackCopy(config)().retry`|
-|`CngxTimelineViewFactory` with plain `labels`|`labels` is a `Signal`;
-read the announcement copy in `untracked(() => labels().loading)`|
 - **forms:** paint disabled states by colour and size selects like inputs ([#499](https://github.com/cngxjs/cngx/issues/499))
-- **forms/select:** the `ariaLabels`, `fallbackLabels` and `announcer` keys
-of `CngxSelectConfig` and the `ariaLabel` key of
-`CngxActionSelectConfig` / `CngxReorderableSelectConfig` are typed `L |
-Signal<L>`; `injectSelectConfig()`, `injectActionSelectConfig()` and
-`injectReorderableSelectConfig()` return those keys as Signals; the
-`fallbackLabels` / `ariaLabels` members of every select component are
-Signals; the select copy inputs listed above read `undefined` when
-unbound.
+- **forms/select:**
 
-Migration (full list in `core-concepts/i18n-migration.md`):
+  the `ariaLabels`, `fallbackLabels` and `announcer` keys of `CngxSelectConfig` and the `ariaLabel` key of `CngxActionSelectConfig` / `CngxReorderableSelectConfig` are typed `L | Signal<L>`; `injectSelectConfig()`, `injectActionSelectConfig()` and `injectReorderableSelectConfig()` return those keys as Signals; the `fallbackLabels` / `ariaLabels` members of every select component are Signals; the select copy inputs listed above read `undefined` when unbound.
 
-|Before|After|
-|-|-|
+  Migration (full list in `core-concepts/i18n-migration.md`):
 
-|`injectSelectConfig().fallbackLabels.empty`|`injectSelectConfig().fallbackLabels().empty`,
-read in a `computed()` or template|
+  |Before|After|
+  |-|-|
+  |`injectSelectConfig().fallbackLabels.empty`|`injectSelectConfig().fallbackLabels().empty`, read in a `computed()` or template|
+  |`injectSelectConfig().announcer.format`|`injectSelectConfig().announcer().format`|
+  |`inject(CNGX_SELECT_CONFIG).ariaLabels?.clearButton`|a field `coerceSignal(config.ariaLabels ?? NO_ARIA_LABELS)`, then `ariaLabels().clearButton`|
+  |`injectActionSelectConfig().ariaLabel`|`injectActionSelectConfig().ariaLabel()`|
+  |`injectReorderableSelectConfig().ariaLabel`|`injectReorderableSelectConfig().ariaLabel()`|
+  |`select.fallbackLabels.empty` on a component instance|`select.fallbackLabels().empty`|
+  |`select.clearButtonAriaLabel()` read programmatically|read the rendered `aria-label`; the input is `undefined` when unbound|
 
-|`injectSelectConfig().announcer.format`|`injectSelectConfig().announcer().format`|
-|`inject(CNGX_SELECT_CONFIG).ariaLabels?.clearButton`|a field
-`coerceSignal(config.ariaLabels ?? NO_ARIA_LABELS)`, then
-`ariaLabels().clearButton`|
+  Behaviour changes:
 
-|`injectActionSelectConfig().ariaLabel`|`injectActionSelectConfig().ariaLabel()`|
+  - The `*cngxSelectAction` wrapper in every select panel is `role="group"` with `aria-label` from `CngxActionSelectConfig.ariaLabel` (default `'Inline action'`); screen readers announce the group name when focus enters the action slot.
+  - A defaulted copy key that an override sets to `undefined` resolves to its English default instead of `undefined` (`withFallbackLabels({ empty: undefined })` renders `'No Options'`). Set `''` to clear a label.
 
-|`injectReorderableSelectConfig().ariaLabel`|`injectReorderableSelectConfig().ariaLabel()`|
-|`select.fallbackLabels.empty` on a component
-instance|`select.fallbackLabels().empty`|
-|`select.clearButtonAriaLabel()` read programmatically|read the rendered
-`aria-label`; the input is `undefined` when unbound|
-
-Behaviour changes:
-
-- The `*cngxSelectAction` wrapper in every select panel is
-`role="group"` with `aria-label` from `CngxActionSelectConfig.ariaLabel`
-(default `'Inline action'`); screen readers announce the group name when
-focus enters the action slot.
-- A defaulted copy key that an override sets to `undefined` resolves to
-its English default instead of `undefined` (`withFallbackLabels({ empty:
-undefined })` renders `'No Options'`). Set `''` to clear a label.
-
-### Other information
-
-- Reactive-i18n guard: every ratchet row assigned to this step is closed
-(167 to 141 rows), and each of the ten panel-shell live regions has its
-own no-respeak test in the manifest.
-- The guard now sees a copy type through an intersection (`Labels &
-Required<...>`), so a stricter resolved type cannot hide a live region
-from discovery.
-- Every changed or removed type line in the `@cngx/forms/select` `.d.ts`
-has a bullet in `core-concepts/i18n-migration.md`.
-- Validated locally: `npm run lint`, `npm test`, `npm run test:scripts`,
-`npm run build:libs`, `npm run build:examples`, `npm run docs:json`, the
-`examples/e2e/core/i18n` Playwright suite, and `e2e/action-select` /
-`e2e/action-multi-select` on Chromium and WebKit. Firefox could not
-launch in the local sandbox; CI covers it.
 - **common:** paint disabled states by colour and keep state visible in forced colors ([#501](https://github.com/cngxjs/cngx/issues/501))
 - **forms/select:** place the selection indicator at the row end and keep cursor rows readable in forced colors ([#502](https://github.com/cngxjs/cngx/issues/502))
-- **forms,data-display:** `CNGX_ERROR_MESSAGES` is
-`InjectionToken<Signal<ErrorMessageMap>>`;
-`FormFieldConfig.errorMessages` / `.constraintHints`,
-`InputConfig.ariaLabels` / `.numericLocale`,
-`CngxFilterBuilderConfig.i18n` and `TreetableConfig.labels` are typed `T
-| Signal<T>` and hold a Signal once their `with*` feature ran;
-`CngxFilterBuilderAnnouncerSources.i18n` is a Signal;
-`CngxPhoneInput.countries` reads `undefined` when unbound.
+- **forms,data-display:**
 
-Migration (full list in `core-concepts/i18n-migration.md`):
+  `CNGX_ERROR_MESSAGES` is `InjectionToken<Signal<ErrorMessageMap>>`; `FormFieldConfig.errorMessages` / `.constraintHints`, `InputConfig.ariaLabels` / `.numericLocale`, `CngxFilterBuilderConfig.i18n` and `TreetableConfig.labels` are typed `T | Signal<T>` and hold a Signal once their `with*` feature ran; `CngxFilterBuilderAnnouncerSources.i18n` is a Signal; `CngxPhoneInput.countries` reads `undefined` when unbound.
 
-|Before|After|
-|-|-|
+  Migration (full list in `core-concepts/i18n-migration.md`):
 
-|`inject(CNGX_ERROR_MESSAGES)[kind]`|`inject(CNGX_ERROR_MESSAGES)()[kind]`,
-read in a `computed()`, template or handler|
-|`{ provide: CNGX_ERROR_MESSAGES, useValue: map
-}`|`provideErrorMessages(map)`, or
-`provideFormFieldAt(withErrorMessages(map))` on a component|
-|`injectFormFieldConfig().constraintHints?.lengthRange(...)`|a field
-`coerceSignal(injectFormFieldConfig().constraintHints)`, then
-`hints()?.lengthRange(...)`|
-|`injectInputConfig().ariaLabels?.clear`|a field
-`coerceSignal(injectInputConfig().ariaLabels ?? NO_LABELS)`, then
-`labels().clear`|
+  |Before|After|
+  |-|-|
+  |`inject(CNGX_ERROR_MESSAGES)[kind]`|`inject(CNGX_ERROR_MESSAGES)()[kind]`, read in a `computed()`, template or handler|
+  |`{ provide: CNGX_ERROR_MESSAGES, useValue: map }`|`provideErrorMessages(map)`, or `provideFormFieldAt(withErrorMessages(map))` on a component|
+  |`injectFormFieldConfig().constraintHints?.lengthRange(...)`|a field `coerceSignal(injectFormFieldConfig().constraintHints)`, then `hints()?.lengthRange(...)`|
+  |`injectInputConfig().ariaLabels?.clear`|a field `coerceSignal(injectInputConfig().ariaLabels ?? NO_LABELS)`, then `labels().clear`|
+  |`injectInputConfig().numericLocale`|`coerceSignal(injectInputConfig().numericLocale)()`|
+  |`injectFilterBuilderConfig().i18n.addFilter`|a field `coerceSignal(injectFilterBuilderConfig().i18n)`, then `i18n().addFilter`|
+  |custom announcer factory reading `sources.i18n.announcement`|`sources.i18n().announcement`, inside `untracked` where it builds the region text|
+  |`inject(CNGX_TREETABLE_CONFIG).labels?.loading`|a field `coerceSignal(config.labels ?? NO_LABELS)`, then `labels().loading`|
+  |`phone.countries()` read programmatically|read the picker's options; the input is `undefined` when unbound|
 
-|`injectInputConfig().numericLocale`|`coerceSignal(injectInputConfig().numericLocale)()`|
-|`injectFilterBuilderConfig().i18n.addFilter`|a field
-`coerceSignal(injectFilterBuilderConfig().i18n)`, then
-`i18n().addFilter`|
-|custom announcer factory reading
-`sources.i18n.announcement`|`sources.i18n().announcement`, inside
-`untracked` where it builds the region text|
-|`inject(CNGX_TREETABLE_CONFIG).labels?.loading`|a field
-`coerceSignal(config.labels ?? NO_LABELS)`, then `labels().loading`|
-|`phone.countries()` read programmatically|read the picker's options;
-the input is `undefined` when unbound|
+  Behaviour change (all libraries): a live region keeps its text on a language switch even when a consumer formatter reads a language Signal itself (for example `withErrorMessages({ required: () => translate('required') })`). The formatter is called untracked; the next status change speaks the new language. Labels outside live regions switch immediately.
 
-Behaviour change (all libraries): a live region keeps its text on a
-language switch even when a consumer formatter reads a language Signal
-itself (for example `withErrorMessages({ required: () =>
-translate('required') })`). The formatter is called untracked; the next
-status change speaks the new language. Labels outside live regions
-switch immediately.
-
-### Other information
-
-- Reactive-i18n guard: every ratchet row assigned to this step is closed
-(141 to 99 rows), and the `cngx-field-errors`, `cngx-form-errors`,
-password-strength and treetable live regions have their no-respeak tests
-in the manifest. Each no-respeak test was checked to fail without
-`untracked`.
-- Every changed or removed type line in the `.d.ts` of the four touched
-entries has a bullet in `core-concepts/i18n-migration.md`.
-- Validated locally: `npm run lint`, `npm test`, `npm run test:scripts`,
-`npm run build:libs`, `npm run build:examples`, `npm run docs:json` and
-the `examples/e2e/core/i18n` Playwright suite (16/16, Chromium).
 - **forms/input:** paint disabled rating and phone input by colour ([#506](https://github.com/cngxjs/cngx/issues/506))
 - **ui:** paint disabled and quiet states by colour, never opacity ([#507](https://github.com/cngxjs/cngx/issues/507))
-- **ui:** `CNGX_FEEDBACK_I18N` is
-`InjectionToken<Signal<CngxFeedbackI18n>>` and `injectFeedbackI18n()`
-returns a Signal; `CngxPaginatorConfig.ariaLabels` / `.announcements` /
-`.formats` and the copy keys of `CngxCommandPaletteConfig` are typed `T
-| Signal<T>` and hold a Signal once a Signal was passed to their
-feature; the copy inputs listed above read `undefined` when unbound.
+- **ui:**
 
-Migration (full list in `core-concepts/i18n-migration.md`):
+  `CNGX_FEEDBACK_I18N` is `InjectionToken<Signal<CngxFeedbackI18n>>` and `injectFeedbackI18n()` returns a Signal; `CngxPaginatorConfig.ariaLabels` / `.announcements` / `.formats` and the copy keys of `CngxCommandPaletteConfig` are typed `T | Signal<T>` and hold a Signal once a Signal was passed to their feature; the copy inputs listed above read `undefined` when unbound.
 
-|Before|After|
-|-|-|
+  Migration (full list in `core-concepts/i18n-migration.md`):
 
-|`inject(CNGX_FEEDBACK_I18N).alertsRegionLabel`|`inject(CNGX_FEEDBACK_I18N)().alertsRegionLabel`,
-read in a `computed()`, template or handler|
-|`{ provide: CNGX_FEEDBACK_I18N, useValue: bundle
-}`|`provideFeedbackI18n(overrides)`|
+  |Before|After|
+  |-|-|
+  |`inject(CNGX_FEEDBACK_I18N).alertsRegionLabel`|`inject(CNGX_FEEDBACK_I18N)().alertsRegionLabel`, read in a `computed()`, template or handler|
+  |`{ provide: CNGX_FEEDBACK_I18N, useValue: bundle }`|`provideFeedbackI18n(overrides)`|
+  |`injectPaginatorConfig().ariaLabels.next`|`injectPaginatorAriaLabels()().next` (likewise `injectPaginatorAnnouncements()`, `injectPaginatorFormats()`)|
+  |`injectCommandPaletteConfig().emptyLabel`|a field `coerceSignal(injectCommandPaletteConfig().emptyLabel)`, then `emptyLabel()`|
+  |`indicator.label()`, `sortHeader.notSortedLabel()`, ... read programmatically|read the rendered text; the input is `undefined` when unbound|
 
-|`injectPaginatorConfig().ariaLabels.next`|`injectPaginatorAriaLabels()().next`
-(likewise `injectPaginatorAnnouncements()`, `injectPaginatorFormats()`)|
-|`injectCommandPaletteConfig().emptyLabel`|a field
-`coerceSignal(injectCommandPaletteConfig().emptyLabel)`, then
-`emptyLabel()`|
-|`indicator.label()`, `sortHeader.notSortedLabel()`, ... read
-programmatically|read the rendered text; the input is `undefined` when
-unbound|
+  Behaviour change: a bound `cngxDgaCountSingular` / `cngxDgaCountPlural` now always composes `<count> <noun>`, also when it equals the label default; leave both unbound to use a custom `count` formatter.
 
-Behaviour change: a bound `cngxDgaCountSingular` / `cngxDgaCountPlural`
-now always composes `<count> <noun>`, also when it equals the label
-default; leave both unbound to use a custom `count` formatter.
-
-### Other information
-
-- Reactive-i18n guard: every ratchet row assigned to this step is closed
-(99 to 43 rows), and all 12 live regions of this step have their
-no-respeak tests in the manifest, now enforced.
-- Every changed or removed public type line in the `.d.ts` of the seven
-touched entries has a bullet in `core-concepts/i18n-migration.md`.
-- Validated locally: `npm run lint`, `npm test`, `npm run test:scripts`,
-`npm run build:libs`, `npm run build:examples`, `npm run docs:json` and
-the `examples/e2e/core/i18n` Playwright suite (17/17, Chromium).
 - **common:** keep the menu cursor, segmented progress and tooltip indicator legible by colour and in forced colors ([#512](https://github.com/cngxjs/cngx/issues/512))
 - **ui:** lift the alert, banner and stepper group chip labels to 4.5:1 and give busy chart-panel actions their own disabled state ([#513](https://github.com/cngxjs/cngx/issues/513))
-- **ui:** the copy keys of the seven configs above are typed `T |
-Signal<T>` and hold a Signal once a Signal was passed to their feature
-(`CngxAccordionConfig.disabledReason` / `.errorMessage`,
-`CngxBreadcrumbConfig.ariaLabels`, `CngxChartPanelConfig.ariaLabels`,
-`CngxIncrementalListConfig.ariaLabels`, `CngxStatCardConfig.ariaLabels`,
-`CngxTocConfig.ariaLabels`, `CngxA11yPanelConfig.labels` / `.axes`); the
-copy inputs listed above read `undefined` when unbound.
+- **ui:**
 
-Migration (full list in `core-concepts/i18n-migration.md`):
+  the copy keys of the seven configs above are typed `T | Signal<T>` and hold a Signal once a Signal was passed to their feature (`CngxAccordionConfig.disabledReason` / `.errorMessage`, `CngxBreadcrumbConfig.ariaLabels`, `CngxChartPanelConfig.ariaLabels`, `CngxIncrementalListConfig.ariaLabels`, `CngxStatCardConfig.ariaLabels`, `CngxTocConfig.ariaLabels`, `CngxA11yPanelConfig.labels` / `.axes`); the copy inputs listed above read `undefined` when unbound.
 
-|Before|After|
-|-|-|
+  Migration (full list in `core-concepts/i18n-migration.md`):
 
-|`injectBreadcrumbConfig().ariaLabels?.bar`|`injectBreadcrumbAriaLabels()().bar`
-(likewise chart-panel, incremental-list, stat-card, toc), read in a
-`computed()`, template or handler|
-|`injectA11yPanelConfig().labels.heading` /
-`.axes`|`injectA11yPanelLabels()().heading` / `injectA11yPanelAxes()()`|
-|`injectAccordionConfig().disabledReason`|a field
-`coerceSignal(injectAccordionConfig().disabledReason)`, then `reason()`|
-|`item.disabledReason()`, `card.errorText()`, ... read
-programmatically|read the rendered text; the input is `undefined` when
-unbound|
+  |Before|After|
+  |-|-|
+  |`injectBreadcrumbConfig().ariaLabels?.bar`|`injectBreadcrumbAriaLabels()().bar` (likewise chart-panel, incremental-list, stat-card, toc), read in a `computed()`, template or handler|
+  |`injectA11yPanelConfig().labels.heading` / `.axes`|`injectA11yPanelLabels()().heading` / `injectA11yPanelAxes()()`|
+  |`injectAccordionConfig().disabledReason`|a field `coerceSignal(injectAccordionConfig().disabledReason)`, then `reason()`|
+  |`item.disabledReason()`, `card.errorText()`, ... read programmatically|read the rendered text; the input is `undefined` when unbound|
 
-Behaviour change: the whole stat card can be a live region, so an
-unbound stat-card copy input shows a new language with the tile's next
-view or busy change, also while `[live]` is `'off'`.
+  Behaviour change: the whole stat card can be a live region, so an unbound stat-card copy input shows a new language with the tile's next view or busy change, also while `[live]` is `'off'`.
 
-### Other information
+- **common,ui,forms:**
 
-- Reactive-i18n guard: every remaining ratchet row is closed (43 to 0),
-and the 4 live regions of this step have their no-respeak tests in the
-manifest, now enforced.
-- Every changed or removed public type line in the `.d.ts` of the seven
-touched entries has a bullet in `core-concepts/i18n-migration.md`;
-`@cngx/core/utils` only gains `createDefaultsFill`.
-- Validated locally: `npm run lint`, `npm test`, `npm run test:scripts`,
-`npm run build:libs`, `npm run build:examples`, `npm run docs:json` and
-the `examples/e2e/core/i18n` Playwright suite (18/18, Chromium).
-- **common,ui,forms:** the shipped i18n keys above change type, the deprecated
-stepper keys and two internal exports are removed, and two optional
-surfaces become required.
+  the shipped i18n keys above change type, the deprecated stepper keys and two internal exports are removed, and two optional surfaces become required.
 
-Migration (full list in `core-concepts/i18n-migration.md`):
+  Migration (full list in `core-concepts/i18n-migration.md`):
 
-|Before|After|
-|-|-|
+  |Before|After|
+  |-|-|
+
 - **core,common:** drive cngx copy from one language pack per language ([#523](https://github.com/cngxjs/cngx/issues/523))
 - **forms,data-display:** drive the forms and treetable copy from one language pack ([#531](https://github.com/cngxjs/cngx/issues/531))
 - **ui,common:** drive the ui feedback, stepper, tabs, grid, paginator and command-palette copy from the language pack ([#532](https://github.com/cngxjs/cngx/issues/532))
@@ -1019,7 +762,6 @@ Migration (full list in `core-concepts/i18n-migration.md`):
 - **core/i18n:** ship the English and German language packs ([#537](https://github.com/cngxjs/cngx/issues/537))
 
 ## 0.1.0-rc.7 (2026-08-31)
-
 
 ### Features
 
@@ -1109,7 +851,6 @@ Migration (full list in `core-concepts/i18n-migration.md`):
 
 ## 0.1.0-rc.6 (2026-07-23)
 
-
 ### Bug Fixes
 
 - **common:** register @property length tokens dropped for invalid initial-value ([#240](https://github.com/cngxjs/cngx/issues/240)) ([e467bcf](https://github.com/cngxjs/cngx/commit/e467bcf3d401d653b4b043de4aadf3acf5ed688a))
@@ -1121,7 +862,6 @@ Migration (full list in `core-concepts/i18n-migration.md`):
 - **ui:** density coverage wave 5 - derive remaining paginator/stepper/tabs/select spacing + guard refinement ([#243](https://github.com/cngxjs/cngx/issues/243))
 
 ## 0.1.0-rc.5 (2026-07-22)
-
 
 ### Features
 
@@ -1135,7 +875,6 @@ Migration (full list in `core-concepts/i18n-migration.md`):
 - **ui/tabs:** derive the cngx-tab-nav base tokens and density-anchor the family tab padding ([#238](https://github.com/cngxjs/cngx/issues/238)) ([2c7cae5](https://github.com/cngxjs/cngx/commit/2c7cae554a8b3b010d151ae3af142cd1e177b440))
 
 ## 0.1.0-rc.4 (2026-07-19)
-
 
 ### Features
 
@@ -1167,7 +906,6 @@ Migration (full list in `core-concepts/i18n-migration.md`):
 
 ## 0.1.0-rc.3 (2026-06-23)
 
-
 ### Features
 
 - **ui/mat-paginator:** cngxMatPaginator instrumentation bridge ([#185](https://github.com/cngxjs/cngx/issues/185)) ([41d2c9d](https://github.com/cngxjs/cngx/commit/41d2c9d088a09a970d18b9a15d74e23243eb710a))
@@ -1195,7 +933,6 @@ Migration (full list in `core-concepts/i18n-migration.md`):
 
 ## 0.1.0-rc.2 (2026-06-16)
 
-
 ### Features
 
 - **ui/stepper:** continuous density and collapsible step groups ([#180](https://github.com/cngxjs/cngx/issues/180)) ([5216769](https://github.com/cngxjs/cngx/commit/52167698472ba1326da0ff38935110395aadf741))
@@ -1206,7 +943,6 @@ Migration (full list in `core-concepts/i18n-migration.md`):
 - **themes/material:** theme the tabs family in light and dark mode ([#181](https://github.com/cngxjs/cngx/issues/181)) ([9203a32](https://github.com/cngxjs/cngx/commit/9203a324f06a5dde0a9fd18c4632770e525f6364))
 
 ## 0.1.0-rc.1 (2026-06-10)
-
 
 ### Features
 
