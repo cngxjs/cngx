@@ -249,6 +249,7 @@
       align-items: center;
       justify-content: center;
       position: relative;
+      contain: paint;
     }
 
     .cngx-progress__circle {

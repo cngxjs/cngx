@@ -28,3 +28,14 @@ html {
 .lab-slider {
   inline-size: 240px;
 }
+
+// Bound Material's uncontained checkbox/radio/switch transform & ripple
+// animations so Blink does not overlap-promote or merge adjacent/downstream
+// translucent sections (leaving cngx focus rings intact).
+.mat-internal-form-field {
+  contain: paint;
+}
+
+.mdc-checkbox {
+  will-change: transform;
+}

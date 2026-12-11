@@ -823,6 +823,7 @@
     font-family: inherit;
     text-align: start;
     cursor: pointer;
+    contain: paint;
   }
 
   .cngx-nav-link:hover,
