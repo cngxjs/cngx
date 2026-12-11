@@ -795,6 +795,7 @@
       inset: 0;
       display: grid;
       place-items: center;
+      contain: paint;
     }
     .cngx-button__spinner {
       inline-size: var(--cngx-button-spinner-size, 1em);

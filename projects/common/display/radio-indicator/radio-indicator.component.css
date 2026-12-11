@@ -262,6 +262,10 @@
       inline-size: var(--cngx-radio-indicator-size, 1em);
       block-size: var(--cngx-radio-indicator-size, 1em);
       color: var(--cngx-radio-indicator-color);
+      /* Bounds the dot's compositor-thread transform transition to this box so
+         Blink does not assume infinite overlap and temporarily promote
+         downstream translucent controls onto separate compositing layers. */
+      contain: paint;
     }
 
     :scope.cngx-radio-indicator--sm {

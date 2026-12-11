@@ -387,6 +387,9 @@
          the track. Forced colors drop it and outline the track instead. */
       box-shadow: inset 0 0 0 var(--cngx-toggle-track-outline-width)
         var(--cngx-toggle-track-outline-color);
+      /* Bounds the thumb's compositor-thread translateX transition to the track
+         so Blink does not overlap-promote downstream translucent controls. */
+      contain: paint;
       transition: background-color var(--cngx-toggle-transition, 150ms ease);
     }
 

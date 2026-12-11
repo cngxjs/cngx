@@ -86,6 +86,7 @@
       font-weight: var(--cngx-tab-font-weight, 500);
       text-decoration: none;
       cursor: pointer;
+      contain: paint;
       transition: color var(--cngx-tab-transition-duration, 0.15s) ease;
     }
 
