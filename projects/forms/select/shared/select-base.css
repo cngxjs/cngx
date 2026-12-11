@@ -2456,6 +2456,17 @@
     forced-color-adjust: none;
   }
 
+  /* The bare checkmark paints the primary through the indicator token, and
+     the selected row above opts out of forcing, so the primary leaks onto the
+     glyph. It takes the row ink: HighlightText on the listbox skin's Highlight
+     plate, CanvasText without it. The boxed and radio indicators keep their
+     own forced rules. Same specificity as the disabled rule below, which
+     follows it so GrayText wins on a disabled selected row; the active row
+     rule above outranks both. */
+  .cngx-select__option--selected .cngx-select__check.cngx-checkbox-indicator--checkmark {
+    color: var(--_cngx-forced-ink, CanvasText);
+  }
+
   /* A disabled option fades by colour, which the forced palette overrides
      with CanvasText; GrayText is the system colour for a disabled item. */
   .cngx-select__option[aria-disabled='true'],

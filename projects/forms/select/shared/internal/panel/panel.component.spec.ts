@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CngxSelect } from '../../../single-select/select.component';
 import { provideSelectConfig, withVirtualization } from '../../config';
 import type { CngxSelectOptionDef } from '../../option.model';
-import { CngxSelectOptionLabel } from '../../template-slots';
+import { CngxSelectCheck, CngxSelectOptionLabel } from '../../template-slots';
 
 const OPTIONS: CngxSelectOptionDef<number>[] = Array.from({ length: 200 }, (_, i) => ({
   value: i,
@@ -116,5 +116,79 @@ describe('CngxSelectPanel - CNGX2028 on open', () => {
       providers: [provideSelectConfig(withVirtualization({ threshold: 200 }))],
     });
     expect(openGrouped().length).toBe(1);
+  });
+});
+
+const FEW_OPTIONS = OPTIONS.slice(0, 20);
+
+@Component({
+  template: `
+    <cngx-select [label]="'Pick'" [options]="options" [(value)]="value">
+      <ng-template cngxSelectCheck let-option let-selected="selected">
+        <span
+          class="check-slot"
+          [attr.data-row]="option.value"
+          [attr.data-selected]="selected"
+        ></span>
+      </ng-template>
+      <ng-template cngxSelectOptionLabel let-option let-selected="selected">
+        <span [attr.data-label-selected]="selected">{{ option.label }}</span>
+      </ng-template>
+    </cngx-select>
+  `,
+  imports: [CngxSelect, CngxSelectCheck, CngxSelectOptionLabel],
+})
+class SelectedSlotsHost {
+  readonly options = FEW_OPTIONS;
+  value: number | undefined = 3;
+}
+
+describe('CngxSelectPanel - per-row selection read', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  function openSlots(): {
+    fixture: ReturnType<typeof TestBed.createComponent<SelectedSlotsHost>>;
+    select: CngxSelect<number>;
+  } {
+    const fixture = TestBed.createComponent(SelectedSlotsHost);
+    flush(fixture);
+    const select = fixture.debugElement.query(By.directive(CngxSelect))
+      .componentInstance as CngxSelect<number>;
+    select.open();
+    flush(fixture);
+    return { fixture, select };
+  }
+
+  it('hands the row class, the check slot and the label slot one selection value', () => {
+    const { fixture, select } = openSlots();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('.check-slot').length).toBe(20);
+
+    select.value.set(7);
+    flush(fixture);
+
+    const selectedRows = root.querySelectorAll('.cngx-select__option--selected');
+    expect(selectedRows.length).toBe(1);
+    expect(selectedRows[0].querySelector('.check-slot')?.getAttribute('data-row')).toBe('7');
+    expect(root.querySelectorAll('.check-slot[data-selected="true"]').length).toBe(1);
+    expect(root.querySelector('.check-slot[data-selected="true"]')?.getAttribute('data-row')).toBe(
+      '7',
+    );
+    expect(root.querySelectorAll('[data-label-selected="true"]').length).toBe(1);
+  });
+
+  it('reads the selection once per row in a pass', () => {
+    const { fixture, select } = openSlots();
+    const isSelected = vi.spyOn(select.panelHost, 'isSelected');
+
+    select.value.set(7);
+    fixture.detectChanges();
+
+    const perRow = new Map<number, number>();
+    for (const [opt] of isSelected.mock.calls) {
+      perRow.set(opt.value as number, (perRow.get(opt.value as number) ?? 0) + 1);
+    }
+    expect(perRow.size).toBe(20);
+    expect(Math.max(...perRow.values())).toBe(1);
   });
 });

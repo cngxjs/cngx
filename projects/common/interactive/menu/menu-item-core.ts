@@ -4,8 +4,12 @@ import { CngxActiveDescendant } from '@cngx/common/a11y';
 import { coerceSignal, nextUid } from '@cngx/core/utils';
 import { cngxDevWarn } from '@cngx/utils';
 
+import {
+  CNGX_HOVER_INTENT_ENTER_OWNER,
+  CngxHoverIntent,
+} from '../hover-intent/hover-intent.directive';
 import { injectPointerGate } from '../internal/pointer-gate';
-import { injectHostTextLabel } from './host-text-label';
+import { injectHostTextLabel } from '../internal/host-text-label';
 import { CNGX_MENU_ANNOUNCER_FACTORY } from './menu-announcer';
 import { injectMenuConfig } from './menu-config';
 
@@ -99,6 +103,10 @@ export interface CngxMenuItemCore {
  * `activateCurrent()`, which runs the variant's `onActivate` hook before
  * `activated` emits (the same path Enter and Space take).
  *
+ * On a submenu item (`CngxMenuItemSubmenu` on the same element) the core also
+ * starts the composed `CngxHoverIntent` dwell from the pointer-gated
+ * highlight; on any other item a `CngxHoverIntent` keeps its own listeners.
+ *
  * @github https://github.com/cngxjs/cngx/blob/main/projects/common/interactive/menu/menu-item-core.ts
  * @since 0.3.0
  * @relatedTo CngxMenuItem, CngxMenuItemCheckbox, CngxMenuItemRadio, CngxMenu
@@ -133,7 +141,18 @@ export function injectMenuItemCore<T = unknown>(
     ad.highlightByIndex(index);
     return true;
   };
-  const pointerGate = injectPointerGate(options.disabled, () => void highlightSelf());
+  // A submenu item's hover intent starts with the highlight, so an armed
+  // `pointerenter` and the arming `pointermove` both start the dwell and a
+  // disarmed enter starts nothing. Fed only where the item owns the enter
+  // (`CNGX_HOVER_INTENT_ENTER_OWNER`): a consumer's own `cngxHoverIntent` on a
+  // plain item keeps its single host listener.
+  const intent = inject(CNGX_HOVER_INTENT_ENTER_OWNER, { self: true, optional: true })
+    ? inject(CngxHoverIntent, { self: true, optional: true })
+    : null;
+  const pointerGate = injectPointerGate(options.disabled, () => {
+    highlightSelf();
+    intent?.notifyEnter();
+  });
 
   return {
     id,

@@ -21,7 +21,7 @@ export interface CngxContextMenuPanel<T = unknown> {
   /**
    * @internal The trigger that owns the current open, `null` while unowned.
    * N triggers can dock one panel; only the opener may report
-   * `aria-expanded="true"`, forward keydown, and run its dismiss binding.
+   * `aria-expanded="true"` and run its dismiss binding.
    * A direct open (`openAsSubmenu`, programmatic `popover.show()`) claims no
    * owner, so every docked trigger stays collapsed. Optional: an ejected
    * panel skin may omit it, in which case a docked trigger falls back to
@@ -57,15 +57,6 @@ export interface CngxContextMenuPanel<T = unknown> {
    */
   openAsSubmenu?(context: T | null, parent?: CngxContextMenuPanel<T>): void;
   /**
-   * @internal Register the trigger core's keydown handler so the panel can
-   * forward ArrowRight/ArrowLeft/Escape submenu routing to it. The core owns
-   * that routing, but open moves focus into the panel (a sibling of the
-   * trigger), so the panel - not the trigger host - is where those keys land.
-   * `null` deregisters. Optional: an ejected panel skin may omit it, in which
-   * case keyboard submenu routing is simply not wired.
-   */
-  setKeydownHandler?(handler: ((event: KeyboardEvent) => void) | null): void;
-  /**
    * @internal Register the trigger core's activation handler. The panel
    * subscribes to its menu brain's `CngxActiveDescendant.activated` output and
    * invokes this with its menu on every activation (click, Enter, Space); the
@@ -83,14 +74,6 @@ export interface CngxContextMenuPanel<T = unknown> {
    * inside its submenus is not routed.
    */
   handleActivated?(menu: CngxMenuHost): void;
-  /**
-   * @internal Route a keydown of this panel or of a submenu opened from it:
-   * the trigger's keydown handler when this panel was opened by a trigger,
-   * else the parent panel's, so ArrowLeft / ArrowRight / Escape reach the
-   * root trigger core from any depth. Optional alongside
-   * {@link handleActivated}.
-   */
-  routeKeydown?(event: KeyboardEvent): void;
   /**
    * @internal Register the trigger core's push-only "submenu opened" handler.
    * A projected item calls {@link noteActiveSubmenuOpened} after its

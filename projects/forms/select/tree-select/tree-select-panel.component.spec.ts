@@ -364,6 +364,35 @@ describe('CngxTreeSelectPanel', () => {
     expect(root.querySelector('[aria-selected]')).toBeNull();
   });
 
+  it('reads the selection, the mixed state and the expansion once per row in a pass', () => {
+    const { fixture, host } = setup();
+    host.treeController.expand('a');
+    fixture.detectChanges();
+    const count = (calls: readonly unknown[][], key: (arg: unknown) => string) => {
+      const perRow = new Map<string, number>();
+      for (const [arg] of calls) {
+        perRow.set(key(arg), (perRow.get(key(arg)) ?? 0) + 1);
+      }
+      return perRow;
+    };
+    const isSelected = vi.spyOn(host, 'isSelected');
+    const isIndeterminate = vi.spyOn(host, 'isIndeterminate');
+    const isExpanded = vi.spyOn(host.treeController, 'isExpanded');
+
+    host.selected.set(new Set(['a1']));
+    fixture.detectChanges();
+
+    const byRowId = (arg: unknown) => (arg as Row).id;
+    const selectedReads = count(isSelected.mock.calls, byRowId);
+    const mixedReads = count(isIndeterminate.mock.calls, byRowId);
+    const expandedReads = count(isExpanded.mock.calls, (id) => String(id));
+    expect(selectedReads.size).toBe(4);
+    expect(Math.max(...selectedReads.values())).toBe(1);
+    expect(mixedReads.size).toBe(4);
+    expect(Math.max(...mixedReads.values())).toBe(1);
+    expect(expandedReads.get('a')).toBe(1);
+  });
+
   it('twisty click toggles the controller expansion state', () => {
     const { fixture, host, root } = setup();
     const twisty = root.querySelector<HTMLElement>('.cngx-tree-select__twisty');

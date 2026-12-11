@@ -91,7 +91,9 @@ import { CNGX_MENU_NAV_STRATEGY } from './menu-nav-strategy';
  * `aria-haspopup`. The role is the
  * first token of the host's `role` attribute, else the implicit role of a native
  * `<button>`, `<a href>`, `<textarea>` or `<input>`. A role-less zone (a plain
- * `<div>`) gets none of the three. The `role` attribute is read once after the
+ * `<div>`) gets none of the three, and neither does a combobox target
+ * (`role="combobox"`, a text or search `<input list>`): its own `aria-haspopup`
+ * names its popup. The `role` attribute is read once after the
  * first render, so a role set in the template, by another directive's host
  * metadata or by a host binding counts; a later role change is not tracked.
  *

@@ -147,6 +147,32 @@ describe('CngxContextMenuFor', () => {
     expect(panel.context()).toEqual({ id: 1, name: 'Alpha' });
   });
 
+  it('Shift+F10 on an item of the open panel neither reopens nor moves the menu', () => {
+    const { fixture, target, panel } = setupData();
+    rightClick(target);
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const anchor = document.body.querySelector('.cngx-context-menu-anchor') as HTMLElement;
+    const claimSpy = vi.spyOn(panel, 'claimOpen');
+    const item = fixture.nativeElement.querySelector('cngx-context-menu button') as HTMLElement;
+
+    const event = new KeyboardEvent('keydown', {
+      key: 'F10',
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    item.dispatchEvent(event);
+    TestBed.flushEffects();
+    fixture.detectChanges();
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(claimSpy).not.toHaveBeenCalled();
+    expect(panel.popover.isVisible()).toBe(true);
+    expect(anchor.style.left).toBe('100px');
+    expect(anchor.style.top).toBe('80px');
+  });
+
   it('resolver wins over data', () => {
     const { fixture, target, panel } = setupResolver();
     rightClick(target);
@@ -221,17 +247,14 @@ describe('CngxContextMenuFor', () => {
 
     it('registers the panel forwarders on open and clears them on close', () => {
       const { fixture, targetA, panel } = setupShared();
-      const keydownSpy = vi.spyOn(panel, 'setKeydownHandler');
       const activationSpy = vi.spyOn(panel, 'setActivationHandler');
 
       rightClick(targetA);
       flush(fixture);
-      expect(keydownSpy).toHaveBeenLastCalledWith(expect.any(Function));
       expect(activationSpy).toHaveBeenLastCalledWith(expect.any(Function));
 
       panel.popover.hide();
       flush(fixture);
-      expect(keydownSpy).toHaveBeenLastCalledWith(null);
       expect(activationSpy).toHaveBeenLastCalledWith(null);
       expect(panel.openOwner()).toBeNull();
     });
@@ -530,6 +553,8 @@ describe('CngxContextMenuFor host-role ARIA gates', () => {
     ['role-less div', `<div ${FOR}>x</div>`],
     ['tr without a role attribute', `<table><tbody><tr ${FOR}><td>x</td></tr></tbody></table>`],
     ['role="row"', `<table><tbody><tr role="row" ${FOR}><td>x</td></tr></tbody></table>`],
+    ['role="combobox"', `<div role="combobox" ${FOR}>x</div>`],
+    ['input[type=text][list]', `<input type="text" list="l" ${FOR} />`],
   ])('%s carries none of the three, closed and open', (_, target) => {
     const { fixture, el } = mount(target);
     expect(attrs(el)).toEqual({ haspopup: null, expanded: null, controls: false });

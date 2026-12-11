@@ -285,7 +285,7 @@ describe('context-menu trigger core - submenu keyboard routing', () => {
     expect(rootListener).not.toHaveBeenCalled();
   });
 
-  it('ignores a forwarded keydown that originated inside the menu', () => {
+  it('ignores a host keydown that originated inside the menu', () => {
     const inner = mockMenu();
     const submenu = mockSubmenu('sub-1', inner.host);
     root.submenus.set([submenu]);

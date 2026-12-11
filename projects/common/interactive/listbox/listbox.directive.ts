@@ -14,6 +14,20 @@ import { arrayEqual } from '@cngx/utils';
 import type { CngxListboxSearch } from './listbox-search.directive';
 import { CngxOption } from './option.directive';
 
+// With the default `Object.is` one Set lookup per option replaces the walk
+// over the whole selection. `Set` matches by SameValueZero, where `0` and `-0`
+// collide, so a hit on zero is re-checked with `Object.is`.
+function selectionMatcher<T>(
+  selected: readonly T[],
+  eq: (a: T, b: T) => boolean,
+): (value: T) => boolean {
+  if (eq !== Object.is) {
+    return (value) => selected.some((s) => eq(s, value));
+  }
+  const set = new Set<T>(selected);
+  return (value) => set.has(value) && (value !== 0 || selected.some((s) => Object.is(s, value)));
+}
+
 /**
  * Composite listbox primitive built on top of `CngxActiveDescendant`.
  *
@@ -187,10 +201,9 @@ export class CngxListbox<T = unknown> {
 
   constructor() {
     effect(() => {
-      const selected = this.selected();
-      const eq = this.compareWith();
+      const isSelected = selectionMatcher(this.selected(), this.compareWith());
       for (const opt of this.options()) {
-        opt.markSelected(selected.some((s) => eq(s, opt.value() as T)));
+        opt.markSelected(isSelected(opt.value() as T));
       }
     });
 

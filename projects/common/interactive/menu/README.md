@@ -291,7 +291,7 @@ Roles and ARIA:
 - `CngxMenuGroup` -> `role="group"`, `aria-label="<label>"`.
 - `CngxMenuItemSubmenu` -> adds `aria-haspopup="menu"` and `aria-expanded` to its host.
 - `CngxMenuTrigger` -> writes no ARIA itself. It hands `menu` and the menu's id to the co-hosted `CngxPopoverTrigger`, which writes `aria-haspopup="menu"`, `aria-expanded` and `aria-controls`.
-- `CngxContextMenuTrigger` -> writes on the target only what its role allows: `aria-haspopup="menu"` and, while open, `aria-controls` on a role that takes `aria-haspopup` (`button`, `link`, `treeitem`, `textbox`, ...), `aria-expanded` only on a role that also takes `aria-haspopup` and does not own `aria-expanded` (`button`, `link`, `gridcell`, `menuitem`, ...; not on `treeitem`, `combobox`, `row`, `checkbox`, `switch` or `listbox`). A role-less zone (a plain `<div>`) gets none of them.
+- `CngxContextMenuTrigger` -> writes on the target only what its role allows: `aria-haspopup="menu"` and, while open, `aria-controls` on a role that takes `aria-haspopup` (`button`, `link`, `treeitem`, `textbox`, ...), `aria-expanded` only on a role that also takes `aria-haspopup` and does not own `aria-expanded` (`button`, `link`, `gridcell`, `menuitem`, ...; not on `treeitem`, `combobox`, `row`, `checkbox`, `switch` or `listbox`). A role-less zone (a plain `<div>`) gets none of them, and neither does a combobox target (`role="combobox"`, a text or search `<input list>`): its own `aria-haspopup` names its popup.
 
 Every item carries `tabindex="-1"`; the active-descendant model means the menu container is the single focusable element, and `aria-activedescendant` points at the highlighted item. Highlight is communicated visually through the `cngx-menu-item--highlighted` class.
 

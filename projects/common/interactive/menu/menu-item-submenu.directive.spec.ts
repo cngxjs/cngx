@@ -8,7 +8,7 @@ import { CngxPopover } from '@cngx/common/popover';
 
 import { CNGX_MENU_ANNOUNCER_FACTORY, type CngxMenuAnnouncerLike } from './menu-announcer';
 import { provideMenuConfigAt } from './menu-config';
-import { withAriaLabels } from './menu-config-features';
+import { withAriaLabels, withSubmenuOpenDelay } from './menu-config-features';
 import { CngxMenuItem } from './menu-item.directive';
 import {
   CngxMenuItemSubmenu,
@@ -237,6 +237,9 @@ describe('CngxMenuItemSubmenu', () => {
   it('hover-open lands on the focus stack: submenu opens, first item highlighted, keyboard navigates inside', () => {
     const { triggerEl, innerMenu, innerPop, submenuEl } = setup();
     openOuter(triggerEl);
+    // The keydown that opened the menu disarmed the pointer gate, which also
+    // gates the hover intent; a real hover moves the pointer first.
+    document.dispatchEvent(new PointerEvent('pointermove'));
     vi.useFakeTimers();
 
     submenuEl.dispatchEvent(new PointerEvent('pointerenter'));
@@ -277,6 +280,7 @@ describe('CngxMenuItemSubmenu', () => {
     const innerPopEl = fixture.debugElement.queryAll(By.directive(CngxPopover))[1]
       .nativeElement as HTMLElement;
     openOuter(triggerEl);
+    document.dispatchEvent(new PointerEvent('pointermove'));
     vi.useFakeTimers();
     submenuEl.dispatchEvent(new PointerEvent('pointerenter'));
     settleHover(0);
@@ -295,6 +299,7 @@ describe('CngxMenuItemSubmenu', () => {
   it('destroy while a hover-close timer is pending cleans up without a late close', () => {
     const { fixture, triggerEl, submenuEl } = setup();
     openOuter(triggerEl);
+    document.dispatchEvent(new PointerEvent('pointermove'));
     vi.useFakeTimers();
     submenuEl.dispatchEvent(new PointerEvent('pointerenter'));
     settleHover(0);
@@ -307,6 +312,30 @@ describe('CngxMenuItemSubmenu', () => {
     // not the submenu's, so only the submenu's own timers are counted.
     TestBed.inject(CngxLiveAnnouncer).ngOnDestroy();
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  describe('with a submenu open delay', () => {
+    beforeEach(() => {
+      TestBed.configureTestingModule({
+        providers: [provideMenuConfigAt(withSubmenuOpenDelay(200))],
+      });
+    });
+
+    it('a pointerenter under a resting pointer starts no dwell; the first move opens after the delay', () => {
+      const { triggerEl, innerPop, submenuEl } = setup();
+      openOuter(triggerEl);
+      vi.useFakeTimers();
+
+      submenuEl.dispatchEvent(new PointerEvent('pointerenter'));
+      settleHover(400);
+      expect(innerPop.isVisible()).toBe(false);
+
+      submenuEl.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, composed: true }));
+      settleHover(199);
+      expect(innerPop.isVisible()).toBe(false);
+      settleHover(1);
+      expect(innerPop.isVisible()).toBe(true);
+    });
   });
 });
 

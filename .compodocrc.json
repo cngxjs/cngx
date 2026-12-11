@@ -70,6 +70,7 @@
         "projects/ui/mat-tabs/overflow/**": "overflow",
         "projects/common/interactive/async-click/**": "async-click",
         "projects/common/interactive/listbox/**": "listbox",
+        "projects/common/interactive/menu/**": "menu",
         "projects/common/interactive/slider/**": "slider",
         "projects/forms/select/shared/**": "shared"
     },

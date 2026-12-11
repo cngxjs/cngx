@@ -1154,6 +1154,7 @@ describe('CngxMenuTrigger submenu keys on the focused menu', () => {
     vi.useFakeTimers();
     try {
       outer.ad.highlightByValue('recent');
+      document.dispatchEvent(new PointerEvent('pointermove'));
       recentEl.dispatchEvent(new PointerEvent('pointerenter'));
       vi.advanceTimersByTime(0);
       TestBed.tick();

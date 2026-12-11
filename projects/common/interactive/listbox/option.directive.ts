@@ -1,21 +1,19 @@
 import {
   afterNextRender,
   computed,
-  DestroyRef,
   Directive,
-  effect,
   ElementRef,
   inject,
   input,
   signal,
   type Signal,
-  untracked,
 } from '@angular/core';
 
 import { CNGX_AD_ITEM, CngxActiveDescendant, type CngxAdItemHandle } from '@cngx/common/a11y';
 import { nextUid } from '@cngx/core/utils';
 import { cngxDevError } from '@cngx/utils';
 
+import { injectHostTextLabel } from '../internal/host-text-label';
 import { injectPointerGate } from '../internal/pointer-gate';
 import { CNGX_OPTION_CONTAINER } from './option-container';
 import { CNGX_OPTION_FILTER_HOST } from './option-filter-host';
@@ -27,29 +25,6 @@ import {
 } from './option-status-host';
 
 const CHROME_SELECTOR = `[${CNGX_OPTION_CHROME_ATTR}]`;
-
-// Plain-text projection of the option, minus chrome subtrees (a status glyph
-// rendered into the host must not become part of the name).
-function readOptionText(el: HTMLElement): string {
-  if (!el.querySelector(CHROME_SELECTOR)) {
-    return (el.textContent ?? '').trim();
-  }
-  const collect = (node: Node): string => {
-    let text = '';
-    for (const child of Array.from(node.childNodes)) {
-      if (child.nodeType === child.TEXT_NODE) {
-        text += child.textContent ?? '';
-      } else if (
-        child.nodeType === child.ELEMENT_NODE &&
-        !(child as Element).hasAttribute(CNGX_OPTION_CHROME_ATTR)
-      ) {
-        text += collect(child);
-      }
-    }
-    return text;
-  };
-  return collect(el).trim();
-}
 
 /**
  * A single selectable option registered with a surrounding `CngxActiveDescendant`.
@@ -148,14 +123,6 @@ export class CngxOption implements CngxAdItemHandle {
   protected readonly ariaSelected = computed<boolean>(() => this.isSelected());
   // Same reason for `hidden`, which the hidden class reads as well.
   protected readonly hiddenAttr = computed<true | null>(() => this.hidden() || null);
-  /**
-   * Bumped whenever the host text may have changed: once in `afterNextRender`,
-   * then by the MutationObserver while no `[label]` is bound. The
-   * `textContent` getter is not a signal, so `label` reads the DOM and tracks
-   * this version instead of a written text copy.
-   */
-  private readonly textVersion = signal(0);
-  private readonly rendered = signal(false);
 
   /**
    * Whether this option is currently highlighted. Reads the surrounding
@@ -226,13 +193,9 @@ export class CngxOption implements CngxAdItemHandle {
    * Subtrees marked with {@link CNGX_OPTION_CHROME_ATTR} are not part of it.
    * With `[label]` bound the observer is disconnected.
    */
-  readonly label: Signal<string> = computed(() => {
-    const explicit = this.labelInput();
-    if (explicit) {
-      return explicit;
-    }
-    this.textVersion();
-    return readOptionText(this.elementRef.nativeElement as HTMLElement);
+  readonly label: Signal<string> = injectHostTextLabel({
+    labelInput: this.labelInput,
+    skipSelector: CHROME_SELECTOR,
   });
 
   /**
@@ -244,37 +207,9 @@ export class CngxOption implements CngxAdItemHandle {
   readonly resolvedLabel = (): string => this.label();
 
   constructor() {
-    const el = this.elementRef.nativeElement as HTMLElement;
-    const bumpText = (): void => this.textVersion.update((v) => v + 1);
-    let observer: MutationObserver | null = null;
-    const disconnect = (): void => {
-      observer?.disconnect();
-      observer = null;
-    };
-
-    // Observe only while the text is the label source; `rendered` keeps the
-    // observer browser-only and after the first render. Text changed while a
-    // label was bound needs no catch-up: clearing `[label]` re-runs `label`,
-    // which reads the DOM fresh.
-    effect(() => {
-      const textIsLabel = this.rendered() && !this.labelInput();
-      untracked(() => {
-        if (!textIsLabel) {
-          disconnect();
-          return;
-        }
-        if (observer || typeof MutationObserver === 'undefined') {
-          return;
-        }
-        observer = new MutationObserver(bumpText);
-        observer.observe(el, { characterData: true, childList: true, subtree: true });
-      });
-    });
-    inject(DestroyRef).onDestroy(disconnect);
-
+    // Registered after the label helper's own `afterNextRender` (a field
+    // initialiser), so its text bump has run before this reads `label()`.
     afterNextRender(() => {
-      bumpText();
-      this.rendered.set(true);
       if (typeof ngDevMode !== 'undefined' && ngDevMode && !this.label()) {
         cngxDevError(
           'CNGX1023',

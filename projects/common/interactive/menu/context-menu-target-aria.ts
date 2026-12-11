@@ -8,11 +8,14 @@ import {
   type Signal,
 } from '@angular/core';
 
-/** Roles that allow `aria-haspopup` (ARIA 1.2, used in plus inherited into). */
+/**
+ * Roles that allow `aria-haspopup` (ARIA 1.2, used in plus inherited into),
+ * minus `combobox`: its `aria-haspopup` names its own popup (`listbox` by
+ * default), so a context menu leaves it to the combobox.
+ */
 const HASPOPUP_ROLES: ReadonlySet<string> = new Set([
   'application',
   'button',
-  'combobox',
   'gridcell',
   'link',
   'menuitem',
@@ -30,7 +33,7 @@ const HASPOPUP_ROLES: ReadonlySet<string> = new Set([
 /**
  * Roles on which `aria-expanded` states the menu-button popup (APG Menu Button):
  * a subset of `HASPOPUP_ROLES` that allows `aria-expanded` (ARIA 1.2) and does
- * not use it for its own expansion (`treeitem`, `combobox` excluded).
+ * not use it for its own expansion (`treeitem` excluded).
  */
 const MENU_EXPANDED_ROLES: ReadonlySet<string> = new Set([
   'application',
@@ -115,7 +118,9 @@ export interface CngxContextMenuTargetAria {
  * inherited into), so a trigger on a role-less zone must write neither
  * attribute. `aria-expanded` follows the APG Menu Button pattern: it is written
  * only on a role that also takes `aria-haspopup`, and never on a role that owns
- * `aria-expanded` for its own expansion (`treeitem`, `combobox`, `row`). The
+ * `aria-expanded` for its own expansion (`treeitem`, `row`). A combobox target
+ * (`role="combobox"`, a text or search `<input list>`) gets neither: its
+ * `aria-haspopup` names its own popup, so the popup type stays the combobox's. The
  * role is the first token of the given `role` attribute (case folded), else the
  * HTML-AAM implicit role of a native `<button>`, `<a href>`, `<textarea>` or
  * `<input>` (by `type`, `list` turns a text or search input into a combobox),

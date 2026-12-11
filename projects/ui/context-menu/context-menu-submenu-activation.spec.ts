@@ -345,9 +345,6 @@ describe('CngxContextMenu parent link', () => {
     settle();
 
     expect(() => first.handleActivated(first.menuHost)).not.toThrow();
-    expect(() =>
-      first.routeKeydown(new KeyboardEvent('keydown', { key: 'ArrowLeft' })),
-    ).not.toThrow();
     expect(() => first.noteActiveSubmenuOpened()).not.toThrow();
   });
 });

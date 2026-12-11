@@ -169,7 +169,7 @@ test.describe('a panel opened by keyboard under a resting pointer keeps the keyb
     );
   });
 
-  test('submenu: records whether a resting pointer opens a submenu (informational)', async ({
+  test('submenu: a keyboard open under a resting pointer keeps the submenu closed until the pointer moves', async ({
     page,
   }) => {
     await page.goto('/#/common/interactive/menu/submenu/two-level-submenu');
@@ -190,9 +190,9 @@ test.describe('a panel opened by keyboard under a resting pointer keeps the keyb
       () => true,
       () => false,
     );
-    test.info().annotations.push({
-      type: 'resting-pointer-submenu',
-      description: `submenu visible after a keyboard open under a resting pointer: ${opened}`,
-    });
+    expect(opened).toBe(false);
+
+    await page.mouse.move(park.x + 2, park.y);
+    await expect(submenu).toBeVisible();
   });
 });

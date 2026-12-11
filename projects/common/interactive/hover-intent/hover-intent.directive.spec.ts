@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CNGX_HOVER_INTENT_DEFAULTS,
   CNGX_HOVER_INTENT_DRIVER,
+  CNGX_HOVER_INTENT_ENTER_OWNER,
   CngxHoverIntent,
   type CngxHoverIntentDriver,
 } from './hover-intent.directive';
@@ -271,5 +272,50 @@ describe('CngxHoverIntent driver', () => {
     host.dispatchEvent(new PointerEvent('pointerenter'));
     vi.advanceTimersByTime(120);
     expect(dir.active()).toBe(true);
+  });
+});
+
+@Directive({
+  selector: '[ownedEnterHover]',
+  hostDirectives: [CngxHoverIntent],
+  providers: [{ provide: CNGX_HOVER_INTENT_ENTER_OWNER, useValue: true }],
+})
+class OwnedEnterHover {}
+
+@Component({
+  template: `<div ownedEnterHover>Hover me</div>`,
+  imports: [OwnedEnterHover],
+})
+class OwnedEnterHost {}
+
+describe('CngxHoverIntent enter owner', () => {
+  beforeEach(() => vi.useFakeTimers());
+
+  function setupOwned() {
+    const fixture = TestBed.createComponent(OwnedEnterHost);
+    fixture.detectChanges();
+    const el = fixture.debugElement.children[0];
+    return { dir: el.injector.get(CngxHoverIntent), host: el.nativeElement as HTMLElement };
+  }
+
+  it('a host pointerenter schedules nothing when the composer owns the enter', () => {
+    const { dir, host } = setupOwned();
+    host.dispatchEvent(new PointerEvent('pointerenter'));
+    vi.advanceTimersByTime(500);
+    expect(dir.active()).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('notifyEnter still starts the dwell and the host pointerleave still settles out', () => {
+    const { dir, host } = setupOwned();
+    dir.notifyEnter();
+    vi.advanceTimersByTime(119);
+    expect(dir.active()).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(dir.active()).toBe(true);
+
+    host.dispatchEvent(new PointerEvent('pointerleave'));
+    vi.advanceTimersByTime(0);
+    expect(dir.active()).toBe(false);
   });
 });

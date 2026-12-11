@@ -258,13 +258,14 @@ export class CngxSelectPanel<T = unknown> {
   protected checkContextFor(
     opt: CngxSelectOptionDef<T>,
     position: 'before' | 'after',
+    selected: boolean,
   ): CngxSelectCheckContext<T> {
     const variant = this.host.resolvedSelectionIndicatorVariant();
     if (variant === 'radio') {
       return {
         $implicit: opt,
         option: opt,
-        selected: this.host.isSelected(opt),
+        selected,
         variant,
         position,
       };
@@ -272,7 +273,7 @@ export class CngxSelectPanel<T = unknown> {
     return {
       $implicit: opt,
       option: opt,
-      selected: this.host.isSelected(opt),
+      selected,
       indeterminate: this.host.isIndeterminate(opt),
       variant,
       position,

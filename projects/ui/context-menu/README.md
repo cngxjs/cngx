@@ -64,7 +64,9 @@ it is written only on a role that also takes `aria-haspopup` and does not own
 node or treegrid row keeps its own expansion state. Implicit roles are derived
 only for a native `<button>`, `<a href>`, `<textarea>` and `<input>`: a `<tr>`
 without `role` is treated as role-less, and a `role="row"` target gets none of
-the three either. A role-less zone (a plain `<div>`) gets none of them.
+the three either. A role-less zone (a plain `<div>`) gets none of them, and
+neither does a combobox target (`role="combobox"`, a text or search
+`<input list>`): its own `aria-haspopup` names its popup.
 Same gate as `CngxContextMenuTrigger`.
 
 ## Items

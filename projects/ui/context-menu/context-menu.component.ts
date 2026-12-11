@@ -75,9 +75,6 @@ import { CNGX_CONTEXT_MENU_PANEL, type CngxContextMenuPanel } from './context-me
   encapsulation: ViewEncapsulation.None,
   exportAs: 'cngxContextMenu',
   providers: [{ provide: CNGX_CONTEXT_MENU_PANEL, useExisting: CngxContextMenu }],
-  host: {
-    '(keydown)': 'handleKeydown($event)',
-  },
   hostDirectives: [
     { directive: CngxPopover, inputs: ['offset', 'closeOnEscape'], outputs: ['opened', 'closed'] },
     // Keep CngxMenu after CngxPopover: its [attr.id] wins, so aria-controls resolves.
@@ -173,8 +170,6 @@ export class CngxContextMenu<T = unknown> implements CngxContextMenuPanel<T> {
     this.openedFrom.set(parent ?? null);
   }
 
-  /** Keydown forwarder registered by the trigger; `null` while none is bound. */
-  private keydownHandler: ((event: KeyboardEvent) => void) | null = null;
   /** Activation forwarder registered by the trigger; `null` while none bound. */
   private activationHandler: ((menu: CngxMenuHost) => void) | null = null;
   /** Push-only submenu-note forwarder registered by the trigger; `null` while none bound. */
@@ -182,8 +177,8 @@ export class CngxContextMenu<T = unknown> implements CngxContextMenuPanel<T> {
   /**
    * The panel whose item opened this one as a submenu, `null` for a trigger
    * open. Reset to `null` whenever this panel opens or closes, so a direct
-   * reopen never routes to the parent of an earlier open. Activation, keydown
-   * and the submenu note climb it to the root, whose trigger core resolves the
+   * reopen never routes to the parent of an earlier open. Activation and the
+   * submenu note climb it to the root, whose trigger core resolves the
    * deepest open menu itself.
    */
   private readonly openedFrom = linkedSignal<boolean, CngxContextMenuPanel<T> | null>({
@@ -199,9 +194,8 @@ export class CngxContextMenu<T = unknown> implements CngxContextMenuPanel<T> {
 
   constructor() {
     // Open moves focus into the menu container, so the container's
-    // CngxActiveDescendant owns Enter/Space and a forwarded keydown reaches the
-    // trigger core too late to route the activation. Route off the
-    // deterministic `activated` event instead - it fires once, after the AD
+    // CngxActiveDescendant owns Enter/Space. Route the activation off the
+    // deterministic `activated` event - it fires once, after the AD
     // decides, on both keyboard activation and pointer click. Subscribed
     // before any item, but an item's `select` runs earlier still: it is the
     // item's activation step, which the AD runs before `activated` emits.
@@ -220,15 +214,6 @@ export class CngxContextMenu<T = unknown> implements CngxContextMenuPanel<T> {
       return;
     }
     this.routeUp((parent) => parent.handleActivated?.(menu));
-  }
-
-  /**
-   * @internal Register the trigger core's keydown handler. The core owns
-   * submenu ArrowRight/ArrowLeft/Escape routing, but open moves focus into
-   * this panel, so keydown lands here rather than on the trigger host.
-   */
-  setKeydownHandler(handler: ((event: KeyboardEvent) => void) | null): void {
-    this.keydownHandler = handler;
   }
 
   /**
@@ -256,15 +241,6 @@ export class CngxContextMenu<T = unknown> implements CngxContextMenuPanel<T> {
     this.routeUp((parent) => parent.noteActiveSubmenuOpened?.());
   }
 
-  /** @internal Route a keydown to the trigger, else up the parent chain. */
-  routeKeydown(event: KeyboardEvent): void {
-    if (this.keydownHandler) {
-      this.keydownHandler(event);
-      return;
-    }
-    this.routeUp((parent) => parent.routeKeydown?.(event));
-  }
-
   private routeUp(forward: (parent: CngxContextMenuPanel<T>) => void): void {
     const parent = this.openedFrom();
     if (!parent || this.routingUp) {
@@ -276,9 +252,5 @@ export class CngxContextMenu<T = unknown> implements CngxContextMenuPanel<T> {
     } finally {
       this.routingUp = false;
     }
-  }
-
-  protected handleKeydown(event: KeyboardEvent): void {
-    this.routeKeydown(event);
   }
 }
