@@ -152,8 +152,8 @@ export const CNGX_SIDEBAR_DRIVER = new InjectionToken<CngxSidebarDriver>('CngxSi
     '[attr.data-sidebar-state]': 'state()',
     '[attr.data-sidebar-side]': 'side()',
     '[style.inline-size]': 'inlineSize()',
-    '[style.margin-inline-end]': "side() === 'start' ? peekOffset() : null",
-    '[style.margin-inline-start]': "side() === 'end' ? peekOffset() : null",
+    '[style.margin-inline-end]': 'peekMarginEnd()',
+    '[style.margin-inline-start]': 'peekMarginStart()',
     '[style.z-index]': "peeked() ? 'var(--cngx-sidebar-peek-z-index, 2)' : null",
     '(keydown.escape)': 'handleEscape($event)',
     '(focusout)': 'handleFocusOut($event)',
@@ -314,6 +314,14 @@ export class CngxSidebar implements CngxPanelTarget, CngxHoverIntentDriver {
     const rest = this.restAs() === 'rail' ? 'var(--cngx-sidebar-rail-size, 3.5rem)' : '0px';
     return `calc(${rest} - var(--cngx-sidebar-size, 16rem))`;
   });
+  // One read of `side` and `peekOffset` per host block: both margins
+  // re-read them after other reads, which walks their producer lists.
+  protected readonly peekMarginEnd = computed<string | null>(() =>
+    this.side() === 'start' ? this.peekOffset() : null,
+  );
+  protected readonly peekMarginStart = computed<string | null>(() =>
+    this.side() === 'end' ? this.peekOffset() : null,
+  );
 
   constructor() {
     // The hidden rest moves focus out first: aria-hidden on an element that

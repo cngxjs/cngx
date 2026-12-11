@@ -38,9 +38,9 @@ const TWO_PI = Math.PI * 2;
   encapsulation: ViewEncapsulation.None,
   host: {
     role: 'meter',
-    '[attr.aria-valuenow]': 'showsMeterValue() ? value() : null',
-    '[attr.aria-valuemin]': 'showsMeterValue() ? 0 : null',
-    '[attr.aria-valuemax]': 'showsMeterValue() ? max() : null',
+    '[attr.aria-valuenow]': 'ariaValueNow()',
+    '[attr.aria-valuemin]': 'ariaValueMin()',
+    '[attr.aria-valuemax]': 'ariaValueMax()',
     '[attr.aria-label]': 'ariaLabel() ?? label()',
     '[attr.aria-busy]': 'busy() ? "true" : null',
     class: 'cngx-donut',
@@ -197,6 +197,17 @@ export class CngxDonut {
    * announce a stale reading for a value that is not on screen.
    */
   protected readonly showsMeterValue = computed(() => this.activeView() === 'content');
+  // One read of `showsMeterValue` per host block: repeated presets share one
+  // consumer, and a non-adjacent re-read walks its producer list.
+  protected readonly ariaValueNow = computed<number | null>(() =>
+    this.showsMeterValue() ? this.value() : null,
+  );
+  protected readonly ariaValueMin = computed<number | null>(() =>
+    this.showsMeterValue() ? 0 : null,
+  );
+  protected readonly ariaValueMax = computed<number | null>(() =>
+    this.showsMeterValue() ? this.max() : null,
+  );
 
   constructor() {
     if (typeof ngDevMode !== 'undefined' && ngDevMode) {

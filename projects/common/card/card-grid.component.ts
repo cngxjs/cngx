@@ -72,7 +72,7 @@ import type { EmptyReason } from './card.types';
     '[attr.role]': 'semanticList() ? "list" : null',
     '[attr.aria-busy]': 'isLoading() || null',
     '[style.--cngx-card-grid-min]': 'minWidth()',
-    '[style.--cngx-card-grid-gap]': 'density() === "default" ? gap() : null',
+    '[style.--cngx-card-grid-gap]': 'gapStyle()',
     '[class.cngx-card-grid--compact]': 'density() === "compact"',
     '[class.cngx-card-grid--comfortable]': 'density() === "comfortable"',
   },
@@ -94,6 +94,11 @@ export class CngxCardGrid {
 
   /** Grid density level - controls gap and card padding via CSS custom properties. */
   readonly density = input<'compact' | 'default' | 'comfortable'>('default');
+  // One read of `density` per host block: repeated grids share one consumer,
+  // and a non-adjacent re-read walks its producer list.
+  protected readonly gapStyle = computed<string | null>(() =>
+    this.density() === 'default' ? this.gap() : null,
+  );
 
   /**
    * Whether the grid should have `role="list"`. Requires

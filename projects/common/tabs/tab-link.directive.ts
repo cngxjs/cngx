@@ -62,9 +62,9 @@ import { injectTabsConfig } from './tabs-config';
   standalone: true,
   host: {
     class: 'cngx-tab-nav__link',
-    '[attr.aria-current]': 'selected() ? resolvedAriaCurrent() : null',
-    '[attr.aria-invalid]': "hasError() ? 'true' : null",
-    '[attr.aria-describedby]': 'hasError() ? descriptorId() : null',
+    '[attr.aria-current]': 'ariaCurrentAttr()',
+    '[attr.aria-invalid]': 'ariaInvalid()',
+    '[attr.aria-describedby]': 'describedBy()',
     '[class.cngx-tab-nav__link--active]': 'selected()',
     '[class.cngx-tab-nav__link--error]': 'hasError()',
   },
@@ -158,6 +158,18 @@ export class CngxTabLink implements OnInit {
    * span's visibility.
    */
   protected readonly descriptorId: Signal<string> = computed(() => `${this.id()}-desc`);
+
+  // One read per signal per host block: repeated links share one consumer,
+  // and the state classes re-read `selected` and `hasError` after other
+  // reads, which walks their producer lists.
+  protected readonly ariaCurrentAttr: Signal<'page' | 'true' | 'location' | 'step' | null> =
+    computed(() => (this.selected() ? this.resolvedAriaCurrent() : null));
+  protected readonly ariaInvalid: Signal<'true' | null> = computed(() =>
+    this.hasError() ? 'true' : null,
+  );
+  protected readonly describedBy: Signal<string | null> = computed(() =>
+    this.hasError() ? this.descriptorId() : null,
+  );
 
   /** The injected descriptor `<span>`, created in {@link ngOnInit}. */
   private descriptorEl: HTMLElement | null = null;

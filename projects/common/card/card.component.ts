@@ -60,9 +60,9 @@ import { injectCardI18n } from './i18n/card-i18n';
     '[attr.tabindex]': 'hostTabindex()',
     '[attr.href]': 'hostHref()',
     '[attr.aria-label]': 'ariaLabel() || null',
-    '[attr.aria-busy]': 'loading() || null',
-    '[attr.aria-selected]': 'interactive() && selectable() ? selected() : null',
-    '[attr.aria-disabled]': 'disabled() || null',
+    '[attr.aria-busy]': 'ariaBusy()',
+    '[attr.aria-selected]': 'ariaSelected()',
+    '[attr.aria-disabled]': 'ariaDisabled()',
     '[attr.aria-describedby]': 'describedByIds()',
     '[class.cngx-card--interactive]': 'interactive()',
     '[class.cngx-card--selected]': 'selected()',
@@ -150,6 +150,15 @@ export class CngxCard {
 
   /** Whether this card is interactive (button or link). */
   readonly interactive = computed(() => this.cardType() !== 'article');
+
+  // One read per signal per host block: repeated cards share one consumer, and
+  // the state classes re-read `loading`, `interactive`, `selected` and
+  // `disabled` after other reads, which walks their producer lists.
+  protected readonly ariaBusy = computed<true | null>(() => this.loading() || null);
+  protected readonly ariaSelected = computed<boolean | null>(() =>
+    this.interactive() && this.selectable() ? this.selected() : null,
+  );
+  protected readonly ariaDisabled = computed<true | null>(() => this.disabled() || null);
 
   /** @internal Host href for link cards. */
   protected readonly hostHref = computed(() =>

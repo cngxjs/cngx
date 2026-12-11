@@ -65,10 +65,11 @@ describe('CngxBullet', () => {
     expect(fill.style.width).toBe('70%');
   });
 
-  it('exposes role="meter" with the resolved max as aria-valuemax', () => {
+  it('exposes role="meter" with 0 as aria-valuemin and the resolved max as aria-valuemax', () => {
     const { host } = setup();
     expect(host.getAttribute('role')).toBe('meter');
     expect(host.getAttribute('aria-valuenow')).toBe('70');
+    expect(host.getAttribute('aria-valuemin')).toBe('0');
     expect(host.getAttribute('aria-valuemax')).toBe('100');
   });
 });

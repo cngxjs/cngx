@@ -183,7 +183,7 @@ function warnNonModalA11y(id: string, titleText: string): void {
     '[attr.aria-labelledby]': 'ariaLabelledBy()',
     '[attr.aria-describedby]': 'ariaDescribedBy()',
     '[class.cngx-dialog--pending]': 'isPending()',
-    '[attr.aria-busy]': 'isPending() || null',
+    '[attr.aria-busy]': 'ariaBusy()',
     '[class.cngx-dialog--error]': 'effectiveError()',
     '[style.--cngx-dialog-backdrop-opacity]': 'backdropOpacity()',
     '(cancel)': 'handleCancel($event)',
@@ -363,6 +363,9 @@ export class CngxDialog<T = unknown> implements DialogRef<T>, CngxDialogAriaRegi
     }
     return this.submitStatusState() === 'pending';
   });
+  // One read of `isPending` per host block: the pending class re-reads it
+  // after other reads, which walks its producer list.
+  protected readonly ariaBusy = computed<true | null>(() => this.isPending() || null);
 
   /**
    * Resolved error - external `[state]` takes precedence over submit state,
