@@ -29,16 +29,17 @@
       @if (host.nodeTpl(); as slot) {
         <ng-container *ngTemplateOutlet="slot; context: nodeContext(node)" />
       } @else {
+        @let isOpen = node.hasChildren && host.treeController.isExpanded(node.id)();
+        @let checked = host.isSelected(node.value);
+        @let mixed = host.isIndeterminate(node.value);
         <div
           role="treeitem"
           [attr.id]="node.id"
           [attr.aria-level]="node.depth + 1"
           [attr.aria-posinset]="node.posinset"
           [attr.aria-setsize]="node.setsize"
-          [attr.aria-expanded]="
-            node.hasChildren ? host.treeController.isExpanded(node.id)() : null
-          "
-          [attr.aria-checked]="host.isIndeterminate(node.value) ? 'mixed' : host.isSelected(node.value)"
+          [attr.aria-expanded]="node.hasChildren ? isOpen : null"
+          [attr.aria-checked]="mixed ? 'mixed' : checked"
           [attr.aria-disabled]="node.disabled ? 'true' : null"
           [style.--cngx-tree-depth]="node.depth"
           class="cngx-tree-select__node"
@@ -47,7 +48,6 @@
           (click)="handleRowClick(node)"
         >
           @if (node.hasChildren) {
-            @let isOpen = host.treeController.isExpanded(node.id)();
             <!-- Pointer-only affordance: the treeitem's name is its label and
                  aria-expanded carries the state (APG tree), so the twisty is
                  hidden from AT and is no focus stop; keys toggle via
@@ -83,8 +83,8 @@
             (click)="handleCheckClick($event, node)"
           >
             <cngx-checkbox-indicator
-              [checked]="host.isSelected(node.value)"
-              [indeterminate]="host.isIndeterminate(node.value)"
+              [checked]="checked"
+              [indeterminate]="mixed"
               [checkGlyph]="host.checkGlyph()"
               [dashGlyph]="host.dashGlyph()"
             />

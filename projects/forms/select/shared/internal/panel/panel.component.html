@@ -58,13 +58,14 @@
   indicator, label template, and commit-status glyph.
 -->
 <ng-template #optionRow let-opt let-groupDisabled="groupDisabled" let-virtualIndex="virtualIndex">
+  @let selected = host.isSelected(opt);
   <div
     cngxOption
     [value]="opt.value"
     [label]="opt.label"
     [disabled]="!!opt.disabled || groupDisabled"
     class="cngx-select__option"
-    [class.cngx-select__option--selected]="host.isSelected(opt)"
+    [class.cngx-select__option--selected]="selected"
     [class.cngx-select__option--pending]="host.isCommittingOption(opt)"
     [class.cngx-select__option--indicator-after]="
       host.resolvedSelectionIndicatorPosition() === 'after'
@@ -79,9 +80,9 @@
       host.resolvedSelectionIndicatorPosition() === 'before'
     ) {
       @if (host.tpl.check(); as tpl) {
-        <ng-container *ngTemplateOutlet="tpl; context: checkContextFor(opt, 'before')" />
+        <ng-container *ngTemplateOutlet="tpl; context: checkContextFor(opt, 'before', selected)" />
       } @else {
-        <ng-container *ngTemplateOutlet="defaultIndicator; context: { $implicit: opt }" />
+        <ng-container *ngTemplateOutlet="defaultIndicator; context: { $implicit: opt, selected }" />
       }
     }
     @if (host.tpl.optionLabel(); as tpl) {
@@ -91,7 +92,7 @@
           context: {
             $implicit: opt,
             option: opt,
-            selected: host.isSelected(opt),
+            selected,
             highlighted: isHighlighted(opt),
           }
         "
@@ -103,9 +104,9 @@
       host.resolvedShowSelectionIndicator() && host.resolvedSelectionIndicatorPosition() === 'after'
     ) {
       @if (host.tpl.check(); as tpl) {
-        <ng-container *ngTemplateOutlet="tpl; context: checkContextFor(opt, 'after')" />
+        <ng-container *ngTemplateOutlet="tpl; context: checkContextFor(opt, 'after', selected)" />
       } @else {
-        <ng-container *ngTemplateOutlet="defaultIndicator; context: { $implicit: opt }" />
+        <ng-container *ngTemplateOutlet="defaultIndicator; context: { $implicit: opt, selected }" />
       }
     }
     @if (host.isCommittingOption(opt)) {
@@ -114,9 +115,7 @@
       } @else {
         <span aria-hidden="true" class="cngx-select__option-spinner"></span>
       }
-    } @else if (
-      host.commitErrorDisplay() === 'inline' && host.showCommitError() && host.isSelected(opt)
-    ) {
+    } @else if (host.commitErrorDisplay() === 'inline' && host.showCommitError() && selected) {
       @if (host.tpl.optionError(); as tpl) {
         <ng-container
           *ngTemplateOutlet="
@@ -136,16 +135,16 @@
   blocks. *cngxSelectCheck overrides win; this template renders
   only when no slot directive is projected.
 -->
-<ng-template #defaultIndicator let-opt>
+<ng-template #defaultIndicator let-opt let-selected="selected">
   @switch (host.resolvedSelectionIndicatorVariant()) {
     @case ('radio') {
-      <cngx-radio-indicator class="cngx-select__check" [checked]="host.isSelected(opt)" />
+      <cngx-radio-indicator class="cngx-select__check" [checked]="selected" />
     }
     @case ('checkmark') {
       <cngx-checkbox-indicator
         class="cngx-select__check"
         variant="checkmark"
-        [checked]="host.isSelected(opt)"
+        [checked]="selected"
         [indeterminate]="host.isIndeterminate(opt)"
       />
     }
@@ -153,7 +152,7 @@
       <cngx-checkbox-indicator
         class="cngx-select__check"
         variant="checkbox"
-        [checked]="host.isSelected(opt)"
+        [checked]="selected"
         [indeterminate]="host.isIndeterminate(opt)"
       />
     }
