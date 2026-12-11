@@ -98,7 +98,7 @@ function warnUnlabelledDot(
     '[class.cngx-nav-badge--dot]': "variant() === 'dot'",
     '[class.cngx-nav-badge--status]': "variant() === 'status'",
     '[class.cngx-nav-badge--hidden]': 'isEmpty()',
-    '[attr.hidden]': "isEmpty() ? '' : null",
+    '[attr.hidden]': 'hiddenAttr()',
     'aria-hidden': 'true',
   },
 })
@@ -130,6 +130,9 @@ export class CngxNavBadge implements OnInit {
     const v = this.value();
     return v === null || v === undefined || v === '' || v === 0;
   });
+  // One read per signal per host block: repeated atoms share one consumer, and
+  // a second, non-adjacent read of `isEmpty` walks its producer list.
+  protected readonly hiddenAttr = computed<'' | null>(() => (this.isEmpty() ? '' : null));
 
   private readonly labelText = computed(() => {
     const label = this.ariaLabel();

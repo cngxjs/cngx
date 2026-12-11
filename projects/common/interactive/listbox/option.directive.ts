@@ -101,11 +101,11 @@ function readOptionText(el: HTMLElement): string {
     '[class.cngx-option--selected]': 'isSelected()',
     '[class.cngx-option--highlighted]': 'isHighlighted()',
     '[class.cngx-option--disabled]': 'disabled()',
-    '[attr.aria-selected]': 'isSelected()',
+    '[attr.aria-selected]': 'ariaSelected()',
     '[attr.aria-disabled]': 'ariaDisabled()',
     '[attr.data-status]': 'statusSignal()?.kind ?? null',
     '[class.cngx-option--hidden]': 'hidden()',
-    '[attr.hidden]': 'hidden() || null',
+    '[attr.hidden]': 'hiddenAttr()',
     '(mousedown)': 'handleMouseDown($event)',
     '(click)': 'handleClick()',
     '(pointerenter)': 'handlePointerEnter()',
@@ -143,6 +143,11 @@ export class CngxOption implements CngxAdItemHandle {
   protected readonly ariaDisabled = computed<'true' | null>(() =>
     this.disabled() || this.listboxDisabledState() ? 'true' : null,
   );
+  // One read per signal per host block: rows of a `@for` share one consumer,
+  // and a second, non-adjacent read of `isSelected` walks its producer list.
+  protected readonly ariaSelected = computed<boolean>(() => this.isSelected());
+  // Same reason for `hidden`, which the hidden class reads as well.
+  protected readonly hiddenAttr = computed<true | null>(() => this.hidden() || null);
   /**
    * Bumped whenever the host text may have changed: once in `afterNextRender`,
    * then by the MutationObserver while no `[label]` is bound. The

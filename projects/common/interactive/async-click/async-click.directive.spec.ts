@@ -180,6 +180,7 @@ describe('CngxAsyncClick', () => {
       expect(directive.failed()).toBe(true);
     });
     expect(directive.error()).toBe('oops');
+    expect(btn.classList.contains('cngx-async--error')).toBe(true);
   });
 
   it('communicates pending via aria, never the hard disabled attr (focus survives)', async () => {
@@ -580,6 +581,21 @@ describe('CngxAsyncClick busy visibility gate', () => {
     expect(btn.hasAttribute('aria-busy')).toBe(false);
     expect(btn.classList.contains('cngx-async--pending')).toBe(false);
     expect(btn.classList.contains('cngx-async--success')).toBe(true);
+  });
+
+  it('withholds the error class while the busy visual holds and paints it after the release', async () => {
+    const { btn, run, advance, click, directive } = setup();
+    click();
+    await advance(showDelay + 10);
+    run.reject('boom');
+    await advance(0);
+    expect(directive.failed()).toBe(true);
+    expect(directive.busyVisible()).toBe(true);
+    expect(btn.classList.contains('cngx-async--error')).toBe(false);
+
+    await advance(minDwell);
+    expect(directive.busyVisible()).toBe(false);
+    expect(btn.classList.contains('cngx-async--error')).toBe(true);
   });
 
   it('refuses a second run and stays busy for the whole dwell after settle (E4)', async () => {

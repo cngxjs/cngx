@@ -77,8 +77,8 @@ function fileKey(file: File): string {
     '[class.cngx-file-drop--dragging]': 'dragging()',
     '[class.cngx-file-drop--has-files]': 'files().length > 0',
     '[class.cngx-file-drop--uploading]': 'uploading()',
-    '[attr.aria-busy]': 'uploading() || null',
-    '[attr.aria-disabled]': 'uploading() || null',
+    '[attr.aria-busy]': 'uploadingAttr()',
+    '[attr.aria-disabled]': 'uploadingAttr()',
     '[attr.aria-label]': 'resolvedAriaLabel()',
     '[attr.tabindex]': 'tabIndex()',
   },
@@ -124,6 +124,9 @@ export class CngxFileDrop {
 
   /** `true` when the upload state is busy. */
   readonly uploading = computed(() => this.state()?.isBusy() ?? false);
+  // One read per signal per host block: repeated drop zones share one consumer,
+  // and the uploading class re-reads `uploading` after other bindings.
+  protected readonly uploadingAttr = computed(() => this.uploading() || null);
 
   /** Upload progress 0–100, or `undefined`. */
   readonly uploadProgress = computed(() => this.state()?.progress());

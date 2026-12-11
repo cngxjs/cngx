@@ -94,8 +94,8 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
     class: 'cngx-toggle',
     role: 'switch',
     '[attr.id]': 'id()',
-    '[attr.aria-checked]': 'value() ? "true" : "false"',
-    '[attr.aria-disabled]': 'effectiveDisabled() ? "true" : null',
+    '[attr.aria-checked]': 'ariaCheckedAttr()',
+    '[attr.aria-disabled]': 'ariaDisabledAttr()',
     '[attr.aria-readonly]': 'groupHost.fieldReadonly() ? "true" : null',
     '[attr.aria-invalid]': '(invalid() || errorState()) ? "true" : null',
     '[attr.aria-errormessage]': 'errorMessageId() ?? groupHost.fieldErrorMessage()',
@@ -233,6 +233,15 @@ export class CngxToggle implements CngxControlValue<boolean>, CngxFormFieldContr
   /** The consumer `disabled` OR the disabled state of the field this toggle is the control of. */
   protected readonly effectiveDisabled = computed(
     () => this.disabled() || this.groupHost.fieldDisabled(),
+  );
+  // One read per signal per host block: repeated atoms share one consumer, and
+  // a second, non-adjacent read of `effectiveDisabled` walks its producer list.
+  protected readonly ariaDisabledAttr = computed<'true' | null>(() =>
+    this.effectiveDisabled() ? 'true' : null,
+  );
+  // Same reason for `value`.
+  protected readonly ariaCheckedAttr = computed<'true' | 'false'>(() =>
+    this.value() ? 'true' : 'false',
   );
 
   /** Disabled without a `disabledReason`: nothing to announce on focus, so the host leaves the tab order. */

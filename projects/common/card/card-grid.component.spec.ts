@@ -60,6 +60,14 @@ describe('CngxCardGrid', () => {
   });
 
   // --- Density ---
+  it('sets the gap custom property only at default density', () => {
+    const { fixture, grid, host } = setup();
+    expect(grid.style.getPropertyValue('--cngx-card-grid-gap')).toBe('var(--cngx-gap-md, 16px)');
+    host.density.set('compact');
+    fixture.detectChanges();
+    expect(grid.style.getPropertyValue('--cngx-card-grid-gap')).toBe('');
+  });
+
   it('adds compact class', () => {
     const { fixture, grid, host } = setup();
     host.density.set('compact');

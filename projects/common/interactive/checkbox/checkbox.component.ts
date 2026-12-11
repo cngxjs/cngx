@@ -106,7 +106,7 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
     role: 'checkbox',
     '[attr.id]': 'id()',
     '[attr.aria-checked]': 'ariaChecked()',
-    '[attr.aria-disabled]': 'effectiveDisabled() ? "true" : null',
+    '[attr.aria-disabled]': 'ariaDisabledAttr()',
     '[attr.aria-readonly]': 'readonlyLocked() ? "true" : null',
     '[attr.aria-invalid]': 'ariaInvalid() ? "true" : null',
     '[attr.aria-errormessage]': 'ariaInvalid() ? (errorMessageId() ?? fieldErrorMessage()) : null',
@@ -264,6 +264,11 @@ export class CngxCheckbox implements CngxControlValue<boolean>, CngxFormFieldCon
    */
   protected readonly effectiveDisabled = computed(
     () => this.disabled() || this.groupHost.fieldDisabled() || this.group?.isDisabled() === true,
+  );
+  // One read per signal per host block: repeated atoms share one consumer, and
+  // a second, non-adjacent read of `effectiveDisabled` walks its producer list.
+  protected readonly ariaDisabledAttr = computed<'true' | null>(() =>
+    this.effectiveDisabled() ? 'true' : null,
   );
 
   /** The control of a readonly field, or a leaf of a group that is: `aria-readonly`, no flip. */

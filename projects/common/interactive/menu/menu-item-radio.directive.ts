@@ -27,8 +27,8 @@ import { CNGX_MENU_RADIO_GROUP, type CngxMenuRadioGroup } from './menu-radio-con
   host: {
     role: 'menuitemradio',
     '[id]': 'id',
-    '[attr.aria-checked]': 'checked()',
-    '[attr.aria-disabled]': 'disabled() || null',
+    '[attr.aria-checked]': 'ariaChecked()',
+    '[attr.aria-disabled]': 'ariaDisabledAttr()',
     '[class.cngx-menu-item--highlighted]': 'isHighlighted()',
     '[class.cngx-menu-item--disabled]': 'disabled()',
     '[class.cngx-menu-item--checked]': 'checked()',
@@ -72,6 +72,11 @@ export class CngxMenuItemRadio<T = unknown> implements CngxAdItemHandle {
 
   /** Whether this radio is the currently selected value in its group. */
   readonly checked = computed<boolean>(() => Object.is(this.group.selectedValue(), this.value()));
+  // One read per signal per host block: repeated atoms share one consumer, and
+  // a second, non-adjacent read of `checked` walks its producer list.
+  protected readonly ariaChecked = computed<boolean>(() => this.checked());
+  // Same reason for `disabled`.
+  protected readonly ariaDisabledAttr = computed<true | null>(() => this.disabled() || null);
 
   readonly label = this.core.label;
 

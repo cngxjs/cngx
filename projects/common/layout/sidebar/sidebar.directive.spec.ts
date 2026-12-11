@@ -241,6 +241,7 @@ describe('CngxSidebar', () => {
       expect(el.style.marginInlineEnd).toBe(
         'calc(var(--cngx-sidebar-rail-size, 3.5rem) - var(--cngx-sidebar-size, 16rem))',
       );
+      expect(el.style.marginInlineStart).toBe('');
 
       hover(el, false);
       vi.advanceTimersByTime(0);

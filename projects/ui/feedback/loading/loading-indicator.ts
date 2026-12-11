@@ -62,7 +62,7 @@ export type LoadingIndicatorVariant = 'spinner' | 'bar';
     '[class.cngx-loading-indicator--spinner]': 'variant() === "spinner"',
     '[class.cngx-loading-indicator--bar]': 'variant() === "bar"',
     '[attr.role]': '"status"',
-    '[attr.aria-label]': 'visible() ? resolvedLabel() : null',
+    '[attr.aria-label]': 'ariaLabelAttr()',
     '[attr.aria-busy]': 'isActive() || null',
     '[attr.data-cngx-busy]': 'visible() || null',
   },
@@ -146,4 +146,7 @@ export class CngxLoadingIndicator {
     this.visible();
     return own ?? untracked(() => this.i18n().loadingLabel);
   });
+  // One read per signal per host block: repeated indicators share one consumer,
+  // and `data-cngx-busy` re-reads `visible` after the `aria-busy` read.
+  protected readonly ariaLabelAttr = computed(() => (this.visible() ? this.resolvedLabel() : null));
 }

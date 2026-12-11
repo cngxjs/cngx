@@ -180,6 +180,14 @@ describe('CngxFileDrop', () => {
     expect(busy.el.getAttribute('aria-disabled')).toBe('true');
   });
 
+  it('marks aria-busy while uploading and clears it while idle', () => {
+    const idle = setup();
+    expect(idle.el.hasAttribute('aria-busy')).toBe(false);
+
+    const busy = setup({ state: busyState() });
+    expect(busy.el.getAttribute('aria-busy')).toBe('true');
+  });
+
   it('opens the picker on click', () => {
     const { el, directive } = setup();
     const browse = vi.spyOn(directive, 'browse').mockImplementation(() => {});

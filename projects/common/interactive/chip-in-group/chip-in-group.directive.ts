@@ -103,8 +103,8 @@ import { createActivationKeyHandler } from '../keyboard/activation-key';
   host: {
     class: 'cngx-chip-in-group',
     role: 'option',
-    '[attr.aria-selected]': 'selected() ? "true" : "false"',
-    '[attr.aria-disabled]': 'chipDisabled() ? "true" : null',
+    '[attr.aria-selected]': 'ariaSelectedAttr()',
+    '[attr.aria-disabled]': 'ariaDisabledAttr()',
     '[attr.aria-describedby]': 'describedBy()',
     '[class.cngx-chip-in-group--selected]': 'selected()',
     '[class.cngx-chip-in-group--disabled]': 'chipDisabled()',
@@ -152,6 +152,16 @@ export class CngxChipInGroup<T = unknown> implements CngxChipLeaf, CngxRovingAnc
   readonly rovingAnchor: Signal<boolean> = this.selected;
 
   protected readonly chipDisabled = computed(() => this.parent.isDisabled() || this.disabled());
+
+  // One read per signal per host block: repeated atoms share one consumer, and
+  // a second, non-adjacent read of `selected` walks its producer list.
+  protected readonly ariaSelectedAttr = computed<'true' | 'false'>(() =>
+    this.selected() ? 'true' : 'false',
+  );
+  // Same reason for `chipDisabled`.
+  protected readonly ariaDisabledAttr = computed<'true' | null>(() =>
+    this.chipDisabled() ? 'true' : null,
+  );
 
   /** Disabled, or the group is the control of a readonly field: no value write, focus stays. */
   private readonly interactionLocked = computed(

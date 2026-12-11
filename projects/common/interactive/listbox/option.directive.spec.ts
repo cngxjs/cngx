@@ -8,6 +8,7 @@ import { mousePick } from '@cngx/testing';
 
 import { CngxOption } from './option.directive';
 import { CngxOptionGroup } from './option-group.directive';
+import { CNGX_OPTION_FILTER_HOST, type CngxOptionFilterHost } from './option-filter-host';
 import { CNGX_OPTION_CHROME_ATTR } from './option-status-host';
 
 @Component({
@@ -501,5 +502,84 @@ describe('CngxOption mouse press', () => {
     mousePick(option(root, 'Xigua'));
 
     expect(document.activeElement).toBe(input);
+  });
+});
+
+@Component({
+  template: `
+    <div cngxActiveDescendant tabindex="0">
+      @for (opt of options; track opt) {
+        <div cngxOption [value]="opt">{{ opt }}</div>
+      }
+    </div>
+  `,
+  imports: [CngxActiveDescendant, CngxOption],
+  providers: [
+    {
+      provide: CNGX_OPTION_FILTER_HOST,
+      useFactory: (): CngxOptionFilterHost => ({
+        searchTerm: filterTerm,
+        matches: (_value, label, term) => label.toLowerCase().includes(term.toLowerCase()),
+      }),
+    },
+  ],
+})
+class OptionStateHost {
+  readonly options = ['Apple', 'Banana'];
+}
+
+const filterTerm = signal('');
+
+describe('CngxOption state bindings', () => {
+  beforeEach(() => {
+    filterTerm.set('');
+    TestBed.configureTestingModule({ imports: [OptionStateHost] });
+  });
+
+  function setup(): {
+    fixture: ReturnType<typeof TestBed.createComponent<OptionStateHost>>;
+    hosts: HTMLElement[];
+    options: CngxOption[];
+  } {
+    const fixture = TestBed.createComponent(OptionStateHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    const debug = fixture.debugElement.queryAll(By.directive(CngxOption));
+    return {
+      fixture,
+      hosts: debug.map((d) => d.nativeElement as HTMLElement),
+      options: debug.map((d) => d.injector.get(CngxOption)),
+    };
+  }
+
+  it('keeps aria-selected and the selected class in step on every option after a selection flip', () => {
+    const { fixture, hosts, options } = setup();
+
+    options[1].markSelected(true);
+    fixture.detectChanges();
+    expect(hosts.map((h) => h.getAttribute('aria-selected'))).toEqual(['false', 'true']);
+    expect(hosts.map((h) => h.classList.contains('cngx-option--selected'))).toEqual([false, true]);
+
+    options[1].markSelected(false);
+    options[0].markSelected(true);
+    fixture.detectChanges();
+    expect(hosts.map((h) => h.getAttribute('aria-selected'))).toEqual(['true', 'false']);
+    expect(hosts.map((h) => h.classList.contains('cngx-option--selected'))).toEqual([true, false]);
+  });
+
+  it('keeps the hidden attribute and the hidden class in step on every option after a filter flip', () => {
+    const { fixture, hosts } = setup();
+    expect(hosts.map((h) => h.getAttribute('hidden'))).toEqual([null, null]);
+
+    filterTerm.set('ban');
+    fixture.detectChanges();
+    expect(hosts.map((h) => h.getAttribute('hidden'))).toEqual(['true', null]);
+    expect(hosts.map((h) => h.classList.contains('cngx-option--hidden'))).toEqual([true, false]);
+
+    filterTerm.set('');
+    fixture.detectChanges();
+    expect(hosts.map((h) => h.getAttribute('hidden'))).toEqual([null, null]);
+    expect(hosts.map((h) => h.classList.contains('cngx-option--hidden'))).toEqual([false, false]);
   });
 });

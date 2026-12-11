@@ -155,6 +155,13 @@ describe('CngxAlert', () => {
     expect(titleEl?.textContent).toContain('Heads up');
   });
 
+  it('names the visible alert by its title', () => {
+    const { fixture, alert, host } = setup();
+    host.title.set('Heads up');
+    fixture.detectChanges();
+    expect(alert.getAttribute('aria-label')).toBe('Heads up');
+  });
+
   // ── Static alert (no state, no when) ────────────────────────
 
   it('is visible without state or when binding (static)', () => {
@@ -229,6 +236,16 @@ describe('CngxAlert', () => {
     flushAll(fixture);
     expect(alert.getAttribute('role')).toBeNull();
     expect(alert.getAttribute('aria-atomic')).toBeNull();
+  });
+
+  it('strips the title aria-label when hidden', () => {
+    const state = createManualState<string>();
+    const { fixture, alert, host } = setup();
+    host.title.set('Heads up');
+    host.state.set(state);
+    flushAll(fixture);
+    expect(alert.hasAttribute('hidden')).toBe(true);
+    expect(alert.hasAttribute('aria-label')).toBe(false);
   });
 
   it('auto-dismisses after autoDismissDelay on success', () => {

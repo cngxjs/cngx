@@ -89,7 +89,7 @@ import { CNGX_RADIO_GROUP, type CngxRadioGroupContract } from './radio-group.tok
     '[attr.aria-describedby]': 'groupHost.fieldDescribedBy()',
     '[attr.aria-orientation]': 'orientation()',
     '[attr.aria-busy]': 'ariaBusy() ? "true" : null',
-    '[class.cngx-radio-group--horizontal]': 'orientation() === "horizontal"',
+    '[class.cngx-radio-group--horizontal]': 'horizontalClass()',
     '(focusin)': 'handleFocusIn()',
     '(focusout)': 'handleFocusOut()',
   },
@@ -145,6 +145,9 @@ export class CngxRadioGroup<T = unknown>
    * axis, all four arrow keys always move focus. Default `'vertical'`.
    */
   readonly orientation = input<'horizontal' | 'vertical'>('vertical');
+  // One read per signal per host block: repeated atoms share one consumer, and
+  // a second, non-adjacent read of `orientation` walks its producer list.
+  protected readonly horizontalClass = computed<boolean>(() => this.orientation() === 'horizontal');
   /**
    * Accessible name of the group, emitted as `aria-label`. A non-empty label also stops
    * the group from referencing the surrounding `cngx-form-field` label through

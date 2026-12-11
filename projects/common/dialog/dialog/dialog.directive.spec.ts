@@ -711,6 +711,7 @@ describe('CngxDialog submitAction', () => {
     fixture.detectChanges();
 
     const dialog = openFully(fixture, dialogEl);
+    expect(dialogEl.getAttribute('aria-busy')).toBeNull();
 
     dialog.close(42 as never);
     fixture.detectChanges();
@@ -719,6 +720,8 @@ describe('CngxDialog submitAction', () => {
     // Should be pending
     expect(dialog.submitState.status()).toBe('pending');
     expect(dialog.isPending()).toBe(true);
+    fixture.detectChanges();
+    expect(dialogEl.getAttribute('aria-busy')).toBe('true');
 
     // Resolve the promise
     await vi.runAllTimersAsync();

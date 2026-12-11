@@ -1,4 +1,4 @@
-import { Directive, input, model } from '@angular/core';
+import { computed, Directive, input, model } from '@angular/core';
 
 import { CNGX_AD_ITEM, type CngxAdItemHandle } from '@cngx/common/a11y';
 import { CNGX_ICON_CHECK } from '@cngx/utils';
@@ -27,8 +27,8 @@ import { injectMenuItemIndicator } from './menu-item-indicator';
   host: {
     role: 'menuitemcheckbox',
     '[id]': 'id',
-    '[attr.aria-checked]': 'checked()',
-    '[attr.aria-disabled]': 'disabled() || null',
+    '[attr.aria-checked]': 'ariaChecked()',
+    '[attr.aria-disabled]': 'ariaDisabledAttr()',
     '[class.cngx-menu-item--highlighted]': 'isHighlighted()',
     '[class.cngx-menu-item--disabled]': 'disabled()',
     '[class.cngx-menu-item--checked]': 'checked()',
@@ -63,6 +63,12 @@ export class CngxMenuItemCheckbox<T = unknown> implements CngxAdItemHandle {
    * `cngx-menu-item--checked` class and the check indicator. Defaults to `false`.
    */
   readonly checked = model<boolean>(false);
+
+  // One read per signal per host block: repeated atoms share one consumer, and
+  // a second, non-adjacent read of `checked` walks its producer list.
+  protected readonly ariaChecked = computed<boolean>(() => this.checked());
+  // Same reason for `disabled`.
+  protected readonly ariaDisabledAttr = computed<true | null>(() => this.disabled() || null);
 
   private readonly core = injectMenuItemCore<T>({
     value: this.value,

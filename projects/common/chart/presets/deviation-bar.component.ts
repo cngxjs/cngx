@@ -35,9 +35,9 @@ import { injectPresetState, warnIfUnnamedPreset } from './preset-state';
   encapsulation: ViewEncapsulation.None,
   host: {
     role: 'meter',
-    '[attr.aria-valuenow]': 'showsMeterValue() ? value() : null',
-    '[attr.aria-valuemin]': 'showsMeterValue() ? minValue() : null',
-    '[attr.aria-valuemax]': 'showsMeterValue() ? maxValue() : null',
+    '[attr.aria-valuenow]': 'ariaValueNow()',
+    '[attr.aria-valuemin]': 'ariaValueMin()',
+    '[attr.aria-valuemax]': 'ariaValueMax()',
     '[attr.aria-label]': 'ariaLabel()',
     '[attr.aria-busy]': 'busy() ? "true" : null',
     class: 'cngx-deviation-bar',
@@ -186,6 +186,17 @@ export class CngxDeviationBar {
    * announce a stale reading for a value that is not on screen.
    */
   protected readonly showsMeterValue = computed(() => this.activeView() === 'content');
+  // One read of `showsMeterValue` per host block: repeated presets share one
+  // consumer, and a non-adjacent re-read walks its producer list.
+  protected readonly ariaValueNow = computed<number | null>(() =>
+    this.showsMeterValue() ? this.value() : null,
+  );
+  protected readonly ariaValueMin = computed<number | null>(() =>
+    this.showsMeterValue() ? this.minValue() : null,
+  );
+  protected readonly ariaValueMax = computed<number | null>(() =>
+    this.showsMeterValue() ? this.maxValue() : null,
+  );
 
   constructor() {
     if (typeof ngDevMode !== 'undefined' && ngDevMode) {

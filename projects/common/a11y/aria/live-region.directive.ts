@@ -1,4 +1,4 @@
-import { Directive, input } from '@angular/core';
+import { computed, Directive, input } from '@angular/core';
 
 /**
  * Configures the host element as an ARIA live region.
@@ -45,8 +45,7 @@ import { Directive, input } from '@angular/core';
     '[attr.aria-live]': 'politeness()',
     '[attr.aria-atomic]': 'atomic()',
     '[attr.aria-relevant]': 'relevant()',
-    '[attr.role]':
-      "politeness() === 'off' ? null : politeness() === 'assertive' ? 'alert' : 'status'",
+    '[attr.role]': 'liveRole()',
   },
 })
 export class CngxLiveRegion {
@@ -57,6 +56,15 @@ export class CngxLiveRegion {
    * - `'off'` - no announcements
    */
   readonly politeness = input<'polite' | 'assertive' | 'off'>('polite');
+  // One read of `politeness` per host block: repeated regions share one
+  // consumer, and a non-adjacent re-read walks its producer list.
+  protected readonly liveRole = computed<'alert' | 'status' | null>(() => {
+    const politeness = this.politeness();
+    if (politeness === 'off') {
+      return null;
+    }
+    return politeness === 'assertive' ? 'alert' : 'status';
+  });
   /** Whether the entire region should be announced as a whole. */
   readonly atomic = input<boolean>(true);
   /** Which types of content changes to announce. Space-separated: `additions`, `removals`, `text`. */
