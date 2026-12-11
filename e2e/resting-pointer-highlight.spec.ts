@@ -185,10 +185,12 @@ test.describe('a panel opened by keyboard under a resting pointer keeps the keyb
     await trigger.focus();
     await page.keyboard.press('Enter');
     await expect(submenuItem).toBeVisible();
-    await settle(page);
     // The window is longer than the hover-intent open dwell.
-    await page.waitForTimeout(1000);
-    await expect(submenu).toBeHidden();
+    const opened = await submenu.waitFor({ state: 'visible', timeout: 1000 }).then(
+      () => true,
+      () => false,
+    );
+    expect(opened).toBe(false);
 
     await page.mouse.move(park.x + 2, park.y);
     await expect(submenu).toBeVisible();
