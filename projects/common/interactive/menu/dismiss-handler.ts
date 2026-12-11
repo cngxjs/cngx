@@ -1,4 +1,5 @@
 import { InjectionToken, signal, type OutputRef, type Signal } from '@angular/core';
+import { isUnclaimedFocus } from '@cngx/core/utils';
 
 import type { CngxMenuConfig } from './menu-config';
 
@@ -232,6 +233,11 @@ export function createMenuDismissHandler(
         }
         const armed = tabArmed;
         tabArmed = false;
+        // Focus that fell to <html> (a click on a tabindex=-1 root) is no
+        // user focus-out; <body> never receives focusin, so this aligns both.
+        if (isUnclaimedFocus(event.target, doc)) {
+          return;
+        }
         if (!armed && opts.hostElement.contains(event.target as Node | null)) {
           return;
         }

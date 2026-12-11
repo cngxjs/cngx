@@ -430,6 +430,37 @@ describe('createMenuDismissHandler', () => {
       }
     });
 
+    it('does NOT dismiss when focus moves to a tabindex=-1 <html>; Escape then records escape', () => {
+      const root = document.documentElement;
+      root.setAttribute('tabindex', '-1');
+      const { onDismiss, teardown } = build({ dismissOnFocusOut: true });
+      try {
+        root.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+        expect(popoverFake.popover.hide).not.toHaveBeenCalled();
+        expect(onDismiss).not.toHaveBeenCalled();
+
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        expect(onDismiss).toHaveBeenCalledExactlyOnceWith('escape');
+      } finally {
+        teardown();
+        root.removeAttribute('tabindex');
+      }
+    });
+
+    it('a Tab arm does not survive a focus move to <html>', () => {
+      const inside = focusable(popoverFake.element);
+      inside.focus();
+      const { teardown } = build({ dismissOnFocusOut: true });
+      try {
+        inside.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        document.documentElement.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+        hostEl.focus();
+        expect(popoverFake.popover.hide).not.toHaveBeenCalled();
+      } finally {
+        teardown();
+      }
+    });
+
     it('a Tab inside the menu closes even when focus lands on the host (Shift+Tab)', () => {
       const inside = focusable(popoverFake.element);
       inside.focus();
