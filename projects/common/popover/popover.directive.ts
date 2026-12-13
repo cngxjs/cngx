@@ -677,6 +677,15 @@ export class CngxPopover {
   protected readonly isOpen = computed(() => this.stateSignal() === 'open');
   protected readonly isClosing = computed(() => this.stateSignal() === 'closing');
   readonly isVisible = computed(() => this.stateSignal() !== 'closed');
+  /**
+   * Whether the popover counts as expanded for its trigger's `aria-expanded`:
+   * `true` while `opening` or `open`. Unlike {@link isVisible} it turns
+   * `false` as soon as the popover starts `closing`, so a trigger that gets
+   * focus back during the close animation already reads collapsed.
+   */
+  readonly isExpanded = computed(
+    () => this.stateSignal() === 'opening' || this.stateSignal() === 'open',
+  );
 
   protected readonly cssAnchorRef = computed(() =>
     SUPPORTS_ANCHOR && this.anchored() ? `--cngx-pop-${this.idSignal()}` : null,

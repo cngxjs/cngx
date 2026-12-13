@@ -64,7 +64,7 @@ import type { PopoverHaspopup } from './popover.types';
   exportAs: 'cngxPopoverTrigger',
   standalone: true,
   host: {
-    '[attr.aria-expanded]': 'popoverRef().isVisible()',
+    '[attr.aria-expanded]': 'popoverRef().isExpanded()',
     '[attr.aria-controls]': 'controls()',
     '[attr.aria-haspopup]': 'haspopup()',
     '[style.anchor-name]': 'cssAnchorName()',
