@@ -259,6 +259,25 @@ describe('CngxPopoverTrigger', () => {
       expect(triggerEl.getAttribute('aria-expanded')).toBe('true');
     });
 
+    it('should set aria-expanded to false as soon as the popover starts closing', () => {
+      const { fixture, triggerEl } = setup(BasicTriggerHost);
+      const host = fixture.componentInstance as BasicTriggerHost;
+      // Report a real transition so hide() enters the closing state.
+      vi.spyOn(globalThis, 'getComputedStyle').mockReturnValue({
+        transitionDuration: '0.2s',
+        transitionProperty: 'opacity',
+        transitionDelay: '0s',
+      } as unknown as CSSStyleDeclaration);
+
+      host.popover().show();
+      fixture.detectChanges();
+      host.popover().hide();
+      expect(host.popover().state()).toBe('closing');
+
+      fixture.detectChanges();
+      expect(triggerEl.getAttribute('aria-expanded')).toBe('false');
+    });
+
     it('should set aria-controls to the popover id', () => {
       const { fixture, triggerEl } = setup(BasicTriggerHost);
       const host = fixture.componentInstance as BasicTriggerHost;
