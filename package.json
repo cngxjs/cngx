@@ -125,7 +125,7 @@
     "@commitlint/cli": "^20.1.0",
     "@commitlint/config-conventional": "^20.0.0",
     "@floating-ui/dom": "^1.7.6",
-    "@inquirer/checkbox": "4.3.2",
+    "@inquirer/checkbox": "6.0.0",
     "@inquirer/confirm": "5.1.21",
     "@inquirer/select": "4.4.2",
     "@ngrx/signals": "^21.1.1",
