@@ -150,7 +150,7 @@
     "listr2": "9.0.5",
     "ng-packagr": "^21.2.0",
     "picocolors": "1.1.1",
-    "playwright-ng-schematics": "^21.0.9",
+    "playwright-ng-schematics": "^22.1.4",
     "prettier": "^3.10.2",
     "publint": "^0.3.25",
     "typescript": "~5.9.2",
