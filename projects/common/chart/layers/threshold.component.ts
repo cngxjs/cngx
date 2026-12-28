@@ -153,8 +153,7 @@ export class CngxThreshold implements CngxChartLayer {
       return { x1: x0, x2: x1, y };
     },
     {
-      equal: (a, b) =>
-        a === b || (a !== null && b !== null && a.x1 === b.x1 && a.x2 === b.x2 && a.y === b.y),
+      equal: (a, b) => a === b || (a !== null && a.x1 === b?.x1 && a.x2 === b.x2 && a.y === b.y),
     },
   );
 

@@ -733,8 +733,7 @@ export class CngxPopoverSheet
       frames += 1;
       const rect = this.host.getBoundingClientRect();
       const stable =
-        previous !== null &&
-        previous.top === rect.top &&
+        previous?.top === rect.top &&
         previous.left === rect.left &&
         previous.width === rect.width &&
         previous.height === rect.height;

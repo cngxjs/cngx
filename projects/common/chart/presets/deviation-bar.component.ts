@@ -240,11 +240,7 @@ export class CngxDeviationBar {
     {
       equal: (a, b) =>
         a === b ||
-        (a !== null &&
-          b !== null &&
-          a.positive === b.positive &&
-          a.left === b.left &&
-          a.width === b.width),
+        (a !== null && a.positive === b?.positive && a.left === b.left && a.width === b.width),
     },
   );
 }

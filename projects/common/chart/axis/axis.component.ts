@@ -574,8 +574,7 @@ export class CngxAxis implements CngxChartAxis {
       equal: (a, b) =>
         a === b ||
         (a !== null &&
-          b !== null &&
-          a.transform === b.transform &&
+          a.transform === b?.transform &&
           a.anchor === b.anchor &&
           a.baseline === b.baseline),
     },
@@ -593,8 +592,7 @@ export class CngxAxis implements CngxChartAxis {
       equal: (a, b) =>
         a === b ||
         (a !== null &&
-          b !== null &&
-          a.transform === b.transform &&
+          a.transform === b?.transform &&
           a.line.x1 === b.line.x1 &&
           a.line.y1 === b.line.y1 &&
           a.line.x2 === b.line.x2 &&

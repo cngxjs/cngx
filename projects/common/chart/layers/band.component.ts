@@ -166,12 +166,7 @@ export class CngxBand implements CngxChartLayer {
     {
       equal: (a, b) =>
         a === b ||
-        (a !== null &&
-          b !== null &&
-          a.x === b.x &&
-          a.width === b.width &&
-          a.y === b.y &&
-          a.height === b.height),
+        (a !== null && a.x === b?.x && a.width === b.width && a.y === b.y && a.height === b.height),
     },
   );
 
