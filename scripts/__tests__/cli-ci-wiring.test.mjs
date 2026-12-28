@@ -14,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import yaml from 'js-yaml';
+import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -37,7 +37,7 @@ const buildSyncs = (scripts) => SYNC.test(expandScript(scripts, 'build:cli'));
 
 /** The parsed `steps` of one workflow job, or null. */
 function jobSteps(workflow, job) {
-  return yaml.load(workflow)?.jobs?.[job]?.steps ?? null;
+  return load(workflow)?.jobs?.[job]?.steps ?? null;
 }
 
 /** The `run:` commands of one workflow job, in step order. */
@@ -61,7 +61,7 @@ const isSetupNode = (step) => typeof step.uses === 'string' && step.uses.startsW
 
 /** Defects of the mcp job's required steps in its parsed workflow; empty when all are wired. */
 function requiredSteps(workflow) {
-  const job = yaml.load(workflow)?.jobs?.mcp;
+  const job = load(workflow)?.jobs?.mcp;
   if (!job) {
     return ['no mcp job'];
   }
