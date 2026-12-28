@@ -9,14 +9,14 @@ import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import yaml from 'js-yaml';
+import { load } from 'js-yaml';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { ERROR_CODE_ASSET } from '../mcp-snapshot.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ASSET_PATH = relative(ROOT, ERROR_CODE_ASSET).replaceAll('\\', '/');
-const steps = yaml.load(readFileSync(join(ROOT, '.github', 'workflows', 'snapshot-api.yml'), 'utf8')).jobs.snapshot.steps;
+const steps = load(readFileSync(join(ROOT, '.github', 'workflows', 'snapshot-api.yml'), 'utf8')).jobs.snapshot.steps;
 
 const stepNamed = (name) => steps.find((step) => step.name === name);
 const GENERATE_DOCS = 'Generate API snapshots';
