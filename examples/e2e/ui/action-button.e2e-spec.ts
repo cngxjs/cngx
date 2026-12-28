@@ -236,6 +236,11 @@ test.describe('ui/action-button/async-button', () => {
       const timed = buttons.nth(0);
       const instant = buttons.nth(1);
 
+      // evaluateAll does not wait for the demo: both hosts must show their
+      // idle state before the clicks.
+      await expect(timed).toHaveAttribute('data-status', 'idle');
+      await expect(instant).toHaveAttribute('data-status', 'idle');
+
       // Both clicks and the read happen in one task, two frames apart: well
       // inside the 120 ms show delay, so the default button is pending but
       // not yet busy while the zero-delay button is both.
