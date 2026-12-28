@@ -113,6 +113,9 @@ test.describe('common/interactive/click-outside', () => {
         .locator('.event-value');
     const presses = valueOf('Outside presses');
 
+    // The raw mouse does not wait for the demo: the readout renders in the
+    // pass that attaches the document listener.
+    await expect(presses).toHaveText('0');
     await page.mouse.move(10, 10);
     await page.mouse.down();
     await expect(presses).toHaveText('1');

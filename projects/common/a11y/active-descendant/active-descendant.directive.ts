@@ -293,7 +293,7 @@ export class CngxActiveDescendant {
    */
   private readonly highlightedItem = computed<ActiveDescendantItem | null>(
     () => this.activeItem(),
-    { equal: (a, b) => a === b || (a !== null && b !== null && a.id === b.id) },
+    { equal: (a, b) => a === b || (a !== null && a.id === b?.id) },
   );
 
   readonly activeId = computed<string | null>(() => this.activeItem()?.id ?? null);
